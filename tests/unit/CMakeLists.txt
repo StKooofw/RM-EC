@@ -1,0 +1,2 @@
+add_executable(rmec_build_smoke rmec_build_smoke.c)
+add_test(NAME rmec_build_smoke COMMAND rmec_build_smoke)

@@ -1,0 +1,110 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Configure Host Debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--preset", "host-debug"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Build Host Debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--build", "--preset", "host-debug"],
+      "dependsOn": "Configure Host Debug",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$msCompile", "$gcc"]
+    },
+    {
+      "label": "Configure F407 Debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--preset", "f407-debug"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Build F407 Debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--build", "--preset", "f407-debug"],
+      "dependsOn": "Configure F407 Debug",
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Configure F407 Release",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--preset", "f407-release"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Build F407 Release",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--build", "--preset", "f407-release"],
+      "dependsOn": "Configure F407 Release",
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Configure DMMC02 Debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--preset", "dmmc02-debug"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Build DMMC02 Debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--build", "--preset", "dmmc02-debug"],
+      "dependsOn": "Configure DMMC02 Debug",
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Configure DMMC02 Release",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--preset", "dmmc02-release"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Build DMMC02 Release",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--build", "--preset", "dmmc02-release"],
+      "dependsOn": "Configure DMMC02 Release",
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Clean",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--build", "--preset", "${input:cleanPreset}", "--target", "clean"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Unit Test",
+      "type": "process",
+      "command": "ctest",
+      "args": ["--preset", "host-debug"],
+      "dependsOn": "Build Host Debug",
+      "group": "test",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "cleanPreset",
+      "type": "pickString",
+      "description": "选择已经配置过的构建",
+      "options": ["host-debug", "f407-debug", "f407-release", "dmmc02-debug", "dmmc02-release"],
+      "default": "host-debug"
+    }
+  ]
+}

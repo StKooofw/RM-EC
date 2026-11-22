@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "ninja-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": true }
+    },
+    {
+      "name": "arm-base",
+      "hidden": true,
+      "inherits": "ninja-base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/arm-none-eabi.cmake"
+    },
+    {
+      "name": "host-debug",
+      "displayName": "Host Debug",
+      "inherits": "ninja-base",
+      "cacheVariables": { "RMEC_TARGET": "host", "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "f407-debug",
+      "displayName": "Board C F407 Debug",
+      "inherits": "arm-base",
+      "cacheVariables": { "RMEC_TARGET": "board_c", "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "f407-release",
+      "displayName": "Board C F407 Release",
+      "inherits": "f407-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "dmmc02-debug",
+      "displayName": "DMMC02 Debug",
+      "inherits": "arm-base",
+      "cacheVariables": { "RMEC_TARGET": "dmmc02", "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "dmmc02-release",
+      "displayName": "DMMC02 Release",
+      "inherits": "dmmc02-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "host-debug", "configurePreset": "host-debug" },
+    { "name": "f407-debug", "configurePreset": "f407-debug" },
+    { "name": "f407-release", "configurePreset": "f407-release" },
+    { "name": "dmmc02-debug", "configurePreset": "dmmc02-debug" },
+    { "name": "dmmc02-release", "configurePreset": "dmmc02-release" }
+  ],
+  "testPresets": [
+    {
+      "name": "host-debug",
+      "configurePreset": "host-debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    }
+  ]
+}
