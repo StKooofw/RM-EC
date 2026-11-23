@@ -16,8 +16,8 @@ ARM GCC 默认从 PATH 查找。多版本并存时，可将 `$env:ARM_GNU_TOOLCH
 ## VS Code 入口
 
 - 在命令面板运行 `Tasks: Run Task`。`Build Host Debug`、`Build F407 Debug`、`Build F407 Release`、`Build DMMC02 Debug` 和 `Build DMMC02 Release` 都先运行同名目标的配置任务。
-- `Unit Test` 运行 `Build Host Debug`，成功后执行 CTest。`Clean` 对所选已配置 preset 执行 Ninja 的 `clean` 目标，保留 CMake 缓存。
+- `Unit Test` 运行 `Build Host Debug`，成功后执行 CTest，包含独立时间源驱动的 System Core 用例。`Clean` 对所选已配置 preset 执行 Ninja 的 `clean` 目标，保留 CMake 缓存。
 - 也可以在 CMake Tools 中选择对应的 Configure Preset 和 Build Preset。STM32CubeMX 用于生成与板卡对应的工程输入，ARM preset 作为本仓库的板端构建入口。
-- 板端入口导入后，按 [调试工作流](../../tools/debug/README.md) 依次接入 Flash、Debug 和 RTOS 观察。
+- DM-MC02 构建前执行 `cmake -P tools/setup/dmmc02-deps.cmake`，准备固定版本的 ST SDK。对每套产物执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/debug/dmmc02-inspect.ps1 debug` 或 `release`，检查 ELF、HEX 和 MAP。附加调试时使用与已烧录镜像匹配的 ELF，镜像标识见 [Phase 05.5 验证记录](../hardware/dmmc02_system_core_verification.md)。
 
 在命令行使用 `cmake --list-presets=all` 查看入口。配置板端目标失败时，先检查 ARM GCC 是否可用，再按 CMake 给出的硬件清单补齐真实工程。对同一 preset 使用 `cmake --build --preset <preset>` 需要先成功配置。

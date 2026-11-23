@@ -1,2 +1,13 @@
 add_executable(rmec_build_smoke rmec_build_smoke.c)
 add_test(NAME rmec_build_smoke COMMAND rmec_build_smoke)
+
+add_executable(rmec_system_core_test rmec_system_core_test.c)
+target_link_libraries(rmec_system_core_test PRIVATE rmec_system_core)
+if(MSVC)
+    target_compile_options(rmec_system_core_test PRIVATE /W4 /WX)
+else()
+    target_compile_options(rmec_system_core_test PRIVATE -Wall -Wextra -Werror)
+endif()
+foreach(suite IN ITEMS status error lifecycle lifecycle_failure timebase board)
+    add_test(NAME rmec_system_core_${suite} COMMAND rmec_system_core_test ${suite})
+endforeach()

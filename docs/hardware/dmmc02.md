@@ -1,14 +1,13 @@
 # 达妙 DMMC02 · STM32H7
 
-当前状态为 STM32H7 平台入口已建立，待确认板卡版本和完整 MCU 料号。以达妙提供的板卡资料、原厂工程和对应 MCU 的 ST 技术资料作为参数依据。
+DM-MC02 原厂资料标注 STM32H723VGT6。裸机 `rmec_dmmc02_minimal` 支持 DMMC02 Debug 和 Release preset。构建和启动来源见 [最小固件记录](dmmc02_minimal_firmware.md)，System Core 的实板结果见 [Phase 05.5 验证记录](dmmc02_system_core_verification.md)。原厂资料与板级参数见 [参考工程审计](dmmc02_reference_analysis.md)。
 
 ## 待确认资料
 
-- [ ] 板卡版本、MCU 完整料号、封装、核配置、Flash 和 RAM 容量。
-- [ ] 原理图或接口手册，包含供电和时钟源、引脚复用、收发器及 SWD/复位接线。
-- [ ] 匹配的原厂工程、`.ioc`、STM32CubeH7 版本、CMSIS、HAL、启动文件和中断向量表。
-- [ ] 对应芯片的参考手册、勘误、SVD、原厂 linker script 及必要的 bootloader/应用区边界。
-- [ ] 原厂 FreeRTOS 配置、CPU/中断优先级假设，以及外设使用的 DMA 控制器与内存限制。
+- [ ] 核对当前连接实板的 PCB 版本与完整 MCU 丝印。
+- [x] 核对原厂原理图、SWD 接线和 `.ioc`。
+- [x] 固定 ST 的 CMSIS Device、GNU 启动和必要 HAL，建立基于 DS13313 的 RM-EC 链接脚本。
+- [ ] 确认现有用户程序和启动区是否允许首扇区擦写。
 
 ## 导入时核验
 
