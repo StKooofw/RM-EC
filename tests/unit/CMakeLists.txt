@@ -82,6 +82,18 @@ foreach(mode IN ITEMS bare rtos)
     set_tests_properties(rmec_uart_${mode}_adapter PROPERTIES TIMEOUT 5)
 endforeach()
 
+add_executable(rmec_uart_async_test rmec_uart_async_test.c)
+target_link_libraries(rmec_uart_async_test PRIVATE rmec_uart_async)
+if(MSVC)
+    target_compile_options(rmec_uart_async_test PRIVATE /W4 /WX)
+else()
+    target_compile_options(rmec_uart_async_test PRIVATE -Wall -Wextra -Werror)
+endif()
+foreach(suite IN ITEMS lifecycle claims stream overflow interleave recovery)
+    add_test(NAME rmec_uart_async_${suite} COMMAND rmec_uart_async_test ${suite})
+    set_tests_properties(rmec_uart_async_${suite} PROPERTIES TIMEOUT 5)
+endforeach()
+
 add_subdirectory("${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_BINARY_DIR}/components/gpio")
 set(dmmc02_bsp "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
 add_executable(rmec_gpio_test stm32h7_gpio_test.c
