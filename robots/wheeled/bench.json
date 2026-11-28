@@ -1,0 +1,1 @@
+{"radius":0.05,"half_length":0.18,"half_width":0.16,"reduction":19,"forward_scale":0.05,"left_scale":0.05,"yaw_scale":0.15,"wheels":[{"id":1,"direction":1,"kp":2,"ki":1,"kd":0},{"id":2,"direction":-1,"kp":2,"ki":1,"kd":0},{"id":3,"direction":1,"kp":2,"ki":1,"kd":0},{"id":4,"direction":-1,"kp":2,"ki":1,"kd":0}]}

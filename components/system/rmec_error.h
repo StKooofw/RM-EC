@@ -32,12 +32,16 @@ typedef struct {
     bool has_record;
 } rmec_error_manager_t;
 
-/* Caller owns storage. All access is serialized by the foreground caller. */
+/* Caller owns storage. Initialize before sharing and access only through these APIs.
+ * Foreground and task context only. The platform rejects ISR calls.
+ * Input and output records must be caller-owned and must not alias manager storage. */
 rmec_status_t rmec_error_init(rmec_error_manager_t *manager);
+/* A complete record replaces the previous one, including FATAL. Timestamp is supplied
+ * by the caller. The most recent successful publication wins. */
 rmec_status_t rmec_error_record(rmec_error_manager_t *manager, const rmec_error_record_t *record);
 /* Returns NOT_INITIALIZED if no record exists. Output stays unchanged on error. */
 rmec_status_t rmec_error_read(const rmec_error_manager_t *manager, rmec_error_record_t *record);
-/* Explicit clear is disabled for FATAL. A new record still replaces the previous one. */
+/* Tests severity and clears in one operation. Returns NOT_SUPPORTED for FATAL. */
 rmec_status_t rmec_error_clear(rmec_error_manager_t *manager);
 
 #endif

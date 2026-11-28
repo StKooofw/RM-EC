@@ -1,0 +1,8 @@
+add_library(rmec_gpio STATIC rmec_gpio.c)
+target_include_directories(rmec_gpio PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(rmec_gpio PUBLIC rmec_system_core)
+if(MSVC)
+    target_compile_options(rmec_gpio PRIVATE /W4 /WX)
+else()
+    target_compile_options(rmec_gpio PRIVATE -Wall -Wextra -Werror)
+endif()

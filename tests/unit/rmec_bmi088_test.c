@@ -1,0 +1,136 @@
+#include "rmec_bmi088_port.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
+static uint8_t registers[2][128];
+static bool selected[2];
+static uint32_t ticks;
+static unsigned int reads[2], writes[2];
+static rmec_status_t failure;
+static bool ignore_config;
+static unsigned int gyro_polls, gyro_ready_after;
+static bool advance_clock;
+static unsigned int bus_starts, bus_stops;
+static rmec_status_t bus_status;
+
+static rmec_status_t start_bus(void) { ++bus_starts; return bus_status; }
+static void stop_bus(void) { ++bus_stops; }
+
+static void accel(bool active) { CHECK(!active || !selected[1]); selected[0] = active; }
+static void gyro(bool active) { CHECK(!active || !selected[0]); selected[1] = active; }
+static void delay(uint32_t ms) { ticks += ms; }
+static uint32_t now(void) { return advance_clock ? ticks++ : ticks; }
+
+static rmec_status_t transfer(void *context, const uint8_t *tx, uint8_t *rx,
+                              size_t length, uint32_t timeout)
+{
+    CHECK(context == registers && selected[0] != selected[1] && timeout == 10);
+    const unsigned int chip = selected[0] ? 0U : 1U;
+    const uint8_t reg = tx[0] & 0x7fU;
+    if (failure != RMEC_OK) { return failure; }
+    if (rx != NULL) {
+        const size_t offset = chip == 0U ? 2U : 1U;
+        CHECK((tx[0] & 0x80U) && length > offset && reg + length - offset <= 128);
+        memset(rx, 0x55, offset);
+        memcpy(rx + offset, &registers[chip][reg], length - offset);
+        if (chip == 1U && reg == 0x0aU && ++gyro_polls == gyro_ready_after) {
+            rx[offset] = 0x80U;
+        }
+        ++reads[chip];
+    } else {
+        CHECK(tx[0] == reg && length == 2);
+        if (!ignore_config || chip != 0U || reg != 0x40U) { registers[chip][reg] = tx[1]; }
+        ++writes[chip];
+    }
+    return RMEC_OK;
+}
+
+int main(int argc, char **argv)
+{
+    CHECK(argc == 2);
+    static const rmec_time_source_t time = { .delay_ms = delay, .now_ms = now };
+    rmec_bmi088_binding_t binding = { registers, transfer, accel, gyro, &time };
+    rmec_bmi088_t sensor = {0};
+    rmec_bmi088_sample_t sample = {0};
+    registers[0][0] = 0x1e;
+    registers[1][0] = 0x0f;
+    CHECK(rmec_bmi088_read(&sensor, &sample) == RMEC_ERROR_NOT_INITIALIZED);
+    if (strcmp(argv[1], "errors") == 0) {
+        binding.select_gyro = accel;
+        CHECK(rmec_bmi088_init(&sensor, &binding) == RMEC_ERROR_INVALID_PARAM);
+        binding.select_gyro = gyro;
+        registers[1][0] = 0xff;
+        CHECK(rmec_bmi088_init(&sensor, &binding) == RMEC_ERROR_NOT_SUPPORTED);
+        CHECK(!selected[0] && !selected[1] && !sensor.ready);
+        CHECK(rmec_bmi088_deinit(&sensor) == RMEC_OK);
+        registers[1][0] = 0x0f;
+        ignore_config = true;
+        registers[0][0x40] = 0;
+        CHECK(rmec_bmi088_init(&sensor, &binding) == RMEC_ERROR_HARDWARE);
+        failure = RMEC_ERROR_TIMEOUT;
+        CHECK(rmec_bmi088_deinit(&sensor) == RMEC_ERROR_TIMEOUT);
+        CHECK(!selected[0] && !selected[1] && !sensor.ready);
+        failure = RMEC_OK;
+        CHECK(rmec_bmi088_deinit(&sensor) == RMEC_OK);
+        ignore_config = false;
+    }
+    CHECK(rmec_bmi088_init(&sensor, &binding) == RMEC_OK);
+    CHECK(registers[0][0x7D] == 4 && registers[0][0x40] == 0xab);
+    CHECK(registers[1][0x10] == 0x82 && registers[1][0x15] == 0x80);
+    CHECK(reads[0] >= 7 && reads[1] >= 5 && writes[0] >= 5 && writes[1] >= 5 && ticks >= 200);
+    CHECK(rmec_bmi088_init(&sensor, &binding) == RMEC_ERROR_BUSY);
+    if (strcmp(argv[1], "sample") == 0) {
+        sample.accel_raw[0] = 77;
+        CHECK(rmec_bmi088_read(&sensor, &sample) == RMEC_ERROR_BUSY && sample.accel_raw[0] == 77);
+        registers[0][3] = 0x80;
+        advance_clock = true;
+        ticks = UINT32_MAX - 1U;
+        CHECK(rmec_bmi088_read(&sensor, &sample) == RMEC_ERROR_BUSY && gyro_polls == 3);
+        advance_clock = false;
+        gyro_polls = 0;
+        CHECK(rmec_bmi088_read(&sensor, &sample) == RMEC_ERROR_BUSY && gyro_polls == 256);
+        gyro_polls = 0;
+        gyro_ready_after = 3;
+        const uint8_t data[] = {0, 0x80, 0xff, 0x7f, 0xff, 0xff};
+        memcpy(&registers[0][0x12], data, sizeof data);
+        memcpy(&registers[1][2], data, sizeof data);
+        CHECK(rmec_bmi088_read(&sensor, &sample) == RMEC_OK && gyro_polls == 3);
+        CHECK(sample.accel_raw[0] == -32768 && sample.accel_raw[1] == 32767 && sample.gyro_raw[2] == -1);
+        CHECK(sample.accel_m_s2[0] < -29.41f && sample.accel_m_s2[0] > -29.43f);
+        CHECK(sample.gyro_rad_s[1] > 34.90f && sample.gyro_rad_s[1] < 34.92f);
+        failure = RMEC_ERROR_HARDWARE;
+        CHECK(rmec_bmi088_read(&sensor, &sample) == failure && sample.accel_raw[0] == -32768);
+        failure = RMEC_ERROR_TIMEOUT;
+        CHECK(rmec_bmi088_read(&sensor, &sample) == failure && !selected[0] && !selected[1]);
+        failure = RMEC_OK;
+    }
+    CHECK(rmec_bmi088_deinit(&sensor) == RMEC_OK && !selected[0] && !selected[1]);
+    CHECK(registers[0][0x7d] == 0 && registers[1][0x11] == 0x80);
+    CHECK(rmec_bmi088_deinit(&sensor) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_bmi088_init(&sensor, &binding) == RMEC_OK);
+    if (strcmp(argv[1], "errors") == 0) {
+        CHECK(rmec_bmi088_deinit(&sensor) == RMEC_OK);
+        const rmec_bmi088_port_t port = {.sensor = binding, .start_bus = start_bus, .stop_bus = stop_bus,
+                                        .mount = {.axis = {-1, -2, 3}}};
+        rmec_bmi088_device_t device = {0};
+        rmec_imu_sample_t output = {0};
+        bus_status = RMEC_ERROR_BUSY;
+        CHECK(rmec_bmi088_device_start(&device, &port) == RMEC_ERROR_BUSY && bus_stops == 0);
+        bus_status = RMEC_OK;
+        failure = RMEC_ERROR_TIMEOUT;
+        CHECK(rmec_bmi088_device_start(&device, &port) == RMEC_ERROR_TIMEOUT && bus_stops == 1);
+        failure = RMEC_OK;
+        CHECK(rmec_bmi088_device_start(&device, &port) == RMEC_OK && bus_starts == 3);
+        CHECK(rmec_bmi088_device_start(&device, &port) == RMEC_ERROR_BUSY && bus_starts == 3);
+        registers[0][3] = registers[1][0x0a] = 0x80;
+        registers[0][0x12] = 0x01;
+        CHECK(rmec_bmi088_device_sample(&device, &output, 100) == RMEC_OK);
+        CHECK(output.state == RMEC_IMU_FRESH && output.completed_ms == ticks && output.accel_m_s2[0] < 0);
+        CHECK(rmec_bmi088_device_stop(&device) == RMEC_OK && bus_stops == 2);
+        CHECK(rmec_bmi088_device_sample(&device, &output, 100) == RMEC_ERROR_NOT_INITIALIZED);
+    }
+    return 0;
+}

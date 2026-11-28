@@ -34,24 +34,137 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "f407-rtos-debug",
+      "displayName": "Board C FreeRTOS Debug",
+      "inherits": "f407-debug",
+      "cacheVariables": { "RMEC_BOARD_C_RTOS": true }
+    },
+    {
+      "name": "f407-rtos-release",
+      "displayName": "Board C FreeRTOS Release",
+      "inherits": "f407-rtos-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
       "name": "dmmc02-debug",
       "displayName": "DMMC02 Debug",
       "inherits": "arm-base",
-      "cacheVariables": { "RMEC_TARGET": "dmmc02", "CMAKE_BUILD_TYPE": "Debug" }
+      "cacheVariables": { "RMEC_TARGET": "dmmc02", "CMAKE_BUILD_TYPE": "Debug", "RMEC_DMMC02_RTOS": false }
     },
     {
       "name": "dmmc02-release",
       "displayName": "DMMC02 Release",
       "inherits": "dmmc02-debug",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "dmmc02-rtos-debug",
+      "displayName": "DMMC02 FreeRTOS Debug",
+      "inherits": "dmmc02-debug",
+      "cacheVariables": { "RMEC_DMMC02_RTOS": true }
+    },
+    {
+      "name": "dmmc02-rtos-release",
+      "displayName": "DMMC02 FreeRTOS Release",
+      "inherits": "dmmc02-rtos-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "f407-can-bench-debug",
+      "inherits": "f407-debug",
+      "cacheVariables": { "RMEC_BOARD_C_RTOS": true, "RMEC_CAN_BENCH": true }
+    },
+    {
+      "name": "dmmc02-can-bench-debug",
+      "inherits": "dmmc02-rtos-debug",
+      "cacheVariables": { "RMEC_CAN_BENCH": true }
+    },
+    {
+      "name": "f407-dm-listen-debug",
+      "inherits": "f407-can-bench-debug",
+      "cacheVariables": { "RMEC_DM_LISTEN": true }
+    },
+    {
+      "name": "dmmc02-dm-listen-debug",
+      "inherits": "dmmc02-can-bench-debug",
+      "cacheVariables": { "RMEC_DM_LISTEN": true }
+    },
+    {
+      "name": "f407-robot-debug",
+      "inherits": "f407-rtos-debug",
+      "cacheVariables": { "RMEC_WHEELED_ROBOT": true, "RMEC_CAN_BENCH": false, "RMEC_CHASSIS_EXAMPLE": false }
+    },
+    {
+      "name": "dmmc02-robot-debug",
+      "inherits": "dmmc02-rtos-debug",
+      "cacheVariables": { "RMEC_WHEELED_ROBOT": true, "RMEC_CAN_BENCH": false, "RMEC_CHASSIS_EXAMPLE": false, "RMEC_DMMC02_REFEREE_921600": false }
+    },
+    {
+      "name": "f407-robot-release",
+      "inherits": "f407-robot-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "dmmc02-robot-release",
+      "inherits": "dmmc02-robot-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "dmmc02-robot-referee-921600-debug",
+      "inherits": "dmmc02-robot-debug",
+      "cacheVariables": { "RMEC_DMMC02_REFEREE_921600": true }
+    },
+    {
+      "name": "f407-chassis-debug",
+      "inherits": "f407-can-bench-debug",
+      "cacheVariables": { "RMEC_CHASSIS_EXAMPLE": true }
+    },
+    {
+      "name": "dmmc02-chassis-debug",
+      "inherits": "dmmc02-can-bench-debug",
+      "cacheVariables": { "RMEC_CHASSIS_EXAMPLE": true }
+    },
+    {
+      "name": "f407-bmi088-debug",
+      "inherits": "f407-debug",
+      "cacheVariables": { "RMEC_BOARD_C_RTOS": true, "RMEC_BMI088_EXAMPLE": true }
+    },
+    {
+      "name": "dmmc02-bmi088-debug",
+      "inherits": "dmmc02-rtos-debug",
+      "cacheVariables": { "RMEC_BMI088_EXAMPLE": true }
+    },
+    {
+      "name": "dmmc02-rtos-fpu-debug",
+      "displayName": "DMMC02 FreeRTOS FPU Diagnostic Debug",
+      "inherits": "dmmc02-rtos-debug",
+      "cacheVariables": { "RMEC_DMMC02_FPU_DIAGNOSTIC": true }
     }
   ],
   "buildPresets": [
     { "name": "host-debug", "configurePreset": "host-debug" },
     { "name": "f407-debug", "configurePreset": "f407-debug" },
     { "name": "f407-release", "configurePreset": "f407-release" },
+    { "name": "f407-rtos-debug", "configurePreset": "f407-rtos-debug" },
+    { "name": "f407-rtos-release", "configurePreset": "f407-rtos-release" },
     { "name": "dmmc02-debug", "configurePreset": "dmmc02-debug" },
-    { "name": "dmmc02-release", "configurePreset": "dmmc02-release" }
+    { "name": "dmmc02-release", "configurePreset": "dmmc02-release" },
+    { "name": "dmmc02-rtos-debug", "configurePreset": "dmmc02-rtos-debug" },
+    { "name": "dmmc02-rtos-release", "configurePreset": "dmmc02-rtos-release" },
+    { "name": "f407-can-bench-debug", "configurePreset": "f407-can-bench-debug" },
+    { "name": "dmmc02-can-bench-debug", "configurePreset": "dmmc02-can-bench-debug" },
+    { "name": "f407-dm-listen-debug", "configurePreset": "f407-dm-listen-debug" },
+    { "name": "dmmc02-dm-listen-debug", "configurePreset": "dmmc02-dm-listen-debug" },
+    { "name": "f407-robot-debug", "configurePreset": "f407-robot-debug" },
+    { "name": "dmmc02-robot-debug", "configurePreset": "dmmc02-robot-debug" },
+    { "name": "f407-robot-release", "configurePreset": "f407-robot-release" },
+    { "name": "dmmc02-robot-release", "configurePreset": "dmmc02-robot-release" },
+    { "name": "dmmc02-robot-referee-921600-debug", "configurePreset": "dmmc02-robot-referee-921600-debug" },
+    { "name": "f407-chassis-debug", "configurePreset": "f407-chassis-debug" },
+    { "name": "dmmc02-chassis-debug", "configurePreset": "dmmc02-chassis-debug" },
+    { "name": "f407-bmi088-debug", "configurePreset": "f407-bmi088-debug" },
+    { "name": "dmmc02-bmi088-debug", "configurePreset": "dmmc02-bmi088-debug" },
+    { "name": "dmmc02-rtos-fpu-debug", "configurePreset": "dmmc02-rtos-fpu-debug" }
   ],
   "testPresets": [
     {

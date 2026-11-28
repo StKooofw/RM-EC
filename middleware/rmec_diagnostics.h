@@ -1,0 +1,43 @@
+#ifndef RMEC_DIAGNOSTICS_H
+#define RMEC_DIAGNOSTICS_H
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef enum { RMEC_DIAG_DEBUG, RMEC_DIAG_INFO, RMEC_DIAG_WARNING, RMEC_DIAG_ERROR, RMEC_DIAG_FATAL } rmec_diag_level_t;
+typedef struct {
+    uint32_t first_ms, last_ms, emitted_ms, count;
+    uint16_t source, code;
+    rmec_diag_level_t level;
+} rmec_fault_t;
+
+/* Static one-owner records. Give each fault source/code its own slot. */
+typedef struct {
+    uint32_t period_ms, budget_ms, stack_words;
+    uint8_t priority;
+    const char *name;
+} rmec_task_contract_t;
+typedef struct {
+    uint32_t started_ms, last_start_ms, max_execution_ms, max_jitter_ms, overruns, runs, stack_free_words;
+    uint64_t elapsed_execution_ms;
+} rmec_task_stats_t;
+
+/* Report only on first occurrence, escalation, or interval expiry. The retained
+ * record survives transport congestion. Recovery clears the active state only. */
+typedef struct {
+    rmec_fault_t record;
+    uint32_t recovered_ms;
+    bool active;
+} rmec_fault_slot_t;
+/* A bounded UART adapter can use this sink from a diagnostic task. */
+typedef bool (*rmec_diag_sink_t)(void *context, const char *data, uint32_t length);
+bool rmec_fault_write(const rmec_fault_t *record, rmec_diag_sink_t sink, void *context);
+bool rmec_fault_report(rmec_fault_slot_t *slot, uint16_t source, uint16_t code, rmec_diag_level_t level,
+                       uint32_t now, uint32_t interval);
+void rmec_task_begin(rmec_task_stats_t *stats, const rmec_task_contract_t *contract, uint32_t now);
+void rmec_task_end(rmec_task_stats_t *stats, const rmec_task_contract_t *contract, uint32_t now,
+                   uint32_t stack_free_words);
+/* Event lines supplement the existing six-column fault record. */
+typedef enum { RMEC_EVENT_DROP, RMEC_EVENT_RECOVER, RMEC_EVENT_TIMEOUT } rmec_diag_event_t;
+bool rmec_diag_event_write(rmec_diag_event_t kind, uint32_t ms, uint32_t value,
+                           rmec_diag_sink_t sink, void *context);
+#endif

@@ -1,0 +1,66 @@
+# RM-EC 执行日志
+
+## 2026-11-28 基线
+
+- 基线在 `out/architecture-audit-20261128-203805/`，包含 355 个项目文件的快照、SHA-256、Git 状态和 83 份历史报告索引。
+- 新目录 Host CTest 88/88。现有 ARM presets 中，15 个直接编译通过；两个达妙监听需要提供显式 ID、量程和时限。
+- 原始硬件结论及当前架构见[能力矩阵](capability-matrix.md)。软件基线之后按[路线图](roadmap.md)实施。
+
+## 双板正式应用与 MC02 RS485
+
+- 将轮式装配及 CMake 集成移到 `robots/wheeled/`。两板 RTOS 调用 `rmec_wheeled_robot_create_task`。正式 Robot、CAN 台架和达妙监听各自选择构建入口，Robot 保持默认 CAN 静默。同步更新 VS Code 调试路径、源码包和 CI 配置。
+- 独立入口初次编译暴露两个同名 `robot_serial.h` 被 include 目录混用。启动入口改为由 `robots/wheeled/assembly.h` 的唯一相对路径引入，BSP 继续解析平台串口头。`final-*-robot-debug.log` 保留首次失败，`verified-*-robot-debug.log` 为修复后结果。
+- MC02 沿用原厂 USART2、PD4/PD5/PD6 配置。新增公共 RS485 端口、接收字节预算和断流回调。默认接收候选连续采样，记录收到的字节和错误。真实对端协议待型号和接线确定。[API 与候选用法](../modules/adc_rs485.md)
+- **Host PASS 88/88，ARM BUILD PASS 25/25**。ARM 覆盖 21 个 preset、两板合成装配和 MC02 RS485 Debug/Release。达妙静默构建使用源包原有合成量程及 ID。Robot 的 USART1 冲突、达妙监听冲突及 C 板内部 CAN 诊断冲突三项配置均按预期拒绝。生成装配复核和两项 Python 工程测试通过。
+- `elf-audit.log` 记录 Robot、CAN 台架、达妙监听、RS485 的入口符号、大小和 ELF/MAP/HEX 哈希。台架保留原入口，Robot 带独立装配符号，达妙监听镜像通过发送入口检查。
+
+## Classic CAN 台架接收收敛
+
+- DJI 台架原先用取队时刻更新时间。批次中途发生错误时，前半批已经被端口交付给设备状态。改为复用 Robot 和达妙监听的 `rmec_can_rx_collect`，按真实 FIFO 深度有界采集。恢复后的首轮读空用来重建时间边界，后续批次才更新状态。
+- 用现有 Host 台架用例新增序列，覆盖启动积压、批次中途报错、故障后读空和首个可信帧时间。最终 Host 88/88。两板 CAN 台架 Debug/Release 与 Chassis Debug 均编译通过，计入此前已验证配置共 27 项。新候选加负载实物测试受下面的调试链路阻塞。
+- 最终源码包按清单校验并从独立解包目录使用已固定的 SDK 缓存复建。日志见 `source-rebuild-final.log`。
+
+## 板端证据
+
+| 对象 | 本轮条件和结果 | 状态 |
+|---|---|---|
+| DM-MC02 普通 RTOS Debug | Horco 250 kHz，OpenOCD xPack `0.12.0+dev-02228`，只读 MEM-AP。H723 `0x10016483`、1024 KiB。两次独立进程各读 131072 B，逐字节匹配历史普通固件 SHA-256 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`。HAL Tick `0xad4ff1 → 0xb48a39`，RTOS Tick `0xad4ff4 → 0xb48a3b`。两次 CFSR/HFSR 均为零 | 只读身份、镜像和时基 PASS |
+| DM-MC02 新固件 | 本轮两次采集共用同一物理探针和 SWD 路径。历史 `expected 4, got 54` 及编程 RAM 读取错误仍缺独立探针复核，沿用 `rmec-flash-readback` 门禁 | 新固件实板 BLOCKED |
+| Board C | ST-LINK `V2J29S7`，探针 VID/PID `0483:3748`，电压约 3.26 V。xPack 240 kHz 和 OpenOCD 0.12.0 的 100/240/1000 kHz，只读 MEM-AP 均停在 `init mode failed`，未得到目标 MCU ID | 连接及新固件实板 BLOCKED |
+
+原始记录为 `mc02-read*.log` 和 `board-c-read*.log`。实物本轮只读，没有 Flash 写入。RS485 对端及协议、MC02 CAN 外部通信、双板真实 DBUS/裁判和整车验收仍缺相应实物或接线条件。 [剩余差距](architecture-gap-analysis.md)
+
+## 双板实板验收阶段 · 2026-11-28
+
+原始证据统一置于 `out/dual-board-20261128/`。
+
+| 验收项 | 结论与证据 |
+|---|---|
+| C 板 SWD | **BLOCKED**。Windows 和 CubeProgrammer 2.22.0 识别 ST-Link `V2J29S7`、序列号 `F`，目标电压 3.26 V。Hot Plug、100 kHz 硬件复位连接以及独立 OpenOCD MEM-AP 都无法读取 Core ID。复位线是否实际有效待现场核验。故障定位在探针与目标之间的 SWD 握手，具体针脚、线束、探针或 MCU 原因未定。见 `cube-*.log`、`board-c-memap.log` |
+| MC02 普通固件 | **只读 PASS**。Horco 250 kHz，DAP `0x6ba02477`、AP `0x84770001`、MCU `0x10016483`，1024 KiB。三次完整首扇区读回与可信普通固件逐字节一致。保护快照一致，读前后 CFSR/HFSR 为零。`mc02-horco-compare.json` 和读回日志附档 |
+| MC02 独立探针 | **BLOCKED**。目前只枚举到一只 ST-Link，仍接 C 板。当前 Horco 三次读回共享探针及物理路径。历史 `V2J46S7` 记录用于建立方法，当前固件仍缺新的独立实物复核。本轮未写 Flash |
+| 正常镜像与基础外设 | Board C/MC02 Robot、BMI088、CAN 台架及 MC02 两种 RS485 候选共 16 个 ARM Debug/Release 构建通过，另有 16 份 HEX 地址清点。C 板 Robot 两构建涉及 Sector 0/1，MC02 均在 Sector 0。C 板 BMI088 和 CAN 的独立 Release 候选在 Sector 0。新镜像实测受调试链路阻塞 |
+| CAN | 将 C 板既有接收候选使用的 RX 预复用和显式退出休眠顺序接入普通 CAN，Host 替身验证初始化顺序。隔离总线收发、ACK 和故障恢复仍需实际对端。现有缺 ACK 与 bus-off 分别取证，暂未宣称自动恢复 |
+| RS485 | 显式编译选项开启应答工装。Host 验证完整帧、重叠帧头、断流清半帧和 TX 超时。电气及 DE 时序需 RS485 对端与波形，真实协议需最终设备型号和资料 |
+| Components、Middleware 与 Applications | 双板 BMI088 示例统一由设备组件管理 SPI、配置、采样与释放。Host 覆盖总线占用、初始化异常后的重新开始、机体坐标和时效。现有 DBUS、裁判、CAN 和装配回归随 Host 全量通过。真实输入与整车尚缺现场连接和数据 |
+
+最终 Host CTest 89/89，Python 工程测试 5/5。首次 BMI088 新用例使用了左手机体变换，接口按既有合同拒绝。改用合法的右手变换后通过，失败与通过日志分别保留为 `host-final.log` 和 `host-verified.log`。 [正式验收流程](../development/dual-board-validation.md)
+
+## C 板链路恢复与当前固件验收 · 2026-11-28
+
+原始证据在 `out/dual-board-live-20261128-232222/`。板端使用 `out/dual-board-20261128/build/` 对应候选及本轮独立构建。候选 HEX 地址、哈希、写入脚本、退出码、Verify 和读回对照随日志保留。
+
+| 验收项 | 结论与证据 |
+|---|---|
+| C 板 SWD | **PASS**。现场核对并重插后，ST-Link `V2J29S7` 以 240 kHz 读取 DPIDR `0x2ba01477`、AP `0x24770011`、MCU `0x100f6413`、Flash 1024 KiB、OPTCR `0x0fffaaed`。重插前工具停在 SWD 握手，具体故障点尚未隔离。见 `board-c-memap.log` |
+| C 板原镜像 | **PASS**。Sector 0 的两次读回匹配归档普通镜像。Sector 1 有 16,299 个非 `0xff` 字节，三次完整读回匹配，其中一次使用 OpenOCD 0.12.0 `dapdirect_swd`。Sector 1 的历史构建来源未知，使用现场核实的完整原始字节作恢复镜像。涉及该扇区的候选分别读回核对。最后两扇区恢复且逐字节匹配，普通心跳 `0xb3 → 0xbd`。见 `board-c-sector1-compare.json`、`sensors-restored-*.json` 和 `board-c-final-runtime-*.log` |
+| C 板正式 Robot | **Debug / Release 启动 PASS**。两版均在静默模式且 `arm=0`，CAN 初始化状态为 OK，RTOS 和 HAL 时基持续走动，CFSR/HFSR 为零。Debug 任务运行数 `8718 → 8783`，剩余栈 421 words。Release `15315 → 15354`，剩余栈 414 words。无应用负载或真实 UART 对端。见 `board-c-robot-*-observe-*.log` |
+| C 板设备与外设 | **BMI088/SPI PASS**。独立正常示例有效样本 `3040 → 3045`。**ADC 候选 PASS**。32 轮结束，PF10、内部温度、VREFINT 原始值分别为 2889、941、1478，使用设定参考值计算的输入电压为 2328、758、1191 mV。**IST8310/I2C3 PASS**。21 个有效样本、0 个读错误，注入地址 NACK 后读回正确 ID 并释放 I2C。GPIO 仅记录 PA0 为高，UART 和 PWM 记录固件完成状态，外部波形与 UART RX 待测。见 `board-c-bmi-observe-3.log`、`board-c-bmi-observe-4.log`、`adc-observe.log` 和 `sensors-observe.log` |
+| C 板 Classic CAN | **bxCAN 静默内环回 PASS**。128/128 帧的 ID、DLC 和数据均匹配，DLC 9 返回 `INVALID_PARAM`，PD1 保持输入。真实总线收发、ACK 和 bus-off 恢复需隔离对端。见 `board-c-can-observe-corrected.log` |
+| MC02 普通 RTOS 固件 | **只读 PASS**。按现场确认用 Horco 250 kHz 采集，完整 131072 B 与历史可信镜像逐字节一致。保护值匹配，HAL Tick `0xad36a → 0xad3f2`、RTOS Tick `0xad36d → 0xad3f5`，CFSR/HFSR 为零。新镜像、独立探针复核和写入路径复核仍 **BLOCKED**。见 `mc02-horco-compare.json`、`mc02-runtime-*.log` |
+
+首次 CAN 观测把紧邻的窄枚举按 32 位字段解释，首次 Robot 观测取错任务计数偏移，两项判据均按 ELF 和结构定义修正后重读。联合传感器脚本在 IST8310 已退出、后续 BMI088 长采样仍运行时读到了 phase 2，并以等待 phase 3 的条件退出。IST8310 结论使用当次已完成的独立字段，BMI088 结论引用正常示例的连续样本。
+
+本轮在新目录重新运行 Host，CTest **89/89 PASS**。C 板额外构建内环回、ADC 和联合传感器三个 Release 候选，均通过。`host.log` 和对应的 `*-build.log` 保留原始输出。
+
+目前没有第二只可用于 MC02 的探针、独立 CAN/RS485 对端或实际遥控和裁判设备。MC02 的方向控制和协议、两板实际 CAN 及异常恢复、整车应用验收仍 **BLOCKED**。本轮新增板端证据和限制已回填[路线图](roadmap.md)、[能力矩阵](capability-matrix.md)及[正式验收流程](../development/dual-board-validation.md)。

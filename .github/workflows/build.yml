@@ -1,0 +1,66 @@
+name: RM-EC builds
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Format and generated configuration
+        shell: pwsh
+        run: |
+          git diff-tree --root --check HEAD
+          python tools/team/engineering.py config robots/wheeled/bench.json robots/wheeled/bench.inc --check
+          python -m unittest discover -s tools/team -p "test_*.py"
+      - name: Host CTest
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          & (Join-Path $vs 'Common7/Tools/Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          ./tools/team/check-increment.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --preset host-debug
+          cmake --build --preset host-debug --parallel 2
+          ctest --preset host-debug
+  arm:
+    runs-on: windows-2022
+    strategy:
+      matrix:
+        include:
+          - preset: f407-bmi088-debug
+            deps: board-c-deps
+          - preset: dmmc02-bmi088-debug
+            deps: dmmc02-deps
+          - preset: f407-robot-debug
+            deps: board-c-deps
+          - preset: dmmc02-robot-debug
+            deps: dmmc02-deps
+          - preset: f407-robot-release
+            deps: board-c-deps
+          - preset: dmmc02-robot-release
+            deps: dmmc02-deps
+          - preset: f407-rtos-release
+            deps: board-c-deps
+          - preset: dmmc02-rtos-release
+            deps: dmmc02-deps
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install ARM GCC 13.3.1
+        shell: pwsh
+        run: |
+          $tool = 'xpack-arm-none-eabi-gcc-13.3.1-1.1'
+          $archive = Join-Path $env:RUNNER_TEMP "$tool-win32-x64.zip"
+          curl.exe --fail --location --retry 3 --output $archive "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v13.3.1-1.1/$tool-win32-x64.zip"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((Get-FileHash -Algorithm SHA256 $archive).Hash -ne '49cda1bf01215f3df0613972d21f9fec3eb79dca82506365e7da2ff74b921733') { throw 'Unexpected ARM GCC SHA-256' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $env:RUNNER_TEMP
+          "ARM_GNU_TOOLCHAIN_BIN=$(Join-Path $env:RUNNER_TEMP "$tool/bin")" >> $env:GITHUB_ENV
+      - name: Prepare dependencies and build
+        shell: pwsh
+        run: |
+          cmake -P tools/setup/${{ matrix.deps }}.cmake
+          cmake -P tools/setup/dmmc02-freertos.cmake
+          cmake --preset ${{ matrix.preset }}
+          cmake --build --preset ${{ matrix.preset }} --parallel 2

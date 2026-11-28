@@ -1,0 +1,124 @@
+#include "robot_control.h"
+#include <stdio.h>
+#define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); return 1; } } while (0)
+static const uint8_t status[] = {0xa5,13,0,1,0x8d,1,2,0,0,0,0,0,0,0,0,0,0,80,0,2,0x75,0xfa};
+static const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,0,0,0,0,0,0,0x8a,0xdc};
+static const uint8_t dbus[18] = {0,0xa4,0x34,0,1,0x58};
+static unsigned int queued, before_error;
+static bool can_error;
+static rmec_status_t receive(rmec_can_frame_t *frame)
+{
+    if (can_error && before_error == 0U) { return RMEC_ERROR_HARDWARE; }
+    if (!queued) { return RMEC_ERROR_BUSY; }
+    --queued;
+    if (before_error) { --before_error; }
+    *frame = (rmec_can_frame_t){.id = (uint16_t)(0x201U + queued % 4U), .length = 8};
+    return RMEC_OK;
+}
+static bool motors(rmec_robot_control_t *robot, uint32_t now)
+{
+    for (uint16_t id = 0x201; id <= 0x204; ++id) {
+        const rmec_can_frame_t frame = {.id = id, .length = 8};
+        if (!rmec_robot_motor_receive(robot, &frame, now)) { return false; }
+    }
+    return true;
+}
+int main(void)
+{
+    rmec_robot_control_t robot;
+    CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
+    rmec_can_frame_t tx[2];
+    const uint32_t initial = UINT32_MAX - 20U;
+    rmec_robot_poll(&robot, initial, false);
+    CHECK(!rmec_robot_step(&robot, initial, 3, true, tx));
+    CHECK(rmec_robot_remote(&robot, dbus, initial) && motors(&robot, initial));
+    uint8_t invalid_remote[18] = {0, 0xa4, 0x34, 0, 1, 0x58, [12] = 2};
+    CHECK(!rmec_robot_remote(&robot, invalid_remote, initial + 1U));
+    CHECK(robot.remote.last_ms == initial && robot.topic.sequence == 1U);
+    for (size_t i = 0; i < sizeof status; ++i) { rmec_robot_referee(&robot, status[i], initial); }
+    for (size_t i = 0; i < sizeof power; ++i) { rmec_robot_referee(&robot, power[i], initial); }
+    rmec_robot_poll(&robot, 1, false);
+    CHECK(rmec_robot_step(&robot, 1, 3, true, tx) && tx[0].id == 0x200 && tx[0].data[0] != 0);
+    printf("normal rpm=%d scale=%.3f can=%03x\n", robot.target_rpm[0], robot.scale, (unsigned int)tx[0].id);
+    CHECK(robot.scale > .39f && robot.scale < .41f && robot.log.count == 7);
+    rmec_robot_poll(&robot, 29, false);
+    CHECK(motors(&robot, 29) && !rmec_robot_step(&robot, 29, 3, true, tx));
+    for (size_t i = 0; i < 8; ++i) { CHECK(tx[0].data[i] == 0); }
+    puts("feedback timeout: group 0x200 zero");
+    rmec_robot_poll(&robot, 30, false);
+    CHECK(!rmec_robot_step(&robot, 30, 3, false, tx));
+    CHECK(rmec_robot_step(&robot, 30, 3, true, tx));
+    rmec_robot_poll(&robot, 79, false);
+    CHECK(rmec_robot_remote(&robot, dbus, 79) && motors(&robot, 79));
+    CHECK(!rmec_robot_step(&robot, 79, 3, true, tx));
+    CHECK(motors(&robot, 479) && rmec_robot_remote(&robot, dbus, 479));
+    rmec_robot_poll(&robot, 479, false);
+    CHECK(!rmec_robot_step(&robot, 479, 3, true, tx) && robot.scale == 0);
+    CHECK(rmec_robot_init(&robot, &rmec_robot_fixture_config));
+    CHECK(robot.motors.configured == 0x5a && robot.wheel_motor[0].speed_pid.kp == 3);
+    CHECK(robot.motors.models[6] == RMEC_DJI_C610 && robot.motors.models[1] == RMEC_DJI_C620);
+    CHECK(robot.wheel_motor[0].capabilities.effort_limit == 10000);
+    CHECK(robot.wheel_motor[1].capabilities.effort_limit == 16384);
+    CHECK(rmec_robot_remote(&robot, dbus, 10));
+    for (size_t i = 0; i < sizeof status; ++i) { rmec_robot_referee(&robot, status[i], 10); }
+    for (size_t i = 0; i < sizeof power; ++i) { rmec_robot_referee(&robot, power[i], 10); }
+    const uint8_t ids[] = {7, 2, 5, 4};
+    for (size_t i = 0; i < 4; ++i) {
+        const rmec_can_frame_t feedback = {.id = (uint16_t)(0x200U + ids[i]), .length = 8,
+                                           .data = {0, 0, 0, (uint8_t)(10U + i), 0, 0, 42}};
+        CHECK(rmec_robot_motor_receive(&robot, &feedback, 10));
+    }
+    rmec_robot_poll(&robot, 11, false);
+    CHECK(rmec_robot_step(&robot, 11, 3, true, tx));
+    CHECK(robot.target_rpm[0] == -57 && robot.target_rpm[1] == 57);
+    CHECK(tx[0].id == 0x200 && tx[0].data[2] == 0 && tx[0].data[3] == 92);
+    CHECK(tx[1].id == 0x1ff && tx[1].data[1] == 180 && tx[1].data[4] == 0xff && tx[1].data[5] == 55);
+    CHECK(robot.motors.feedback[6].temperature == 0 && robot.motors.feedback[1].temperature == 42);
+    const rmec_can_frame_t high_rpm = {.id = 0x207, .length = 8, .data = {0, 0, 0x7f, 0xff}};
+    CHECK(rmec_robot_motor_receive(&robot, &high_rpm, 12));
+    rmec_can_frame_t low_rpm = {.id = 0x202, .length = 8, .data = {0, 0, 0x80, 0}};
+    CHECK(rmec_robot_motor_receive(&robot, &low_rpm, 12));
+    rmec_robot_poll(&robot, 12, false);
+    CHECK(rmec_robot_step(&robot, 12, 3, true, tx));
+    CHECK(tx[0].data[2] == 0x03 && tx[0].data[3] == 0x20); /* ID 2: +800. */
+    CHECK(tx[1].data[4] == 0xfc && tx[1].data[5] == 0xe0); /* ID 7: -800. */
+    robot.wheel_motor[0].speed_pid.kp = NAN;
+    CHECK(!rmec_robot_step(&robot, 13, 3, true, tx));
+    for (size_t i = 0; i < 8; ++i) {
+        CHECK(tx[0].data[i] == 0 && tx[1].data[i] == 0);
+    }
+    printf("fixture rpm=%d groups=%03x,%03x\n", robot.target_rpm[0], (unsigned int)tx[0].id, (unsigned int)tx[1].id);
+
+    const rmec_can_port_t can = {.receive = receive};
+    rmec_can_rx_t rx = {0};
+    CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
+    queued = 3;
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(queued == 0 && !robot.wheel_motor[0].online);
+    queued = 4;
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 3) == RMEC_OK);
+    CHECK(robot.wheel_motor[0].feedback_ms == initial && robot.wheel_motor[0].online);
+    queued = 4;
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 53) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(queued == 0 && !robot.wheel_motor[0].online && robot.wheel_motor[0].feedback_ms == initial);
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 54) == RMEC_OK && !robot.wheel_motor[0].online);
+    queued = 4;
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 55) == RMEC_OK);
+    CHECK(robot.wheel_motor[0].feedback_ms == initial + 54 && robot.wheel_motor[0].online);
+    queued = 4;
+    before_error = 1;
+    can_error = true;
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 56) == RMEC_ERROR_HARDWARE);
+    CHECK(!robot.wheel_motor[3].online && robot.wheel_motor[3].feedback_ms == initial + 54);
+    can_error = false;
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 57) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(queued == 0 && !robot.wheel_motor[0].online);
+    queued = 16;
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 58) == RMEC_ERROR_TIMEOUT && queued == 7);
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 59) == RMEC_ERROR_NOT_INITIALIZED && queued == 0);
+    queued = 8;
+    CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 60) == RMEC_OK && queued == 0);
+    CHECK(robot.wheel_motor[0].online && !robot.wheel_motor[0].enabled);
+    CHECK(!rmec_robot_step(&robot, initial + 60, 3, false, tx));
+    return 0;
+}

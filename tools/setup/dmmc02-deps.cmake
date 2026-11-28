@@ -39,3 +39,6 @@ download_files(stm32h7xx-hal-driver b716379524ba3549e4db11804889776ffeb239d1 hal
     Inc/stm32h7xx_hal_rcc.h Inc/stm32h7xx_hal_rcc_ex.h
     Src/stm32h7xx_hal.c Src/stm32h7xx_hal_cortex.c
     Src/stm32h7xx_hal_gpio.c Src/stm32h7xx_hal_rcc.c)
+
+download_files(stm32h7xx-hal-driver b716379524ba3549e4db11804889776ffeb239d1 hal
+    Inc/stm32h7xx_hal_fdcan.h Src/stm32h7xx_hal_fdcan.c)

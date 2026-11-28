@@ -2,6 +2,25 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Check team environment",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-File", "tools/setup/check-tools.ps1"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Replay chassis on Host",
+      "type": "process",
+      "command": "ctest",
+      "args": ["--preset", "host-debug", "-R", "rmec_robot_control_chain", "-V"],
+      "dependsOn": "Build Host Debug",
+      "problemMatcher": []
+    },
+    {"label": "Configure f407-robot-debug", "type": "process", "command": "cmake", "args": ["--preset", "f407-robot-debug"]},
+    {"label": "Build f407-robot-debug", "type": "process", "command": "cmake", "args": ["--build", "--preset", "f407-robot-debug"], "dependsOn": "Configure f407-robot-debug", "problemMatcher": ["$gcc"]},
+    {"label": "Configure dmmc02-robot-debug", "type": "process", "command": "cmake", "args": ["--preset", "dmmc02-robot-debug"]},
+    {"label": "Build dmmc02-robot-debug", "type": "process", "command": "cmake", "args": ["--build", "--preset", "dmmc02-robot-debug"], "dependsOn": "Configure dmmc02-robot-debug", "problemMatcher": ["$gcc"]},
+    {
       "label": "Configure Host Debug",
       "type": "process",
       "command": "cmake",
@@ -50,10 +69,18 @@
       "problemMatcher": ["$gcc"]
     },
     {
+      "label": "Prepare DMMC02 SDK",
+      "type": "process",
+      "command": "cmake",
+      "args": ["-P", "tools/setup/dmmc02-deps.cmake"],
+      "problemMatcher": []
+    },
+    {
       "label": "Configure DMMC02 Debug",
       "type": "process",
       "command": "cmake",
       "args": ["--preset", "dmmc02-debug"],
+      "dependsOn": "Prepare DMMC02 SDK",
       "problemMatcher": []
     },
     {
@@ -70,6 +97,7 @@
       "type": "process",
       "command": "cmake",
       "args": ["--preset", "dmmc02-release"],
+      "dependsOn": "Prepare DMMC02 SDK",
       "problemMatcher": []
     },
     {
@@ -80,6 +108,13 @@
       "dependsOn": "Configure DMMC02 Release",
       "group": "build",
       "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Probe DMMC02 SWD (save OpenOCD log)",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/debug/dmmc02-probe.ps1"],
+      "problemMatcher": []
     },
     {
       "label": "Clean",

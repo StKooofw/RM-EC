@@ -1,0 +1,121 @@
+#include "FreeRTOS.h"
+#include "task.h"
+#include "robot_ports.h"
+#include "robot_diagnostics.h"
+#include "robot_tx.h"
+#include "rmec_task_registry.h"
+#include "rmec_isr_diagnostics.h"
+static const rmec_robot_ports_t *io;
+static bool monitor_only;
+static rmec_robot_control_t robot;
+static StaticTask_t storage;
+_Alignas(portBYTE_ALIGNMENT) static StackType_t stack[512];
+volatile uint32_t rmec_robot_arm;
+static const rmec_task_contract_t contract = {.name = "Robot control", .period_ms = 3, .budget_ms = 2,
+                                               .stack_words = 512, .priority = 1};
+rmec_task_registry_t rmec_robot_tasks;
+rmec_fault_slot_t rmec_robot_can_rx_fault, rmec_robot_can_tx_fault, rmec_robot_deadline_fault;
+volatile rmec_status_t rmec_robot_can_status;
+rmec_robot_input_stats_t rmec_robot_input_stats;
+
+static void record_recovery(rmec_fault_slot_t *fault, uint32_t now)
+{
+    if (rmec_fault_recover(fault, now)) {
+        (void)rmec_diag_event_write(RMEC_EVENT_RECOVER, now, fault->record.source,
+                                    rmec_robot_record_line, NULL);
+    }
+}
+
+static void run(void *argument)
+{
+    (void)argument;
+    const bool silent = monitor_only;
+    io->start_input();
+    rmec_robot_can_status = io->can->start(silent);
+    uint32_t previous = rmec_time_now_ms(io->time);
+    rmec_robot_tx_t tx = {
+        .last_queued = {previous, previous},
+        .groups = ((robot.motors.configured & 0x0fU) ? 1U : 0U) |
+                  ((robot.motors.configured & 0xf0U) ? 2U : 0U),
+    };
+    bool was_armed = false;
+    rmec_can_rx_t rx = {0};
+    uint32_t gap_report_ms = 0;
+    bool gap_reported = false;
+    while (rmec_robot_can_status == RMEC_OK) {
+        const uint32_t now = rmec_time_now_ms(io->time);
+        (void)rmec_task_start(&rmec_robot_tasks, 0, now);
+        const uint32_t elapsed = now - previous;
+        previous = now;
+        const bool gap = elapsed >= 50U;
+        rmec_robot_poll(&robot, now, gap);
+        const uint32_t previous_gaps = rmec_robot_input_stats.stream_gaps;
+        rmec_robot_read_input(&robot, io, gap, &rmec_robot_input_stats);
+        if (rmec_robot_input_stats.stream_gaps != previous_gaps &&
+            (!gap_reported || now - gap_report_ms >= 1000U)) {
+            (void)rmec_diag_event_write(RMEC_EVENT_DROP, now, rmec_robot_input_stats.stream_gaps,
+                                        rmec_robot_record_line, NULL);
+            gap_reported = true;
+            gap_report_ms = now;
+        }
+        const rmec_status_t rx_status = rmec_robot_read_can(&robot, io->can, &rx, now);
+        if (rx_status == RMEC_OK) {
+            record_recovery(&rmec_robot_can_rx_fault, now);
+        } else if (rx_status != RMEC_ERROR_NOT_INITIALIZED &&
+                   rmec_fault_report(&rmec_robot_can_rx_fault, 1, (uint16_t)rx_status, RMEC_DIAG_ERROR, now, 1000)) {
+            (void)rmec_fault_write(&rmec_robot_can_rx_fault.record, rmec_robot_record_line, NULL);
+        }
+        const uint32_t decision_ms = rmec_time_now_ms(io->time);
+        if (decision_ms - now > contract.budget_ms) {
+            if (rmec_fault_report(&rmec_robot_deadline_fault, 3, RMEC_ERROR_TIMEOUT, RMEC_DIAG_ERROR,
+                                  decision_ms, 1000)) {
+                (void)rmec_diag_event_write(RMEC_EVENT_TIMEOUT, decision_ms, rmec_robot_deadline_fault.record.count,
+                                            rmec_robot_record_line, NULL);
+            }
+            rmec_robot_poll(&robot, decision_ms, true);
+            rx.empty_seen = false;
+        } else if (!gap) {
+            record_recovery(&rmec_robot_deadline_fault, decision_ms);
+        }
+        if (!silent && rmec_robot_tx_expired(&tx, decision_ms)) {
+            rmec_robot_tx_trip(&tx, io->can);
+            if (rmec_fault_report(&rmec_robot_can_tx_fault, 2, RMEC_ERROR_TIMEOUT, RMEC_DIAG_ERROR,
+                                  decision_ms, 1000)) {
+                (void)rmec_fault_write(&rmec_robot_can_tx_fault.record, rmec_robot_record_line, NULL);
+            }
+        }
+        rmec_can_frame_t command[2];
+        const bool armed = rmec_robot_step(&robot, decision_ms, elapsed,
+                                           !silent && rmec_robot_tx_arm_allowed(&tx, rmec_robot_arm), command);
+        rmec_robot_tx_update_arm(&tx, io->can, &rmec_robot_arm, was_armed, armed);
+        was_armed = armed;
+        if (!silent) {
+            const bool recovering = tx.faulted;
+            const rmec_status_t status = rmec_robot_tx_send(&tx, io->can, command, decision_ms);
+            if (status == RMEC_OK && !tx.faulted) {
+                if (recovering) { rmec_robot_arm = 0; }
+                record_recovery(&rmec_robot_can_tx_fault, decision_ms);
+            } else if (status != RMEC_OK && status != RMEC_ERROR_BUSY) {
+                if (rmec_fault_report(&rmec_robot_can_tx_fault, 2, (uint16_t)status, RMEC_DIAG_ERROR,
+                                      decision_ms, 1000)) {
+                    (void)rmec_fault_write(&rmec_robot_can_tx_fault.record, rmec_robot_record_line, NULL);
+                }
+                rmec_robot_arm = 0;
+                was_armed = false;
+            }
+        }
+        (void)rmec_task_finish(&rmec_robot_tasks, 0, rmec_time_now_ms(io->time),
+                      uxTaskGetStackHighWaterMark(NULL));
+        rmec_delay_ms(io->time, 2U);
+    }
+    for (;;) { vTaskDelay(pdMS_TO_TICKS(1000)); }
+}
+
+bool rmec_robot_create_task(const rmec_robot_ports_t *ports, const rmec_robot_config_t *config, bool silent)
+{
+    if (!rmec_robot_init(&robot, config)) { return false; }
+    if (!rmec_task_register(&rmec_robot_tasks, 0, RMEC_TASK_PERIODIC, contract)) { return false; }
+    io = ports;
+    monitor_only = silent;
+    return xTaskCreateStatic(run, "Robot control", 512U, NULL, 1U, stack, &storage) != NULL;
+}

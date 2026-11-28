@@ -1,0 +1,47 @@
+target_include_directories(${bench_target} PRIVATE
+    "${PROJECT_SOURCE_DIR}/components/can" "${PROJECT_SOURCE_DIR}/components/dji_motor")
+target_compile_definitions(${bench_target} PRIVATE RMEC_CAN_BENCH)
+if(RMEC_DM_LISTEN)
+    if(RMEC_CHASSIS_EXAMPLE OR RMEC_CAN_BENCH_ACTIVE)
+        message(FATAL_ERROR "DM listen requires a dedicated receive-only image")
+    endif()
+    target_compile_definitions(${bench_target} PRIVATE RMEC_DM_LISTEN)
+    foreach(field IN ITEMS COMMAND_ID FEEDBACK_ID TIMEOUT_MS)
+        if(NOT DEFINED RMEC_DM_${field} OR NOT RMEC_DM_${field} MATCHES "^(0|[1-9][0-9]*|0[xX][0-9a-fA-F]+)$")
+            message(FATAL_ERROR "Set RMEC_DM_${field} to an unsigned integer")
+        endif()
+        math(EXPR value "${RMEC_DM_${field}}")
+        if((field STREQUAL "TIMEOUT_MS" AND (value LESS 1 OR value GREATER 2147483647)) OR
+           (NOT field STREQUAL "TIMEOUT_MS" AND (value LESS 0 OR value GREATER 2047)))
+            message(FATAL_ERROR "RMEC_DM_${field} is out of range")
+        endif()
+        target_compile_definitions(${bench_target} PRIVATE RMEC_DM_${field}=${value})
+    endforeach()
+    foreach(field IN ITEMS POSITION_MAX VELOCITY_MAX TORQUE_MAX)
+        if(NOT DEFINED RMEC_DM_${field} OR NOT RMEC_DM_${field} MATCHES "^[0-9]+(\\.[0-9]+)?$" OR
+           NOT RMEC_DM_${field} GREATER 0)
+            message(FATAL_ERROR "Set RMEC_DM_${field} to a positive decimal in the device's units")
+        endif()
+        target_compile_definitions(${bench_target} PRIVATE RMEC_DM_${field}=${RMEC_DM_${field}})
+    endforeach()
+    target_sources(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/dm_listen.c"
+        "${CMAKE_CURRENT_LIST_DIR}/dm_listen_task.c")
+    target_link_libraries(${bench_target} PRIVATE rmec_dm_motor)
+    return()
+endif()
+target_sources(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/can_bench.c"
+    "${CMAKE_CURRENT_LIST_DIR}/bench_control.c" "${PROJECT_SOURCE_DIR}/components/dji_motor/rmec_dji_motor.c")
+option(RMEC_CAN_BENCH_ACTIVE "Enable TX for a confirmed isolated motor bench" OFF)
+if(RMEC_CAN_BENCH_ACTIVE)
+    target_compile_definitions(${bench_target} PRIVATE RMEC_CAN_BENCH_ACTIVE)
+endif()
+
+option(RMEC_CHASSIS_EXAMPLE "Enable the four-wheel Robot Command example" OFF)
+if(RMEC_CHASSIS_EXAMPLE)
+    target_compile_definitions(${bench_target} PRIVATE RMEC_CHASSIS_EXAMPLE)
+    target_include_directories(${bench_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis"
+        "${PROJECT_SOURCE_DIR}/middleware/message_center")
+    target_sources(${bench_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c")
+endif()
+
+option(RMEC_WHEELED_ROBOT "Use physical DBUS and referee UART input" OFF)

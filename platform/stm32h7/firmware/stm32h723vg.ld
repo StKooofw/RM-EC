@@ -69,6 +69,7 @@ SECTIONS
     __heap_start__ = _ebss;
     __heap_end__ = __heap_start__;
 
+    .spi_dma (NOLOAD) : ALIGN(32) { *(.spi_dma) } > SRAM1
     .stack __stack_limit__ (NOLOAD) : {
         . += __stack_size__;
     } > DTCM

@@ -1,0 +1,8 @@
+add_library(rmec_ist8310 STATIC rmec_ist8310.c)
+target_include_directories(rmec_ist8310 PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(rmec_ist8310 PUBLIC rmec_i2c)
+if(MSVC)
+    target_compile_options(rmec_ist8310 PRIVATE /W4 /WX)
+else()
+    target_compile_options(rmec_ist8310 PRIVATE -Wall -Wextra -Werror)
+endif()

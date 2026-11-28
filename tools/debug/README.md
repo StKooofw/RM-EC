@@ -1,5 +1,7 @@
 # CMSIS-DAP 板端调试接入
 
+双板正式镜像的身份识别、扇区读回、写入及恢复流程见[双板正式固件与台架验收](../../docs/development/dual-board-validation.md)。
+
 Flash 和 Debug 当前处于待接入状态。配置由板端工程提供可链接的 ELF 后启用。
 
 1. 核实 MCU 与板卡版本、SWD 接线、复位方式和适配器速率，选择 OpenOCD 的 `interface/cmsis-dap.cfg` 与经实板验证的 target 配置。

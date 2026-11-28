@@ -2,6 +2,10 @@
 
 DM-MC02 原厂资料标注 STM32H723VGT6。裸机 `rmec_dmmc02_minimal` 支持 DMMC02 Debug 和 Release preset。构建和启动来源见 [最小固件记录](dmmc02_minimal_firmware.md)，System Core 的实板结果见 [Phase 05.5 验证记录](dmmc02_system_core_verification.md)。原厂资料与板级参数见 [参考工程审计](dmmc02_reference_analysis.md)。
 
+I2C1 的 P16 针 22 / 24 分别为 PB8 SCL / PB9 SDA，与摄像头 SCCB 共线。Phase 12.1 确认普通 RTOS Debug 正在运行且 I2C1 门控关闭。P16 电气和 I2C 通信尚待实测。 [Phase 12.1 记录（归档索引）](../development/evidence-index.md#evidence-19)
+
+Phase 12–14 的 VL53L0X 通过 PB10/PB11 外接到 I2C2。普通 RTOS 固件默认不启动 VL53L0X 诊断，移除模块后仍可使用。
+
 ## 待确认资料
 
 - [ ] 核对当前连接实板的 PCB 版本与完整 MCU 丝印。

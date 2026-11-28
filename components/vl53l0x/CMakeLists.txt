@@ -1,0 +1,8 @@
+add_library(rmec_vl53l0x STATIC rmec_vl53l0x.c)
+target_include_directories(rmec_vl53l0x PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(rmec_vl53l0x PUBLIC rmec_i2c)
+if(MSVC)
+    target_compile_options(rmec_vl53l0x PRIVATE /W4 /WX)
+else()
+    target_compile_options(rmec_vl53l0x PRIVATE -Wall -Wextra -Werror)
+endif()

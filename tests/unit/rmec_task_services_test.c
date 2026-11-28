@@ -1,0 +1,83 @@
+#include "rmec_cpu_window.h"
+#include "rmec_task_registry.h"
+#include "rmec_topic_rtos.h"
+#include <assert.h>
+#include <string.h>
+
+static uint32_t notifications[2];
+static unsigned int current, locked;
+void taskENTER_CRITICAL(void) { assert(!locked++); }
+void taskEXIT_CRITICAL(void) {
+  assert(locked == 1);
+  --locked;
+}
+int xTaskNotify(TaskHandle_t task, uint32_t value, eNotifyAction action) {
+  assert(!locked && task < 2 && action == eSetBits);
+  notifications[task] |= value;
+  return pdTRUE;
+}
+int xTaskNotifyWait(uint32_t entry, uint32_t exit, uint32_t *value,
+                    TickType_t ticks) {
+  assert(!locked && entry == 0 && value == NULL && ticks <= 5);
+  const bool ready = notifications[current] != 0;
+  notifications[current] &= ~exit;
+  return ready;
+}
+
+static bool capture(void *expected, const char *line, uint32_t length) {
+  return strlen(expected) == length && memcmp(expected, line, length) == 0;
+}
+
+int main(void) {
+  assert(rmec_cpu_permille(4, UINT64_MAX - 5, 20) == 500);
+  assert(rmec_cpu_permille(0, 0, 0) == UINT32_MAX);
+  assert(rmec_cpu_permille(21, 0, 20) == UINT32_MAX);
+  rmec_task_registry_t registry = {0};
+  rmec_task_contract_t contract = {
+      .name = "sample", .stack_words = 128, .budget_ms = 2, .period_ms = 4};
+  assert(rmec_task_register(&registry, 0, RMEC_TASK_PERIODIC, contract));
+  assert(!rmec_task_register(&registry, 0, RMEC_TASK_PERIODIC, contract));
+  assert(!rmec_task_register(&registry, 8, RMEC_TASK_PERIODIC, contract));
+  contract.period_ms = 0;
+  assert(rmec_task_register(&registry, 1, RMEC_TASK_EVENT, contract));
+  assert(rmec_task_register(&registry, 2, RMEC_TASK_BACKGROUND, contract));
+  assert(!rmec_task_finish(&registry, 0, 0, 0));
+  assert(rmec_task_start(&registry, 0, UINT32_MAX - 1));
+  assert(!rmec_task_start(&registry, 0, 0));
+  assert(rmec_task_finish(&registry, 0, 1, 32));
+  rmec_task_slot_t snapshot;
+  assert(rmec_task_snapshot(&registry, 0, &snapshot));
+  assert(!snapshot.running && snapshot.stats.max_execution_ms == 3 &&
+         snapshot.stats.overruns == 1);
+  registry.slots[0].stats.runs = UINT32_MAX;
+  registry.slots[0].stats.overruns = UINT32_MAX;
+  assert(rmec_task_start(&registry, 0, 3));
+  assert(rmec_task_finish(&registry, 0, 6, 32));
+  assert(rmec_task_snapshot(&registry, 0, &snapshot));
+  assert(snapshot.stats.runs == UINT32_MAX && snapshot.stats.overruns == UINT32_MAX);
+  assert(rmec_task_start(&registry, 0, 40));
+  assert(rmec_task_snapshot(&registry, 0, &snapshot) && snapshot.stats.max_jitter_ms == 33);
+  unsigned int storage, source = 17, out;
+  rmec_topic_t topic = {.storage = &storage, .size = sizeof storage};
+  rmec_subscription_t cursor[2] = {0};
+  const TaskHandle_t handles[] = {0, 1};
+  assert(!rmec_topic_wait(5));
+  rmec_topic_publish_wake(&topic, &source, 1, handles, 2);
+  source = 19;
+  rmec_topic_publish_wake(&topic, &source, 2, handles, 2);
+  for (current = 0; current < 2; ++current) {
+    assert(rmec_topic_wait(0) && !rmec_topic_wait(0));
+    assert(rmec_topic_read_locked(&topic, &cursor[current], &out, 2, 4) ==
+               RMEC_TOPIC_NEW &&
+           out == 19);
+    assert(rmec_topic_read_locked(&topic, &cursor[current], &out, 6, 4) ==
+           RMEC_TOPIC_STALE);
+  }
+  assert(rmec_diag_event_write(RMEC_EVENT_DROP, UINT32_MAX, UINT32_MAX, capture,
+                               "drop 4294967295 4294967295\r\n"));
+  assert(rmec_diag_event_write(RMEC_EVENT_RECOVER, 5, 2, capture,
+                               "recover 5 2\r\n"));
+  assert(rmec_diag_event_write(RMEC_EVENT_TIMEOUT, 6, 1, capture,
+                               "timeout 6 1\r\n"));
+  return 0;
+}

@@ -1,0 +1,145 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach DMMC02 Debug (Horco SWD)",
+      "type": "cortex-debug",
+      "toolchainPrefix": "arm-none-eabi",
+      "request": "attach",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/out/build/dmmc02-debug/rmec_dmmc02_minimal.elf",
+      "servertype": "openocd",
+      "serverpath": "${env:RMEC_OPENOCD}",
+      "serverArgs": [
+        "-l",
+        "out/build/dmmc02-debug/openocd.log"
+      ],
+      "searchDir": [
+        "${env:RMEC_OPENOCD_SCRIPTS}"
+      ],
+      "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
+      "configFiles": [
+        "tools/debug/dmmc02-openocd.cfg"
+      ]
+    },
+    {
+      "name": "Attach f407 robot (existing image)",
+      "type": "cortex-debug",
+      "toolchainPrefix": "arm-none-eabi",
+      "request": "attach",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/out/build/f407-robot-debug/platform/stm32f407/firmware/rmec_board_c_rtos_robot.elf",
+      "servertype": "openocd",
+      "serverpath": "${env:RMEC_OPENOCD}",
+      "serverArgs": [],
+      "searchDir": [
+        "${env:RMEC_OPENOCD_SCRIPTS}"
+      ],
+      "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
+      "configFiles": [
+        "interface/stlink.cfg",
+        "target/stm32f4x.cfg"
+      ]
+    },
+    {
+      "name": "Attach dmmc02 robot (existing image)",
+      "type": "cortex-debug",
+      "toolchainPrefix": "arm-none-eabi",
+      "request": "attach",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/out/build/dmmc02-robot-debug/rmec_dmmc02_rtos_robot.elf",
+      "servertype": "openocd",
+      "serverpath": "${env:RMEC_OPENOCD}",
+      "serverArgs": [],
+      "searchDir": [
+        "${env:RMEC_OPENOCD_SCRIPTS}"
+      ],
+      "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
+      "configFiles": [
+        "tools/debug/dmmc02-openocd.cfg"
+      ]
+    },
+    {
+      "name": "Attach f407 BMI088 after verified download",
+      "type": "cortex-debug",
+      "toolchainPrefix": "arm-none-eabi",
+      "request": "attach",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/out/build/f407-bmi088-debug/platform/stm32f407/firmware/rmec_board_c_rtos_bmi088_example.elf",
+      "servertype": "openocd",
+      "serverpath": "${env:RMEC_OPENOCD}",
+      "serverArgs": [
+        "-c",
+        "adapter speed 240"
+      ],
+      "searchDir": [
+        "${env:RMEC_OPENOCD_SCRIPTS}"
+      ],
+      "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
+      "configFiles": [
+        "interface/stlink.cfg",
+        "target/stm32f4x.cfg"
+      ]
+    },
+    {
+      "name": "Attach dmmc02 BMI088 after verified download",
+      "type": "cortex-debug",
+      "toolchainPrefix": "arm-none-eabi",
+      "request": "attach",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/out/build/dmmc02-bmi088-debug/rmec_dmmc02_rtos_bmi088_example.elf",
+      "servertype": "openocd",
+      "serverpath": "${env:RMEC_OPENOCD}",
+      "serverArgs": [
+        "-c",
+        "adapter speed 250"
+      ],
+      "searchDir": [
+        "${env:RMEC_OPENOCD_SCRIPTS}"
+      ],
+      "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
+      "configFiles": [
+        "tools/debug/dmmc02-openocd.cfg"
+      ]
+    },
+    {
+      "name": "Attach Board C (OpenOCD TCP)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/out/build/f407-debug/platform/stm32f407/firmware/rmec_board_c_readiness.elf",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
+      "miDebuggerServerAddress": "127.0.0.1:3333",
+      "launchCompleteCommand": "exec-continue",
+      "postRemoteConnectCommands": [
+        {
+          "text": "-interpreter-exec console \"monitor reset halt\"",
+          "ignoreFailures": false
+        }
+      ]
+    },
+    {
+      "name": "Attach Board C BMI088 (OpenOCD TCP)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/out/build/f407-bmi088-debug/platform/stm32f407/firmware/rmec_board_c_rtos_bmi088_example.elf",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
+      "miDebuggerServerAddress": "127.0.0.1:3333",
+      "launchCompleteCommand": "None"
+    },
+    {
+      "name": "Attach DM-MC02 BMI088 (OpenOCD TCP)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/out/build/dmmc02-bmi088-debug/rmec_dmmc02_rtos_bmi088_example.elf",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
+      "miDebuggerServerAddress": "127.0.0.1:3333",
+      "launchCompleteCommand": "None"
+    }
+  ]
+}

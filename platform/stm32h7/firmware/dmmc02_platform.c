@@ -1,12 +1,13 @@
 #include "dmmc02_platform.h"
 
+#include "dmmc02_context.h"
 #include "stm32h7xx_hal.h"
 
 static volatile uint32_t rmec_clock_hz;
 
 const rmec_time_source_t dmmc02_platform_time = {
     .now_ms = HAL_GetTick,
-    .delay_ms = HAL_Delay,
+    .delay_ms = dmmc02_delay_ms,
 };
 
 /* Called by newlib's __libc_init_array with -nostartfiles. */
@@ -14,10 +15,12 @@ void _init(void)
 {
 }
 
+#ifndef RMEC_DMMC02_RTOS
 void SysTick_Handler(void)
 {
     HAL_IncTick();
 }
+#endif
 
 rmec_status_t dmmc02_platform_init(void)
 {

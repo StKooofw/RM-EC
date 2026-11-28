@@ -1,9 +1,21 @@
-param([ValidateSet('debug', 'release')][string]$Configuration = 'debug')
+param(
+    [ValidateSet('debug', 'release')][string]$Configuration = 'debug',
+    [switch]$Rtos,
+    [string]$BuildDirectory,
+    [switch]$FpuDiagnostic
+)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
-$build = "$root/out/build/dmmc02-$Configuration"
-$image = "$build/rmec_dmmc02_minimal"
+$variant = if ($FpuDiagnostic) { 'rtos_fpu' } elseif ($Rtos) { 'rtos' } else { 'minimal' }
+$preset = if ($FpuDiagnostic) { "dmmc02-rtos-fpu-$Configuration" }
+    elseif ($Rtos) { "dmmc02-rtos-$Configuration" } else { "dmmc02-$Configuration" }
+$build = if ($BuildDirectory) {
+    (Resolve-Path -LiteralPath $BuildDirectory).Path
+} else {
+    "$root/out/build/$preset"
+}
+$image = "$build/rmec_dmmc02_$variant"
 $elfPath = "$image.elf"
 $hexPath = "$image.hex"
 $mapPath = "$image.map"
@@ -119,8 +131,25 @@ if (!$ended -or $entry -ne $resetAddress -or [Convert]::ToUInt32($entryText, 16)
     throw 'ELF entry, HEX entry or vector contents disagree'
 }
 
+if ($Rtos -or $FpuDiagnostic) {
+    $vectorSlots = @{ SVC_Handler = 11; PendSV_Handler = 14; SysTick_Handler = 15; TIM23_IRQHandler = 177 }
+    foreach ($handler in @('SVC_Handler', 'PendSV_Handler', 'SysTick_Handler', 'TIM23_IRQHandler')) {
+        $strong = $symbols -match "^[0-9a-fA-F]+\s+T\s+$handler$"
+        $slotAddress = 0x08000000 + 4 * $vectorSlots[$handler]
+        $vectorWord = Get-VectorWord $slotAddress
+        if (@($strong).Count -ne 1 -or
+            $vectorWord -ne ($addresses[$handler] -bor 1)) {
+            throw "Incorrect RTOS vector binding: $handler"
+        }
+        $line = '{0}: symbol 0x{1:X8}, slot 0x{2:X8}, entry 0x{3:X8}' -f
+            $handler, $addresses[$handler], $slotAddress, $vectorWord
+        $line | Add-Content -LiteralPath "$build/elf-inspection.txt"
+        $line
+    }
+}
+
 $summary = 'PASS {0}: Flash payload {1} B, .data {2} B, .bss {3} B, stack 4096 B, heap 0 B, entry 0x{4:X8}' -f
-    $Configuration, $hexBytes.Count, ($addresses._edata - $addresses._sdata),
+    $preset, $hexBytes.Count, ($addresses._edata - $addresses._sdata),
     ($addresses._ebss - $addresses._sbss), $entry
 $summary | Add-Content -LiteralPath "$build/elf-inspection.txt"
 $summary

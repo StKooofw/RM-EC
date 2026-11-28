@@ -1,0 +1,8 @@
+add_library(rmec_pwm STATIC rmec_pwm.c)
+target_include_directories(rmec_pwm PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(rmec_pwm PUBLIC rmec_system_core)
+if(MSVC)
+    target_compile_options(rmec_pwm PRIVATE /W4 /WX)
+else()
+    target_compile_options(rmec_pwm PRIVATE -Wall -Wextra -Werror)
+endif()

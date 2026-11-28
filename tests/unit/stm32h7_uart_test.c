@@ -1,0 +1,177 @@
+#include "stm32h7_uart.h"
+
+#include "stm32h7xx_hal.h"
+#include "task.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
+#define CHECK(condition)                                                                           \
+    do {                                                                                           \
+        if (!(condition)) {                                                                        \
+            fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #condition);                        \
+            exit(EXIT_FAILURE);                                                                    \
+        }                                                                                          \
+    } while (0)
+
+mock_systick_t mock_systick = {.CTRL = SysTick_CTRL_ENABLE_Msk | SysTick_CTRL_TICKINT_Msk};
+mock_rcc_t mock_rcc;
+USART_TypeDef mock_usart1;
+uint32_t SystemCoreClock = 64000000U;
+uint32_t mock_mux = UINT32_MAX;
+int mock_timer_enabled, mock_uart_enabled;
+
+static mock_tim5_t timer;
+static uint32_t ipsr, primask, basepri, faultmask;
+static uint32_t hal_tick;
+static int scheduler = taskSCHEDULER_RUNNING;
+static unsigned sleeps;
+static GPIO_TypeDef port;
+static const stm32h7_uart_binding_t binding = {
+    .instance = USART1,
+    .port = &port,
+    .tx_pin = 1U << 9,
+    .rx_pin = 1U << 10,
+    .alternate = 7U,
+};
+
+mock_tim5_t *mock_timer(void)
+{
+    if ((timer.CR1 & TIM_CR1_CEN) != 0U && mock_timer_enabled != 0) {
+        timer.CNT += 50U;
+    }
+    return &timer;
+}
+
+uint32_t __get_IPSR(void)
+{
+    return ipsr;
+}
+uint32_t __get_PRIMASK(void)
+{
+    return primask;
+}
+uint32_t __get_BASEPRI(void)
+{
+    return basepri;
+}
+uint32_t __get_FAULTMASK(void)
+{
+    return faultmask;
+}
+uint32_t HAL_RCC_GetPCLK1Freq(void)
+{
+    return SystemCoreClock;
+}
+uint32_t HAL_RCC_GetPCLK2Freq(void)
+{
+    return SystemCoreClock;
+}
+
+void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *pins)
+{
+    CHECK(pins->Mode == GPIO_MODE_AF_PP && pins->Alternate == binding.alternate);
+    gpio->configured |= pins->Pin;
+    if (pins->Pull == GPIO_PULLUP) {
+        gpio->pulled_up |= pins->Pin;
+    }
+}
+
+void HAL_GPIO_DeInit(GPIO_TypeDef *gpio, uint32_t pins)
+{
+    gpio->configured &= ~pins;
+    gpio->pulled_up &= ~pins;
+}
+
+int xTaskGetSchedulerState(void)
+{
+    return scheduler;
+}
+
+void vTaskDelay(TickType_t ticks)
+{
+    CHECK(ticks == 1U);
+    ++sleeps;
+    timer.CNT += 1000U;
+}
+
+int main(void)
+{
+    rmec_uart_t uart = {.backend = &stm32h7_uart_backend, .binding = &binding};
+    rmec_uart_config_t config = {
+        .baud_rate = 115200U,
+        .data_bits = 8U,
+        .stop_bits = 1U,
+        .parity = RMEC_UART_PARITY_NONE,
+        .tx_enabled = true,
+        .rx_enabled = true,
+    };
+    size_t done;
+    uint8_t byte = 0xaa;
+    ipsr = 22U;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(port.configured == 0U);
+    ipsr = 0;
+    basepri = 0x50U;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_NOT_SUPPORTED);
+    basepri = 0;
+
+    rmec_uart_config_t invalid = config;
+    invalid.baud_rate = 1U;
+    CHECK(rmec_uart_init(&uart, &invalid) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(mock_mux == UINT32_MAX);
+    mock_rcc.D2CFGR = RCC_D2CFGR_D2PPRE1_DIV4;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(mock_mux == UINT32_MAX && mock_timer_enabled == 0 && mock_uart_enabled == 0);
+    mock_rcc.D2CFGR = 0U;
+    scheduler = taskSCHEDULER_NOT_STARTED;
+    mock_usart1.ISR = USART_ISR_TEACK | USART_ISR_REACK | USART_ISR_TC;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
+    CHECK(mock_mux == 0U && timer.PSC == 63U && timer.ARR == UINT32_MAX);
+    CHECK(mock_usart1.BRR == 556U && mock_usart1.CR2 == 0U);
+    CHECK(mock_usart1.CR1 == (USART_CR1_UE | USART_CR1_TE | USART_CR1_RE | USART_CR1_FIFOEN));
+    CHECK(port.configured == (binding.tx_pin | binding.rx_pin) && port.pulled_up == binding.rx_pin);
+#ifdef RMEC_DMMC02_RTOS
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 1U, &done) == RMEC_ERROR_NOT_INITIALIZED);
+    scheduler = taskSCHEDULER_SUSPENDED;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 1U, &done) == RMEC_ERROR_BUSY);
+    scheduler = taskSCHEDULER_RUNNING;
+    mock_systick.CTRL = 0;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 1U, &done) == RMEC_ERROR_NOT_SUPPORTED);
+    mock_systick.CTRL = SysTick_CTRL_ENABLE_Msk | SysTick_CTRL_TICKINT_Msk;
+#endif
+    /* HAL Tick deliberately stays frozen through both polling modes. */
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_TIMEOUT);
+    CHECK(sleeps == 0U);
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 10U, &done) == RMEC_ERROR_TIMEOUT);
+    CHECK(hal_tick == 0U && done == 0U && byte == 0xaa);
+#ifdef RMEC_DMMC02_RTOS
+    CHECK(sleeps > 0U);
+#else
+    CHECK(sleeps == 0U);
+#endif
+    mock_usart1.ISR = USART_ISR_ORE | USART_ISR_NE | USART_ISR_RXNE_RXFNE;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(mock_usart1.ICR == (USART_ICR_ORECF | USART_ICR_NECF));
+    CHECK(mock_usart1.RQR == USART_RQR_RXFRQ && byte == 0xaa && done == 0U);
+    mock_usart1.ISR = USART_ISR_RXNE_RXFNE | USART_ISR_TXE_TXFNF;
+    mock_usart1.RDR = 0xffU;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_OK && byte == 0xffU);
+    CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_OK && mock_usart1.TDR == byte);
+    CHECK(rmec_uart_deinit(&uart) == RMEC_ERROR_BUSY);
+    mock_usart1.ISR = USART_ISR_TC | USART_ISR_TEACK | USART_ISR_REACK;
+    config.data_bits = 8U;
+    config.parity = RMEC_UART_PARITY_ODD;
+    config.stop_bits = 2U;
+    CHECK(rmec_uart_configure(&uart, &config) == RMEC_OK);
+    CHECK((mock_usart1.CR1 & (USART_CR1_M0 | USART_CR1_M1 | USART_CR1_PCE | USART_CR1_PS)) ==
+          (USART_CR1_M0 | USART_CR1_PCE | USART_CR1_PS));
+    CHECK(mock_usart1.CR2 == USART_CR2_STOP_1);
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK && !mock_uart_enabled && !mock_timer_enabled);
+    mock_usart1.ISR = 0U;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(port.configured == 0U && !mock_uart_enabled && !mock_timer_enabled);
+    puts("PASS: STM32H723 UART adapter");
+    return EXIT_SUCCESS;
+}

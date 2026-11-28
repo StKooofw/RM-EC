@@ -22,5 +22,8 @@
 #include "stm32h7xx_hal_gpio.h"
 #include "stm32h7xx_hal_cortex.h"
 #include "stm32h7xx_hal_flash.h"
+#ifdef HAL_FDCAN_MODULE_ENABLED
+#include "stm32h7xx_hal_fdcan.h"
+#endif
 
 #endif

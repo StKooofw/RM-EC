@@ -177,6 +177,7 @@ static int test_timebase(void)
     CHECK(rmec_time_elapsed_ms(&time_source, start) == 21U);
     CHECK(delay_calls == 1U);
     rmec_delay_ms(&time_source, 0U);
+    rmec_delay_ms(NULL, 0U);
     CHECK(delay_calls == 1U && rmec_time_now_ms(&time_source) == 1021U);
 
     tick_ms = UINT32_MAX - 2U;

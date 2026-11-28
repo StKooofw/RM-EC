@@ -1,0 +1,66 @@
+#include "rmec_referee.h"
+#include "../algorithms/rmec_crc.h"
+#include <string.h>
+
+static uint16_t le16(const uint8_t *data)
+{
+    return (uint16_t)(data[0] | ((uint16_t)data[1] << 8));
+}
+
+static unsigned int accept(rmec_referee_t *rx, unsigned int payload, uint32_t now)
+{
+    const uint16_t command = le16(&rx->frame[5]);
+    const uint8_t *data = &rx->frame[7];
+    if (command == 0x0201U && payload == 13U) {
+        rx->limit_w = le16(&data[10]);
+        rx->enabled = (data[12] & 2U) != 0U;
+        rx->state_ms = now;
+        rx->state_seen = true;
+        return RMEC_REFEREE_STATE;
+    } else if (command == 0x0202U && payload == 16U) {
+        _Static_assert(sizeof(float) == 4, "Referee wire float requires binary32");
+        const uint32_t bits = le16(&data[4]) | ((uint32_t)le16(&data[6]) << 16);
+        float power;
+        memcpy(&power, &bits, sizeof power);
+        if (!(power >= 0.0f && power <= 2000.0f)) { ++rx->rejected; return 0; }
+        rx->power_w = power;
+        rx->buffer_j = le16(&data[8]);
+        rx->power_ms = now;
+        rx->power_seen = true;
+        return RMEC_REFEREE_POWER;
+    }
+    return 0;
+}
+
+
+unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now)
+{
+    if (rx->used && now - rx->byte_ms >= 30U) {
+        ++rx->rejected;
+        rx->used = 0;
+    }
+    if (rx->used == 0U && byte != 0xa5U) { return 0; }
+    rx->byte_ms = now;
+    rx->stamps[rx->used] = now;
+    rx->frame[rx->used++] = byte;
+    unsigned int accepted = 0;
+    while (rx->used >= 5U) {
+        const unsigned int payload = le16(&rx->frame[1]);
+        const unsigned int total = payload + 9U;
+        unsigned int skip = 1;
+        if (total <= sizeof rx->frame && rmec_crc_reflected(rx->frame, 4U, 0xffU, 0x8cU) == rx->frame[4]) {
+            if (rx->used < total) { return accepted; }
+            if (rmec_crc_reflected(rx->frame, total - 2U, 0xffffU, 0x8408U) == le16(&rx->frame[total - 2U])) {
+                accepted |= accept(rx, payload, rx->stamps[total - 1U]);
+                skip = total;
+            }
+        }
+        if (skip == 1U) { ++rx->rejected; }
+        /* A truncated candidate may have consumed the next frame's SOF. */
+        while (skip < rx->used && rx->frame[skip] != 0xa5U) { ++skip; }
+        rx->used = (uint8_t)(rx->used - skip);
+        memmove(rx->frame, rx->frame + skip, rx->used);
+        memmove(rx->stamps, rx->stamps + skip, rx->used * sizeof rx->stamps[0]);
+    }
+    return accepted;
+}

@@ -1,0 +1,1629 @@
+我觉得你现在的目标已经不是简单地搭建 STM32 + VS Code 开发环境了，而是在做一件更重要的事情：
+
+> **为整个 RoboMaster 队伍建立统一的嵌入式软件开发平台（电控基础框架 + 工具链 + 协作规范 + 自动化工作流）。**
+
+你提到的 HNU YueLuRM `basic_framework` 这种工程，方向是对的。对于 RM 赛队，我不建议让每个电控手各自建立工程、各自写 PID、各自配串口、各自烧录，而是要把这些东西平台化。
+
+你的硬件基础也比较明确：
+
+- **DJI RoboMaster 开发板 C 型（STM32F407）**：主力电控平台
+- **DMMC02（STM32H743）**：高性能控制平台
+- **STM32G431**：后续电机控制、专用执行器或其他自定义控制板
+- **VS Code**：统一开发 IDE
+- **CMSIS-DAP**：希望统一调试器
+- **Git**：统一代码管理
+- **AI Agent / Codex**：辅助代码开发、调试、审查和文档
+
+我会把整套体系设计成一套真正能让新队员快速上手、多个机器人同时开发、不同 MCU 复用代码、赛季迭代而不崩的工程体系。
+
+# **一、先确定框架设计思想：不要直接复制一个开源框架就开始改**
+
+我仔细看了你提到的 `basic_framework`。它有很多值得继承的设计，尤其是 BSP / Module / App 三层架构、实例化模块、消息中心 Pub-Sub、离线守护机制，以及针对不同机器人配置的思路。它也已经有 CMSIS-DAP 的 OpenOCD 配置、VS Code 任务和编译流程。
+
+[image](https://www.google.com/s2/favicons?domain=https://github.com\&sz=32)
+
+GitHub
+
+
+
+但是，我认为你们建立自己的统一框架时，不应该只是 Fork 然后不断添加电机驱动。
+
+**我建议定位为：以 basic_framework 为参考，建立自己的 RoboMaster Unified Control Framework（统一电控框架），并从第一天起就支持 F407 + H743 双平台。**
+
+初步可以命名为：
+
+- `RM-EC`（RoboMaster Embedded Control）
+- `RMEC Framework`
+- `RoboControl`
+- `TeamEC`
+
+名字暂时不重要，关键是架构边界要先确定。
+
+# **二、我建议的总体软件架构**
+
+我会采用六层结构，而不是单纯的三层。
+
+**L6 · Robot Application**
+
+Infantry / Hero / Engineer / Sentry / Aerial / Dart
+
+机器人行为、底盘、云台、发射机构、导航
+
+**L5 · Control & Algorithm**
+
+PID / Kinematics / Kalman / Observer / Trajectory
+
+控制算法与运动学
+
+**L4 · Device Modules**
+
+Motor / IMU / RC / Referee / Power / Sensor
+
+统一设备接口、数据管理、设备状态
+
+**L3 · BSP / HAL Adapter**
+
+CAN / UART / SPI / DMA / ADC / PWM / TIM / GPIO
+
+板级硬件抽象
+
+**L2 · RTOS / System**
+
+FreeRTOS / Task / Queue / Mutex / Timer / Memory
+
+系统调度、资源、并发管理
+
+**L1 · MCU / Board**
+
+F407 · H743 · G431 / C Board · DMMC02 · Custom PCB
+
+芯片和实际硬件
+
+另外，贯穿整个架构的两套系统不应该被放在某一层：
+
+- **Message / Event System**：数据传递、事件通知、模块解耦
+- **Diagnostics / Safety System**：错误码、离线监测、故障处理、安全状态
+
+这两套系统相当于框架的基础设施。
+
+# **三、代码仓库结构，我建议这样设计**
+
+我非常建议从一开始采用**Monorepo（单仓库多平台、多机器人）**。
+
+这样全队只需要一个主仓库，不会出现：
+
+- 步兵有一份 PID，英雄又复制一份 PID
+- H743 修改了 CAN 驱动，F407 不知道
+- 每个机器人自己维护一份串口协议
+- 通用模块修改后，需要到处手动复制
+- 各队员代码版本不一致
+
+建议目录：
+
+```
+RMEC/
+│
+├── README.md
+├── LICENSE
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+│
+├── docs/
+│   ├── architecture/
+│   │   ├── overview.md
+│   │   ├── bsp.md
+│   │   ├── module.md
+│   │   ├── application.md
+│   │   └── message_system.md
+│   │
+│   ├── development/
+│   │   ├── setup_windows.md
+│   │   ├── setup_linux.md
+│   │   ├── debugging.md
+│   │   ├── git_workflow.md
+│   │   └── coding_standard.md
+│   │
+│   ├── modules/
+│   └── hardware/
+│
+├── tools/
+│   ├── setup/
+│   ├── scripts/
+│   ├── flash/
+│   ├── debug/
+│   └── generators/
+│
+├── third_party/
+│   ├── cmsis/
+│   ├── cmsis-dsp/
+│   ├── freertos/
+│   └── ...
+│
+├── platform/
+│   ├── stm32f407/
+│   │   ├── startup/
+│   │   ├── linker/
+│   │   ├── hal/
+│   │   ├── bsp/
+│   │   └── config/
+│   │
+│   ├── stm32h743/
+│   │   ├── startup/
+│   │   ├── linker/
+│   │   ├── hal/
+│   │   ├── bsp/
+│   │   └── config/
+│   │
+│   └── stm32g431/
+│       ├── startup/
+│       ├── linker/
+│       ├── hal/
+│       ├── bsp/
+│       └── config/
+│
+├── components/
+│   ├── drivers/
+│   │   ├── motor/
+│   │   ├── imu/
+│   │   ├── remote/
+│   │   ├── referee/
+│   │   ├── capacitor/
+│   │   ├── encoder/
+│   │   └── sensor/
+│   │
+│   ├── algorithms/
+│   │   ├── pid/
+│   │   ├── filter/
+│   │   ├── kalman/
+│   │   ├── observer/
+│   │   └── control/
+│   │
+│   ├── communication/
+│   │   ├── can/
+│   │   ├── uart_protocol/
+│   │   ├── usb/
+│   │   └── crc/
+│   │
+│   ├── system/
+│   │   ├── message/
+│   │   ├── daemon/
+│   │   ├── logger/
+│   │   ├── error/
+│   │   └── shell/
+│   │
+│   └── utilities/
+│       ├── math/
+│       ├── ring_buffer/
+│       ├── queue/
+│       └── memory/
+│
+├── robots/
+│   ├── infantry/
+│   │   ├── C_board/
+│   │   └── H743/
+│   │
+│   ├── hero/
+│   │   └── H743/
+│   │
+│   ├── engineer/
+│   │
+│   ├── sentry/
+│   │
+│   └── testbench/
+│
+├── tests/
+│   ├── unit/
+│   ├── hardware/
+│   └── simulation/
+│
+└── .github/
+    ├── workflows/
+    ├── ISSUE_TEMPLATE/
+    └── pull_request_template.md
+```
+
+这里有一个非常关键的原则：
+
+> `components` 中的代码尽量不依赖具体机器人；`platform` 只负责芯片和板级硬件；`robots` 负责把通用组件组合成具体机器人。
+
+# **四、最核心的设计：F407 和 H743 使用同一套上层代码**
+
+这个目标应该贯穿你整个框架。
+
+举个例子，你编写底盘代码时，不应该写成：
+
+```
+#ifdef STM32F407
+    // F407底盘控制
+#elif STM32H743
+    // H743底盘控制
+#endif
+```
+
+这种写法一旦数量变多，很快会失控。
+
+应该设计成：
+
+```
+                Chassis Application
+                        │
+                        ▼
+                 Chassis Module
+                        │
+                        ▼
+                 Motor Interface
+                        │
+          ┌─────────────┴─────────────┐
+          ▼                           ▼
+      F407 CAN BSP                H743 CAN BSP
+          │                           │
+          ▼                           ▼
+      STM32 HAL                   STM32 HAL
+```
+
+底盘应用只知道：
+
+```
+motor_set_speed(&motor_lf, 1000.0f);
+```
+
+它不需要知道：
+
+- 这个电机接在哪个 CAN 上
+- CAN1 还是 CAN2
+- F407 还是 H743
+- 使用哪个 DMA
+- GPIO 配置
+- 中断如何处理
+
+这些都由下层解决。
+
+## **4.1 统一 BSP 接口**
+
+例如统一 CAN 接口：
+
+```
+typedef struct
+{
+    uint32_t id;
+    uint8_t data[8];
+    uint8_t len;
+} can_frame_t;
+
+typedef struct
+{
+    void *hardware_handle;
+    uint8_t bus;
+} can_instance_t;
+
+bool can_register(can_instance_t *instance);
+
+bool can_send(
+    can_instance_t *instance,
+    const can_frame_t *frame
+);
+
+bool can_receive_register(
+    can_instance_t *instance,
+    uint32_t id,
+    void (*callback)(const can_frame_t *frame, void *user_data),
+    void *user_data
+);
+```
+
+上层统一使用接口。
+
+F407 的实现内部可能使用：
+
+```
+HAL_CAN_AddTxMessage();
+```
+
+H743 的实现则可能使用不同的 CAN FD 外设接口（具体根据板子的实际外设和配置），但对上层来说接口保持一致。
+
+不过这里有一个重要细节：**不要为了统一而把硬件特性抹平。**
+
+例如 H743 的某些外设可能具有 F407 没有的能力。统一 API 应该覆盖共同功能，特殊能力通过 capability 或扩展接口提供。
+
+# **五、电机模块是 RM 电控框架最重要的模块之一**
+
+我建议你们最先完成的核心模块就是 Motor。
+
+不要只做一个“DJI 电机驱动”，而是做一套电机抽象体系。
+
+## **电机类型**
+
+第一阶段至少支持：
+
+| 电机     | 典型用途        | 通信                      |
+| ------ | ----------- | ----------------------- |
+| GM6020 | 云台、旋转机构     | CAN                     |
+| M3508  | 底盘          | CAN                     |
+| M2006  | 拨盘          | CAN                     |
+| 达妙电机   | 云台、底盘、自定义机构 | CAN / CAN FD / UART，依型号 |
+| 自定义电机  | 自研机构        | 可扩展                     |
+
+### **电机 API**
+
+统一接口：
+
+```
+motor_init();
+motor_enable();
+motor_disable();
+
+motor_set_current();
+motor_set_torque();
+motor_set_speed();
+motor_set_position();
+
+motor_get_feedback();
+motor_get_status();
+
+motor_is_online();
+motor_clear_fault();
+```
+
+但是这里不建议每个电机都强行支持所有接口。
+
+例如：
+
+```
+typedef enum
+{
+    MOTOR_CONTROL_CURRENT,
+    MOTOR_CONTROL_SPEED,
+    MOTOR_CONTROL_POSITION
+} motor_control_mode_t;
+```
+
+各电机实例由具体类型决定支持的控制模式。
+
+### **实例化方式**
+
+```
+motor_instance_t chassis_motor_lf;
+motor_instance_t chassis_motor_rf;
+motor_instance_t chassis_motor_lb;
+motor_instance_t chassis_motor_rb;
+
+motor_config_t config = {
+    .type = MOTOR_TYPE_M3508,
+    .can_bus = CAN_BUS_1,
+    .rx_id = 0x201,
+    .tx_group = CAN_TX_GROUP_1,
+    .control_mode = MOTOR_CONTROL_SPEED
+};
+
+motor_init(&chassis_motor_lf, &config);
+```
+
+底盘控制：
+
+```
+void chassis_control(void)
+{
+    motor_set_speed(&chassis_motor_lf, target_lf);
+    motor_set_speed(&chassis_motor_rf, target_rf);
+    motor_set_speed(&chassis_motor_lb, target_lb);
+    motor_set_speed(&chassis_motor_rb, target_rb);
+}
+```
+
+这里的代码在 F407 和 H743 上原则上完全相同。
+
+## **六、不要把 PID 写进电机驱动**
+
+这是我非常建议全队遵守的架构原则。
+
+我推荐：
+
+```
+Motor Driver
+    │
+    ├── Communication
+    ├── Feedback
+    ├── Encoder
+    ├── Status
+    └── Motor-specific conversion
+            │
+            ▼
+       Control Module
+            │
+            ├── PID
+            ├── Feedforward
+            ├── Cascaded Control
+            └── Observer
+```
+
+比如：
+
+```
+Chassis
+    │
+    ▼
+Speed Controller
+    │
+    ▼
+Motor
+    │
+    ▼
+CAN
+```
+
+或者：
+
+```
+Gimbal
+    │
+    ▼
+Position PID
+    │
+    ▼
+Speed PID
+    │
+    ▼
+Current Command
+    │
+    ▼
+GM6020
+```
+
+这样 PID 可以独立测试，甚至在电脑上进行单元测试。
+
+我建议你们 PID 模块统一接口：
+
+```
+typedef struct
+{
+    float kp;
+    float ki;
+    float kd;
+
+    float max_output;
+    float max_integral;
+
+    float deadband;
+} pid_config_t;
+
+typedef struct
+{
+    float set;
+    float measure;
+    float error;
+
+    float integral;
+    float derivative;
+
+    float output;
+} pid_t;
+
+void pid_init(pid_t *pid, const pid_config_t *config);
+
+float pid_calculate(
+    pid_t *pid,
+    float setpoint,
+    float measurement,
+    float dt
+);
+
+void pid_reset(pid_t *pid);
+```
+
+然后后续你们可以逐渐加入：
+
+- 位置式 PID
+- 增量式 PID
+- 前馈
+- 积分分离
+- 积分限幅
+- 输出限幅
+- 微分滤波
+- 变积分
+- 串级 PID
+- 模型控制
+- 自动参数整定
+
+但所有模块 API 尽量统一，不允许每个人各写各的 PID。
+
+# **七、消息系统：全队机器人应用如何解耦**
+
+这是我认为统一框架最值得投入的地方。
+
+例如步兵机器人：
+
+```
+Remote Control
+      │
+      ▼
+     CMD
+      │
+      ├───────────────┐
+      ▼               ▼
+  Chassis CMD      Gimbal CMD
+      │               │
+      ▼               ▼
+   Chassis           Gimbal
+      │               │
+      ▼               ▼
+   Motors            Motors
+```
+
+但是我建议，不要直接：
+
+```
+gimbal.c
+    ↓
+#include chassis.h
+```
+
+而是通过消息系统：
+
+```
+CMD
+ │
+ ├── Publish chassis_cmd
+ │
+ └── Publish gimbal_cmd
+
+Chassis
+ └── Subscribe chassis_cmd
+
+Gimbal
+ └── Subscribe gimbal_cmd
+```
+
+举例：
+
+```
+typedef struct
+{
+    float vx;
+    float vy;
+    float wz;
+
+    uint8_t mode;
+} chassis_cmd_t;
+```
+
+消息注册：
+
+```
+chassis_cmd_topic = topic_create(
+    "chassis_cmd",
+    sizeof(chassis_cmd_t)
+);
+```
+
+发布：
+
+```
+topic_publish(
+    chassis_cmd_topic,
+    &cmd
+);
+```
+
+订阅：
+
+```
+topic_subscribe(
+    chassis_cmd_topic,
+    chassis_command_callback,
+    &chassis
+);
+```
+
+这样后续：
+
+- 视觉可以控制云台
+- 云台可以向底盘发送跟随需求
+- 裁判系统可以提供状态
+- 超级电容可以发布功率状态
+- 上位机可以调整参数
+- 机器人状态可以输出给 UI
+
+而各个模块不会互相包含大量头文件。
+
+## **我建议的消息系统特性**
+
+第一版不用做得过于复杂：
+
+- Topic 注册
+- 发布 / 订阅
+- 数据拷贝保护
+- 多订阅者
+- 数据时间戳
+- 消息序号
+- 数据超时
+- 可选回调
+- 可选 RTOS 同步机制
+
+注意：在 STM32 上，**不要为了 Pub-Sub 就大量动态分配内存**。建议静态分配、固定容量、可预测的运行开销，尤其是控制链路。
+
+# **八、统一任务调度与 RTOS 规范**
+
+你们后面会遇到非常多的任务：
+
+- 电机控制
+- 云台控制
+- 底盘控制
+- IMU 采样
+- 遥控器解析
+- 裁判系统解析
+- 视觉通信
+- 日志
+- 电容管理
+
+如果每个队员随意创建 FreeRTOS Task，最终系统一定会出现任务数量失控、优先级混乱、栈不够、任务之间互相阻塞的问题。
+
+我建议建立一套统一任务管理规则。
+
+## **任务频率参考**
+
+这只是框架初期建议值，具体频率需要根据机器人控制需求和 CPU 负载测试调整。
+
+| 任务            | 频率参考          | 优先级建议 |
+| ------------- | ------------- | ----- |
+| IMU 采样 / 数据处理 | 1–4 kHz 或事件触发 | 高     |
+| 云台控制          | 500–1000 Hz   | 高     |
+| 底盘控制          | 500–1000 Hz   | 高     |
+| 电机反馈处理        | 事件触发          | 高     |
+| 遥控器解析         | 100–500 Hz    | 中高    |
+| 裁判系统解析        | 事件触发          | 中     |
+| 视觉通信          | 100–500 Hz    | 中     |
+| UI / 状态发送     | 20–100 Hz     | 低     |
+| 日志任务          | 事件触发 / 低频     | 低     |
+| 统计 / 诊断       | 1–10 Hz       | 低     |
+
+不要直接照表机械设置。实际控制任务优先考虑**数据更新时间、最坏执行时间、延迟、任务周期抖动**。
+
+建议框架提供统一 API：
+
+```
+task_register(
+    "chassis",
+    chassis_task,
+    1000,
+    TASK_PRIORITY_HIGH,
+    chassis_stack_size
+);
+```
+
+也可以支持：
+
+```
+task_register_periodic();
+task_register_event();
+task_register_background();
+```
+
+任务注册表统一管理：
+
+- 任务名称
+- 运行频率
+- 优先级
+- 栈大小
+- CPU 使用率
+- 运行时间
+- 最长运行时间
+- 任务状态
+- 是否超时
+
+这些数据后面可直接通过 Shell 或上位机显示。
+
+# **九、F407 与 H743 的平台差异，必须提前规划**
+
+这两个平台不是简单地换个芯片宏定义。
+
+尤其 H743 是 Cortex-M7，存在 Cache、DMA、内存域等容易出问题的地方。
+
+## **STM32F407**
+
+主力适合：
+
+- 底盘控制
+- 云台控制
+- 常规 CAN 电机
+- 遥控器
+- 裁判系统
+- 常规 UART 通信
+- BMI088
+- FreeRTOS
+
+## **STM32H743**
+
+适合：
+
+- 高速云台控制
+- 更复杂的姿态估计
+- 多传感器融合
+- 更复杂的控制算法
+- 高速通信
+- 多任务处理
+- 更高性能的数据处理
+
+### **H743 平台需要框架级处理的事情**
+
+尤其注意：
+
+1. D-Cache 与 DMA 一致性
+2. DMA 缓冲区的内存区域选择
+3. MPU 配置
+4. Cache Line 对齐
+5. D2 SRAM 等 DMA 可访问区域
+6. CCM / TCM 等内存使用限制
+7. 链接脚本中的 RAM 分区
+8. 中断优先级和 FreeRTOS 配置
+
+比如 UART DMA 接收数据时，不能默认 F407 的写法在 H743 上一定正确。
+
+我建议在平台 BSP 中提供：
+
+```
+dma_buffer_alloc();
+dma_buffer_align();
+cache_clean();
+cache_invalidate();
+```
+
+并将具体 Cache 操作限制在 H743 平台实现中。
+
+H743 上的 DMA 内存管理尤其应该作为框架标准，而不是让每个队员自行处理。
+
+参考方面，已经有 RoboMaster 社区项目尝试将跃鹿框架从 F407 迁移至达妙 H7 平台，说明这个方向具备实际参考价值，但你们应针对自己的 DMMC02 型号、芯片及外设配置重新验证。
+
+[image](https://www.google.com/s2/favicons?domain=https://github.com\&sz=32)
+
+GitHub
+
+
+
+# **十、开发工作流：统一每个人的电脑环境**
+
+这一部分我认为甚至比架构本身更重要。
+
+你的目标是：
+
+> 新队员拿到电脑，按照文档，30 分钟内能够编译一个工程；拿到开发板，能够成功烧录、调试。
+
+不要让队员：
+
+- 自己找 GCC
+- 自己下载 OpenOCD
+- 自己配 PATH
+- 自己猜 CMake 版本
+- 自己找 CubeMX
+- 自己安装 FreeRTOS
+- 自己解决 Python 环境
+- 自己配置编译参数
+
+这些应该由框架统一。
+
+## **我推荐的开发环境**
+
+统一 Windows 11：
+
+```
+Windows 11
+│
+├── VS Code
+│
+├── STM32Cube for VS Code
+│
+├── Cortex-Debug
+│
+├── CMake Tools
+│
+├── clangd
+│
+├── ARM GNU Toolchain
+│
+├── CMake
+│
+├── Ninja
+│
+├── OpenOCD
+│
+├── Git
+│
+└── Python
+```
+
+并统一版本。
+
+例如建立：
+
+```
+tools/versions.json
+```
+
+内容：
+
+```
+{
+    "arm_gcc": "固定版本",
+    "cmake": "固定版本",
+    "ninja": "固定版本",
+    "openocd": "固定版本",
+    "python": "固定版本",
+    "clang_format": "固定版本"
+}
+```
+
+版本不应该在赛季中随意更新。
+
+更新工具链需要：
+
+1. 测试
+2. 提交修改
+3. 记录版本
+4. 全队统一更新
+
+# **十一、让工程真正实现一键编译、烧录、调试**
+
+每个机器人项目应该有统一的命令。
+
+比如：
+
+```
+python tools/rmec.py build infantry_f407
+python tools/rmec.py build hero_h743
+
+python tools/rmec.py flash infantry_f407
+python tools/rmec.py flash hero_h743
+
+python tools/rmec.py debug infantry_f407
+python tools/rmec.py debug hero_h743
+
+python tools/rmec.py clean infantry_f407
+python tools/rmec.py test
+```
+
+你也可以不使用 Python，而采用 CMake Presets + VS Code Tasks。
+
+我倾向于**CMake Presets + VS Code Tasks 作为基础，再逐步增加 Python CLI 作为高级入口**。
+
+## **VS Code 中队员应该看到的任务**
+
+### **RMEC — Command Palette / Tasks**
+
+**Build · Infantry · F407**
+
+编译步兵 F407
+
+**Build · Hero · H743**
+
+编译英雄 H743
+
+**Flash · Current Target**
+
+下载当前工程
+
+**Debug · CMSIS-DAP**
+
+启动调试
+
+**Test · Unit Tests**
+
+运行算法测试
+
+最终全队不需要知道 GCC 的路径，不需要记 OpenOCD 命令，也不需要手动填写 Flash 地址。
+
+统一的操作：
+
+```
+打开工程
+    ↓
+选择机器人
+    ↓
+点击 Build
+    ↓
+编译成功
+    ↓
+点击 Flash
+    ↓
+下载成功
+    ↓
+按 F5
+    ↓
+Debug
+```
+
+# **十二、CMSIS-DAP 调试器也要统一标准**
+
+我建议不要允许队员各自使用不同调试器，至少在主力开发板上统一型号。
+
+需要明确：
+
+- 调试器型号
+- 固件版本
+- CMSIS-DAP 版本
+- SWD 连接方式
+- 默认 SWD 频率
+- Reset 接线
+- OpenOCD 版本
+- 调试配置
+- 烧录方法
+
+统一调试器配置：
+
+```
+Debug Adapter
+    │
+    ├── CMSIS-DAP
+    │
+    └── OpenOCD
+            │
+            ├── F407 Target
+            ├── H743 Target
+            └── G431 Target
+```
+
+对于你们的工程，我推荐使用 OpenOCD 负责：
+
+- Flash
+- Reset
+- Debug Server
+
+使用 Cortex-Debug 负责：
+
+- GDB
+- Breakpoints
+- Variables
+- Watch
+- Call Stack
+- Memory
+- Live Watch
+
+### **Debug 配置统一**
+
+例如：
+
+```
+.vscode/
+├── tasks.json
+├── launch.json
+├── settings.json
+└── extensions.json
+```
+
+把它们直接放入项目仓库。
+
+队员 Clone 仓库之后就可以使用统一的配置。
+
+另外，CMSIS-DAP 调试器的质量和固件版本差异可能比较大。比赛前一定要验证高频断点调试、复位、下载、断线重连的稳定性，避免出现训练阶段好好的，比赛前调试器掉链子。
+
+# **十三、Git 协作规范：这是统一框架成败的关键**
+
+建议采用 GitHub 或 GitLab 的团队协作方式。
+
+不要让队员直接修改主分支。
+
+## **分支管理**
+
+```
+main
+│
+├── develop
+│   │
+│   ├── feature/motor-m3508
+│   ├── feature/imu-bmi088
+│   ├── feature/referee-system
+│   ├── feature/chassis-control
+│   ├── feature/gimbal-control
+│   │
+│   ├── bugfix/can-timeout
+│   └── bugfix/imu-calibration
+│
+└── release/2027-season
+```
+
+建议规则：
+
+| 分支          | 规则         |
+| ----------- | ---------- |
+| `main`      | 稳定版本，必须能编译 |
+| `develop`   | 日常集成分支     |
+| `feature/*` | 新功能开发      |
+| `bugfix/*`  | Bug 修复     |
+| `release/*` | 比赛版本冻结     |
+
+开发流程：
+
+```
+Issue
+  ↓
+创建 feature branch
+  ↓
+开发
+  ↓
+本地编译
+  ↓
+单元测试
+  ↓
+Pull Request
+  ↓
+代码审查
+  ↓
+CI自动编译
+  ↓
+Merge into develop
+  ↓
+集成测试
+  ↓
+Release
+  ↓
+比赛版本
+```
+
+## **Code Review**
+
+我建议至少规定：
+
+- 所有进入 `develop` 的代码必须通过 PR
+- 至少一名电控负责人审查
+- 主干不允许直接 Push
+- CI 编译失败禁止合并
+- 禁止提交 `.elf`、`.bin`、临时文件
+- 禁止提交个人 IDE 配置
+- 禁止在源码中直接写密码、密钥
+- HAL、底层驱动、系统模块修改需要特别审查
+
+# **十四、建立 CI：让每次代码提交自动检查**
+
+这一点对于统一电控开发非常有价值。
+
+使用 GitHub Actions 或 GitLab CI。
+
+每次 Pull Request 自动执行：
+
+```
+代码提交
+   │
+   ▼
+GitHub Actions
+   │
+   ├── 格式检查
+   │      └── clang-format
+   │
+   ├── 静态检查
+   │      └── clang-tidy（逐步引入）
+   │
+   ├── 单元测试
+   │      └── PID / Filter / Math / Protocol
+   │
+   ├── F407 Build
+   │
+   ├── H743 Build
+   │
+   └── G431 Build
+           │
+           ▼
+      全部通过才能合并
+```
+
+你甚至可以做一个矩阵编译：
+
+| Target                  | Build |
+| ----------------------- | ----- |
+| `infantry_f407`         | PASS  |
+| `hero_h743`             | PASS  |
+| `g431_motor_controller` | PASS  |
+
+这样某个人修改了一个通用 PID，不会把另一个芯片的工程悄悄弄坏。
+
+## **CI 第一阶段只需要做四件事**
+
+不要一开始搞得太复杂：
+
+1. 检查格式
+2. 编译 F407
+3. 编译 H743
+4. 编译 G431
+
+单元测试随后加入。
+
+对于 RM 电控，CI 不能替代硬件测试，但可以拦截大量低级问题。
+
+# **十五、开发流程应该分为四种状态**
+
+我建议你们每个模块都有明确成熟度等级。
+
+L0
+
+**Experimental**
+
+实验代码，不保证可靠性，不允许直接用于比赛机器人。
+
+L1
+
+**Developing**
+
+接口基本确定，已经可以编译，正在测试。
+
+L2
+
+**Verified**
+
+通过单元测试、硬件测试，具备完整文档。
+
+&#x20;L3&#x20;
+
+**Competition Ready**
+
+经过机器人实测，具有故障处理、离线保护，经过比赛版本验证。
+
+例如：
+
+```
+PID                L3
+CAN BSP            L3
+M3508 Driver       L3
+BMI088 Driver      L2
+Visual Protocol    L2
+New EKF            L0
+```
+
+这样新队员就知道什么代码可以放心使用，什么代码还不能用于比赛。
+
+# **十六、我认为你们还必须建立一个“硬件测试体系”**
+
+电控框架不能只在电脑上编译成功。
+
+我建议单独建立：
+
+```
+tests/
+│
+├── unit/
+│   ├── pid_test/
+│   ├── filter_test/
+│   ├── kinematics_test/
+│   ├── crc_test/
+│   └── protocol_test/
+│
+├── hardware/
+│   ├── can_test/
+│   ├── uart_test/
+│   ├── motor_test/
+│   ├── imu_test/
+│   └── adc_test/
+│
+└── robot/
+    ├── chassis_test/
+    ├── gimbal_test/
+    ├── shoot_test/
+    └── power_test/
+```
+
+## **每个 BSP 和 Module 都必须有独立测试工程**
+
+例如新队员接到一个 M3508：
+
+```
+M3508 Driver
+     │
+     ├── 编译测试
+     │
+     ├── CAN通信测试
+     │
+     ├── 反馈数据解析测试
+     │
+     ├── 电机离线测试
+     │
+     ├── 正反转测试
+     │
+     ├── 速度控制测试
+     │
+     └── 故障测试
+```
+
+不要每次测试一个模块，都必须启动整台机器人。
+
+这对新队员非常友好，也会极大减少联调成本。
+
+我甚至建议你们制作一个专门的 **电控测试台**：
+
+- 一块标准 F407 板
+- 一块标准 H743 板
+- 一套标准 CMSIS-DAP
+- CAN 接口
+- UART 接口
+- 电机接口
+- IMU
+- 可调电源
+- 示波器
+- USB-CAN
+
+这样模块开发者可以在测试台上完成大部分验证，再上机器人联调。
+
+# **十七、日志与故障诊断应该是框架内置功能**
+
+比赛现场最麻烦的事情之一是：
+
+> 机器人突然不动了，但你不知道为什么。
+
+我建议统一日志：
+
+```
+LOG_INFO("Chassis initialized");
+
+LOG_WARNING("Motor offline");
+
+LOG_ERROR("CAN TX timeout");
+
+LOG_FATAL("IMU initialization failed");
+```
+
+日志等级：
+
+```
+DEBUG
+INFO
+WARNING
+ERROR
+FATAL
+```
+
+统一日志格式：
+
+```
+[12.543][ERROR][CAN1] TX timeout
+[12.552][WARN ][MOTOR] M3508_03 offline
+[12.560][INFO ][CHASSIS] Mode changed to AUTO
+```
+
+至少支持：
+
+- UART 日志
+- RTT 日志（可选）
+- 日志等级
+- 模块名称
+- 时间戳
+- 错误码
+- 日志限频
+- 关键日志保留
+
+不能允许每个队员：
+
+```
+printf("hello");
+printf("error");
+printf("debug");
+```
+
+最终整个项目出现十几种调试输出方式。
+
+## **故障系统**
+
+我建议框架建立统一的错误码。
+
+例如：
+
+```
+typedef enum
+{
+    RMEC_OK = 0,
+
+    RMEC_ERR_CAN_TIMEOUT,
+    RMEC_ERR_MOTOR_OFFLINE,
+    RMEC_ERR_IMU_INIT,
+    RMEC_ERR_UART_OVERFLOW,
+    RMEC_ERR_TASK_TIMEOUT,
+
+} rmec_error_t;
+```
+
+然后建立故障处理等级：
+
+| 故障       | 建议处理   |
+| -------- | ------ |
+| 普通日志错误   | 记录     |
+| 单个传感器离线  | 降级     |
+| 单个电机离线   | 限制对应机构 |
+| 云台反馈异常   | 禁止危险动作 |
+| 遥控器失联    | 进入安全模式 |
+| 控制任务异常   | 停止输出   |
+| MCU 严重异常 | 看门狗复位  |
+
+**安全机制必须由框架规定，而不能靠每个应用开发者自行发挥。**
+
+# **十八、机器人配置要和程序逻辑分离**
+
+这对于多机器人、多板卡非常重要。
+
+我建议类似：
+
+```
+robots/
+│
+├── infantry/
+│   ├── robot_config.h
+│   ├── motor_config.c
+│   ├── chassis_config.c
+│   ├── gimbal_config.c
+│   └── robot_app.c
+│
+├── hero/
+│   ├── robot_config.h
+│   ├── motor_config.c
+│   ├── chassis_config.c
+│   ├── gimbal_config.c
+│   └── robot_app.c
+│
+└── engineer/
+```
+
+例如步兵底盘配置：
+
+```
+#define CHASSIS_TYPE CHASSIS_MECANUM
+
+#define CHASSIS_MOTOR_COUNT 4
+
+#define CHASSIS_WHEEL_RADIUS 0.076f
+
+#define CHASSIS_LENGTH 0.320f
+
+#define CHASSIS_WIDTH 0.300f
+```
+
+电机配置：
+
+```
+motor_config_t chassis_motor_config[] =
+{
+    {
+        .type = MOTOR_M3508,
+        .can_bus = CAN_BUS_1,
+        .rx_id = 0x201
+    },
+
+    {
+        .type = MOTOR_M3508,
+        .can_bus = CAN_BUS_1,
+        .rx_id = 0x202
+    },
+
+    {
+        .type = MOTOR_M3508,
+        .can_bus = CAN_BUS_1,
+        .rx_id = 0x203
+    },
+
+    {
+        .type = MOTOR_M3508,
+        .can_bus = CAN_BUS_1,
+        .rx_id = 0x204
+    }
+};
+```
+
+修改机器人参数时，不修改底层模块。
+
+后面可以再开发一个配置生成工具，自动生成：
+
+- 电机 ID
+- CAN 总线
+- 机器人结构
+- 轮距
+- 轴距
+- PID 参数
+- 传感器安装位置
+- 云台参数
+- 裁判系统配置
+
+但这应该属于后期，初期先使用统一配置文件即可。
+
+# **十九、整个赛队开发流程，我建议制定成正式 SOP**
+
+这套规范可以直接放到 `docs/development/workflow.md`。
+
+## **新功能开发 SOP**
+
+\#chatgpt-mermaid-\_r_5a5\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_5a5\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_5a5\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_5a5\_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_5a5\_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_5a5\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_5a5\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_5a5\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_5a5\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_5a5\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_5a5\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_5a5\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_5a5\_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_5a5\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_5a5\_ p{margin:0;}#chatgpt-mermaid-\_r_5a5\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_5a5\_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_5a5\_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_5a5\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_5a5\_ .label text,#chatgpt-mermaid-\_r_5a5\_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_5a5\_ .node rect,#chatgpt-mermaid-\_r_5a5\_ .node circle,#chatgpt-mermaid-\_r_5a5\_ .node ellipse,#chatgpt-mermaid-\_r_5a5\_ .node polygon,#chatgpt-mermaid-\_r_5a5\_ .node path{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-\_r_5a5\_ .rough-node .label text,#chatgpt-mermaid-\_r_5a5\_ .node .label text,#chatgpt-mermaid-\_r_5a5\_ .image-shape .label,#chatgpt-mermaid-\_r_5a5\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_5a5\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_5a5\_ .rough-node .label,#chatgpt-mermaid-\_r_5a5\_ .node .label,#chatgpt-mermaid-\_r_5a5\_ .image-shape .label,#chatgpt-mermaid-\_r_5a5\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_5a5\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_5a5\_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_5a5\_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_5a5\_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-\_r_5a5\_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-\_r_5a5\_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_5a5\_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_5a5\_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_5a5\_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-\_r_5a5\_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-\_r_5a5\_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_5a5\_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_5a5\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_5a5\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_5a5\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_5a5\_ .icon-shape,#chatgpt-mermaid-\_r_5a5\_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_5a5\_ .icon-shape p,#chatgpt-mermaid-\_r_5a5\_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-\_r_5a5\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_5a5\_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_5a5\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_5a5\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_5a5\_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_5a5\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_5a5\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_5a5\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_5a5\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_5a5\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_5a5\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_5a5\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_5a5\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_5a5\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_5a5\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_5a5\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-width:1px;}#chatgpt-mermaid-\_r_5a5\_ .node rect,#chatgpt-mermaid-\_r_5a5\_ .node circle,#chatgpt-mermaid-\_r_5a5\_ .node ellipse,#chatgpt-mermaid-\_r_5a5\_ .node polygon,#chatgpt-mermaid-\_r_5a5\_ .node path{fill:rgb(0, 40, 77);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_5a5\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_5a5\_ .mermaid-decision .label-container{fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_5a5\_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_5a5\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_5a5\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}创建 Issue明确需求与接口创建 Feature Branch开发代码本地编译单元测试硬件模块测试Pull RequestCode ReviewCI 编译测试Merge Develop机器人联调Release
+
+## **Bug 修复 SOP**
+
+```
+发现 Bug
+    ↓
+提交 Issue
+    ↓
+描述复现条件
+    ↓
+记录日志 / 波形 / 现象
+    ↓
+创建 Bugfix Branch
+    ↓
+修复
+    ↓
+测试
+    ↓
+Code Review
+    ↓
+合并
+    ↓
+更新 Release Notes
+```
+
+## **比赛版本 SOP**
+
+比赛期间：
+
+```
+develop
+    │
+    ▼
+release/competition
+    │
+    ├── 禁止随意增加功能
+    ├── 仅允许 Bug Fix
+    ├── 完整硬件验证
+    ├── 记录参数
+    ├── 记录 Commit Hash
+    ├── 备份 ELF / BIN
+    └── 标记 Git Tag
+```
+
+例如：
+
+```
+rmec-2027-infantry-v1.0.0
+rmec-2027-hero-v1.0.0
+rmec-2027-sentry-v1.0.0
+```
+
+每台机器人最终使用的程序，必须能够追溯到一个明确的 Git Commit。
+
+这样比赛后出现问题，你们能够准确知道：
+
+- 机器人运行的是什么版本
+- 修改了什么
+- 谁修改的
+- 编译工具链是什么版本
+- PID 参数是什么
+- 哪个版本是最后经过验证的
+
+# **二十、具体实施路线：千万不要一开始把所有模块都写完**
+
+如果让我带你们电控组从零搭建，我会按下面五个阶段推进。
+
+## **RMEC 框架建设路线**
+
+1. **Phase 1 · 工程基础**
+
+   优先级最高
+   - Git 仓库
+   - VS Code
+   - ARM GCC
+   - CMake + Ninja
+   - CMSIS-DAP + OpenOCD
+   - F407 / H743 工程模板
+   - 一键编译、烧录、调试
+   - CI 双平台编译
+2. **Phase 2 · 基础设施**
+   - BSP
+   - CAN / UART / SPI
+   - DMA
+   - GPIO / TIM / ADC
+   - RTOS
+   - Logger
+   - Error System
+   - Daemon / Offline Detection
+3. **Phase 3 · 核心模块**
+   - Motor
+   - PID
+   - IMU
+   - Remote Control
+   - Referee System
+   - Message Center
+   - Filter
+   - CRC
+4. **Phase 4 · 机器人应用**
+   - Chassis
+   - Gimbal
+   - Shooter
+   - Capacitor
+   - Robot Command
+   - Visual Communication
+   - Power Management
+5. **Phase 5 · 工程化提升**
+   - Unit Test
+   - Hardware Test Bench
+   - Automated Parameter Configuration
+   - Telemetry
+   - Performance Profiling
+   - Fault Diagnosis UI
+   - Simulation
+
+## **第一阶段的验收目标**
+
+在完成第一阶段之前，我不会急着让队员开始写底盘和云台算法。
+
+必须做到：
+
+- 新队员能够 Clone 仓库
+- 一键安装或检查环境
+- VS Code 自动识别项目
+- F407 编译成功
+- H743 编译成功
+- G431 编译成功
+- CMSIS-DAP 连接成功
+- 一键烧录
+- 一键启动 Debug
+- 可以在 `main()` 断点停下
+- 可以查看变量和寄存器
+- Git 提交规范
+- Pull Request 流程
+- 自动 CI 编译
+
+达到这个目标，才算真正有了一套全队统一的开发环境。
+
+# **二十一、我对你们技术选型的最终建议**
+
+| 项目    | 我的建议                               |
+| ----- | ---------------------------------- |
+| 编程语言  | 以 C11 为主，必要时引入 C++，不要一开始混乱化        |
+| 芯片库   | STM32 HAL + CMSIS                  |
+| RTOS  | FreeRTOS                           |
+| IDE   | VS Code                            |
+| 工程构建  | CMake + Ninja                      |
+| 编译器   | Arm GNU Toolchain                  |
+| 调试    | Cortex-Debug + OpenOCD + CMSIS-DAP |
+| 配置工具  | STM32CubeMX                        |
+| 版本管理  | Git                                |
+| 仓库    | GitHub / GitLab                    |
+| CI    | GitHub Actions                     |
+| 代码格式  | clang-format                       |
+| 静态分析  | clang-tidy，逐步引入                    |
+| 算法库   | CMSIS-DSP，按需求使用                    |
+| 日志    | UART + 可选 RTT                      |
+| 单元测试  | Unity/CMock 或其他轻量测试框架              |
+| 文档    | Markdown + Doxygen                 |
+| AI 辅助 | Codex 等 Agent，基于项目规范开发             |
+
+## **我认为你最应该做的第一件事**
+
+**先不要急着开发 PID、底盘或者云台。**
+
+先把整个项目的 `RMEC` 基础仓库建立起来，把下面这些基础文件做好：
+
+```
+RMEC/
+├── .vscode/
+├── .github/
+├── docs/
+├── tools/
+├── platform/
+│   ├── stm32f407/
+│   ├── stm32h743/
+│   └── stm32g431/
+├── components/
+├── robots/
+├── tests/
+├── CMakeLists.txt
+├── CMakePresets.json
+├── README.md
+├── CONTRIBUTING.md
+└── .clang-format
+```
+
+然后首先实现三个**空白但可以正常编译、下载和调试的工程模板**。
+
+在此基础上，再逐步将电机、IMU、CAN、遥控器、裁判系统、PID 等模块填进去。
+
+这会让你的框架在后续整个赛季中始终有一个稳定的工程基础，而不会出现开发到中期，突然发现工程管理、芯片兼容、调试配置和多人协作全部需要重构的情况。
+
+你提到的 [HNUYueLuRM/basic_framework](https://github.com/HNUYueLuRM/basic_framework?utm_source=chatgpt.com) 可以作为架构参考，我也建议认真研究其三层结构、实例化驱动、Pub-Sub、离线守护和开发文档。它的 README 已经体现出比较成熟的 RM 电控工程理念。
+
+[image](https://www.google.com/s2/favicons?domain=https://github.com\&sz=32)
+
+GitHub
+
+
+
+**如果由我和你一起推进，我会下一步直接开始设计 RMEC v1.0 的正式架构文档和仓库骨架，而不是继续停留在讨论。** 我们先确定目录、模块接口、CMake 构建方案、F407/H743/G431 平台抽象，以及统一的开发者安装流程，之后逐模块实施。
+
+🛠️每周跟进 RMEC 框架建设轻点设置

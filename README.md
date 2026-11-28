@@ -2,16 +2,24 @@
 
 RMEC 是 RoboMaster 团队的嵌入式控制框架。团队通过统一的 VS Code、CMake 和 Ninja 工作流选择平台、编译、测试，并在板端工程验证后进行烧录和调试。通用模块可以先在主机开发和测试，再由具体机器人组合使用。
 
+核心固件从[电控六层架构与各层验收状态](docs/architecture/overview.md#电控六层架构)进入。新队员入组、模块开发、评审和版本交接见[电控组开发流程](docs/development/team_workflow.md)。
+
 ## 当前状态
 
-当前开发阶段为 Phase 05.6，正在审查 [System Core](docs/architecture/system_core.md) 的 Git 基线。DM-MC02 实板已经完成 [Phase 05.5 验证](docs/hardware/dmmc02_system_core_verification.md)。
+首版面向开发板 C 和 DM-MC02，交付全流程 VS Code + CMake 开发环境、公共模块库和独立台架示例。[首版范围与验收标准](docs/architecture/overview.md#首版交付范围)
 
-| 目标 | 构建入口 | 当前状态 |
+当前仓库已接入 L1–L6 双板软件框架、公共设备组件、诊断与独立台架。各模块的板卡范围、实测结果和待验项见[能力矩阵](docs/architecture/capability-matrix.md)和[执行记录](docs/architecture/execution-log.md)。Phase 14 已实测两板的静态 FreeRTOS 和 BMI088。
+
+| 目标 | 构建入口 | 支持状态 |
 | --- | --- | --- |
-| Windows 主机 | `host-debug` | C11 冒烟测试及 System Core 主机测试 |
-| RoboMaster 开发板 C | `f407-debug`、`f407-release` | STM32F407 平台入口已建立，待接入已核实的板端工程 |
-| 达妙 DMMC02 | `dmmc02-debug`、`dmmc02-release` | 可构建 System Core 裸机镜像。Debug 镜像已完成 Phase 05.5 实板验证 |
-| STM32G431 | 平台扩展目录 | 随首块具体板卡接入建立 BSP 和构建入口 |
+| Windows 主机 | `host-debug` | MSVC C11，CTest 覆盖 System Core、通用驱动和设备组件 |
+| RoboMaster 开发板 C | `f407-bmi088-debug` | 静态 FreeRTOS，SPI1 BMI088，历史 I2C3 IST8310 已验收 |
+| 达妙 DM-MC02 | `dmmc02-bmi088-debug` | 静态 FreeRTOS，SPI2 BMI088，历史 I2C2 外接 VL53L0X 已验收，I2C1 实板待测 |
+| STM32G431 | 平台扩展目录 | 等待具体板型及 BSP |
+
+现场只有一只 Horco，所以目前 Board C 接 ST-LINK，DM-MC02 接 Horco。按实际 SWD 接线与工具支持选择探针。VL53L0X 是测试期间外接到 DM-MC02 I2C2 的模块，普通固件可在未安装该模块时运行。
+
+普通固件仍可用 `f407-debug` 和 `dmmc02-rtos-debug` 构建。Phase 14 实板使用诊断镜像。本轮团队示例验收覆盖干净构建与链接。
 
 ## 目录
 
@@ -32,35 +40,87 @@ RMEC/
 
 从 `robots` 选择整机配置，由 `application` 实现业务，由 `components` 提供可测试的通用能力。`bsp` 将板级接口连接到 `platform` 的硬件实现。依赖关系及接口所有权见 [架构说明](docs/architecture/overview.md)。
 
-## Windows 11 快速开始
+## Windows 快速开始
 
-1. 准备 Git、CMake 3.21 或更高版本、Ninja 和支持 C11 的主机编译器。使用 MSVC 时，从 **Developer PowerShell for VS 2022** 启动 VS Code。
-2. 用 VS Code 打开仓库根目录并安装推荐扩展。板端开发还需要 STM32CubeMX、ARM GNU Toolchain，以及 CMSIS-DAP 与 OpenOCD。
-3. 在仓库根目录检查环境并验证主机链路。
+安装 Git、CMake 3.21 或更新版本、Ninja 和 Visual Studio 2022 的 C++ 桌面开发组件。从 **Developer PowerShell for VS 2022** 进入仓库。VS Code 用户可以从同一个终端运行 `code .`。
 
 ```powershell
-.\tools\setup\check-tools.ps1
 cmake --preset host-debug
-cmake --build --preset host-debug
+cmake --build --preset host-debug --parallel 2
 ctest --preset host-debug
 ```
 
-也可以运行 VS Code 的 `Unit Test` 任务，它会先配置再构建。`Clean` 可以清理已成功配置的 preset 的产物。全部 preset 的输出分别位于 `out/build/<preset>/`。
+### 双板 BMI088 示例
 
-ARM 工具链从 `ARM_GNU_TOOLCHAIN_BIN` 指定的 `bin` 目录或 PATH 查找。配置前在同一个开发环境中设置变量。DM-MC02 构建命令如下。
+安装 xPack ARM GCC `13.3.1-1.1`。将变量指向解压后的 `bin`，也可从 PATH 提供同版工具链。首次运行依赖准备命令需要访问 GitHub。
 
 ```powershell
+$env:ARM_GNU_TOOLCHAIN_BIN = 'C:/Tools/xpack-arm-none-eabi-gcc-13.3.1-1.1/bin'
+cmake -P tools/setup/board-c-deps.cmake
 cmake -P tools/setup/dmmc02-deps.cmake
-cmake --preset dmmc02-debug
-cmake --build --preset dmmc02-debug
+cmake -P tools/setup/dmmc02-freertos.cmake
+cmake --preset f407-bmi088-debug
+cmake --build --preset f407-bmi088-debug --parallel 2
+cmake --preset dmmc02-bmi088-debug
+cmake --build --preset dmmc02-bmi088-debug --parallel 2
 ```
 
-DM-MC02 Release 使用 `dmmc02-release`。环境配置和任务入口见 [开发环境](docs/development/workflow.md)，板端操作见 [最小固件记录](docs/hardware/dmmc02_minimal_firmware.md)。
+只构建一块板时，运行该板的依赖脚本与两板共用的 FreeRTOS 脚本。脚本使用固定版本的 Board C 官方参考、STM32H7 CMSIS/HAL 和 FreeRTOS V11.3.3。已有 `reference/board_c/` 克隆需保持干净并位于指定版本。
 
-## 后续路线
+| 板卡 | ELF 路径（同目录有同名 MAP 和 HEX） | 绑定 |
+| --- | --- | --- |
+| Board C | `out/build/f407-bmi088-debug/platform/stm32f407/firmware/rmec_board_c_rtos_bmi088_example.elf` | SPI1、PA4/PB0 双片选 |
+| DM-MC02 | `out/build/dmmc02-bmi088-debug/rmec_dmmc02_rtos_bmi088_example.elf` | SPI2、PC0/PC3 双片选 |
 
-1. 跟踪 [DM-MC02](docs/hardware/dmmc02.md) 实板证据与 [开发板 C](docs/hardware/board_c.md) 的接入条件。
-2. 按板端阶段分别验证最小固件、系统层适配和 RTOS 配置。
-3. 逐个设计和测试独立模块，通过 `robots` 集成。在确定具体 G431 板卡后补充对应 BSP。
+加载对应 ELF 的符号，运行后暂停，在调试器 Watch 中查看 `rmec_bmi088_example_output`。`timestamp_ms` 是本次读取完成时的板载启动毫秒计数。`valid=true` 表示本次六轴数据可用。`status` 提供读取结果，BUSY 表示数据尚未就绪。`accel_m_s2[3]` 为 m/s²，`gyro_rad_s[3]` 为 rad/s，均按芯片 X/Y/Z 排列。`valid_samples` 统计有效读取。应用负责芯片坐标到安装坐标的变换。 [组件说明](docs/modules/bmi088.md) · [共享示例](application/bmi088_example/bmi088_example.c)
+
+双板 Classic CAN 台架使用 `f407-can-bench-debug` 和 `dmmc02-can-bench-debug`，默认静默监听。 [CAN 台架用法和接线验收范围](docs/modules/can_bench.md)
+
+GitHub Actions 使用相同 presets 执行 Host CTest 和两板 Debug 构建。 [CI 配置](.github/workflows/build.yml)
 
 团队协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)，项目许可状态见 [LICENSE](LICENSE)。
+
+双板轮式机器人入口为 `f407-robot-debug` 与 `dmmc02-robot-debug`。沿用上面的固定依赖准备命令。 [机器人组装、串口映射和限制](robots/wheeled/README.md)
+
+## 团队台架构建与调试
+
+源码 ZIP 解压后，在 Visual Studio Developer PowerShell 中进入根目录。按上文准备固定依赖并运行 Host CTest，再运行以下命令。
+
+```powershell
+cmake --preset f407-robot-debug
+cmake --build --preset f407-robot-debug
+cmake --preset dmmc02-robot-debug
+cmake --build --preset dmmc02-robot-debug
+```
+
+两个入口默认 CAN 静默，使用实际 UART 输入和共享 Middleware。VS Code 的 `Build f407-robot-debug`、`Build dmmc02-robot-debug` 以及对应 `Attach` 配置与产物匹配。按接线和目标支持选择探针。当前 Board C 的示例配置使用 ST-LINK，DM-MC02 使用 Horco。设置 `RMEC_OPENOCD`、`RMEC_OPENOCD_SCRIPTS`、`ARM_GNU_TOOLCHAIN_BIN` 后再连接。Attach 前确认板上镜像与 ELF 匹配。下载前按项目 Flash 门禁识别目标与保护状态，确认 HEX 覆盖范围，对所有受影响扇区独立读取两份完整备份并核对可信基线，写后 Verify 和完整读回。 [调试与下载流程](docs/development/dmmc02_debug_workflow.md) · [Flash 门禁](.agents/skills/rmec-flash-readback/SKILL.md)
+
+## Team engineering tools
+
+In a Visual Studio Developer PowerShell, run `tools/setup/check-tools.ps1` to list available tools. Use Python 3.10 or newer. The candidate records tool and dependency versions. [Toolchain baseline](tools/team/toolchain.json)
+
+```powershell
+python tools/team/engineering.py config robots/wheeled/bench.json robots/wheeled/bench.inc
+python -m unittest discover -s tools/team
+cmake --preset host-debug
+cmake --build --preset host-debug
+ctest --preset host-debug -R rmec_robot_control_chain -V
+python tools/team/release.py pack out/team/RM-EC-A-source.zip --version A-engineering-1
+python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/team/unpacked
+```
+
+Use `python tools/team/engineering.py timeline capture.txt` for the six hexadecimal columns emitted by the diagnostic UART. The result keeps capture order and raw board millisecond values. The optional `drop`, `recover` and `timeout` lines carry externally observed counters or events, followed by decimal milliseconds and the observed value. UART fault lines alone cannot establish those events. Set `ARM_GNU_TOOLCHAIN_BIN` before rebuilding. The source archive includes a version manifest and file digests. Review the manifest before sharing a working-tree candidate.
+
+## 服务与诊断工具
+
+任务登记表为固定八槽，支持周期、事件、后台三类。正常机器人入口登记控制周期并采集运行时间、栈余量及超预算数。跨任务消息包装用 FreeRTOS 临界区保护拷贝，通知位仅提示读取最新值。每个消费者保留自己的游标，通知可能合并。
+
+诊断台架的 UART 在六列故障记录之外发送 `drop`、`recover`、`timeout` 三种行。两种累计计数可合并到最新值，恢复保留最近一次待发记录。用 `python tools/team/engineering.py timeline capture.txt --html timeline.html` 生成可离线打开的时间线。运行 `tools/team/check-increment.ps1` 对选定增量执行 clang-format 和 Clang 静态分析。 [模块成熟度](docs/modules/maturity.md)
+
+### RTOS 任务占用与机器人诊断导出
+
+常规 RTOS 镜像默认启用 `RMEC_CPU_PROFILE`。Bootstrap 每约 1 秒从 FreeRTOS 任务表采样，包括 Idle 和当前镜像启用的任务。`rmec_cpu_profile` 最多容纳 16 项。`permille` 是该任务两次累计周期差除以同窗 DWT 总周期差后乘 1000、向下取整。`UINT32_MAX` 代表首窗、新任务、空窗或不一致的窗口。DWT 32 位差值扩展为 64 位累计值，相邻取样必须短于一次硬件计数回绕。中断时间可能归到被中断的任务。
+
+暂停目标后，在 GDB 执行 `source tools/debug/robot-diagnostics.gdb`。`rmec-task-profile` 导出任务名、占用和栈余量。正式机器人用 `rmec-robot-log` 导出最近 16 条诊断文本，可交给 `engineering.py timeline`。默认诊断经 SWD 内存读取，不使用 DBUS 或裁判串口。可在 `robot.log` 检查离线和恢复状态转换。
+
+ADC 和 RS485 的独立候选、资源所有权及验证范围见 [ADC、TIM 与 RS485](docs/modules/adc_rs485.md)。`RMEC-MANIFEST.json` 的 `git_base` 是候选所基于的提交。候选身份由版本、源码清单及逐文件 SHA-256 共同确定。团队收到 ZIP 后可验证清单并在新目录构建。正式 tag 由团队发布流程创建。

@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param()
 
-$tools = @('git', 'cmake', 'ctest', 'ninja', 'arm-none-eabi-gcc', 'arm-none-eabi-gdb',
+$tools = @('python', 'git', 'cmake', 'ctest', 'ninja', 'arm-none-eabi-gcc', 'arm-none-eabi-gdb',
     'arm-none-eabi-objcopy', 'openocd', 'clang-format')
 
 foreach ($tool in $tools) {

@@ -1,6 +1,8 @@
 # RoboMaster 开发板 C · STM32F407
 
-当前状态为平台入口已建立，真实工程待导入。板卡资料以具体硬件版本为准。
+当前裸机 Debug/Release 已集成，Phase 11.3 实测普通启动和 I2C3 IST8310。UART 诊断使用三针接口，板壳丝印 UART1，对应 MCU USART6 TX PG14 AF8。板卡资料以具体硬件版本为准。 [实板报告（归档索引）](../development/evidence-index.md#evidence-18)
+
+目前因现场只有一只 Horco，Board C 连接 ST-LINK。探针按实际接线和工具对 STM32F407 的支持选择。
 
 - [ ] 板卡型号、PCB 版本与完整 MCU 料号，确认实际 Flash、RAM 和封装。
 - [ ] 官方手册、接口图或原理图，以及与板卡版本对应的原厂工程或 `.ioc`。
