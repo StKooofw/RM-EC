@@ -59,6 +59,34 @@ static const rmec_board_info_t board_info = {.name = "TEST", .revision = "UNKNOW
 static const rmec_board_t board = {&board_info, mock_board_init, mock_key_high};
 static const rmec_system_config_t config = {mock_platform_init, &board, &time_source};
 
+static int test_application_startup(void);
+static int test_application_startup_failure(void);
+
+typedef struct {
+    rmec_system_t *system;
+    rmec_system_state_t create_state;
+    rmec_system_state_t start_state;
+    unsigned int create_calls;
+    bool task_created;
+    bool task_started;
+    rmec_status_t create_result;
+} application_substitute_t;
+
+static rmec_status_t create_application_task(void *context)
+{
+    application_substitute_t *substitute = context;
+    substitute->create_state = rmec_system_get_state(substitute->system);
+    ++substitute->create_calls;
+    substitute->task_created = substitute->create_result == RMEC_OK;
+    return substitute->create_result;
+}
+
+static void start_application_task(application_substitute_t *substitute)
+{
+    substitute->start_state = rmec_system_get_state(substitute->system);
+    substitute->task_started = true;
+}
+
 static int test_status(void)
 {
     const rmec_status_t codes[] = {RMEC_OK,
@@ -126,6 +154,82 @@ static int test_lifecycle(void)
     CHECK(rmec_system_get_state(&system) == RMEC_SYSTEM_RUNNING);
     CHECK(rmec_system_is_ready(&system));
     CHECK(rmec_system_start(&system) == RMEC_ERROR_BUSY);
+    CHECK(test_application_startup() == 0);
+    CHECK(test_application_startup_failure() == 0);
+    return 0;
+}
+
+static int test_application_startup(void)
+{
+    application_substitute_t board_c = {0};
+    application_substitute_t dmmc02 = {0};
+    application_substitute_t *boards[] = {&board_c, &dmmc02};
+    for (unsigned int i = 0; i < sizeof(boards) / sizeof(boards[0]); ++i) {
+        rmec_system_t system = {0};
+        boards[i]->system = &system;
+        boards[i]->create_result = RMEC_OK;
+        const rmec_system_application_t application = {
+            .create_task = create_application_task,
+            .context = boards[i],
+        };
+        CHECK(rmec_system_init(&system, &config) == RMEC_OK);
+        CHECK(rmec_system_create_application_task(&system, &application) == RMEC_OK);
+        CHECK(boards[i]->create_state == RMEC_SYSTEM_READY);
+        CHECK(boards[i]->create_calls == 1U && boards[i]->task_created);
+        CHECK(system.application_task_creation_attempted && system.application_task_created);
+        CHECK(rmec_system_start(&system) == RMEC_OK);
+        CHECK(rmec_system_get_state(&system) == RMEC_SYSTEM_RUNNING);
+        start_application_task(boards[i]);
+        CHECK(boards[i]->task_started && boards[i]->start_state == RMEC_SYSTEM_RUNNING);
+    }
+    return 0;
+}
+
+static int test_application_startup_failure(void)
+{
+    rmec_error_record_t record;
+    rmec_system_t missing = {0};
+    CHECK(rmec_system_init(&missing, &config) == RMEC_OK);
+    CHECK(rmec_system_create_application_task(&missing, NULL) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_system_get_state(&missing) == RMEC_SYSTEM_ERROR);
+    CHECK(rmec_system_start(&missing) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_error_read(&missing.errors, &record) == RMEC_OK);
+    CHECK(record.code == RMEC_ERROR_NOT_INITIALIZED && record.module == RMEC_MODULE_SYSTEM);
+    CHECK(record.severity == RMEC_SEVERITY_FATAL && record.timestamp_valid);
+    CHECK(record.timestamp_ms == tick_ms);
+
+    rmec_system_t duplicate = {0};
+    application_substitute_t substitute = {
+        .system = &duplicate,
+        .create_result = RMEC_OK,
+    };
+    const rmec_system_application_t application = {
+        .create_task = create_application_task,
+        .context = &substitute,
+    };
+    CHECK(rmec_system_init(&duplicate, &config) == RMEC_OK);
+    CHECK(rmec_system_create_application_task(&duplicate, &application) == RMEC_OK);
+    CHECK(rmec_system_create_application_task(&duplicate, &application) == RMEC_ERROR_BUSY);
+    CHECK(substitute.create_calls == 1U && duplicate.application_task_created);
+    CHECK(rmec_system_get_state(&duplicate) == RMEC_SYSTEM_ERROR);
+    CHECK(rmec_error_read(&duplicate.errors, &record) == RMEC_OK);
+    CHECK(record.code == RMEC_ERROR_BUSY && record.severity == RMEC_SEVERITY_FATAL);
+    CHECK(record.timestamp_valid && record.timestamp_ms == tick_ms);
+
+    rmec_system_t failed = {0};
+    substitute.system = &failed;
+    substitute.create_calls = 0U;
+    substitute.task_created = false;
+    substitute.create_result = RMEC_ERROR_HARDWARE;
+    CHECK(rmec_system_init(&failed, &config) == RMEC_OK);
+    CHECK(rmec_system_create_application_task(&failed, &application) == RMEC_ERROR_HARDWARE);
+    CHECK(substitute.create_calls == 1U && !substitute.task_created);
+    CHECK(rmec_system_get_state(&failed) == RMEC_SYSTEM_ERROR);
+    CHECK(rmec_system_start(&failed) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_error_read(&failed.errors, &record) == RMEC_OK);
+    CHECK(record.code == RMEC_ERROR_HARDWARE && record.module == RMEC_MODULE_SYSTEM);
+    CHECK(record.severity == RMEC_SEVERITY_FATAL && record.timestamp_valid);
+    CHECK(record.timestamp_ms == tick_ms);
     return 0;
 }
 
@@ -210,6 +314,8 @@ int main(int argc, char **argv)
         int (*run)(void);
     } tests[] = {{"status", test_status},       {"error", test_error},
                  {"lifecycle", test_lifecycle}, {"lifecycle_failure", test_lifecycle_failure},
+                 {"application_startup", test_application_startup},
+                 {"application_startup_failure", test_application_startup_failure},
                  {"timebase", test_timebase},   {"board", test_board}};
     if (argc == 2) {
         for (unsigned int i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
