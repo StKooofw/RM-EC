@@ -1,7 +1,6 @@
 #include "stm32h7_uart_async.h"
 #include "stm32h7xx_hal.h"
 
-#include <stdlib.h>
 #ifdef RMEC_DMMC02_RTOS
 #include "task.h"
 BaseType_t xTaskGetSchedulerState(void) { return taskSCHEDULER_RUNNING; }
@@ -19,7 +18,9 @@ uint32_t uart_dmmc02_mock_tick = 1234U;
 static uint32_t ipsr;
 static uint32_t primask;
 static uint32_t enabled_irqs[TIM23_IRQn + 1U];
+static uint32_t pending_irqs[TIM23_IRQn + 1U];
 static uint32_t priorities[TIM23_IRQn + 1U];
+static void (*irq_enable_hook)(IRQn_Type irq);
 
 typedef struct {
   GPIO_TypeDef *port;
@@ -72,9 +73,14 @@ void NVIC_SetPriority(IRQn_Type irq, uint32_t priority) {
   priorities[irq] = priority;
 }
 
-void NVIC_ClearPendingIRQ(IRQn_Type irq) { (void)irq; }
+void NVIC_ClearPendingIRQ(IRQn_Type irq) { pending_irqs[irq] = 0U; }
 
-void NVIC_EnableIRQ(IRQn_Type irq) { enabled_irqs[irq] = 1U; }
+void NVIC_EnableIRQ(IRQn_Type irq) {
+  enabled_irqs[irq] = 1U;
+  if (irq_enable_hook != NULL) {
+    irq_enable_hook(irq);
+  }
+}
 
 void NVIC_DisableIRQ(IRQn_Type irq) {
 #ifdef RMEC_ROBOT_SERIAL_HOST
@@ -93,3 +99,11 @@ const GPIO_InitTypeDef *uart_dmmc02_last_gpio_config(void) {
 }
 
 uint32_t uart_dmmc02_irq_priority(IRQn_Type irq) { return priorities[irq]; }
+
+void uart_dmmc02_set_irq_pending(IRQn_Type irq) { pending_irqs[irq] = 1U; }
+
+uint32_t uart_dmmc02_irq_pending(IRQn_Type irq) { return pending_irqs[irq]; }
+
+void uart_dmmc02_set_irq_enable_hook(void (*hook)(IRQn_Type irq)) {
+  irq_enable_hook = hook;
+}
