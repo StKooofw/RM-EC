@@ -60,7 +60,7 @@ flowchart LR
 1. `RESET → INITIALIZING → PLATFORM_READY → BOARD_READY → READY` 由 Core 串行完成。校验、平台或板级初始化失败转 `ERROR`，沿用各自 FATAL 来源和时间戳有效位。板端入口按既有失败出口停机，避免重复进入启动。
 2. 应用在 `READY` 且调度器未启动时创建。普通镜像传 `NULL` 并由入口跳过该项。创建失败保留返回码和 FATAL，退出启动路径，调度器不启动。既有静态任务此时仍未运行。调度器意外返回同样走板端启动故障出口。此阶段出现应用初始化失败时，修正配置后由受控重启重新建立静态启动状态。
 3. Bootstrap 在首个应用任务执行前发布 `RUNNING`，可用时基是外设启动前置。共享 #12 的回归判据。保留 Board C 普通 RTOS 和 V1 的暂停/恢复观测。实施时先核对 CAN bench 的时基依赖和既有自检，显式保留相应镜像的暂停策略及首个应用派发顺序。
-4. 运行期由任务按取得资源的逆序回滚。例如裁判 UART 启动失败时关闭已启动的 DBUS，CAN 启动失败时关闭已启动的 RX。保留启动失败状态并抑制输出。停机先隔离自有 IRQ 或 DE、排清本实例进度与终态，再释放能证实隔离的资源。发生故障时保留根因、未确认进度和必要的 claim。恢复由当前所有者显式执行，沿用现有时效与重新 arm 条件。该阶段维持各模块原有的 `stop`、`deinit` 和恢复合同。
+4. 运行期由任务按实际所有权回滚。保留 #4 的双路 UART 独立启动与恢复。单路启动或运行故障只清理本路已取得的资源，健康路保持配置、运行状态和代次。故障路按独立的 RTOS tick 预算重试，停用后须通过 `deinit` 确认隔离才能重新 `init` 和 `start`。任一路重启后，两路输入重新满足新鲜度和使能条件，健康路继续运行。只有 CAN 启动失败、Robot 任务放弃运行时才释放两路输入。停机先隔离自有 IRQ 或 DE、排清本实例进度与终态，再释放能证实隔离的资源。故障保留根因、未确认进度和必要的 claim，恢复后的输出沿用现有时效与显式重新 arm 条件。
 
 ### H7 RS485 V1 和异步实例
 
@@ -68,7 +68,20 @@ flowchart LR
 
 ## 实施顺序与验收
 
-**第一步**在批准的组合 SHA 上复核 `#4`、`#12`、`#7` 实际祖先与冲突。复用 `#4` 的一项静态回调和 BSP UART 边界，按上图抽出 H7 运行时并迁移两板 CAN bench 组合。第二步在 RS485 对应实现基线上处理 V1 注入与共享 claim。两个改动分别提交并运行自己的定向回归，随后做同 SHA 组合回归。
+**第一步**在批准的公共组合 SHA 上复核 `#4`、`#12`、`#7` 的祖先和冲突，并以本节的离线前置证据对照。复用 `#4` 的一项静态回调和 BSP UART 边界，按上图抽出 H7 运行时并迁移两板 CAN bench 组合。Board C 的 CAN bench 当前直接创建任务，`application_task_created` 仍为假。迁移为通用回调会改变 TIM7 暂停自检的选择。用 CAN bench 首次派发验证 TIM7 连续可用，保留普通 RTOS 和独立 V1 的暂停/恢复对照。第二步在 RS485 对应实现基线上处理 V1 注入与共享 claim。两个改动分别提交并运行自己的定向回归，随后做同 SHA 组合回归。
+
+本地验证输入为组合树 `64700005ced110951940f0c8290bc1964a66336d`，公共集成起点仍待总控批准。按 CMake codemodel、实际编译命令和 ARM `nm -u` 对账，以下六种 ARM 构建均通过。历史 `system-core-baseline/runtime-undef.csv` 的六条对象记录也已复读匹配 SHA-256 和选定符号。
+
+| 实测预设 | 入口与运行时对象的依赖 |
+| --- | --- |
+| `f407-robot-debug` | `main.c.obj` 引用 `rmec_wheeled_robot_create_task`，由 `robots/wheeled/assembly.c` 提供。`board_c_rtos.c.obj` 只引用通用应用创建入口。 |
+| `f407-can-bench-debug` | `board_c_rtos.c.obj` 直接引用 `rmec_can_bench_create_task`，并保留条件性的通用入口引用。具体创建函数由 `application/can_bench/can_bench.c` 提供。 |
+| `f407-rtos-debug` | `main.c` 传空应用描述。运行时对象保留条件性的通用入口引用，无具名 L6 引用。 |
+| `dmmc02-robot-debug` | H7 `rtos/main.c.obj` 同时包含镜像组装和运行时，引用通用入口及 `rmec_wheeled_robot_create_task`。 |
+| `dmmc02-can-bench-debug` | 同一个 H7 `rtos/main.c.obj` 直接引用 `rmec_can_bench_create_task`。 |
+| `dmmc02-rtos-debug` | H7 `rtos/main.c.obj` 仍含入口与运行时，无具名 APP 创建引用。 |
+
+仓库外 `system-core-preflight-64700005/` 归档包含 `handoff.md`、`preflight.py`、实际对象对账和夹具结果。精确输入树 Host 通过 123/123。两板 ARM 链接夹具共 **8 个拒绝、6 个允许**。每板拒绝本地声明并直接调用 Robot 或 CAN bench 两例，以及运行时直接链接 Robot 或 CAN bench 两例。每板允许普通空描述、Robot 通用回调和 CAN bench 通用回调。14 个夹具均可生成 ELF，门禁单独判定依赖违规。该证据限于对象、构建关系和既有 Host 行为。
 
 | 检查 | 通过判据 |
 | --- | --- |
@@ -80,7 +93,7 @@ flowchart LR
 
 ### 两板 RTOS 运行时的链接门禁
 
-分别检查 Board C 和 DM-MC02 的 Robot、CAN bench 与普通 RTOS 组合。根据实际编译输入区分运行时对象、固件组装入口对象和 L6 对象。检查运行时自身的目标链接依赖，并在最终链接前用 ARM 对象符号表列出运行时的具名未定义符号，对照 L6 对象及库的导出符号。运行时直接链接 L6 目标，或引用 `rmec_wheeled_robot_create_task`、`rmec_can_bench_create_task` 等 L6 符号，均判失败，即使最终 ELF 可以成功链接。报告板卡、组合、引用对象或链接目标及违规符号。最终固件目标仍可由组装入口汇集运行时和所选 L6 模块。
+分别检查 Board C 和 DM-MC02 的 Robot、CAN bench 与普通 RTOS 组合。正式门禁须按实际编译输入识别运行时、固件组装入口和 L6 的目标角色，并从实际 L6 对象及库提取符号导出集。检查运行时自身的目标链接边，包括经别名引入的目标，覆盖静态库和对象库，并在最终链接前将运行时对象的具名未定义符号与该导出集比对。运行时直接链接 L6 目标或引用 L6 导出符号均判失败，即使最终 ELF 可以成功链接。夹具中的目标名和两个创建函数只用来验证检测方法。门禁报告板卡、组合、引用对象或链接目标及违规符号。最终固件目标仍可由组装入口汇集运行时和所选 L6 模块。
 
 | 用例 | 门禁预期 |
 | --- | --- |
