@@ -109,6 +109,11 @@ static void runtime_contract(void)
         observed.code == record.code && observed.timestamp_ms == record.timestamp_ms &&
         rmec_error_clear(&runtime_system->errors) == RMEC_OK;
 
+    /* The application can begin using the HAL timebase at Bootstrap's first yield. */
+    if (runtime_system->application_task_created) {
+        return;
+    }
+
     HAL_SuspendTick();
     uint32_t hal = HAL_GetTick();
     TickType_t sched = xTaskGetTickCount();
