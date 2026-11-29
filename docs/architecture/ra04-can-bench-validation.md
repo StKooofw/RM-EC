@@ -66,3 +66,22 @@ ctest --preset host-debug -R ^rmec_ra04_can_ --output-on-failure
 | 受控错误 | 首先采集单发无 ACK 对照。另安排能在隔离条件下重复产生实际 bus-off 的故障夹具。故障窗口内记录线侧错误、控制器状态、实例代次及唯一终态。停注入后获取静默等待阶段、显式恢复和恢复后单发的独立证据。 |
 
 [PR #7](https://github.com/StKooofw/RM-EC/pull/7) 当前头 `286bf6b3642c964c2aedc3d9d42a4df305d95515` 已包含 PR #5 的 `7d91ef9732587508ca9e7bb75fc29082472fab1c`。PR #10 的诊断提交位于独立分支，两个 PR 从该 CAN 实现基线起的 CAN 路径增量无重叠。主控组合时使用 PR #10 的诊断增量，CAN 实现由 #7 的祖先提供。
+
+## Issue #15 首批离线核对（2026-11-29）
+
+两板候选各只启用一个物理控制器。Board C 的 CAN1 为 bxCAN，AF9 走 PD0/PD1，APB1 为 42 MHz，名义位时间为 `3 × (1+10+3)`，采样点约 78.6%。固定例程可确认 MCU 接线和时序，现场板卡修订、收发器供电和端接仍待核对。DM-MC02 的 FDCAN1 使用 Classic，AF9 走 PD0/PD1，内核取 HSE 24 MHz，名义位时间为 `1 × (1+17+6)`，采样点 75%。固定 V1.0 图纸的 CAN1 电路标出 U1、P2、CAN1_H/L 和 120 Ω 支路。待确认实际板卡版本、支路装配及收发器供电。来源见本页固定参考和 [CAN 板级说明](../modules/can_bench.md)。
+
+线侧开始前记录板卡及对端型号和修订、对端收发模式、无执行器隔离、CAN_H/L 和参考地、收发器电源及测试线拓扑。断电分别测量两端端接，再测总线 CAN_H 对 CAN_L，两个 120 Ω 并联的名义结果为 60 Ω。独立监听设备需能记录 ACK 槽和错误帧，对端需能产生所需帧格式、序号和速率。保留原始轨迹、对端日志、板端报告、测试时长和共同时间参照。端接依据见 [TI SLLA270 §4.5](https://www.ti.com/lit/an/slla270/slla270.pdf)。
+
+| Issue #15 场景 | 可用证据与缺口 |
+| --- | --- |
+| ACK、发送完成与失败 | 命令 `3` 每次只受理一个请求。保存 `tx_accepted`、`tx_enqueued`、`tx_controller_terminal`、`last_tx.outcome`、`last_tx.stop_reason` 与 `tx_ack`，用外部序号和 ACK 槽核对物理发送及指定对端接收。以 ACK 对端的 normal 与 listen-only 分别运行。对端业务处理需对应应用记录。`command_status` 反映工装操作状态。超时统计按单发记录中的 `RMEC_CAN_TX_TIMEOUT` 计数。命令 `5` 只保存最后一笔终态及按结果汇总的计数，整窗逐请求的停止原因与时间需补采。 |
+| 静默 RX 与过滤 | 命令 `1`。逐类发匹配标准数据帧、非匹配 ID、同基 ID 扩展帧和远程帧，保存实际上线路的帧类和序号。按对端日志核对 `rx_probe`、`rx_peer`、`rx_unexpected` 与 `rx_bad_payload`。静默 ACK 结论来自线侧采集。 |
+| 过载及错误计数 | 命令 `1` 测各负载档并记录线速或帧率、样本长度和时长，命令 `4` 复现暂停取 FIFO。保留过载锁存事件、RX epoch、消费恢复计数和读空时标。精确丢帧数按线侧发出的序号与板端接收结果核算，若现有累计及末帧字段无法重建中间序号，则分段取样或将精确值标记未知。错误分类和 TEC/REC 趋势需额外硬件证据。 |
+| 对端停止、断开与重连 | 先静默收一批定序帧，记录快照。控制对端停止或断开后，用同一诊断命令观察无新 RX、记录断开事件和端接状态，另用单发留取 TX 结果。恢复对端后再次验证静默 RX 及主动单发 ACK。工装没有物理断线探针或上层 freshness watchdog，记录观察区间和外部事件来源。 |
+| bus-off 与恢复时延 | 使用 `5`，保存板端 `FAULTED` 与 `RMEC_CAN_BUS_OFF`、硬件 `ESR.BOFF` 或 `PSR.BO`/`IR.BO`，并保存故障注入和停止注入时刻。先等待一段可观测的静默期，确认代次保持且无旧帧重发。`6` 的 `finished_ms - started_ms`（模 `2^32`）仅代表任务执行显式恢复命令的耗时。同一命令完成后在静默模式采集 `0x6a1` 的 `rx_first_ms` 和新代次，保存快照后用 `3` 验证新 TX 与显性 ACK。故障解除至首次有效 RX 和首次显性 ACK 分别用关联的外部时间基准计算。硬件 bus-off 到软件发现的精确延迟需要同基准的两端事件采样，目前报告只提供轮询快照。 |
+| 多实例资源 | 两板本镜像分别只绑定 CAN1/FDCAN1。物理 claim 冲突已有 Host 和寄存器替身证据。当前配置没有第二实体控制器，因此本轮双实体并发判据不适用。 |
+
+当前 Board C 等主控完成 UART 窗口交接。历史 Sector 0/1 双读与归档一致，历史静默内环回 128/128，适用于原镜像。PR #10 候选的内环回和线侧验收均待执行。现场未确认独立 CAN 对端、端接实测、执行器隔离、ACK 采集和 bus-off 夹具。MC02 新镜像写入继续 **BLOCKED**。原始物证保存在仓库外的台架记录，Host 诊断回放保留软件证据属性。参考 [Issue #15](https://github.com/StKooofw/RM-EC/issues/15) 和 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。
+
+核对时 `main` 与 `develop` 均为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#4 目标为 `develop`，其头 `d8f7280660deb25b2c680451983eaef3fb3779d8` 是 #7 的直接审查基线。#5 的 CAN 实现头 `7d91ef9732587508ca9e7bb75fc29082472fab1c` 已是 #7 的祖先，同时是 #10 当前基线。#10 的增量尚未进入 #7。合并前由总控复核，并完成 ChatGPT 独立审查、反馈修复和复审。[PR #4](https://github.com/StKooofw/RM-EC/pull/4) · [PR #5](https://github.com/StKooofw/RM-EC/pull/5) · [PR #7](https://github.com/StKooofw/RM-EC/pull/7) · [PR #10](https://github.com/StKooofw/RM-EC/pull/10)
