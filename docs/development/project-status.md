@@ -11,7 +11,7 @@
 | UART / #14 | `feature/ra03-uart-review` 的启动和运行期恢复通过独立技术复审。`feature/uart-bench-validation` 已跟进 #4，复验正式镜像、同步 V1 和 RX 工装。 |
 | CAN / #15 | `feature/can-bench-validation` 的恢复取证修订已推送。检查同一次 Bus-Off 恢复代次、有效首帧和真实 ACK 取证入口。 |
 | RS485 / #16 | `feature/rs485-bench-validation` 的半帧超时和终态票据修订已通过独立复审。真实对端与精确 TC 同步采样均待验。 |
-| 架构与工程 / #13、#17、#18 | SPI2 DMA/BMI088 的补丁和专项 CI 已交付，双板 Topic 工装独立交付。Motor Service 双配置和诊断故障留存分别在 #22、#23 交付并通过独立复审。I2C 组合读恢复已在 #25 交付并通过独立复审。ADC1 启动超时占用 ADC12 的修复在 #26 交付并通过独立复审。Board C RGB TIM5 CH1/2/3 在 #27 接入 PWM V1 并通过独立复审。#19 实施等待已审的组合基线。#18 写入 **BLOCKED**。 |
+| 架构与工程 / #13、#17、#18 | SPI2 DMA/BMI088 的补丁和专项 CI 已交付，双板 Topic 工装独立交付。Motor Service 双配置和诊断故障留存分别在 #22、#23 交付并通过独立复审。I2C 组合读恢复 #25、ADC12 启动超时恢复 #26 与 Board C RGB PWM #27 均已交付并通过独立复审。下一项为 Motor Service 与设备协议解耦设计审查，先交付基于源码的接口边界报告。#19 实施等待已审的组合基线。#18 写入 **BLOCKED**。 |
 
 ### 本轮远端交付
 
@@ -29,10 +29,10 @@
 
 | [#24 ARM Middleware 门禁](https://github.com/StKooofw/RM-EC/pull/24) `93c3db077447bd92e72714e7ecbb6003ad4a48ae` | 双板 Robot Release 作业实际链接独立验证目标的 Debug/Release 4/4。旧 #22 快照触发链接失败，当前门禁通过独立复审。[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46280512544) |
 | [#25 H723 I2C](https://github.com/StKooofw/RM-EC/pull/25) `f03ba112a17242c67f2ff611fd6a11d82715e4c9` | 正式组合读中途超时、需重建、重试及 I2C2 隔离通过正负向。Host 91/91、ARM 6/6，裸机与 RTOS 新用例均在 [PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46280699090) 实际运行。独立复审通过。 |
-| [#26 ADC 启动恢复](https://github.com/StKooofw/RM-EC/pull/26) `81c88504062331561715219bad411d4ba9bd5e0d` | ADCAL、ADRDY 启动超时后重置本次取得的 ADC12 组资源，Host 94/94、双板 ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46281432867)，独立复审通过。 |
-| [#27 Board C RGB PWM](https://github.com/StKooofw/RM-EC/pull/27) `84092225d7d4c6b16bcb4cbd4777f17c049027b8` | TIM5 RGB 三路静态绑定及共享 PSC/ARR、多通道所有权和 UART 隔离通过 Host 90/90、ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46282672970)，独立复审通过。波形 NOT TESTED。 |
+| [#26 ADC 启动恢复](https://github.com/StKooofw/RM-EC/pull/26) `81c88504062331561715219bad411d4ba9bd5e0d` | ADCAL、ADRDY 超时后仅清理本次获取的 ADC12 组资源；Host 94/94、双板 ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46281432867)，独立复审通过。 |
+| [#27 Board C RGB PWM](https://github.com/StKooofw/RM-EC/pull/27) `84092225d7d4c6b16bcb4cbd4777f17c049027b8` | TIM5 RGB 三路静态绑定，PSC/ARR 共享、通道独立、UART 所有权保护。Host 90/90、ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46282672970)，独立复审通过；波形 NOT TESTED。 |
 
-总控在独立临时树 `50db198a9925f49478b1b97b2bc2008e5b6b2220` 组合 #7、#9 当时验证提交 `900a62c`、#10、#11、#20 和 #21。主机全量 111/111，另有 DMA 专项 1/1。已构建双板 Robot Debug/Release、MC02 921600、双板 CAN 台架、MC02 RS485 RX-only/Echo、双板 Topic 和 MC02 SPI DMA 共 12 个 ARM 产物，校验 ELF/MAP/HEX 和 HEX 装载范围。后续临时树 `42889effcc6bfd6e50a2327ff5a311ade5fe4db6` 加入 #9 最终证据文档、#10 重复恢复修订及 #22 Host 用例，复跑 Host 111/111、双板 CAN 工装 Debug/Release 4/4。最新临时树 `360629f315ce87e2c4ecfbaccee88a492ce211ba` 加入 #22 ARM 修订和 #23，Host 111/111。纳入至 #27 的全 PR 本地合成树 `f92a937aa102c1d9ae8401e869d23f3768f8e972` 无冲突。Host 119/119、ClangCL DMA 1/1、18 个 Board C/MC02 ELF/MAP/HEX 镜像、四个 middleware/verify ARM 镜像均验证通过，构建警告为 0。各临时树仅用于回归。上述候选的硬件状态均为 **NOT TESTED**，MC02 写入仍 **BLOCKED**。
+总控在独立临时树 `50db198a9925f49478b1b97b2bc2008e5b6b2220` 组合 #7、#9 当时验证提交 `900a62c`、#10、#11、#20 和 #21。主机全量 111/111，另有 DMA 专项 1/1。已构建双板 Robot Debug/Release、MC02 921600、双板 CAN 台架、MC02 RS485 RX-only/Echo、双板 Topic 和 MC02 SPI DMA 共 12 个 ARM 产物，校验 ELF/MAP/HEX 和 HEX 装载范围。后续临时树 `42889effcc6bfd6e50a2327ff5a311ade5fe4db6` 加入 #9 最终证据文档、#10 重复恢复修订及 #22 Host 用例，复跑 Host 111/111、双板 CAN 工装 Debug/Release 4/4。最新临时树 `360629f315ce87e2c4ecfbaccee88a492ce211ba` 加入 #22 ARM 修订和 #23，Host 111/111。纳入至 #27 和最新 PR #8 台账的全 PR 本地合成树 `0b254ea09dae742e9934086725b875b37d8e10dd` 无冲突。与已测树 `f92a937aa102c1d9ae8401e869d23f3768f8e972` 的差异仅为两份台账文档。该精确最新树 Host 119/119、ClangCL DMA 1/1；同代码树验证了 18 个 Board C/MC02 ELF/MAP/HEX 和四个 middleware/verify ARM 镜像，68 条 artifact hash 复读一致、构建警告为 0。均为本地离线候选回归。上述候选的硬件状态均为 **NOT TESTED**，MC02 写入仍 **BLOCKED**。
 
 ## GitHub Issue 分发与依赖
 
