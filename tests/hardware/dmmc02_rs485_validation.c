@@ -15,6 +15,7 @@ static rmec_rs485_async_t port;
 static bool claim_held;
 static bool tx_pending;
 static bool hold_prefix;
+static bool waiting_first_rx;
 #ifdef RMEC_RS485_ECHO_BENCH
 static const uint8_t echo_request[] = {0xa5, 0x5a, 0x52};
 static size_t matched;
@@ -37,6 +38,7 @@ static void sample_clock_mux(void)
 static rmec_status_t start_port(bool enable_tx, uint32_t now)
 {
     rmec_rs485_bench_observation.tx_armed = false;
+    waiting_first_rx = false;
 #ifdef RMEC_RS485_ECHO_BENCH
     matched = 0U;
 #endif
@@ -59,6 +61,8 @@ static rmec_status_t start_port(bool enable_tx, uint32_t now)
 
 void dmmc02_rs485_observe_start(void)
 {
+    rmec_rs485_bench_observation.command_status = RMEC_ERROR_NOT_INITIALIZED;
+    rmec_rs485_bench_observation.tx_submit_status = RMEC_ERROR_NOT_INITIALIZED;
     rmec_rs485_bench_observation.rcc_mux_initial = read_clock_mux();
     rmec_rs485_bench_observation.run_status = start_port(false, HAL_GetTick());
     sample_clock_mux();
@@ -72,7 +76,9 @@ static rmec_status_t submit(const uint8_t *bytes, size_t size, uint32_t now, uin
     rmec_rs485_bench_observation.tx_submit_status = status;
     if (status == RMEC_OK) {
         rmec_rs485_bench_observation.tx_started_ms = now;
+        ++rmec_rs485_bench_observation.tx_accepted;
         tx_pending = true;
+        waiting_first_rx = false;
     }
     return status;
 }
@@ -125,10 +131,12 @@ static void service_tx(uint32_t now)
     const rmec_status_t status = rmec_rs485_async_service(&port, now);
     rmec_rs485_tx_result_t result;
     if (rmec_rs485_async_take_result(&port, &result) == RMEC_OK) {
+        rmec_rs485_bench_observation.first_rx = (rmec_rs485_bench_first_rx_t){0};
         rmec_rs485_bench_observation.terminal = result;
         rmec_rs485_bench_observation.tx_terminal_ms = now;
         ++rmec_rs485_bench_observation.terminals;
         tx_pending = false;
+        waiting_first_rx = result.rx_turnaround_observed;
         sample_clock_mux();
     }
     if (status != RMEC_OK) {
@@ -141,15 +149,24 @@ static void receive_one(uint32_t now)
 {
     rmec_rs485_rx_event_t event;
     if (rmec_rs485_async_receive(&port, &event) != RMEC_OK) { return; }
+    rmec_rs485_bench_observation.rx_generation = event.generation;
     if (event.gap) {
         ++rmec_rs485_bench_observation.rx_gaps;
         rmec_rs485_bench_observation.gap_flags = event.gap;
+        if (waiting_first_rx) { rmec_rs485_bench_observation.first_rx.gap_flags |= event.gap; }
 #ifdef RMEC_RS485_ECHO_BENCH
         matched = 0U;
 #endif
         return;
     }
     rmec_rs485_bench_observation.last_rx_byte = event.byte;
+    if (waiting_first_rx) {
+        rmec_rs485_bench_observation.first_rx.byte = event.byte;
+        rmec_rs485_bench_observation.first_rx.generation = event.generation;
+        rmec_rs485_bench_observation.first_rx.observed_ms = now;
+        rmec_rs485_bench_observation.first_rx.seen = true;
+        waiting_first_rx = false;
+    }
     ++rmec_rs485_bench_observation.rx_bytes;
 #ifdef RMEC_RS485_ECHO_BENCH
     if (tx_pending || !rmec_rs485_bench_observation.tx_armed) { return; }
@@ -163,8 +180,6 @@ static void receive_one(uint32_t now)
     } else {
         matched = event.byte == echo_request[0] ? 1U : 0U;
     }
-#else
-    (void)now;
 #endif
 }
 
