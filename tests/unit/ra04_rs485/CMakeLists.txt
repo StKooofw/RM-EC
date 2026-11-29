@@ -22,5 +22,6 @@ add_test(NAME rmec_ra04_rs485_api COMMAND rmec_ra04_rs485_api)
 add_test(NAME rmec_ra04_rs485_h7 COMMAND rmec_ra04_rs485_h7)
 add_test(NAME rmec_ra04_rs485_bench COMMAND rmec_ra04_rs485_h7 bench)
 add_test(NAME rmec_ra04_rs485_bench_rx_only COMMAND rmec_ra04_rs485_h7_rx bench)
+add_test(NAME rmec_ra04_rs485_bench_frame_timeout COMMAND rmec_ra04_rs485_h7 frame_timeout)
 set_tests_properties(rmec_ra04_rs485_api rmec_ra04_rs485_h7 rmec_ra04_rs485_bench
-    rmec_ra04_rs485_bench_rx_only PROPERTIES TIMEOUT 5)
+    rmec_ra04_rs485_bench_rx_only rmec_ra04_rs485_bench_frame_timeout PROPERTIES TIMEOUT 5)

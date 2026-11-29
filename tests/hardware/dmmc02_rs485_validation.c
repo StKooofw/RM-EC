@@ -17,8 +17,11 @@ static bool tx_pending;
 static bool hold_prefix;
 static bool waiting_first_rx;
 #ifdef RMEC_RS485_ECHO_BENCH
+enum { ECHO_INTERBYTE_TIMEOUT_MS = 10U };
+
 static const uint8_t echo_request[] = {0xa5, 0x5a, 0x52};
 static size_t matched;
+static uint32_t last_frame_byte_ms;
 #endif
 
 static uint32_t read_clock_mux(void)
@@ -180,12 +183,18 @@ static void receive_one(uint32_t now)
     } else {
         matched = event.byte == echo_request[0] ? 1U : 0U;
     }
+    if (matched != 0U) { last_frame_byte_ms = now; }
 #endif
 }
 
 void dmmc02_rs485_observe_poll(void)
 {
     const uint32_t now = HAL_GetTick();
+#ifdef RMEC_RS485_ECHO_BENCH
+    if (matched != 0U && now - last_frame_byte_ms >= ECHO_INTERBYTE_TIMEOUT_MS) {
+        matched = 0U;
+    }
+#endif
     if (tx_pending) { service_tx(now); }
     if (claim_held) { receive_one(now); }
     const uint32_t command = rmec_rs485_bench_command;

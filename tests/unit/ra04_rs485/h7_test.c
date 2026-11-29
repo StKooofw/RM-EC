@@ -22,7 +22,7 @@ static uint32_t pclk1;
 static uint32_t tick;
 static unsigned int resets, pin_edits, flushes;
 static bool block_teack, block_ack_off, hold_auto_de, stuck_gpio_de;
-static uint8_t transmitted[8];
+static uint8_t transmitted[16];
 static size_t loaded;
 
 static uint32_t mode(unsigned int pin)
@@ -292,6 +292,68 @@ static void bench_complete_prefix(void)
     usart2.ISR |= USART_ISR_TC | USART_ISR_TXE_TXFNF;
     hold_auto_de = false;
 }
+
+static void bench_expect_echo(uint8_t sequence)
+{
+    const uint8_t expected[] = {0xa5U, 0x5aU, 0x72U, sequence};
+    const size_t before = loaded;
+    const uint32_t terminals = rmec_rs485_bench_observation.terminals;
+    for (size_t i = 0U; i < sizeof expected; ++i) {
+        dmmc02_rs485_observe_poll();
+        bench_complete_prefix();
+        CHECK(loaded == before + i + 1U);
+        CHECK(transmitted[before + i] == expected[i]);
+    }
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_observation.terminals == terminals + 1U);
+}
+
+static void bench_frame_timeout(void)
+{
+    setup();
+    dmmc02_rs485_observe_start();
+    CHECK(rmec_rs485_bench_observation.run_status == RMEC_OK);
+    bench_command(RMEC_RS485_BENCH_ARM_TX, RMEC_OK);
+    dmmc02_rs485_observe_poll(); /* Consume the armed generation's start GAP. */
+    const uint32_t gaps = rmec_rs485_bench_observation.rx_gaps;
+
+    bench_receive_byte(0xa5U);
+    bench_receive_byte(0x5aU);
+    bench_receive_byte(0x52U);
+    tick += 99U; /* 100 ms between the last prefix byte and the new header. */
+    bench_receive_byte(0xa5U);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 0U);
+    bench_receive_byte(0x5aU);
+    bench_receive_byte(0x52U);
+    bench_receive_byte(0x71U);
+    bench_expect_echo(0x71U);
+    CHECK(rmec_rs485_bench_observation.rx_gaps == gaps + 1U); /* TX direction only. */
+
+    /* A consecutive request can begin as soon as the preceding echo drains. */
+    bench_request(0x72U);
+    bench_expect_echo(0x72U);
+
+    /* Adjacent bytes 9 ms apart keep a frame intact across tick wrap. */
+    tick = UINT32_MAX - 12U;
+    bench_receive_byte(0xa5U);
+    tick += 8U;
+    bench_receive_byte(0x5aU);
+    tick += 8U;
+    bench_receive_byte(0x52U);
+    tick += 8U;
+    bench_receive_byte(0x73U);
+    bench_expect_echo(0x73U);
+
+    /* A gap at the 10 ms boundary also expires the prefix across wrap. */
+    tick = UINT32_MAX - 4U;
+    bench_receive_byte(0xa5U);
+    bench_receive_byte(0x5aU);
+    bench_receive_byte(0x52U);
+    tick += 9U;
+    bench_request(0x74U);
+    bench_expect_echo(0x74U);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 4U);
+}
 #endif
 
 static void bench_validation(void)
@@ -408,6 +470,12 @@ static void bench_validation(void)
 
 int main(int argc, char *argv[])
 {
+#ifdef RMEC_RS485_ECHO_BENCH
+    if (argc == 2 && strcmp(argv[1], "frame_timeout") == 0) {
+        bench_frame_timeout();
+        return EXIT_SUCCESS;
+    }
+#endif
     if (argc == 2 && strcmp(argv[1], "bench") == 0) {
         bench_validation();
         return EXIT_SUCCESS;
