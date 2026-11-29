@@ -187,6 +187,11 @@ docs/modules/uart.md
 docs/modules/vl53l0x.md
 LICENSE
 middleware/CMakeLists.txt
+middleware/motor_supervision.cmake
+middleware/rmec_motor_supervision.c
+middleware/rmec_motor_supervision.h
+middleware/supervision_verify/CMakeLists.txt
+middleware/supervision_verify/link_check.c
 middleware/freertos/README.md
 middleware/message_center/rmec_message_center.h
 middleware/rmec_cpu_window.h
@@ -325,6 +330,7 @@ tests/unit/rmec_m3508_bench_test.c
 tests/unit/rmec_m3508_position_test.c
 tests/unit/rmec_middleware_test.c
 tests/unit/rmec_motor_test.c
+tests/unit/rmec_motor_supervision_test.c
 tests/unit/rmec_peripheral_test.c
 tests/unit/rmec_rs485_echo_test.c
 tests/unit/rmec_protocol_components_test.c

@@ -304,6 +304,15 @@ add_executable(rmec_dm_motor_test rmec_dm_motor_test.c)
 target_link_libraries(rmec_dm_motor_test PRIVATE rmec_dm_motor)
 add_test(NAME rmec_dm_motor_yuelu_profile COMMAND rmec_dm_motor_test)
 
+add_executable(rmec_motor_supervision_test rmec_motor_supervision_test.c
+    "${custom_motor_example_dir}/custom_motor.c")
+target_include_directories(rmec_motor_supervision_test PRIVATE "${custom_motor_example_dir}")
+target_link_libraries(rmec_motor_supervision_test PRIVATE rmec_motor_supervision rmec_motor rmec_dm_motor)
+foreach(suite IN ITEMS states time_boundaries damiao encoder_pwm)
+    add_test(NAME rmec_motor_supervision_${suite} COMMAND rmec_motor_supervision_test ${suite})
+    set_tests_properties(rmec_motor_supervision_${suite} PROPERTIES TIMEOUT 5)
+endforeach()
+
 function(add_robot_serial_test profile board)
     set(target rmec_robot_serial_${profile}_test)
     add_executable(${target} rmec_robot_serial_test.c
