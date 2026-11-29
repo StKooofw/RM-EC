@@ -36,10 +36,33 @@ set variable rmec_can_validation_command = 2
 
 | 验证 | 结果 |
 | --- | --- |
-| 根 Host `ctest --preset host-debug` | 103/103，含 3 项 RA-04c。Host 验证既有实例合同及两板寄存器/HAL 替身。 |
+| 根 Host `ctest --preset host-debug` | 104/104，含 4 项 CAN。新增 `rmec_ra04_can_validation_task` 从实际静态任务入口运行，使用真实实例状态机、可控 RTOS tick 和 CAN 模拟后端。验证静默启动、内部完成、ACK 与未确认、过载后读空恢复、bus-off 保持 claim、显式重启和下一代单发。两板寄存器用例另覆盖实际 BSP 配置及映射。 |
 | ARM GCC 13.3.1 | 8/8。两板验收 Debug/Release、原 CAN bench Debug 和 Robot Debug。对 4 个验收 ELF 核查可执行入口、公开实例函数调用和板级 binding，默认镜像无验收命令符号。 |
 | Board C 台架 | **NOT TESTED**。UART 当前占用台架，等待交接后依项目流程安排目标和镜像验证。 |
 | DM-MC02 台架 | **BLOCKED**。RA-02 新镜像写入门禁有效。冻结阶段只构建候选。 |
 | 独立对端与故障夹具 | 本轮没有已确认可用的对端、显性 ACK 轨迹或 bus-off 注入证据。双板物理行为待验。 |
 
 每次实物验收分别保存目标型号及修订、镜像 SHA、接线及终端测量、探针/对端身份、命令号、时间、原始轨迹、计数与复验结论。设备不足时保留 **NOT TESTED**，门禁阻止时保留 **BLOCKED**。
+
+## 台架预检和配对条件
+
+2026-11-29 从 [PR #10 初始提交](https://github.com/StKooofw/RM-EC/commit/2f29a3189ec993971b0801ef2d9c411755e32e8e) 的镜像复核四个 ELF。板端启动调用现有 `rmec_can_bench_create_task` 并落到本候选的 `validation_task`。候选链接 Board C `rmec_board_c_can1_binding` 或 MC02 `rmec_dmmc02_can1_binding`，在任务内调用实际实例生命周期、发送和接收入口。双板默认静默又经诊断任务 Host 回放验证。构建后的离线检查可复用下列命令，`<elf>` 和 `<hex>` 指向同一次构建。
+
+```text
+arm-none-eabi-nm --defined-only <elf>
+arm-none-eabi-objdump -d <elf>
+python tools/debug/firmware_evidence.py inspect board_c <hex>
+python tools/debug/firmware_evidence.py inspect dmmc02 <hex>
+ctest --preset host-debug -R ^rmec_ra04_can_ --output-on-failure
+```
+
+四份 HEX 校验和、构建 SHA-256 与既有记录相符。Board C 的 Debug 与 Release 分别止于 `0x080051cf` 和 `0x080044bf`，均涉及 Sector 0 和 Sector 1。两份 MC02 候选均位于 Sector 0。Windows 主机仅做 PnP 和串口枚举，发现 STM32 ST-LINK 和 COM5 USB 串口。目标身份、对端适配器及 ACK 与故障注入能力待现场确认。原始枚举、HEX 报告和日志保存在本机忽略目录。
+
+| 台架职责 | 接入时核验与所需记录 |
+| --- | --- |
+| 被测目标与占用 | Board C 由 UART 持有，待主控确认隔离时段和交接，再核对目标身份、现有镜像与两个扇区的可恢复备份。DM-MC02 新镜像写入继续 **BLOCKED**，按 RA-02 核验探针独立性与放行。 |
+| 发送与独立监听 | 配对可切换 normal/listen-only 的 1 Mbit/s Classic 对端与可判 ACK 槽的采集设备。核实测试总线边界、无执行器、接线、终端和共同时间参照。记录控制器终态、线侧显性 ACK 和对端实际接收序号。若需证明对端业务处理，另保存与同一序号关联的对端应用日志或有定义的应用应答，本候选验收以链路为止。 |
+| 过滤与过载 | 低速过滤基准逐项记录标准匹配、标准非匹配、扩展和远程帧。提高帧率时固定并记录每档实际速率与样本数。暂停读取窗的旧帧与读空后的恢复帧使用可区分的序号段。 |
+| 受控错误 | 首先采集单发无 ACK 对照。另安排能在隔离条件下重复产生实际 bus-off 的故障夹具。故障窗口内记录线侧错误、控制器状态、实例代次及唯一终态。停注入后获取静默等待阶段、显式恢复和恢复后单发的独立证据。 |
+
+[PR #7](https://github.com/StKooofw/RM-EC/pull/7) 当前头 `286bf6b3642c964c2aedc3d9d42a4df305d95515` 已包含 PR #5 的 `7d91ef9732587508ca9e7bb75fc29082472fab1c`。PR #10 的诊断提交位于独立分支，两个 PR 从该 CAN 实现基线起的 CAN 路径增量无重叠。主控组合时使用 PR #10 的诊断增量，CAN 实现由 #7 的祖先提供。

@@ -1,0 +1,188 @@
+#include <setjmp.h>
+
+#include "check.h"
+#include "rmec_can_backend.h"
+/* Exercise the actual firmware task without publishing its private debugger layout. */
+#include "../../../application/can_bench/can_instance_validation.c"
+
+static jmp_buf done;
+static TaskFunction_t entry;
+static TickType_t tick;
+static rmec_can_mode_t controller_mode;
+static rmec_can_hw_tx_t controller_tx;
+static rmec_can_frame_t fifo;
+static bool rx_pending, peer_ack, inject_bus_off;
+static unsigned int events, submissions, starts, stage;
+static uint32_t fault_generation;
+
+static rmec_status_t start(void *context, const rmec_can_config_t *config)
+{
+    (void)context;
+    CHECK(config->filter_id == PROBE_ID && config->filter_mask == 0x7feU);
+    controller_mode = config->mode;
+    controller_tx = RMEC_CAN_HW_PENDING;
+    ++starts;
+    return RMEC_OK;
+}
+
+static bool quiesce(void *context)
+{
+    (void)context;
+    rx_pending = false;
+    return true;
+}
+
+static unsigned int read_events(void *context)
+{
+    (void)context;
+    const unsigned int result = events;
+    events = 0U;
+    return result;
+}
+
+static rmec_status_t read_fifo(void *context, rmec_can_frame_t *frame)
+{
+    (void)context;
+    if (!rx_pending) { return RMEC_ERROR_BUSY; }
+    *frame = fifo;
+    rx_pending = false;
+    return RMEC_OK;
+}
+
+static rmec_status_t enqueue(void *context, const rmec_can_frame_t *frame)
+{
+    (void)context;
+    CHECK(controller_mode != RMEC_CAN_SILENT && frame->id == PROBE_ID && frame->length == 8U);
+    ++submissions;
+    if (controller_mode == RMEC_CAN_INTERNAL_LOOPBACK) {
+        CHECK(!rx_pending);
+        fifo = *frame;
+        rx_pending = true;
+        controller_tx = RMEC_CAN_HW_SENT;
+    } else if (inject_bus_off) {
+        events = RMEC_CAN_HW_BUS_OFF;
+        controller_tx = RMEC_CAN_HW_UNCONFIRMED;
+    } else {
+        controller_tx = peer_ack ? RMEC_CAN_HW_SENT : RMEC_CAN_HW_UNCONFIRMED;
+    }
+    return RMEC_OK;
+}
+
+static rmec_can_hw_tx_t tx_state(void *context) { (void)context; return controller_tx; }
+static void abort_tx(void *context) { (void)context; CHECK(false); }
+
+static rmec_can_claim_t claim;
+static const rmec_can_backend_t backend = {start, quiesce, read_events, read_fifo, enqueue, tx_state, abort_tx};
+const rmec_can_binding_t CAN_BINDING = {.claim = &claim, .backend = &backend};
+
+StaticTask_t *xTaskCreateStatic(TaskFunction_t function, const char *name, uint32_t stack_depth,
+                              void *arg, unsigned int priority, StackType_t *stack, StaticTask_t *storage)
+{
+    CHECK(name != NULL && stack_depth > 0U && arg == NULL && priority == 1U && stack != NULL && storage != NULL);
+    entry = function;
+    return storage;
+}
+
+TickType_t xTaskGetTickCount(void) { return tick; }
+
+static void post_peer(uint32_t sequence)
+{
+    fifo = probe_frame(sequence);
+    fifo.id = PEER_ID;
+    rx_pending = true;
+}
+
+static void issue(uint32_t command)
+{
+    CHECK(!rmec_can_validation_report.running && rmec_can_validation_command == 0U);
+    rmec_can_validation_command = command;
+    ++stage;
+}
+
+void vTaskDelay(TickType_t ticks)
+{
+    const can_validation_report_t evidence = rmec_can_validation_report;
+    CHECK((evidence.snapshot & 1U) == 0U && tick < 2000U);
+    tick += ticks;
+    if (evidence.running) {
+        if (ticks == RX_HOLD_MS) {
+            CHECK(evidence.command == HOLD_RX && evidence.rx_read_paused_ms == evidence.now_ms);
+            events = RMEC_CAN_HW_RX_OVERRUN;
+            post_peer(9U);
+        }
+        return;
+    }
+    switch (stage) {
+    case 0:
+        CHECK(evidence.command == SILENT && evidence.command_status == RMEC_OK);
+        CHECK(controller_mode == RMEC_CAN_SILENT && starts == 1U && submissions == 0U);
+        post_peer(1U);
+        ++stage;
+        break;
+    case 1:
+        CHECK(evidence.rx_peer == 1U && evidence.rx_last_sequence == 1U && evidence.tx_accepted == 0U);
+        issue(LOOPBACK);
+        break;
+    case 2:
+        CHECK(evidence.command == LOOPBACK && evidence.restore_status == RMEC_OK && evidence.mode == RMEC_CAN_SILENT);
+        CHECK(evidence.tx_accepted == 16U && evidence.tx_terminal == 16U && evidence.tx_enqueued == 16U);
+        CHECK(evidence.tx_controller_terminal == 16U && evidence.tx_sent == 16U && evidence.tx_ack == 0U);
+        CHECK(evidence.rx_probe == 16U && evidence.rx_last_sequence == 15U && evidence.rx_out_of_order == 0U);
+        issue(ACTIVE_ONCE);
+        break;
+    case 3:
+        CHECK(evidence.tx_accepted == 1U && evidence.tx_terminal == 1U && evidence.tx_enqueued == 1U);
+        CHECK(evidence.tx_unconfirmed == 1U && evidence.tx_sent == 0U && evidence.tx_ack == 0U);
+        peer_ack = true;
+        issue(ACTIVE_ONCE);
+        break;
+    case 4:
+        CHECK(evidence.tx_sent == 1U && evidence.tx_ack == 1U && evidence.last_tx.link_ack);
+        CHECK(evidence.tx_last_ticket.generation == evidence.start_generation);
+        issue(HOLD_RX);
+        break;
+    case 5:
+        CHECK(evidence.rx_read_resumed_ms - evidence.rx_read_paused_ms == RX_HOLD_MS);
+        CHECK(evidence.can.rx_overrun_events == 1U && evidence.can.rx_epoch != evidence.start_rx_epoch);
+        CHECK(evidence.rx_peer == 0U && evidence.rx_resync_steps >= 2U);
+        post_peer(10U);
+        ++stage;
+        break;
+    case 6:
+        CHECK(evidence.rx_peer == 1U && evidence.rx_last_sequence == 10U);
+        inject_bus_off = true;
+        issue(ACTIVE_FAULT_WINDOW);
+        break;
+    case 7:
+        CHECK(evidence.can.state == RMEC_CAN_FAULTED && evidence.can.last_fault == RMEC_CAN_BUS_OFF);
+        CHECK(evidence.tx_accepted == 1U && evidence.tx_terminal == 1U && evidence.tx_ack == 0U);
+        fault_generation = evidence.can.generation;
+        inject_bus_off = false;
+        ++stage;
+        break;
+    case 8:
+        CHECK(evidence.can.generation == fault_generation && evidence.can.state == RMEC_CAN_FAULTED);
+        CHECK(submissions == 19U);
+        issue(RECOVER);
+        break;
+    case 9:
+        CHECK(evidence.can.state == RMEC_CAN_RUNNING && evidence.can.generation != fault_generation);
+        CHECK(evidence.mode == RMEC_CAN_SILENT && submissions == 19U && evidence.tx_accepted == 0U);
+        CHECK(evidence.stop_status == RMEC_OK && evidence.deinit_status == RMEC_OK);
+        CHECK(evidence.init_status == RMEC_OK && evidence.start_status == RMEC_OK);
+        issue(ACTIVE_ONCE);
+        break;
+    case 10:
+        CHECK(evidence.tx_terminal == 1U && evidence.tx_ack == 1U && submissions == 20U);
+        CHECK(evidence.last_tx.ticket.generation != fault_generation && evidence.mode == RMEC_CAN_SILENT);
+        longjmp(done, 1);
+    default: CHECK(false);
+    }
+}
+
+int main(void)
+{
+    CHECK(rmec_can_bench_create_task() && entry != NULL);
+    if (setjmp(done) == 0) { entry(NULL); CHECK(false); }
+    return 0;
+}
