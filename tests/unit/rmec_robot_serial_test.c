@@ -1,169 +1,386 @@
 #include "robot_ports.h"
-#include "robot_serial.h"
+#include "robot_tx.h"
+#include "../../robots/wheeled/assembly.h"
+
 #include <stdio.h>
+#include <string.h>
+
+#ifdef STM32F407xx
+#include "stm32f4xx_hal.h"
+#define DBUS USART3
+#define REFEREE USART6
+#define DATA USART_SR_RXNE
+#define IDLE USART_SR_IDLE
+#define ORE USART_SR_ORE
+#define FE USART_SR_FE
+#define DBUS_LINE USART3_IRQn
+#define REFEREE_LINE USART6_IRQn
+#define DBUS_VECTOR USART3_IRQHandler
+#define REFEREE_VECTOR USART6_IRQHandler
+#define tick uart_board_c_mock_tick
+#define IRQ_PRIORITY uart_board_c_irq_priority
+#else
+#include "stm32h7xx_hal.h"
+#define DBUS UART5
+#define REFEREE USART1
+#define DATA USART_ISR_RXNE_RXFNE
+#define IDLE USART_ISR_IDLE
+#define ORE USART_ISR_ORE
+#define FE USART_ISR_FE
+#define DBUS_LINE UART5_IRQn
+#define REFEREE_LINE USART1_IRQn
+#define DBUS_VECTOR UART5_IRQHandler
+#define REFEREE_VECTOR USART1_IRQHandler
+#define tick uart_dmmc02_mock_tick
+#define IRQ_PRIORITY uart_dmmc02_irq_priority
+#endif
 
 #define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "%d: %s\n", __LINE__, #expr); return 1; } } while (0)
-extern const rmec_robot_ports_t rmec_board_robot_ports;
-const rmec_can_port_t rmec_robot_can = {0};
-USART_TypeDef mock_uart[4];
-GPIO_TypeDef mock_gpio[4];
-unsigned int mock_clocks;
-static unsigned int enabled_irqs;
-static uint32_t tick;
-extern volatile uint32_t rmec_referee_rx_dropped, rmec_referee_rx_high_water, rmec_referee_rx_gaps;
+extern uint32_t tick;
+uint32_t IRQ_PRIORITY(IRQn_Type irq);
+void DBUS_VECTOR(void);
+void REFEREE_VECTOR(void);
 
-#ifdef RMEC_CAN_BENCH_BOARD_C
-const rmec_time_source_t board_c_platform_time = {.now_ms = HAL_GetTick};
-void USART6_IRQHandler(void);
-void USART3_IRQHandler(void);
-uint32_t HAL_RCC_GetPCLK1Freq(void) { return 42000000U; }
-uint32_t HAL_RCC_GetPCLK2Freq(void) { return 84000000U; }
+static const uint8_t status[] = {0xa5,13,0,1,0x8d,1,2,0,0,0,0,0,0,0,0,0,0,80,0,2,0x75,0xfa};
+static const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,0,0,0,0,0,0,0x8a,0xdc};
+static const uint8_t remote[18] = {0,0xa4,0x34,0,1,0x58};
+static const rmec_robot_ports_t *ports;
+static unsigned int batches_until_gap, cancelled;
+static rmec_robot_control_t robot;
+static rmec_robot_input_t input;
+static rmec_robot_input_stats_t stats;
+
+static void inject(USART_TypeDef *uart, uint32_t flags, uint8_t byte)
+{
+#ifdef STM32F407xx
+    uart->SR = flags;
+    uart->DR = byte;
 #else
-const rmec_time_source_t dmmc02_platform_time = {.now_ms = HAL_GetTick};
-void USART1_IRQHandler(void);
-void UART5_IRQHandler(void);
-uint32_t HAL_RCC_GetPCLK1Freq(void) { return 64000000U; }
-uint32_t HAL_RCC_GetPCLK2Freq(void) { return 64000000U; }
+    uart->ISR = flags | USART_ISR_REACK;
+    uart->RDR = byte;
 #endif
-uint32_t HAL_GetTick(void) { return tick; }
-void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *settings)
-{
-    gpio->pin = settings->Pin;
-    gpio->alternate = settings->Alternate;
+    if (uart == DBUS) { DBUS_VECTOR(); }
+    else { REFEREE_VECTOR(); }
 }
-void HAL_NVIC_SetPriority(IRQn_Type irq, uint32_t priority, uint32_t subpriority)
-{
-    (void)irq;
-    (void)priority;
-    (void)subpriority;
-}
-void HAL_NVIC_EnableIRQ(IRQn_Type irq) { enabled_irqs |= 1U << irq; }
 
-static void dbus_irq(uint32_t status, uint8_t byte)
+static uint32_t now_ms(void)
 {
-#ifdef RMEC_CAN_BENCH_BOARD_C
-    USART3->SR = status;
-    USART3->DR = byte;
-    USART3_IRQHandler();
+    if (batches_until_gap && --batches_until_gap == 0U) { inject(REFEREE, ORE | DATA, 0); }
+    return tick;
+}
+
+#ifdef STM32F407xx
+const rmec_time_source_t board_c_platform_time = {.now_ms = now_ms};
+void uart_board_c_enable_timebase(void);
 #else
-    UART5->ISR = status;
-    UART5->RDR = byte;
-    UART5_IRQHandler();
+const rmec_time_source_t dmmc02_platform_time = {.now_ms = now_ms};
 #endif
+
+static void cancel(void) { ++cancelled; }
+const rmec_can_port_t rmec_robot_can = {.cancel_tx = cancel};
+
+bool rmec_robot_create_task(const rmec_robot_ports_t *bound, const rmec_robot_config_t *config, bool silent)
+{
+    ports = bound;
+    return silent && bound->can == &rmec_robot_can && rmec_robot_init(&robot, config);
 }
 
-static void referee_irq(uint32_t status, uint8_t byte)
+static void data(USART_TypeDef *uart, const uint8_t *bytes, size_t size)
 {
-#ifdef RMEC_CAN_BENCH_BOARD_C
-    USART6->SR = status;
-    USART6->DR = byte;
-    USART6_IRQHandler();
+    for (size_t i = 0; i < size; ++i) { inject(uart, DATA, bytes[i]); }
+}
+
+static void dbus_frame(const uint8_t *bytes, size_t size)
+{
+    data(DBUS, bytes, size);
+    inject(DBUS, IDLE, 0);
+}
+
+static void consume(bool scheduler_gap)
+{
+    rmec_robot_read_input(&input, ports, tick, scheduler_gap, &stats);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+}
+
+static bool motor_feedback(void)
+{
+    for (uint16_t id = 0x201; id <= 0x204; ++id) {
+        const rmec_can_frame_t frame = {.id = id, .length = 8};
+        if (!rmec_robot_motor_receive(&robot, &frame, tick)) { return false; }
+    }
+    return true;
+}
+
+static bool zero_output(const rmec_can_frame_t command[2])
+{
+    const uint8_t zero[8] = {0};
+    return memcmp(command[0].data, zero, sizeof zero) == 0 &&
+           memcmp(command[1].data, zero, sizeof zero) == 0;
+}
+
+static int test_profiles_and_dbus(void)
+{
+    CHECK(sizeof(rmec_uart_async_event_t) == 24U);
+    CHECK(rmec_wheeled_robot_create_task());
+#ifdef STM32F407xx
+    uart_board_c_enable_timebase();
+    RCC->APB2ENR |= RCC_APB2ENR_USART6EN;
 #else
-    USART1->ISR = status;
-    USART1->RDR = byte;
-    USART1_IRQHandler();
+    RCC->APB1HENR = RCC_APB1HENR_TIM23EN;
+    TIM23->CR1 = TIM_CR1_CEN;
+    TIM23->DIER = TIM_DIER_UIE;
+    NVIC_EnableIRQ(TIM23_IRQn);
+    DBUS->ISR = REFEREE->ISR = USART_ISR_REACK;
+    RCC->APB2ENR |= RCC_APB2ENR_USART1EN;
 #endif
+    CHECK(!rmec_robot_start_input(ports, &stats));
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_ERROR_BUSY);
+    CHECK(!NVIC_GetEnableIRQ(DBUS_LINE) && !NVIC_GetEnableIRQ(REFEREE_LINE));
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    consume(false);
+    CHECK(robot.topic.sequence == 0U && !input.referee_parser.state_seen);
+    RCC->APB2ENR = 0;
+#ifdef STM32F407xx
+    const uint32_t dbus_cr1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE | USART_CR1_IDLEIE |
+                             USART_CR1_PEIE | USART_CR1_PCE | USART_CR1_M;
+    const uint32_t referee_cr1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE;
+    const uint32_t dbus_brr = 420U, dbus_stop = 0U, referee_brr = 729U;
+#else
+    DBUS->ISR = REFEREE->ISR = USART_ISR_REACK;
+    const uint32_t dbus_cr1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE_RXFNEIE | USART_CR1_IDLEIE |
+                             USART_CR1_PEIE | USART_CR1_PCE | USART_CR1_M0;
+    const uint32_t referee_cr1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE_RXFNEIE;
+    const uint32_t dbus_brr = 640U, dbus_stop = USART_CR2_STOP_1, referee_brr = EXPECTED_REFEREE_BRR;
+#endif
+    CHECK(rmec_robot_start_input(ports, &stats));
+    CHECK(NVIC_GetEnableIRQ(DBUS_LINE) && NVIC_GetEnableIRQ(REFEREE_LINE));
+    CHECK(IRQ_PRIORITY(DBUS_LINE) == 5 && IRQ_PRIORITY(REFEREE_LINE) == 5);
+    CHECK(DBUS->BRR == dbus_brr && DBUS->CR1 == dbus_cr1 && DBUS->CR2 == dbus_stop);
+    CHECK(REFEREE->BRR == referee_brr && REFEREE->CR1 == referee_cr1 && REFEREE->CR2 == 0);
+    CHECK(DBUS->CR3 == USART_CR3_EIE && REFEREE->CR3 == USART_CR3_EIE);
+#ifdef STM32F407xx
+    CHECK((GPIOC->AFR[1] >> 12) == 7U && (GPIOG->AFR[1] >> 4) == 8U);
+#else
+    CHECK((GPIOD->AFR[0] >> 8) == 8U && (GPIOA->AFR[1] >> 8) == 7U);
+#endif
+    input = (rmec_robot_input_t){0};
+    tick = 0;
+    dbus_frame(remote, sizeof remote); /* Start waits for a boundary. */
+    consume(false);
+    CHECK(robot.topic.sequence == 0U);
+    data(DBUS, remote, sizeof remote);
+    tick = 1;
+    inject(DBUS, IDLE, 0);
+    tick = 99;
+    consume(false);
+    CHECK(robot.remote.last_ms == 0U && robot.topic.sequence == 1U);
+    tick = 100;
+    dbus_frame(remote, sizeof remote);
+    tick = 200;
+    consume(false);
+    CHECK(robot.topic.sequence == 1U);
+    uint8_t long_frame[19] = {0};
+    memcpy(long_frame, remote, sizeof remote);
+    dbus_frame(remote, sizeof remote - 1U);
+    dbus_frame(long_frame, sizeof long_frame);
+    consume(false);
+    CHECK(robot.topic.sequence == 1U);
+    tick = UINT32_MAX - 20U;
+    dbus_frame(remote, sizeof remote);
+    ++tick;
+    dbus_frame(remote, sizeof remote);
+    tick = 2;
+    consume(false);
+    CHECK(robot.topic.sequence == 2U && robot.remote.last_ms == UINT32_MAX - 19U);
+    data(DBUS, remote, sizeof remote - 1U);
+    inject(DBUS, IDLE | DATA, remote[17]);
+    dbus_frame(remote, sizeof remote);
+    consume(false);
+    CHECK(robot.topic.sequence == 2U && robot.remote.state == RMEC_LINK_OFFLINE && input.dbus_aligned);
+    rmec_uart_async_status_t snapshot;
+    CHECK(rmec_uart_async_get_status(ports->dbus, &snapshot) == RMEC_OK && snapshot.gap_counts.ambiguous == 1U);
+    inject(DBUS, IDLE | DATA | FE, 0);
+    consume(false);
+    CHECK(!input.dbus_aligned && input.dbus_used == 0U);
+    CHECK(rmec_uart_async_get_status(ports->dbus, &snapshot) == RMEC_OK && snapshot.gap_counts.framing == 1U);
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    consume(false);
+    CHECK(robot.topic.sequence == 3U && robot.remote.last_ms == 2U);
+    return 0;
 }
 
-static void referee_frame(const uint8_t *bytes, size_t size)
+static int test_referee_gaps(void)
 {
-    for (size_t i = 0; i < size; ++i) { referee_irq(USART_SR_RXNE, bytes[i]); }
+    rmec_can_frame_t command[2];
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.referee_status.last_ms == 2 && robot.referee_power.last_ms == 2);
+    CHECK(robot.referee.limit_w == 80 && robot.referee.buffer_j == 10);
+    CHECK(motor_feedback());
+    rmec_robot_poll(&robot, tick, false);
+    CHECK(rmec_robot_step(&robot, tick, 3, true, command) && !zero_output(command));
+    uint32_t arm = 1;
+    rmec_robot_tx_t tx = {.groups = 1};
+
+    data(REFEREE, status, sizeof status - 1);
+    consume(false);
+    CHECK(input.referee_parser.used > 0);
+    inject(REFEREE, ORE | DATA, 0);
+    inject(REFEREE, DATA, status[sizeof status - 1]);
+    consume(false);
+    CHECK(input.referee_parser.used == 0 && robot.referee_status.state == RMEC_LINK_OFFLINE);
+    CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && stats.stream_gaps == 1);
+    const bool armed = rmec_robot_step(&robot, tick, 3, true, command);
+    CHECK(!armed && zero_output(command));
+    rmec_robot_tx_update_arm(&tx, ports->can, &arm, true, armed);
+    CHECK(arm == 0U && cancelled == 1U);
+
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    batches_until_gap = 1; /* After the first drain, before parsing that batch. */
+    consume(false);
+    CHECK(input.referee_parser.used == 0 && stats.stream_gaps == 2 && robot.referee_status.last_ms == 2);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_power.state == RMEC_LINK_ONLINE);
+    rmec_robot_poll(&robot, tick, false);
+    CHECK(!rmec_robot_step(&robot, tick, 3, arm == 1U, command) && zero_output(command));
+    CHECK(rmec_robot_step(&robot, tick, 3, true, command));
+
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    dbus_frame(remote, sizeof remote);
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    CHECK(input.referee_accepted == (RMEC_REFEREE_STATE | RMEC_REFEREE_POWER) && input.dbus_ready);
+    inject(REFEREE, ORE, 0);
+    inject(DBUS, DATA | IDLE, 0);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(robot.remote.state == RMEC_LINK_OFFLINE && robot.topic.sequence == 3U);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_status.last_ms == tick - 1U);
+    CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && stats.stream_gaps == 3);
+    CHECK(!rmec_robot_step(&robot, tick, 3, true, command) && zero_output(command));
+    consume(false); /* Consume the pending GAP exactly once. */
+    CHECK(stats.stream_gaps == 3);
+    return 0;
+}
+
+static int test_referee_vectors_and_backlog(void)
+{
+    ++tick;
+    data(REFEREE, status, sizeof status - 1);
+    consume(false);
+    tick += 30;
+    inject(REFEREE, DATA, status[sizeof status - 1]);
+    consume(false);
+    CHECK(input.referee_parser.used == 0 && robot.referee_status.state == RMEC_LINK_OFFLINE);
+    uint8_t invalid[sizeof status];
+    memcpy(invalid, status, sizeof invalid);
+    invalid[sizeof invalid - 1] ^= 1U;
+    data(REFEREE, invalid, sizeof invalid);
+    consume(false);
+    CHECK(input.referee_parser.rejected >= 2U && robot.referee_status.state == RMEC_LINK_OFFLINE);
+    data(REFEREE, status, 6); /* Outer candidate has a valid header and an invalid CRC. */
+    data(REFEREE, status, sizeof status);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_status.last_ms == tick);
+    CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE);
+    data(REFEREE, power, sizeof power);
+    tick += 500;
+    consume(false);
+    CHECK(stats.max_age_ms == 500 && stats.stale_bytes == sizeof power && robot.referee_power.state == RMEC_LINK_OFFLINE);
+
+    const uint32_t dropped_before_overflow = stats.referee_rx_dropped;
+    for (size_t i = 0; i < 512; ++i) { inject(REFEREE, DATA, 0); }
+    consume(false);
+    CHECK(stats.referee_rx_high_water == 511 && stats.referee_rx_dropped == dropped_before_overflow + 512 &&
+          stats.referee_rx_gaps == 4);
+    const uint32_t limits = stats.drain_limit_hits;
+    const uint32_t dropped = stats.referee_rx_dropped;
+    inject(REFEREE, ORE, 0); /* A sideband GAP consumes no DATA budget. */
+    for (size_t i = 0; i < 384; ++i) { inject(REFEREE, DATA, 0); }
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(stats.drain_limit_hits == limits + 1 && robot.referee_power.state == RMEC_LINK_OFFLINE);
+    CHECK(input.referee_parser.used == 0 && stats.referee_rx_dropped == dropped);
+    consume(false);
+    CHECK(robot.referee_power.state == RMEC_LINK_ONLINE && robot.referee_power.last_ms == tick);
+
+    tick = UINT32_MAX - 49U;
+    for (size_t i = 0; i < 400; ++i) { inject(REFEREE, DATA, 0); }
+    data(REFEREE, status, sizeof status);
+    tick = 0;
+    data(REFEREE, power, sizeof power);
+    consume(true);
+    CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && stats.drain_limit_hits == limits + 2);
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_status.last_ms == 1);
+    CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE);
+    data(REFEREE, power, sizeof power);
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    rmec_robot_commit_input(&robot, &input, ports, tick, true, &stats);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
+    return 0;
+}
+
+static int test_stop_and_restart(void)
+{
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_power.state == RMEC_LINK_ONLINE);
+    data(REFEREE, status, sizeof status);
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+#ifdef STM32F407xx
+    /* SR effects are handled by the mock reads. */
+#else
+    REFEREE->ISR = DBUS->ISR = 0; /* Model RX disable acknowledgment. */
+#endif
+    rmec_robot_stop_input(ports);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(!NVIC_GetEnableIRQ(DBUS_LINE) && !NVIC_GetEnableIRQ(REFEREE_LINE));
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
+    data(REFEREE, status, sizeof status);
+#ifdef STM32F407xx
+    REFEREE->SR = USART_SR_RXNE;
+#else
+    REFEREE->ISR = DBUS->ISR = USART_ISR_REACK;
+#endif
+    CHECK(rmec_uart_async_start(ports->dbus) == RMEC_OK && rmec_uart_async_start(ports->referee) == RMEC_OK);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && input.referee_parser.used == 0);
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_power.state == RMEC_LINK_ONLINE);
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+#ifdef STM32F407xx
+    RCC->APB2ENR &= ~RCC_APB2ENR_USART6EN;
+#else
+    RCC->APB2ENR &= ~RCC_APB2ENR_USART1EN;
+#endif
+    inject(REFEREE, DATA, 0xA5);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE &&
+          robot.referee_status.last_ms == tick - 1U && !input.referee_parser.used);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(!NVIC_GetEnableIRQ(REFEREE_LINE) && robot.referee_power.state == RMEC_LINK_OFFLINE);
+    return 0;
 }
 
 int main(void)
 {
-    const rmec_robot_ports_t *ports = &rmec_board_robot_ports;
-    ports->start_input();
-#ifdef RMEC_CAN_BENCH_BOARD_C
-    const USART_TypeDef *dbus = USART3, *referee = USART6;
-    CHECK(mock_clocks == 0x0fU && enabled_irqs == 3U);
-    CHECK(GPIOC->pin == GPIO_PIN_11 && GPIOC->alternate == 7U);
-    CHECK(GPIOG->pin == GPIO_PIN_9 && GPIOG->alternate == 8U);
-    CHECK(dbus->BRR == 420U && dbus->CR2 == 0U);
-    CHECK(referee->BRR == 729U);
-    USART6->SR = USART_SR_RXNE;
-    USART6->DR = 0xa5;
-    USART6_IRQHandler();
-#else
-    const USART_TypeDef *dbus = UART5, *referee = USART1;
-    CHECK(mock_clocks == 0xf0U && enabled_irqs == 12U);
-    CHECK(GPIOD->pin == GPIO_PIN_2 && GPIOD->alternate == 8U);
-    CHECK(GPIOA->pin == GPIO_PIN_10 && GPIOA->alternate == 7U);
-    CHECK(dbus->BRR == 640U && dbus->CR2 == (2U << 12));
-    CHECK(referee->BRR == EXPECTED_REFEREE_BRR);
-    USART1->ISR = USART_ISR_RXNE_RXFNE;
-    USART1->RDR = 0xa5;
-    USART1_IRQHandler();
-#endif
-    CHECK(dbus->CR3 == USART_CR3_EIE && referee->CR3 == USART_CR3_EIE);
-    CHECK(dbus->CR1 == (USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE | USART_CR1_IDLEIE |
-                        USART_CR1_PCE | USART_CR1_PEIE | USART_CR1_M));
-    CHECK(referee->CR1 == (USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE) && referee->CR2 == 0U);
-    uint8_t byte;
-    bool gap;
-    uint32_t stamp = 1;
-    CHECK(ports->referee_read(&byte, &stamp, &gap) && byte == 0xa5 && stamp == 0 && !gap);
-    uint8_t frame[18];
-    dbus_irq(USART_SR_IDLE, 0);
-    for (uint8_t i = 0; i < sizeof frame; ++i) {
-        dbus_irq(USART_SR_RXNE, (uint8_t)(0x40U + i));
-    }
-    tick = 1;
-    dbus_irq(USART_SR_IDLE, 0);
-    CHECK(ports->dbus_read(frame, &stamp) && stamp == 0);
-    for (uint8_t i = 0; i < sizeof frame; ++i) {
-        CHECK(frame[i] == 0x40U + i);
-    }
-
-    static const uint8_t status[] = {0xa5,13,0,1,0x8d,1,2,0,0,0,0,0,0,0,0,0,0,80,0,2,0x75,0xfa};
-    static const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,0,0,0,0,0,0,0x8a,0xdc};
-    static const uint8_t remote[18] = {0,0xa4,0x34,0,1,0x58};
-    rmec_robot_control_t robot;
-    rmec_robot_input_stats_t stats = {0};
-    CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
-    tick = UINT32_MAX - 20U;
-    referee_frame(status, sizeof status);
-    referee_frame(power, sizeof power);
-    for (size_t i = 0; i < sizeof remote; ++i) { dbus_irq(USART_SR_RXNE, remote[i]); }
-    tick = 2;
-    dbus_irq(USART_SR_IDLE, 0);
-    rmec_robot_read_input(&robot, ports, false, &stats);
-    CHECK(robot.remote.last_ms == UINT32_MAX - 20U && robot.topic.sequence == 1);
-    CHECK(robot.referee_status.last_ms == UINT32_MAX - 20U && robot.referee_power.last_ms == UINT32_MAX - 20U);
-    CHECK(stats.max_age_ms == 23 && robot.referee.limit_w == 80 && robot.referee.buffer_j == 10);
-    referee_frame(status, sizeof status - 1);
-    rmec_robot_read_input(&robot, ports, false, &stats);
-    CHECK(robot.referee.used > 0 && robot.referee_status.last_ms == UINT32_MAX - 20U);
-    referee_irq(USART_SR_ORE | USART_SR_RXNE, 0x00);
-    referee_irq(USART_SR_RXNE, status[sizeof status - 1]);
-    rmec_robot_read_input(&robot, ports, false, &stats);
-    CHECK(robot.referee.used == 0 && robot.referee_status.state == RMEC_LINK_OFFLINE);
-    CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && rmec_referee_rx_gaps == 1 && stats.stream_gaps == 1);
-    referee_frame(status, sizeof status);
-    referee_frame(power, sizeof power);
-    tick += 500;
-    dbus_irq(USART_SR_RXNE | USART_SR_FE, 0);
-    dbus_irq(USART_SR_IDLE, 0);
-    rmec_robot_read_input(&robot, ports, false, &stats);
-    CHECK(stats.stale_bytes == sizeof status + sizeof power && stats.max_age_ms == 500);
-    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.topic.sequence == 1);
-    tick++;
-    referee_frame(status, sizeof status - 1);
-    referee_irq(USART_SR_RXNE, 0);
-    referee_frame(power, sizeof power);
-    rmec_robot_read_input(&robot, ports, false, &stats);
-    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_status.last_ms == UINT32_MAX - 20U);
-    CHECK(robot.referee_power.state == RMEC_LINK_ONLINE && robot.referee_power.last_ms == tick);
-    for (unsigned int i = 0; i < 512; ++i) { referee_irq(USART_SR_RXNE, 0); }
-    referee_frame(status, sizeof status);
-    rmec_robot_read_input(&robot, ports, false, &stats);
-    CHECK(rmec_referee_rx_high_water == 511 && rmec_referee_rx_dropped == 513 && rmec_referee_rx_gaps == 2);
-    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
-    for (unsigned int i = 0; i < 400; ++i) { referee_irq(USART_SR_RXNE, 0); }
-    referee_frame(power, sizeof power);
-    rmec_robot_read_input(&robot, ports, false, &stats);
-    CHECK(stats.drain_limit_hits == 1 && robot.referee_power.state == RMEC_LINK_OFFLINE);
-    rmec_robot_read_input(&robot, ports, false, &stats);
-    CHECK(robot.referee_power.state == RMEC_LINK_ONLINE && robot.referee_power.last_ms == tick);
-    return 0;
+    return test_profiles_and_dbus() || test_referee_gaps() || test_referee_vectors_and_backlog() ||
+           test_stop_and_restart();
 }

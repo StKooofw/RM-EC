@@ -2,6 +2,10 @@
 #include "stm32h7xx_hal.h"
 
 #include <stdlib.h>
+#ifdef RMEC_DMMC02_RTOS
+#include "task.h"
+BaseType_t xTaskGetSchedulerState(void) { return taskSCHEDULER_RUNNING; }
+#endif
 
 USART_TypeDef mock_uart5;
 USART_TypeDef mock_usart1;
@@ -9,11 +13,13 @@ GPIO_TypeDef mock_gpiod;
 GPIO_TypeDef mock_gpioa;
 RCC_TypeDef mock_rcc;
 SysTick_Type mock_systick;
+TIM_TypeDef mock_tim23;
+uint32_t uart_dmmc02_mock_tick = 1234U;
 
 static uint32_t ipsr;
 static uint32_t primask;
-static uint32_t enabled_irqs[USART1_IRQn + 1U];
-static uint32_t priorities[USART1_IRQn + 1U];
+static uint32_t enabled_irqs[TIM23_IRQn + 1U];
+static uint32_t priorities[TIM23_IRQn + 1U];
 
 typedef struct {
   GPIO_TypeDef *port;
@@ -53,7 +59,7 @@ void HAL_GPIO_DeInit(void *port, uint32_t pins) {
 
 uint32_t HAL_RCC_GetPCLK1Freq(void) { return 64000000U; }
 uint32_t HAL_RCC_GetPCLK2Freq(void) { return 64000000U; }
-uint32_t HAL_GetTick(void) { return 1234U; }
+uint32_t HAL_GetTick(void) { return uart_dmmc02_mock_tick; }
 uint32_t HAL_GetTickPrio(void) { return 5U; }
 uint32_t __get_IPSR(void) { return ipsr; }
 uint32_t __get_PRIMASK(void) { return primask; }
@@ -70,7 +76,13 @@ void NVIC_ClearPendingIRQ(IRQn_Type irq) { (void)irq; }
 
 void NVIC_EnableIRQ(IRQn_Type irq) { enabled_irqs[irq] = 1U; }
 
-void NVIC_DisableIRQ(IRQn_Type irq) { enabled_irqs[irq] = 0U; }
+void NVIC_DisableIRQ(IRQn_Type irq) {
+#ifdef RMEC_ROBOT_SERIAL_HOST
+  USART_TypeDef *uart = irq == UART5_IRQn ? UART5 : USART1;
+  if (enabled_irqs[irq]) { uart->ISR &= ~USART_ISR_REACK; }
+#endif
+  enabled_irqs[irq] = 0U;
+}
 
 uint32_t NVIC_GetEnableIRQ(IRQn_Type irq) { return enabled_irqs[irq]; }
 

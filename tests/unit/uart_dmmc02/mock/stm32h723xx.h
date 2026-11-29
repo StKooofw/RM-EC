@@ -31,37 +31,45 @@ typedef struct {
 typedef struct {
     volatile uint32_t AHB4ENR;
     volatile uint32_t APB1LENR;
+    volatile uint32_t APB1HENR;
     volatile uint32_t APB1LRSTR;
     volatile uint32_t APB2ENR;
     volatile uint32_t APB2RSTR;
     volatile uint32_t D2CCIP2R;
 } RCC_TypeDef;
+typedef struct { volatile uint32_t CR1, DIER; } TIM_TypeDef;
 
 extern USART_TypeDef mock_uart5;
 extern USART_TypeDef mock_usart1;
 extern GPIO_TypeDef mock_gpiod;
 extern GPIO_TypeDef mock_gpioa;
 extern RCC_TypeDef mock_rcc;
+extern TIM_TypeDef mock_tim23;
 
 #define UART5 (&mock_uart5)
 #define USART1 (&mock_usart1)
 #define GPIOD (&mock_gpiod)
 #define GPIOA (&mock_gpioa)
 #define RCC (&mock_rcc)
+#define TIM23 (&mock_tim23)
 
 typedef enum {
     USART1_IRQn = 37,
     UART5_IRQn = 53,
+    TIM23_IRQn = 161,
 } IRQn_Type;
 
 #define RCC_AHB4ENR_GPIODEN (1U << 3)
 #define RCC_AHB4ENR_GPIOAEN (1U << 0)
 #define RCC_APB1LENR_UART5EN (1U << 20)
+#define RCC_APB1HENR_TIM23EN (1U << 24)
 #define RCC_APB1LRSTR_UART5RST (1U << 20)
 #define RCC_APB2ENR_USART1EN (1U << 4)
 #define RCC_APB2RSTR_USART1RST (1U << 4)
 #define RCC_D2CCIP2R_USART28SEL (7U << 0)
 #define RCC_D2CCIP2R_USART16910SEL (7U << 3)
+#define TIM_CR1_CEN (1U << 0)
+#define TIM_DIER_UIE (1U << 0)
 
 #define USART_ISR_PE (1U << 0)
 #define USART_ISR_FE (1U << 1)

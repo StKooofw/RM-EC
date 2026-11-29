@@ -1,4 +1,4 @@
-#include "rmec_uart_async.h"
+#include "../../../bsp/board_c/rmec_uart_async.h"
 #include "rmec_uart_async_backend.h"
 #include "stm32f4xx_hal.h"
 #include "task.h"
@@ -12,12 +12,14 @@ GPIO_TypeDef gpioc, gpiog;
 RCC_TypeDef rcc;
 TIM_TypeDef tim7;
 static bool enabled[82], pending[82], sr_seen[2];
-static uint32_t priority[82], ipsr, primask, basepri, faultmask, tick;
+static uint32_t priority[82], ipsr, primask, basepri, faultmask;
+uint32_t uart_board_c_mock_tick;
 static unsigned sr_reads, dr_reads;
 static uint32_t arrive_after_sr;
 static uint32_t pclk1 = 42000000U, pclk2 = 84000000U;
 static BaseType_t scheduler = taskSCHEDULER_RUNNING;
 
+#ifndef RMEC_ROBOT_SERIAL_HOST
 static const rmec_uart_async_profile_t dbus_profile = {
     .baud_rate = 100000U, .directions = RMEC_UART_ASYNC_RX,
     .data_bits = 8U, .stop_bits = 1U, .parity = RMEC_UART_PARITY_EVEN, .rx_idle = true,
@@ -26,6 +28,7 @@ static const rmec_uart_async_profile_t referee_profile = {
     .baud_rate = 115200U, .directions = RMEC_UART_ASYNC_RX,
     .data_bits = 8U, .stop_bits = 1U, .parity = RMEC_UART_PARITY_NONE,
 };
+#endif
 
 uint32_t mock_read_sr(USART_TypeDef *usart)
 {
@@ -51,7 +54,7 @@ uint32_t mock_read_dr(USART_TypeDef *usart)
 
 uint32_t HAL_RCC_GetPCLK1Freq(void) { return pclk1; }
 uint32_t HAL_RCC_GetPCLK2Freq(void) { return pclk2; }
-uint32_t HAL_GetTick(void) { return tick; }
+uint32_t HAL_GetTick(void) { return uart_board_c_mock_tick; }
 uint32_t NVIC_GetEnableIRQ(IRQn_Type irq) { return enabled[irq]; }
 void NVIC_EnableIRQ(IRQn_Type irq)
 {
@@ -84,7 +87,9 @@ BaseType_t xTaskGetSchedulerState(void)
     return scheduler;
 }
 
-static void enable_timebase(void)
+uint32_t uart_board_c_irq_priority(IRQn_Type irq) { return priority[irq]; }
+
+void uart_board_c_enable_timebase(void)
 {
     rcc.APB1ENR |= RCC_APB1ENR_TIM7EN;
     tim7.CR1 = TIM_CR1_CEN;
@@ -92,11 +97,12 @@ static void enable_timebase(void)
     NVIC_EnableIRQ(TIM7_IRQn);
 }
 
+#ifndef RMEC_ROBOT_SERIAL_HOST
 static void inject(USART_TypeDef *usart, uint32_t status, uint32_t data, uint32_t time)
 {
     usart->SR |= status;
     usart->DR = data;
-    tick = time;
+    uart_board_c_mock_tick = time;
     ipsr = (usart == USART3 ? USART3_IRQn : USART6_IRQn) + 16U;
     if (usart == USART3) {
         rmec_board_c_dbus_uart_irq();
@@ -166,7 +172,7 @@ static void test_lifecycle(void)
     assert(priority[39] == 5U && priority[71] == 5U);
     assert(!pending[39] && !pending[71] && !enabled[39] && !enabled[71]);
     assert(rmec_uart_async_start(dbus) == RMEC_ERROR_NOT_SUPPORTED);
-    enable_timebase();
+    uart_board_c_enable_timebase();
     pclk2 /= 2U;
     assert(rmec_uart_async_start(referee) == RMEC_ERROR_NOT_SUPPORTED);
     pclk2 *= 2U;
@@ -218,7 +224,7 @@ static void test_context(void)
     dbus->binding->backend->exit_critical(saved);
     assert(saved == 1U && primask == 1U);
     primask = 0U;
-    enable_timebase();
+    uart_board_c_enable_timebase();
     assert(rmec_uart_async_start(dbus) == RMEC_OK);
 }
 
@@ -227,7 +233,7 @@ static void test_irq(void)
     rmec_uart_async_t *dbus = &rmec_board_c_dbus_uart;
     rmec_uart_async_t *referee = &rmec_board_c_referee_uart;
     rmec_uart_async_event_t events[3];
-    enable_timebase();
+    uart_board_c_enable_timebase();
     assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     assert(rmec_uart_async_init(referee, &referee_profile) == RMEC_OK);
     assert(rmec_uart_async_start(dbus) == RMEC_OK);
@@ -291,7 +297,7 @@ static void test_fault(void)
     rmec_uart_async_t *dbus = &rmec_board_c_dbus_uart;
     rmec_uart_async_event_t event;
     size_t count = 0;
-    enable_timebase();
+    uart_board_c_enable_timebase();
     assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     assert(rmec_uart_async_start(dbus) == RMEC_OK);
     inject(USART3, USART_SR_RXNE, 1U, 40U);
@@ -305,7 +311,7 @@ static void test_fault(void)
            event.known_dropped == 1U && event.timestamp_ms == 41U);
     assert(rmec_uart_async_stop(dbus) == RMEC_OK);
     assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
-    enable_timebase();
+    uart_board_c_enable_timebase();
     assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     assert(rmec_uart_async_start(dbus) == RMEC_OK);
     rcc.APB1ENR &= ~RCC_APB1ENR_USART3EN;
@@ -343,3 +349,4 @@ int main(int argc, char **argv)
     }
     return 0;
 }
+#endif

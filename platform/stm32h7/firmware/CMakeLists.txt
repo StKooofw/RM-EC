@@ -127,7 +127,7 @@ if(RMEC_DMMC02_UART_DIAGNOSTIC)
     target_sources(${target} PRIVATE ${uart_sources})
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/tests/hardware")
     target_link_libraries(${target} PRIVATE rmec_uart)
-else()
+elseif(RMEC_WHEELED_ROBOT)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/uart" "${PROJECT_BINARY_DIR}/components/uart")
     target_compile_options(rmec_uart_async PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
         -fstack-usage $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)

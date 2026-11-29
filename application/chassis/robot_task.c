@@ -8,6 +8,7 @@
 static const rmec_robot_ports_t *io;
 static bool monitor_only;
 static rmec_robot_control_t robot;
+static rmec_robot_input_t input;
 static StaticTask_t storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t stack[512];
 volatile uint32_t rmec_robot_arm;
@@ -30,8 +31,9 @@ static void run(void *argument)
 {
     (void)argument;
     const bool silent = monitor_only;
-    io->start_input();
+    const bool input_started = rmec_robot_start_input(io, &rmec_robot_input_stats);
     rmec_robot_can_status = io->can->start(silent);
+    if (input_started && rmec_robot_can_status != RMEC_OK) { rmec_robot_stop_input(io); }
     uint32_t previous = rmec_time_now_ms(io->time);
     rmec_robot_tx_t tx = {
         .last_queued = {previous, previous},
@@ -50,14 +52,7 @@ static void run(void *argument)
         const bool gap = elapsed >= 50U;
         rmec_robot_poll(&robot, now, gap);
         const uint32_t previous_gaps = rmec_robot_input_stats.stream_gaps;
-        rmec_robot_read_input(&robot, io, gap, &rmec_robot_input_stats);
-        if (rmec_robot_input_stats.stream_gaps != previous_gaps &&
-            (!gap_reported || now - gap_report_ms >= 1000U)) {
-            (void)rmec_diag_event_write(RMEC_EVENT_DROP, now, rmec_robot_input_stats.stream_gaps,
-                                        rmec_robot_record_line, NULL);
-            gap_reported = true;
-            gap_report_ms = now;
-        }
+        if (input_started) { rmec_robot_read_input(&input, io, now, gap, &rmec_robot_input_stats); }
         const rmec_status_t rx_status = rmec_robot_read_can(&robot, io->can, &rx, now);
         if (rx_status == RMEC_OK) {
             record_recovery(&rmec_robot_can_rx_fault, now);
@@ -66,7 +61,8 @@ static void run(void *argument)
             (void)rmec_fault_write(&rmec_robot_can_rx_fault.record, rmec_robot_record_line, NULL);
         }
         const uint32_t decision_ms = rmec_time_now_ms(io->time);
-        if (decision_ms - now > contract.budget_ms) {
+        const bool deadline_missed = decision_ms - now > contract.budget_ms;
+        if (deadline_missed) {
             if (rmec_fault_report(&rmec_robot_deadline_fault, 3, RMEC_ERROR_TIMEOUT, RMEC_DIAG_ERROR,
                                   decision_ms, 1000)) {
                 (void)rmec_diag_event_write(RMEC_EVENT_TIMEOUT, decision_ms, rmec_robot_deadline_fault.record.count,
@@ -85,7 +81,17 @@ static void run(void *argument)
             }
         }
         rmec_can_frame_t command[2];
-        const bool armed = rmec_robot_step(&robot, decision_ms, elapsed,
+        const uint32_t input_decision_ms = rmec_time_now_ms(io->time);
+        const bool input_deadline_missed = input_decision_ms - now > contract.budget_ms;
+        if (input_started) {
+            rmec_robot_commit_input(&robot, &input, io, input_decision_ms,
+                                    input_deadline_missed, &rmec_robot_input_stats);
+            if (rx_status != RMEC_OK && rx_status != RMEC_ERROR_NOT_INITIALIZED) {
+                rmec_robot_invalidate_remote(&robot, input_decision_ms);
+                rmec_robot_invalidate_referee(&robot, input_decision_ms);
+            }
+        }
+        const bool armed = rmec_robot_step(&robot, input_decision_ms, elapsed, input_started &&
                                            !silent && rmec_robot_tx_arm_allowed(&tx, rmec_robot_arm), command);
         rmec_robot_tx_update_arm(&tx, io->can, &rmec_robot_arm, was_armed, armed);
         was_armed = armed;
@@ -103,6 +109,13 @@ static void run(void *argument)
                 rmec_robot_arm = 0;
                 was_armed = false;
             }
+        }
+        if (rmec_robot_input_stats.stream_gaps != previous_gaps &&
+            (!gap_reported || now - gap_report_ms >= 1000U)) {
+            (void)rmec_diag_event_write(RMEC_EVENT_DROP, now, rmec_robot_input_stats.stream_gaps,
+                                        rmec_robot_record_line, NULL);
+            gap_reported = true;
+            gap_report_ms = now;
         }
         (void)rmec_task_finish(&rmec_robot_tasks, 0, rmec_time_now_ms(io->time),
                       uxTaskGetStackHighWaterMark(NULL));

@@ -1,0 +1,233 @@
+#include "robot_ports.h"
+
+#include <string.h>
+
+enum { DBUS_EVENT_LIMIT = 63, RX_BATCH = 8 };
+
+static rmec_status_t start_port(rmec_uart_async_t *uart, const rmec_uart_async_profile_t *profile)
+{
+    rmec_status_t status = rmec_uart_async_init(uart, profile);
+    if (status != RMEC_OK) { return status; }
+    status = rmec_uart_async_start(uart);
+    if (status != RMEC_OK) {
+        (void)rmec_uart_async_stop(uart);
+        (void)rmec_uart_async_deinit(uart);
+    }
+    return status;
+}
+
+bool rmec_robot_start_input(const rmec_robot_ports_t *ports, rmec_robot_input_stats_t *stats)
+{
+    stats->dbus_start = start_port(ports->dbus, &ports->dbus_profile);
+    stats->referee_start = RMEC_ERROR_NOT_INITIALIZED;
+    if (stats->dbus_start != RMEC_OK) { return false; }
+    stats->referee_start = start_port(ports->referee, &ports->referee_profile);
+    if (stats->referee_start == RMEC_OK) { return true; }
+    (void)rmec_uart_async_stop(ports->dbus);
+    (void)rmec_uart_async_deinit(ports->dbus);
+    return false;
+}
+
+void rmec_robot_stop_input(const rmec_robot_ports_t *ports)
+{
+    (void)rmec_uart_async_stop(ports->referee);
+    (void)rmec_uart_async_stop(ports->dbus);
+}
+
+static void reset_dbus(rmec_robot_input_t *input)
+{
+    input->dbus_used = 0;
+    input->dbus_aligned = false;
+    input->dbus_ready = false;
+}
+
+static void reset_referee(rmec_robot_input_t *input)
+{
+    input->referee_parser.used = 0;
+    input->referee_parser.state_seen = false;
+    input->referee_parser.power_seen = false;
+    input->referee_accepted = 0;
+    input->referee_inhibit = false;
+}
+
+static bool observe(rmec_robot_rx_stream_t *stream, const rmec_uart_async_t *uart,
+                    rmec_uart_async_status_t *status)
+{
+    if (rmec_uart_async_get_status(uart, status) != RMEC_OK) { return true; }
+    const bool interrupted = status->state != RMEC_UART_ASYNC_RUNNING ||
+        (stream->observed && (stream->state != status->state ||
+                             stream->generation != status->rx_generation));
+    stream->observed = true;
+    stream->state = status->state;
+    stream->generation = status->rx_generation;
+    return interrupted;
+}
+
+static void observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
+                           rmec_robot_input_stats_t *stats)
+{
+    rmec_uart_async_status_t status = {0};
+    if (observe(&input->dbus, ports->dbus, &status)) {
+        input->dbus.reject = true;
+        reset_dbus(input);
+    }
+    status = (rmec_uart_async_status_t){0};
+    if (observe(&input->referee, ports->referee, &status)) {
+        input->referee.reject = true;
+        reset_referee(input);
+    }
+    /* Deinit clears RX counters. A new run may follow deinit between samples. */
+    if (status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
+        const bool counters_reset = status.run_generation != input->referee_run_generation &&
+                                    status.rx_gaps < stats->referee_rx_gaps;
+        stats->stream_gaps += counters_reset ? status.rx_gaps : status.rx_gaps - stats->referee_rx_gaps;
+    }
+    input->referee_run_generation = status.run_generation;
+    stats->referee_rx_gaps = status.rx_gaps;
+    stats->referee_rx_dropped = status.rx_known_dropped;
+    stats->referee_rx_high_water = status.rx_high_water;
+}
+
+static bool before_cutoff(rmec_robot_rx_stream_t *stream, uint32_t stamp, uint32_t cutoff)
+{
+    if (!stream->discard_before) { return false; }
+    /* Queued events are ordered. Drop through the cutoff millisecond, even across wrap. */
+    const uint32_t since = stamp - cutoff;
+    if (since == 0U || since > UINT32_MAX / 2U) { return true; }
+    stream->discard_before = false;
+    return false;
+}
+
+static void reset_after_stall(rmec_robot_input_t *input, uint32_t now)
+{
+    input->cutoff_ms = now;
+    input->dbus.discard_before = true;
+    input->referee.discard_before = true;
+    input->dbus.reject = true;
+    input->referee.reject = true;
+    reset_dbus(input);
+    reset_referee(input);
+}
+
+static void drain_dbus(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
+                       rmec_uart_async_event_t events[RX_BATCH])
+{
+    for (size_t left = DBUS_EVENT_LIMIT; left != 0U;) {
+        const size_t capacity = left < RX_BATCH ? left : RX_BATCH;
+        size_t count;
+        if (rmec_uart_async_rx_drain(ports->dbus, events, capacity, &count) != RMEC_OK) {
+            input->dbus.reject = true;
+            reset_dbus(input);
+            return;
+        }
+        for (size_t i = 0; i < count; ++i) {
+            const rmec_uart_async_event_t *event = &events[i];
+            if (event->type == RMEC_UART_ASYNC_GAP) {
+                input->dbus.reject = true;
+                input->dbus.generation = event->rx_generation;
+                reset_dbus(input);
+            } else if (before_cutoff(&input->dbus, event->timestamp_ms, input->cutoff_ms)) {
+                continue;
+            } else if (event->type == RMEC_UART_ASYNC_IDLE) {
+                if (input->dbus_aligned && input->dbus_used == sizeof input->dbus_candidate) {
+                    memcpy(input->dbus_frame, input->dbus_candidate, sizeof input->dbus_frame);
+                    input->dbus_frame_ms = input->dbus_byte_ms;
+                    input->dbus_ready = true;
+                }
+                input->dbus_aligned = true;
+                input->dbus_used = 0;
+            } else if (input->dbus_aligned && input->dbus_used <= sizeof input->dbus_candidate) {
+                if (input->dbus_used < sizeof input->dbus_candidate) {
+                    input->dbus_candidate[input->dbus_used] = event->byte;
+                    input->dbus_byte_ms = event->timestamp_ms;
+                }
+                ++input->dbus_used;
+            }
+        }
+        if (count < capacity) { return; }
+        left -= count;
+    }
+}
+
+static void drain_referee(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
+                          rmec_robot_input_stats_t *stats, rmec_uart_async_event_t events[RX_BATCH])
+{
+    rmec_referee_t *parser = &input->referee_parser;
+    size_t data_left = RMEC_ROBOT_REFEREE_DRAIN_LIMIT;
+    /* Allow one coalesced GAP beyond the DATA budget. Bound work even under repeated IRQ faults. */
+    for (size_t event_left = RMEC_ROBOT_REFEREE_DRAIN_LIMIT + 1U;
+         event_left != 0U && data_left != 0U;) {
+        size_t capacity = data_left < RX_BATCH ? data_left : RX_BATCH;
+        if (event_left < capacity) { capacity = event_left; }
+        size_t count;
+        if (rmec_uart_async_rx_drain(ports->referee, events, capacity, &count) != RMEC_OK) {
+            input->referee.reject = true;
+            reset_referee(input);
+            return;
+        }
+        const uint32_t now = rmec_time_now_ms(ports->time);
+        for (size_t i = 0; i < count; ++i) {
+            const rmec_uart_async_event_t *event = &events[i];
+            if (event->type == RMEC_UART_ASYNC_GAP) {
+                input->referee.reject = true;
+                input->referee.generation = event->rx_generation;
+                reset_referee(input);
+                continue;
+            }
+            if (event->type != RMEC_UART_ASYNC_DATA) { continue; }
+            --data_left;
+            const uint32_t age = now - event->timestamp_ms;
+            if (age > stats->max_age_ms) { stats->max_age_ms = age; }
+            if (before_cutoff(&input->referee, event->timestamp_ms, input->cutoff_ms) ||
+                age >= RMEC_ROBOT_REFEREE_TIMEOUT_MS) {
+                ++stats->stale_bytes;
+                parser->used = 0;
+                continue;
+            }
+            const unsigned int accepted = rmec_referee_feed(parser, event->byte, event->timestamp_ms);
+            input->referee_accepted |= accepted;
+            input->referee_inhibit |=
+                ((accepted & RMEC_REFEREE_STATE) && (!parser->enabled || parser->limit_w == 0U)) ||
+                ((accepted & RMEC_REFEREE_POWER) && parser->buffer_j == 0U);
+        }
+        if (count < capacity) { break; }
+        event_left -= count;
+    }
+    if (data_left == 0U) { ++stats->drain_limit_hits; }
+}
+
+void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
+                           uint32_t now, bool scheduler_gap, rmec_robot_input_stats_t *stats)
+{
+    input->dbus.reject = false;
+    input->referee.reject = false;
+    input->dbus_ready = false;
+    input->referee_accepted = 0;
+    input->referee_inhibit = false;
+    observe_inputs(input, ports, stats);
+    if (scheduler_gap) { reset_after_stall(input, now); }
+    rmec_uart_async_event_t events[RX_BATCH];
+    drain_dbus(input, ports, events);
+    drain_referee(input, ports, stats, events);
+}
+
+void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *input,
+                             const rmec_robot_ports_t *ports, uint32_t now, bool deadline_missed,
+                             rmec_robot_input_stats_t *stats)
+{
+    if (deadline_missed) { reset_after_stall(input, now); }
+    /* The generation snapshots define this decision's RX boundary. Later IRQs
+     * are observed by the next task cycle. */
+    observe_inputs(input, ports, stats);
+    if (input->dbus.reject) {
+        rmec_robot_invalidate_remote(robot, now);
+    } else if (input->dbus_ready && now - input->dbus_frame_ms < RMEC_REMOTE_TIMEOUT_MS) {
+        (void)rmec_robot_remote(robot, input->dbus_frame, input->dbus_frame_ms);
+    }
+    if (input->referee.reject) {
+        rmec_robot_invalidate_referee(robot, now);
+    } else {
+        rmec_robot_publish_referee(robot, &input->referee_parser, input->referee_accepted, now);
+        robot->inhibit |= input->referee_inhibit;
+    }
+}

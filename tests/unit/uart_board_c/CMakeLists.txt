@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
-project(rmec_uart_board_c_test LANGUAGES C)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(rmec_uart_board_c_test LANGUAGES C)
+endif()
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -11,8 +13,12 @@ endif()
 
 enable_testing()
 set(firmware "${rmec_root}/platform/stm32f407/firmware")
-add_subdirectory("${rmec_root}/components/system" components/system)
-add_subdirectory("${rmec_root}/components/uart" components/uart)
+if(NOT TARGET rmec_system_core)
+    add_subdirectory("${rmec_root}/components/system" components/system)
+endif()
+if(NOT TARGET rmec_uart_async)
+    add_subdirectory("${rmec_root}/components/uart" components/uart)
+endif()
 add_executable(uart_board_c_test uart_board_c_test.c
     "${rmec_root}/bsp/board_c/rmec_uart_async.c" "${firmware}/stm32f407_uart_async.c")
 target_include_directories(uart_board_c_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
