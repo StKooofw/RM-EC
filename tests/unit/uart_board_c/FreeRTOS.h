@@ -3,5 +3,13 @@
 
 #include <stdint.h>
 typedef int32_t BaseType_t;
+typedef uint32_t UBaseType_t;
+typedef uint32_t StackType_t;
+typedef uint32_t TickType_t;
+typedef uint32_t configSTACK_DEPTH_TYPE;
+typedef struct { unsigned int unused; } StaticTask_t;
+
+#define configMINIMAL_STACK_SIZE 128U
+#define portBYTE_ALIGNMENT 8U
 
 #endif
