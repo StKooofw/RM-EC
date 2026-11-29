@@ -56,10 +56,14 @@ uint32_t mock_read_dr(USART_TypeDef *usart);
 uint32_t HAL_RCC_GetPCLK1Freq(void);
 uint32_t HAL_RCC_GetPCLK2Freq(void);
 uint32_t HAL_GetTick(void);
+void HAL_Delay(uint32_t ms);
+void HAL_SuspendTick(void);
+void HAL_ResumeTick(void);
 uint32_t NVIC_GetEnableIRQ(IRQn_Type irq);
 void NVIC_EnableIRQ(IRQn_Type irq);
 void NVIC_DisableIRQ(IRQn_Type irq);
 void NVIC_ClearPendingIRQ(IRQn_Type irq);
+void NVIC_SetPendingIRQ(IRQn_Type irq);
 void HAL_NVIC_SetPriority(IRQn_Type irq, uint32_t preempt, uint32_t sub);
 uint32_t __get_IPSR(void);
 uint32_t __get_PRIMASK(void);
@@ -67,6 +71,7 @@ uint32_t __get_BASEPRI(void);
 uint32_t __get_FAULTMASK(void);
 void __disable_irq(void);
 void __DMB(void);
+void __NOP(void);
 void __set_PRIMASK(uint32_t mask);
 
 #endif

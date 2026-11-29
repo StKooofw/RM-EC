@@ -96,11 +96,11 @@ static void publish(void) {
 
 static void run(void *argument) {
   (void)argument;
-  const bool started = rmec_robot_start_input(ports, &capture.input);
+  rmec_robot_start_input(&input, ports, &capture.input);
   uint32_t previous = rmec_time_now_ms(ports->time);
   for (;;) {
     uint32_t hold = ra03g_hold_request_ms;
-    if (started && hold != 0U) {
+    if (hold != 0U) {
       ra03g_hold_request_ms = 0U;
       if (hold > MAX_HOLD_MS) {
         hold = MAX_HOLD_MS;
@@ -116,14 +116,12 @@ static void run(void *argument) {
     if (elapsed > capture.max_poll_interval_ms) {
       capture.max_poll_interval_ms = elapsed;
     }
-    if (started) {
-      rmec_robot_read_input(&input, ports, now, elapsed >= 50U, &capture.input);
-    }
+    rmec_robot_read_input(&input, ports, now, elapsed >= 50U, &capture.input);
     const rmec_status_t dbus_status =
         rmec_uart_async_get_status(ports->dbus, &capture.dbus.status);
     (void)rmec_uart_async_get_status(ports->referee, &capture.referee.status);
     rmec_dbus_t decoded;
-    if (started && input.dbus_ready && !input.dbus.reject &&
+    if (input.dbus_ready && !input.dbus.reject &&
         dbus_status == RMEC_OK &&
         capture.dbus.status.state == RMEC_UART_ASYNC_RUNNING &&
         capture.dbus.status.rx_generation == input.dbus.generation &&
@@ -134,6 +132,7 @@ static void run(void *argument) {
       capture.dbus_used_generation = capture.dbus.status.rx_generation;
     }
     capture.referee_parser_rejected = input.referee_parser.rejected;
+    rmec_robot_recover_input(&input, ports, &capture.input);
     ++capture.polls;
     capture.sampled_ms = rmec_time_now_ms(ports->time);
     publish();
