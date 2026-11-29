@@ -72,8 +72,20 @@ flowchart LR
 
 | 检查 | 通过判据 |
 | --- | --- |
-| 架构检查 | 在 `tools/team` 放置定向依赖检查并纳入已有 Python 测试发现。解析目标源清单和实际编译输入，拒绝 `components/system` 的 FreeRTOS、HAL、板级和应用 include，拒绝两板可复用 RTOS runtime 及 BSP 对 `application/`、`robots/`、`robot_ports.h` 的依赖。明确列出固件组装入口。用 ARM 对象符号表检查 H7 RS485 后端无 BSP 具名未定义符号，同时检查最终镜像的公开符号和向量归属。用违规 include、错误编译输入和直接外部符号三组负向样例证明门禁有效。 |
+| 架构检查 | 在 `tools/team` 放置定向依赖检查并纳入已有 Python 测试发现。解析目标源清单和实际编译输入，拒绝 `components/system` 的 FreeRTOS、HAL、板级和应用 include，拒绝两板可复用 RTOS 运行时及 BSP 对 `application/`、`robots/`、`robot_ports.h` 的依赖。按下文检查两板运行时的具名未定义符号及链接依赖。用 ARM 对象符号表检查 H7 RS485 后端无 BSP 具名未定义符号，同时检查最终镜像的公开符号和向量归属。 |
 | 启动 Host | 回归 Core 一次性 Platform/Board 初始化、`READY` 时仅一次创建及 `RUNNING` 前禁止启动端口。用板端启动替身验证任务顺序、失败时不启动调度器、普通镜像跳过应用创建、两板与 CAN bench 选择正确。复用 #12 的 Robot 首次派发 TIM7 与普通 RTOS 对照，并覆盖 H7 的 Bootstrap 上下文及 HAL/RTOS 双时基。 |
 | 端口与应用 Host | 跑全部 CTest。保留双板 Robot UART 和各档裁判波特率测试。执行 V1 RS485、Echo 工装和异步 USART2 寄存器替身，验证 V1 超时回滚、V1/异步双向 claim 冲突无副作用、DE 隔离、UART5 和共享 mux 不变以及重新领取。核对默认静默和失败后的输出门控。 |
 | 双板 ARM 与 CI | 干净目录执行两板 Robot Debug/Release、普通 RTOS Debug/Release 和裸机 Debug/Release。追加 Board C 的 Sensor V1、独立裸机诊断、两板 CAN bench、H7 UART V1 与 Robot 921600，以及 MC02 RS485 RX-only/Echo Debug/Release。校验同一 USART 多所有者构建拒绝、ELF 启动和强向量、MAP 静态任务及 RAM、HEX 地址和扇区。记录 CI 的完整 SHA、事件及结果，专项组合补充独立构建日志。 |
 | 实板 | 软件构建和替身验证之外，实际双板启动、真实 UART 对端及 P4 DE/RE、电气周转和恢复为 **NOT TESTED**。MC02 写入准入由 [#18](https://github.com/StKooofw/RM-EC/issues/18) 持有，当前 **BLOCKED**。板测按主控的阶段授权和串行预约安排。 |
+
+### 两板 RTOS 运行时的链接门禁
+
+分别检查 Board C 和 DM-MC02 的 Robot、CAN bench 与普通 RTOS 组合。根据实际编译输入区分运行时对象、固件组装入口对象和 L6 对象。检查运行时自身的目标链接依赖，并在最终链接前用 ARM 对象符号表列出运行时的具名未定义符号，对照 L6 对象及库的导出符号。运行时直接链接 L6 目标，或引用 `rmec_wheeled_robot_create_task`、`rmec_can_bench_create_task` 等 L6 符号，均判失败，即使最终 ELF 可以成功链接。报告板卡、组合、引用对象或链接目标及违规符号。最终固件目标仍可由组装入口汇集运行时和所选 L6 模块。
+
+| 用例 | 门禁预期 |
+| --- | --- |
+| 违规 include 或编译输入 | 向两板运行时加入 `robot_ports.h`，或把 L6 源文件编入运行时目标，各自触发拒绝。 |
+| 本地声明 Robot 入口 | 在各板运行时源文件用本地函数原型声明并调用 `rmec_wheeled_robot_create_task`，不引入 L6 头文件。即使组装提供定义，符号检查也拒绝运行时对象。 |
+| 本地声明 CAN bench 入口 | 在各板运行时源文件用本地函数原型声明并调用 `rmec_can_bench_create_task`，不引入 L6 头文件。用现有两板的直接声明和调用校验这条负向路径。 |
+| 直接链接 L6 | 给两板运行时目标加上 Robot 或 CAN bench 的链接依赖，即便没有引用其函数，目标依赖检查仍拒绝。 |
+| 通用回调 | 组装入口构造 `rmec_system_application_t` 并选择 Robot 或 CAN bench 回调。运行时通过 `rmec_system_create_application_task` 提交通用描述，Core 经函数指针调用。两板相应组合通过门禁，具体创建符号只由组装路径引用。 |
