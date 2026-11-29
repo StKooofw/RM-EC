@@ -18,7 +18,11 @@ python tools/debug/firmware_evidence.py inspect dmmc02 <candidate.hex>
 
 ## 身份、备份、下载与恢复
 
-用支持相应 ST-LINK 或 CMSIS-DAP 驱动的 xPack OpenOCD。对同一目标仅接一只探针。当前 Board C 使用现有 ST-LINK。DM-MC02 独立只读复核按 [RA-02 安全附录](ra02-independent-probe-readiness.md)准备独立有线探针，核对板卡、实际线束和供电后再安排窗口。以下命令示例适用于前置条件已满足的对应目标，从仓库根执行，路径换成实际环境。
+用支持相应 ST-LINK 或 CMSIS-DAP 驱动的 xPack OpenOCD。对同一目标仅接一只探针。当前 Board C 使用现有 ST-LINK，其 Sector 1 原始数据须保全。
+
+**DM-MC02 独立只读复核和新镜像写入目前均为 BLOCKED。** 只读窗口须先确认独立有线探针、板卡与 MCU 身份、实际 SWD 线束和供电。获准后按受控流程分两次独立会话采集完整扇区，对照可信原始镜像与扇区尾部，保存完整日志并锁定恢复载荷。身份、保护状态或读取内容出现差异时停止。只读复核结果仍需按 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 单独审查，写入必须取得明确放行。现场设备标识及原始证据由专项负责人管理。通用判据见包内 [Flash 读回流程](../../.agents/skills/rmec-flash-readback/SKILL.md)。
+
+以下命令示例适用于只读前置条件已满足并已获现场准入的对应目标。从仓库根执行，路径换成实际环境。
 
 ```powershell
 New-Item -ItemType Directory -Force -Path out/board-run | Out-Null
@@ -30,7 +34,7 @@ New-Item -ItemType Directory -Force -Path out/board-run | Out-Null
 
 MC02 的 Horco 基线将 `PROBE` 改为 `horco`。每次使用新的日志和输出文件。脚本只建立 MEM-AP 目标并读取 DAP、MCU、容量、保护与核心状态，检查成功后转储完整扇区。默认读取 Sector 0，采集 Sector 1 时在 `-f` 前加 `-c 'set SECTOR 1'`。用 `python tools/debug/firmware_evidence.py compare-sector <board> <trusted.bin> <capture1.bin> <capture2.bin> --sector <n>` 记录每份 SHA-256 和逐字节差异。保存退出码和 `READ_COMPLETE`。文件匹配用于核对内容，物理独立性由探针、接线和会话记录确认。
 
-写入沿用 [Flash 读回流程](../../.agents/skills/rmec-flash-readback/SKILL.md)。在已确认的 Cortex 目标配置下，暂停并显式擦除已备份的扇区，执行 `flash write_image <HEX> 0 ihex` 和 `verify_image <HEX> 0 ihex`。在另一次会话读取完整扇区并与由候选及已核定擦除尾部得到的预期逐字节比对，随后复位运行。恢复归档普通镜像时按同样步骤执行。只有确认恢复载荷和每个扇区的原始内容后，才执行对应写入。DM-MC02 新镜像写入 **BLOCKED**。当前只读现场准入以及后续写入条件分别见 [RA-02 安全附录](ra02-independent-probe-readiness.md)。原始归档及结论见[执行日志](../architecture/execution-log.md)。
+写入沿用 [Flash 读回流程](../../.agents/skills/rmec-flash-readback/SKILL.md)。在已确认的 Cortex 目标配置下，暂停并显式擦除已备份的扇区，执行 `flash write_image <HEX> 0 ihex` 和 `verify_image <HEX> 0 ihex`。在另一次会话读取完整扇区并与由候选及已核定擦除尾部得到的预期逐字节比对，随后复位运行。恢复归档普通镜像时按同样步骤执行。只有确认恢复载荷和每个扇区的原始内容后，才执行对应写入。DM-MC02 新镜像写入 **BLOCKED**，上述写入步骤仅适用于已获准的目标。原始归档及结论见[执行日志](../architecture/execution-log.md)。
 
 ## 正常启动与外设证据
 
