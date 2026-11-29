@@ -6,12 +6,14 @@
 
 ## 当前资源与证据边界
 
-主控提供的当前 USB PnP 清点只有 Horco CMSIS-DAP 与 ST-LINK `V2J29S7`。本轮没有重新枚举 USB，也没有接触任一调试器。现存 `out/takeover-20261129/takeover-report.md` 记录 Horco 接 MC02、ST-LINK 接 Board C。对应 `out/takeover-20261129/c-s0.log` 记录 `V2J29S7`、目标电压 3.267335 V、DPIDR `0x2BA01477`、AP0 IDR `0x24770011`、DBGMCU ID `0x100F6413`。同期 `mc02-s0-a.log` 记录另一条 Horco 到 MC02 的路径。两组日志证明当时分别连接了不同目标，不能据此证明眼下可安全地把 `V2J29S7` 接到 MC02，也不能用 USB 枚举推断目标接线或供电来源。
+2026-11-29 17:53:07（Asia/Shanghai）在 Windows 上作了被动 PnP 查询，没有调用 OpenOCD、CubeProgrammer 或探针控制接口。过滤出的设备为 Horco USB Composite Device `VID:PID EF1A:74E5`，实例后缀 `0340448332`，对应 HID 与 COM5 接口；以及 STMicroelectronics STM32 STLink `VID:PID 0483:3748`，实例后缀 `F`。PnP 信息没有报告 ST-LINK 固件版本，故不能据此确认其为 `V2J29S7`。该结果仅证明这些 USB 设备当前枚举在主机上，不证明它们与哪块目标板相连、目标供电或 SWD 接线状态。
+
+`out/takeover-20261129/takeover-report.md` 的现场记录将 Horco 关联 MC02、ST-LINK `V2J29S7` 关联 Board C。对应 `c-s0.log` 记录 Board C 目标电压 3.267335 V、DPIDR `0x2BA01477`、AP0 IDR `0x24770011`、DBGMCU ID `0x100F6413`。该电压属于 Board C，不能作为 MC02 的供电证据。当前未找到能确认 MC02 线束、针脚方向、GND/VTref/NRST、板端供电或探针供电状态的现场照片或测量记录。`out/phase092v/stlink-probe-label.jpg` 只显示通用 ST-LINK V2 外壳针脚标识，不能确认序列、固件或目标接线。历史报告与本次 USB 枚举均不足以证明目前有独立探针安全接入 MC02。
 
 | 证据层 | 已有记录 | 本轮可判定范围 |
 |---|---|---|
-| USB 枚举 | 主控提供当前只枚举 Horco 与 `V2J29S7`。历史 PnP 原始输出未随 RA-02 归档 | 仅说明主机看见 USB 设备。探针固件、SWD 连通、目标身份及电气独立性均未由当前枚举验证 |
-| 物理路径和目标连接 | 当前记录仍是 Horco 分配给 MC02、`V2J29S7` 接 Board C。`out/takeover-20261129/c-s0.log` 是 ST-LINK 到 Board C 的成功样本 | 当前没有已确认独立接入 MC02 的探针或接线。把现有 `V2J29S7` 移接 MC02 不足以证明线束、供电、目标参考电压、NRST 状态及探针路径已核验 |
+| USB 枚举 | 2026-11-29 17:53:07 被动 PnP 查询发现 Horco `EF1A:74E5`（实例后缀 `0340448332`，HID/COM5）与 STM32 STLink `0483:3748`（实例后缀 `F`） | 仅证明两类 USB 设备枚举在主机上。PnP 未提供 ST-LINK 固件版本，也不能证明探针连到的目标、MC02 SWD 线束或电源状态 |
+| 物理路径和目标连接 | 最新可见板端记录（2026-11-29）将 Horco 分配给 MC02、`V2J29S7` 接 Board C。`out/takeover-20261129/c-s0.log` 是该 ST-LINK 到 Board C 的成功样本 | 此后的主机 PnP 结果未确认目标连接。当前没有已确认独立接入 MC02 的探针或接线。把现有 `V2J29S7` 移接 MC02 不足以证明线束、供电、目标参考电压、NRST 状态及探针路径已核验 |
 | 历史独立探针 | `out/phase092v/phase092v-report.md` 与 `stlink-sector0-01/02.cfg/.log/.bin` 记录 ST-LINK/V2 `V2J46S7` 曾在 Horco 断开时连到 MC02，以 AP0 `mem_ap` 各读取完整 Sector 0 一次 | 该历史会话证明当时的替代探针路径可读该目标及历史镜像。不能证明这只探针目前可用、当前接线相同、当前镜像或供电状态相同。当前 PnP 清点没有报告 `V2J46S7` |
 | 目标 MCU 身份 | Horco 归档读到 DBGMCU ID `0x10016483`、DEV `0x483`、REV `0x1001`、CPUID `0x411FC272`、Flash 1024 KiB。`out/phase092v` 的 ST-LINK 目标日志也记录 H723 身份和容量 | 历史连接所访问的目标身份可比对。历史异常会话和近期 MC02 记录无 UID 值或 MCU 个体序列号。RM0468 Rev 3 §66.1 描述 96-bit UID。现场需按适用官方参考确认地址与读取宽度，再记录原始值。本轮未读取 |
 | 实际运行状态 | 09.2V 的 ST-LINK 读前后检查 DHCSR、Fault 与运行计数。`out/takeover-20261129/mc02-runtime-{1,2}.log` 是 Horco 近期运行计数样本 | 只读配置的成功连接须在同次采集证明目标运行未中断。USB 枚举、`init` 成功或 DPIDR 匹配都不能代替状态证据 |
@@ -60,6 +62,7 @@
 ## 本附录复核记录
 
 - 输入证据包括工作树的 `docs/development/ra02-flash-offline-review.md`、`.agents/skills/rmec-flash-readback/SKILL.md`、`.agents/skills/rmec-development/SKILL.md`、`tools/debug/read-sector.cfg`，以及只读来源 `H:/rm27/RM-EC/out/phase092v/`、`phase092w/`、`takeover-20261129/`、`device-closeout/`、`dual-board-20261128/` 的既有记录。
-- 本次仅核对文本、cfg、历史日志及 Git 元数据。没有执行 USB/PnP 扫描、OpenOCD、CubeProgrammer、串口、Flash、reset、halt、resume、target RAM 写入或任何板端命令。
-- 离线结论为 **安全计划审查完成**。物理独立路径当前可用性 **NOT TESTED / BLOCKED**。新独立探针两次整扇区复核 **NOT TESTED / BLOCKED**。新镜像构建、写入与板端测试 **NOT TESTED**。写入门禁 **BLOCKED**。
+- 本轮只新增被动 Windows PnP 查询及忽略目录中既有 BIN 的 SHA-256/逐字节比对。没有启动 OpenOCD、CubeProgrammer、串口或任何探针控制接口，没有读取目标 UID/保护态，没有执行 Flash、reset、halt、resume、target RAM 写入或其他板端命令。当前 PnP 命令输出保留于本机审计记录，不提交主机容器 ID 或 USB 拓扑路径。
+- 外置原始 BIN 复核结果：`takeover-20261129/mc02-s0-a.bin` 与 `mc02-s0-b.bin` 各 131,072 B，哈希均为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec` 且逐字节相同；历史 `phase092v/stlink-sector0-01.bin` 与 `-02.bin` 各 131,072 B，哈希均为 `0dfbe99c0ec6a1b3270e3c872de21d0832a1fe26b1c2e611c9930608da07be59` 且逐字节相同；`phase092w/restore-stlink.bin` 与 `restore/postwrite-horco.bin` 各 131,072 B，哈希均与普通 RTOS Debug Sector 0 基线一致，且逐字节相同。前两组分别是近期 Horco 当前镜像记录和旧候选镜像历史记录，不能混作同一镜像的跨探针对照。
+- 离线结论为 **安全计划审查完成**。主机 PnP 枚举未确认可用的独立探针、目标连接或供电/线束。物理独立路径当前可用性 **NOT TESTED / BLOCKED**。新独立探针两次整扇区复核 **NOT TESTED / BLOCKED**。新镜像构建、写入与板端测试 **NOT TESTED**。写入门禁 **BLOCKED**。
 - 此文为独立附录。它不回写或替代第一阶段报告，并不改变第一阶段关于 09.2V 曾有历史独立探针成功读取的证据结论。
