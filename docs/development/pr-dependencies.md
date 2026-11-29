@@ -27,11 +27,13 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 
 | PR | 基线和 head | 归集顺序 |
 | --- | --- | --- |
-| #4 | `develop` `93ec76f`，head `a7868be15445f6dd005ab31dd7bd6ad750f66db3` | #12 补丁等价于 `bff55f2`，应随 #4 验证。待独立复审后作为 #7 和 #9 最终 UART 基线。 |
-| #7 | base 分支 `feature/ra03-uart-review` 实时 tip `a7868be`，盘点 merge-base `d8f7280`，head `a5b811051a1024c938b05997621fba7672fd13ea` | #5 最终 `27b705a` 和 #6 `d9f7efc` 均为祖先，各只归集一次。临时合成 #4 的树已通过组合回归，公布前收敛独立审查。 |
-| #10 | base `codex/ra-04c-can-impl` `27b705a`，head `c5401ec7a52a29bf7ac40262ecb99e72781453b3` | #5 最终 head 已纳入。#7 进入目标后再复查 CAN 工装三点差集。 |
+| #4 | `develop` `93ec76f`，head `a7868be15445f6dd005ab31dd7bd6ad750f66db3` | #12 补丁等价于 `bff55f2`。调度时钟修订已过独立技术复审，作为 #7 和 #9 的 UART 基线。 |
+| #7 | base `feature/ra03-uart-review` `a7868be`，head `ae03310ffc8369bf7db4ce108de28723956820c9` | #4、#5 `27b705a` 和 #6 `d9f7efc` 均为祖先。三点差集与归集 #4 前的总线增量等价。 |
+| #9 | base `feature/ra03-uart-review` `a7868be`，head `d339e7dd0f815cc102178a1695e146e688c71e76` | #4 为祖先。三点差集限两份 UART 验收文件。 |
+| #10 | base `codex/ra-04c-can-impl` `27b705a`，head `795e7aab22ff6a9cd5d3ca28d0ffe3e7b910c552` | #5 最终 head 已纳入。#7 进入目标后再复查 CAN 工装三点差集。 |
 | #11 | base `codex/ra-04d-rs485-impl` `d9f7efc`，head `004925a4b1bd24b05ae6bc5658e94319c49691ad` | 确认 #7 已包含 #6。#11 只归集工装增量。 |
-| #20 | `develop` `93ec76f`，head `a0859dbc2a4bd2d72a5b2958037cbc0880c4d673` | SPI2 DMA/BMI088 独立于通信分支，独立复审后可单独集成。 |
+| #20 | `develop` `93ec76f`，head `6343eb06d625a199714b156ba3b21fc56cef895e` | SPI2 DMA/BMI088 独立于通信分支，已持久化 DMA 专项 CI。 |
+| #21 | `develop` `93ec76f`，head `8be1c27e259d68e7a4a091941eb9c2e209256852` | Topic 工装单独审阅，与 #7 合成已验证，保留既定 #19 启动生命周期边界。 |
 
 ## 独立审查与合并顺序
 
