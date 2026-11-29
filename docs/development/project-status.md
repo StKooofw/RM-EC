@@ -71,7 +71,9 @@ PR 事件的独立运行也已通过。RA-02 [46247232037](https://github.com/St
 
 ## 整改执行记录
 
-已置顶总控，复用原 RA-03g、RA-04c、RA-04d、RA-01 对话执行 UART、CAN、RS485、架构与工程后续。四个工作流已收到下一包指令。12 条完成的专项与审计对话已归档，其中四条为两组重复 UART 适配对话。
+已置顶总控，复用原 RA-03g、RA-04c、RA-04d、RA-01 对话执行 UART、CAN、RS485、架构与工程后续。四个工作流已收到下一包指令。UART 已推出 `feature/uart-bench-validation` 的 `ec86618199b07e9b8e5080a63c9cafb7b0f1f82b`，提供 V1 兼容和诊断产物复验。实板输入仍待取证。CAN、RS485 离线验收工装与架构和工程复核正在各自工作流推进。 [UART 跟进 PR #9](https://github.com/StKooofw/RM-EC/pull/9) · [同 SHA Actions 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46248165644)
+
+12 条完成的专项与审计对话已归档，其中四条为两组重复 UART 适配对话。
 
 Codex 在归档时清理了九个托管检出。已按原路径、原分支和相同 SHA 恢复已跟踪内容。部分本地忽略的历史专项日志和构建输出尚不可核验，原始记录以保存的主控证据与同 SHA Actions 为准。主控 RA-02 对照、RA-03 组合 CTest 与在用的 RA-03g Flash 备份已核查仍在。后续归档先外置备份并核对忽略证据。
 
