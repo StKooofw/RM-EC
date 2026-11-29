@@ -2,8 +2,24 @@
 #include "rmec_system.h"
 #include "stm32f4xx_hal.h"
 
+#include <stddef.h>
+
 #ifdef RMEC_BOARD_C_RTOS
 #include "board_c_rtos.h"
+#endif
+
+#ifdef RMEC_WHEELED_ROBOT
+#include "wheeled/assembly.h"
+
+static rmec_status_t create_wheeled_robot_task(void *context)
+{
+    (void)context;
+    return rmec_wheeled_robot_create_task() ? RMEC_OK : RMEC_ERROR_INTERNAL;
+}
+
+static const rmec_system_application_t application = {
+    .create_task = create_wheeled_robot_task,
+};
 #endif
 
 #ifdef RMEC_BOARD_C_IST8310_DIAGNOSTIC
@@ -111,7 +127,13 @@ int main(void)
 {
     rmec_status_t status = rmec_system_init(&system_state, &system_config);
 #ifdef RMEC_BOARD_C_RTOS
-    board_c_rtos_start(&system_state, status);
+    board_c_rtos_start(&system_state, status,
+#ifdef RMEC_WHEELED_ROBOT
+                       &application
+#else
+                       NULL
+#endif
+    );
 #else
     if (status == RMEC_OK) {
         status = rmec_system_start(&system_state);
