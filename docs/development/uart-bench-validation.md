@@ -1,6 +1,6 @@
 # 双板 UART V1 兼容与 RX 候选复验
 
-2026-11-29（北京时间）。工作分支 `feature/uart-bench-validation` 基于 PR #4 的 `d8f7280660deb25b2c680451983eaef3fb3779d8`。当前工作包覆盖 UART 诊断构建与验收，关联 [#2 协作整改](https://github.com/StKooofw/RM-EC/issues/2)及 [#4 UART 软件审阅](https://github.com/StKooofw/RM-EC/pull/4)。
+2026-11-29（北京时间）。工作分支 `feature/uart-bench-validation` 最初从 PR #4 的 `d8f7280660deb25b2c680451983eaef3fb3779d8` 派生，复验后已将获总控独立审查通过的 PR #4 head `a7868be15445f6dd005ab31dd7bd6ad750f66db3` 普通合入本主题分支。当前工作包覆盖 UART 诊断构建与验收，关联 [#2 协作整改](https://github.com/StKooofw/RM-EC/issues/2)、[#4 UART 软件审阅](https://github.com/StKooofw/RM-EC/pull/4)和[#14 双板实板验收](https://github.com/StKooofw/RM-EC/issues/14)。
 
 ## V1 兼容构建
 
@@ -30,7 +30,11 @@ Host 使用 MSVC 构建后运行 `ctest --test-dir out/uart-bench-validation/hos
 
 ## Issue #14 验收矩阵
 
-2026-11-29 首批复核时，`main` 和 `develop` 均为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。PR #4 仍在审，PR #12 的 Board C 启动修复 `ec3eb0fddecf99d550c210ebc7e44682d95e3767` 尚未进入 PR #4 或本次复核所用的 PR #9 软件基线 `ec86618199b07e9b8e5080a63c9cafb7b0f1f82b`。上述构建和候选哈希作为历史证据。待 #4 纳入 #12 后，以合入后的实际提交为基线重建正式 Robot 和 RX 诊断候选，复核启动、IRQ、缓冲及写前恢复范围，再登记新的固件 SHA。#12 的 Host 启动回归通过，Board C 启动修复尚待板端验证。 [Issue #14](https://github.com/StKooofw/RM-EC/issues/14) · [PR #12](https://github.com/StKooofw/RM-EC/pull/12) · [#12 CI](https://github.com/StKooofw/RM-EC/actions/runs/46261780772)
+首批复核记录的 `main` 和 `develop` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。当时 PR #12 的 Board C 启动修复 `ec3eb0fddecf99d550c210ebc7e44682d95e3767` 尚未进入 PR #4，PR #9 的软件基线为 `ec86618199b07e9b8e5080a63c9cafb7b0f1f82b`。本节此前的镜像和兼容构建记录属于该历史基线，不能作为更新后部署候选。 [Issue #14](https://github.com/StKooofw/RM-EC/issues/14) · [PR #12](https://github.com/StKooofw/RM-EC/pull/12) · [#12 CI](https://github.com/StKooofw/RM-EC/actions/runs/46261780772)
+
+2026-11-29 总控独立复审确认 PR #4 提交 `a7868be15445f6dd005ab31dd7bd6ad750f66db3` 通过。PR #12 等价补丁位于 PR #4 的 `bff55f266d667ef0de7186d5ce7bef736db060c8`，与原提交 patch-id 一致且只出现一次。将该 #4 head 临时合入 PR #9 后无冲突，预览合并树 `8069bbe817a42b17422b6c029187b2f21eccd094` 与随后集成提交的文件树一致。PR #9 相对 #4 head 的三点差集仍只有本验收文档和 RX 工装构建脚本。
+
+该合并树上 Host CTest **102/102**；F407 与 H723 Robot Debug/Release、H723 921600、两板六种同步 V1 配置共 **11/11** 干净 ARM 构建；三份 RX 诊断候选 **3/3** 构建和 HEX/ELF、向量、缓冲检查通过。四种 USART6/USART1 V1 争用配置均被拒绝。V1 HEX 对照中五项与上一轮软件基线逐字节一致。Board C RTOS 传感器诊断镜像 SHA 从 `b83a279c6af1b99045b67ecfdea89dac0a85b21541d4247fdf10b46ec416288c` 变为 `db5230543f9630d451f595c2436680054c95b826d7c0c839074503ab03a39afd`，对应 PR #12 的 Board C 启动修复。**这些结果均为 Host/ARM 软件验证，不能替代实板验收。**
 
 每组板端试验独立登记板卡型号及修订、MCU 身份、源码提交、preset、ELF 和 HEX SHA-256、接收实例和引脚、线序和电平、供电与共地、执行器隔离、真实对端或回放器型号、仪器时基精度及原始文件 SHA-256。上电无输入时先记录两路启动返回值和任务计数，并确认采样过程中核心持续运行。真实协议验收使用正式 Robot 入口，受控负载和精确字节对账使用 RX 诊断镜像。各镜像的结论对应各自的任务时序和负载。
 
