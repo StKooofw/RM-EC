@@ -93,6 +93,7 @@ typedef struct {
     uint32_t initialized_ms;
     uint32_t recovery_barrier_ms[RMEC_MOTOR_SUPERVISION_MAX_DEVICES];
     bool has_feedback[RMEC_MOTOR_SUPERVISION_MAX_DEVICES];
+    bool has_recovery_barrier[RMEC_MOTOR_SUPERVISION_MAX_DEVICES];
     bool transport_lost[RMEC_MOTOR_SUPERVISION_MAX_DEVICES];
     size_t count;
     bool initialized;
@@ -124,17 +125,27 @@ rmec_status_t rmec_motor_supervision_snapshot(
 
 一个前台或任务所有者串行调用全部接口。跨任务诊断通过调用者复制并发布快照，ISR 通过传输队列交给所有者。空参数返回 `RMEC_ERROR_INVALID_PARAM`，未初始化的有效实例返回 `RMEC_ERROR_NOT_INITIALIZED`。已初始化后，未知来源或设备键返回 `RMEC_ERROR_INVALID_PARAM`。未来采样返回 `RMEC_ERROR_INVALID_PARAM`，重复、乱序、过期或恢复屏障之前的采样返回 `RMEC_ERROR_TIMEOUT`，传输中断期间提交反馈返回 `RMEC_ERROR_BUSY`。失败时保留原状态与输出参数。成功但无状态转换时返回 `transitioned=false` 或 `transition_mask=0`。位图按初始化表的 0–15 索引映射，所有者保留索引与逻辑键的对照。
 
-初始化状态为 `WAITING/NONE`，`changed_ms` 为初始化时刻，首次采样须在初始化时刻或之后。没有首个样本时，`last_valid_sample_ms` 为零。`invalidate` 接收 `INVALID_FEEDBACK` 或 `DEVICE_FAULT`，按调用时刻更新恢复屏障。来源中断期间保留 `TRANSPORT_LOST` 原因及中断状态，直到该来源恢复。超时转换使用首次到期时刻作为 `changed_ms` 和恢复屏障。`poll` 在该来源首次报告中断时使其离线，并在中断期间拒绝反馈。在来源重新可用的首次 `poll` 中更新恢复屏障，且仍保持离线。下一条有效样本须严格晚于恢复屏障和最近一次接受的采样。同一毫秒的连续有效反馈由调用方按设备合并，只提交一次。各调用的 `now_ms` 同域且按模 `2^32` 单调推进，比较区间小于半周期。
+初始化状态为 `WAITING/NONE`，`changed_ms` 为初始化时刻，恢复屏障在初始化时不生效。首个合格采样等于初始化时刻时返回 `RMEC_OK` 并转为 `ONLINE`。屏障生效后，采样等于屏障时返回 `RMEC_ERROR_TIMEOUT`。没有首个样本时，`last_valid_sample_ms` 为零。`invalidate` 接收 `INVALID_FEEDBACK` 或 `DEVICE_FAULT`，按调用时刻更新恢复屏障。来源中断期间保留 `TRANSPORT_LOST` 原因及中断状态，直到该来源恢复。超时转换使用首次到期时刻作为 `changed_ms` 和恢复屏障。`poll` 在该来源首次报告中断时使其离线，并在中断期间拒绝反馈。在来源重新可用的首次 `poll` 中更新恢复屏障，且仍保持离线。下一条有效样本须严格晚于恢复屏障和最近一次接受的采样。同一毫秒的连续有效反馈由调用方按设备合并，只提交一次。各调用的 `now_ms` 同域且按模 `2^32` 单调推进，比较区间小于半周期。
 
-失效原因变化与状态转换通过返回标志报告，同一状态和原因的重复通知不产生新事件。成功接受新反馈时转为 `ONLINE/NONE`。转换次数饱和，调用者使用 `transitioned` 或位图对账。失效与恢复期间保留最近有效时标，线上错误的原始设备字段由设备驱动保存。
+状态或原因任一变化时更新 `changed_ms`，将 `transitions` 饱和加一，并设置 `transitioned` 或对应位图。`OFFLINE` 原因变化按一次事件记录。同一状态与原因下仅推进内部屏障时，保持快照字段及计数，返回成功且事件标志为零。成功接受新反馈时设为 `ONLINE/NONE`，该状态下持续更新采样时标不重复发事件。失效与恢复期间保留最近有效时标，线上错误的原始设备字段由设备驱动保存。
 
 ### 状态、错误、时标与恢复
 
 1. L6 调用者串行执行采集、驱动解码、监督更新、失效处理和发送。IRQ 向 L3 transport 交付事件，不调用 Middleware。每个设备具有 `(owner_key, device_key)`，使不同总线上的相同 CAN ID 仍可分别监督。
 2. L4 驱动独立判断帧路由、长度、协议校验并输出其协议特有反馈。L6 只将已经验证的样本提交给监督 API。非法帧不得刷新时效，驱动或应用可按具体协议将对应设备标记为失效。总线拥塞与真实 TX 完成仍由 transport/发送路径记录。
-3. 所有 `sample_ms` 与 `now_ms` 使用同一 System Core `rmec_time_now_ms()` 单调毫秒纪元。timeout 必须不大于 `INT32_MAX`，所有观测间隔必须小于半个 `uint32_t` 周期。有效样本需不晚于 `now_ms`、年龄小于设备 timeout，且严格晚于该设备上次接受的样本和当前恢复屏障。未来、重复、乱序、超龄和恢复前队列积压样本均被拒绝且不改变状态。每个周期先报告总线状态并检查超时，再提交带时标的有效样本。V1 使用现有 FIFO 读空保守时标，断流或重启时由来源所有者先清掉旧批次。
-4. `init` 将所有条目设为 `WAITING` 并记录初始化时标。无首个有效反馈达到 timeout 后变为 `OFFLINE/NO_FEEDBACK`。`poll(..., transport_lost=true)` 使该 owner 的设备立即 `OFFLINE/TRANSPORT_LOST`。有效 feedback timeout 后变为 `OFFLINE/FEEDBACK_TIMEOUT`，并以反馈时标加 timeout 作为恢复屏障。显式失效与传输中断采用上述屏障规则。每次状态变化更新 changed_ms 和饱和的 transitions，poll mask 供调用者逐项记录事件。
+3. 所有 `sample_ms` 与 `now_ms` 使用同一 System Core `rmec_time_now_ms()` 单调毫秒纪元。timeout 必须不大于 `INT32_MAX`，所有观测间隔必须小于半个 `uint32_t` 周期。有效样本需不晚于 `now_ms`、年龄小于设备 timeout，且在已有样本或屏障时，分别严格晚于上次接受的样本及生效的恢复屏障。未来、重复、乱序、超龄和恢复前队列积压样本均被拒绝且不改变状态。每个周期先检查已知来源状态和超时，再执行收包，并在该周期发送前处理收包返回的任何新断流。V1 使用 FIFO 读空的保守时标，恢复次序见下表。
+4. `init` 将所有条目设为 `WAITING` 并记录初始化时标。无首个有效反馈达到 timeout 后变为 `OFFLINE/NO_FEEDBACK`。`poll(..., transport_lost=true)` 使该 owner 的设备立即 `OFFLINE/TRANSPORT_LOST`。有效 feedback timeout 后变为 `OFFLINE/FEEDBACK_TIMEOUT`，并以反馈时标加 timeout 作为恢复屏障。显式失效与传输中断采用上述屏障规则。状态与原因的事件字段按静态合同统一更新。
 5. 监督状态仅决定是否允许应用发布下一项设备命令。Middleware 不清除命令、不发零帧、不调用 disable，也不注册 L4 回调。L6 收到转换后按设备明确处理失效命令、取消、停止输出和恢复条件。DJI 组零槽由 DJI 适配编码；达妙禁用模式帧及背压由达妙命令所有者负责；本地输出停用由应用与本地适配负责。Robot 仍使用 `robot_tx` 的期限、取消、arm 和零帧扫尾。 [CAN V1](../../components/can/rmec_can.h) · [CAN 接收时效](../../components/can/rmec_can_rx.h) · [Robot TX](../../application/chassis/robot_tx.h)
+
+### CAN V1 收包与恢复时序
+
+| `rmec_can_rx_collect` 结果 | L6 处理 |
+| --- | --- |
+| `RMEC_OK` | 只处理可信批次的有效帧。空批次保留现有状态。底层 `receive` 的 `BUSY` 在收集器中表示 FIFO 已空。 |
+| `RMEC_ERROR_NOT_INITIALIZED` 且 `empty_seen=true` | 收集器已读空 FIFO，但该批反馈没有可信时标。丢弃批次。若此前尚未报告来源中断，先在本周期报告中断并执行离线处置。确认来源可用后，以本次读空时刻解除来源中断并建立恢复屏障。即使下一批沿用恰等于屏障的保守时标，也必须丢弃，直到更新的读空边界建立。 |
+| 其余失败，包括 `RMEC_ERROR_HARDWARE` 或超出批次上限的 `RMEC_ERROR_TIMEOUT` | 丢弃整批，在本周期任何反馈提交或发送前执行 `poll(..., true)`。应用立即清除该来源的待发运动请求、撤销相关使能，并按设备发起停输出。恢复期间继续处理禁用发送及背压。保持来源离线，直到收集器重新得到可信的读空边界。 |
+
+Host 注入在接收调用才发现的硬件故障，并在下一周期恢复链路，断言故障发生的周期已撤销使能且旧请求无法发送。注入故障前积压、恢复批次及严格更新的首个有效批次，逐一检查状态、序号和恢复后的停输出边界。
 
 ### 兼容实例
 
@@ -147,7 +158,7 @@ rmec_status_t rmec_motor_supervision_snapshot(
 
 [DJI 编解码](../../components/dji_motor/rmec_dji_motor.c) · [DJI 能力](../../components/motor/rmec_motor_dji.h) · [达妙驱动](../../components/dm_motor/rmec_dm_motor.c) · [自定义编码器/PWM](../../application/custom_motor_example/custom_motor.c)
 
-首包用两个 Host 调用者验证现有设备。每周期先 `poll` 并处理离线转换，再把反馈解码到设备实例的临时副本。只有设备校验与 `note_feedback` 均成功时才提交副本，避免迟到帧在驱动中复活旧状态。在达妙路径中，应用于失效时清除未发送的请求并调用 `rmec_dm_disable`，之后通过 `rmec_dm_poll` 跟进待发禁用。有效反馈恢复在线后，显式使能成功才可提交新的力矩请求。在编码器/PWM 路径中，应用通过 `rmec_motor_feedback` 验证临时采样，失效时由 `rmec_motor_check_feedback` 更新设备状态，并执行停用和零占空比。有效测量、显式使能和新请求均到齐后才通过 `custom_motor_step` 生成新输出。Host 用例分别对账拒绝的采样、待发禁用、后续重新使能以及零输出。
+首包用两个 Host 调用者验证现有设备。每周期先 `poll` 并处理离线转换，再把反馈解码到设备实例的临时副本。只有设备校验与 `note_feedback` 均成功时才提交副本，避免迟到帧在驱动中复活旧状态。在达妙路径中，应用于失效时清除未发送的请求并调用 `rmec_dm_disable`，之后通过 `rmec_dm_poll` 跟进待发禁用。有效反馈恢复在线后，显式使能成功才可提交新的力矩请求。在编码器/PWM 路径中，应用以 `sample_ms` 调用临时副本上的 `rmec_motor_feedback`。监督事件报告失效时，对真实实例调用 `rmec_motor_check_feedback(motor, now_ms, true)`，强制清除在线状态、位置有效性及已设轴原点，再施加零占空比。Host 注入尚未超时的显式故障及随后迟到的采样，断言真实实例的反馈与原点保持失效，直到新反馈、显式使能和新请求齐备后才通过 `custom_motor_step` 生成新输出。Host 用例分别对账拒绝的采样、待发禁用、后续重新使能以及零输出。
 
 ## 实施差集和文件范围
 
