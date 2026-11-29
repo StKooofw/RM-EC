@@ -104,6 +104,10 @@ void vTaskDelay(TickType_t ticks)
     const can_validation_report_t evidence = rmec_can_validation_report;
     CHECK((evidence.snapshot & 1U) == 0U && tick < 2000U);
     tick += ticks;
+    if (!evidence.running && evidence.command == RECOVER && stage == 9U) {
+        CHECK(!rx_pending);
+        post_peer(11U);
+    }
     if (evidence.running) {
         if (ticks == RX_HOLD_MS) {
             CHECK(evidence.command == HOLD_RX && evidence.rx_read_paused_ms == evidence.now_ms);
@@ -166,10 +170,19 @@ void vTaskDelay(TickType_t ticks)
         issue(RECOVER);
         break;
     case 9:
+        if (evidence.recovery_rx_frames == 0U) {
+            CHECK(rx_pending);
+            break;
+        }
         CHECK(evidence.can.state == RMEC_CAN_RUNNING && evidence.can.generation != fault_generation);
         CHECK(evidence.mode == RMEC_CAN_SILENT && submissions == 19U && evidence.tx_accepted == 0U);
         CHECK(evidence.stop_status == RMEC_OK && evidence.deinit_status == RMEC_OK);
         CHECK(evidence.init_status == RMEC_OK && evidence.start_status == RMEC_OK);
+        CHECK(evidence.bus_off_detected && evidence.bus_off_generation == fault_generation);
+        CHECK(evidence.recovery_generation == evidence.can.generation);
+        CHECK(evidence.recovery_duration_ms == evidence.finished_ms - evidence.started_ms);
+        CHECK(evidence.recovery_rx_frames == 1U && evidence.rx_peer == 1U);
+        CHECK(evidence.rx_last_sequence == 11U && evidence.recovery_rx_first_ms == evidence.rx_last_ms);
         issue(ACTIVE_ONCE);
         break;
     case 10:
