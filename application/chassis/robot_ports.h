@@ -24,7 +24,7 @@ typedef struct {
 } rmec_robot_input_stats_t;
 typedef struct {
     rmec_uart_async_state_t state;
-    uint32_t generation, last_recovery_ms;
+    uint32_t generation, last_recovery_tick;
     bool observed, discard_before, reject;
     bool recovery_pending, recovery_attempted;
 } rmec_robot_rx_stream_t;
@@ -44,8 +44,9 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
 void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *input,
                              const rmec_robot_ports_t *ports, uint32_t now, bool deadline_missed,
                              rmec_robot_input_stats_t *stats);
-/* The owning task calls this after committing input and handling safe output. */
+/* The owning task calls this after committing input and handling safe output.
+ * Retry timing uses the scheduler tick. Input timestamps keep the port time source. */
 void rmec_robot_recover_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
-                              uint32_t now, rmec_robot_input_stats_t *stats);
+                              rmec_robot_input_stats_t *stats);
 bool rmec_robot_create_task(const rmec_robot_ports_t *ports, const rmec_robot_config_t *config, bool silent);
 #endif

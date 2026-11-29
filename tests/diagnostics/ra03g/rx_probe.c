@@ -132,8 +132,7 @@ static void run(void *argument) {
       capture.dbus_used_generation = capture.dbus.status.rx_generation;
     }
     capture.referee_parser_rejected = input.referee_parser.rejected;
-    rmec_robot_recover_input(&input, ports, rmec_time_now_ms(ports->time),
-                             &capture.input);
+    rmec_robot_recover_input(&input, ports, &capture.input);
     ++capture.polls;
     capture.sampled_ms = rmec_time_now_ms(ports->time);
     publish();

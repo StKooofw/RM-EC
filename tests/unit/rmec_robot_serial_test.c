@@ -1,5 +1,6 @@
 #include "robot_ports.h"
 #include "robot_tx.h"
+#include "task.h"
 #include "../../robots/wheeled/assembly.h"
 
 #include <stdio.h>
@@ -61,6 +62,9 @@ static rmec_can_frame_t sent;
 static rmec_robot_control_t robot;
 static rmec_robot_input_t input;
 static rmec_robot_input_stats_t stats;
+static TickType_t scheduler_tick;
+
+TickType_t xTaskGetTickCount(void) { return scheduler_tick; }
 
 static void inject(USART_TypeDef *uart, uint32_t flags, uint8_t byte)
 {
@@ -352,11 +356,13 @@ static int test_runtime_recovery(void)
     rmec_uart_async_status_t before, peer, current;
     CHECK(rmec_uart_async_get_status(ports->dbus, &before) == RMEC_OK);
     CHECK(rmec_uart_async_get_status(ports->referee, &peer) == RMEC_OK);
-    rmec_robot_recover_input(&input, ports, tick, &stats);
+    scheduler_tick = UINT32_MAX - 49U;
+    rmec_robot_recover_input(&input, ports, &stats);
     CHECK(stats.dbus_recovery.attempts == 0U && stats.referee_recovery.attempts == 0U);
 
     for (unsigned int cycle = 0; cycle < 2; ++cycle) {
         tick += cycle == 0 ? 1U : 100U;
+        if (cycle != 0U) { scheduler_tick += 100U; }
         inject(DBUS, IDLE, 0);
         dbus_frame(remote, sizeof remote);
         data(REFEREE, status, sizeof status);
@@ -370,7 +376,6 @@ static int test_runtime_recovery(void)
         rmec_robot_tx_t tx = {.groups = 1};
         const uint32_t sequence = robot.topic.sequence;
         dbus_frame(remote, sizeof remote); /* Queued before the terminal fault. */
-        if (cycle == 0) { tick = UINT32_MAX - 49U; } /* Retry deadline crosses wrap. */
         SET_IRQ_PENDING(DBUS_LINE);
 #ifdef STM32F407xx
         inject(DBUS, USART_SR_PE | USART_SR_NE, 0);
@@ -396,7 +401,7 @@ static int test_runtime_recovery(void)
 #ifdef STM32F407xx
         if (cycle == 0) { TIM7->DIER = 0U; }
 #endif
-        rmec_robot_recover_input(&input, ports, tick, &stats);
+        rmec_robot_recover_input(&input, ports, &stats);
         CHECK(stats.dbus_recovery.fault == RMEC_ERROR_HARDWARE);
         CHECK(stats.dbus_recovery.attempts == attempts + 1U);
 #ifdef STM32F407xx
@@ -411,12 +416,14 @@ static int test_runtime_recovery(void)
         uart_dmmc02_acknowledge_configured_rx(true);
 #endif
         if (stats.dbus_recovery.last_result != RMEC_OK) {
-            tick += 99U;
+            /* The business clock remains frozen while the owner keeps running. */
+            scheduler_tick += 99U;
             consume(false);
-            rmec_robot_recover_input(&input, ports, tick, &stats);
+            rmec_robot_recover_input(&input, ports, &stats);
             CHECK(stats.dbus_recovery.attempts == attempts + 1U && !NVIC_GetEnableIRQ(DBUS_LINE));
-            ++tick;
-            rmec_robot_recover_input(&input, ports, tick, &stats);
+            CHECK(!rmec_robot_step(&robot, tick, 3U, arm != 0U, command) && zero_output(command));
+            ++scheduler_tick;
+            rmec_robot_recover_input(&input, ports, &stats);
             CHECK(stats.dbus_recovery.attempts == attempts + 2U);
         }
 #ifndef STM32F407xx
@@ -525,7 +532,7 @@ static int test_stop_and_restart(void)
     uart_dmmc02_acknowledge_configured_rx(true);
 #endif
     SET_IRQ_PENDING(REFEREE_LINE);
-    rmec_robot_recover_input(&input, ports, tick, &stats);
+    rmec_robot_recover_input(&input, ports, &stats);
 #ifndef STM32F407xx
     uart_dmmc02_acknowledge_configured_rx(false);
     CHECK(!uart_dmmc02_irq_pending(REFEREE_LINE));
@@ -558,7 +565,8 @@ static int test_startup_retries(unsigned int occupied, bool tick_suspended)
     CHECK(rmec_wheeled_robot_create_task());
     input = (rmec_robot_input_t){0};
     stats = (rmec_robot_input_stats_t){0};
-    tick = UINT32_MAX - 49U;
+    tick = 23U;
+    scheduler_tick = UINT32_MAX - 49U;
     if (occupied & 1U) { DBUS_CLOCKS |= DBUS_GATE; }
     if (occupied & 2U) { RCC->APB2ENR |= REFEREE_GATE; }
     if (tick_suspended) { TICK_TIMER->DIER = 0U; }
@@ -577,35 +585,52 @@ static int test_startup_retries(unsigned int occupied, bool tick_suspended)
     if (tick_suspended) {
         /* A failed prepare must release its clock and claim so init can run again. */
         CHECK(!(DBUS_CLOCKS & DBUS_GATE) && !(RCC->APB2ENR & REFEREE_GATE));
-        TICK_TIMER->DIER = TIM_DIER_UIE;
-#ifndef STM32F407xx
-        uart_dmmc02_acknowledge_configured_rx(true);
-#endif
     }
     rmec_uart_async_status_t dbus_status, referee_status;
     CHECK(rmec_uart_async_get_status(ports->dbus, &dbus_status) == RMEC_OK);
     CHECK(rmec_uart_async_get_status(ports->referee, &referee_status) == RMEC_OK);
-    tick += 99U;
+    scheduler_tick += 99U;
     consume(false);
-    rmec_robot_recover_input(&input, ports, tick, &stats);
+    rmec_robot_recover_input(&input, ports, &stats);
     CHECK(stats.dbus_recovery.attempts == 0U && stats.referee_recovery.attempts == 0U);
     CHECK(!check_inhibited());
 
-    ++tick;
+    ++scheduler_tick;
     if (occupied & 1U) { DBUS_CLOCKS &= ~DBUS_GATE; }
     if (occupied == 2U) { RCC->APB2ENR &= ~REFEREE_GATE; }
-    rmec_robot_recover_input(&input, ports, tick, &stats);
+    rmec_robot_recover_input(&input, ports, &stats);
+    if (tick_suspended) {
+        CHECK(stats.dbus_recovery.attempts == 1U && stats.referee_recovery.attempts == 1U);
+        CHECK(stats.dbus_recovery.last_result == RMEC_ERROR_NOT_INITIALIZED &&
+              stats.referee_recovery.last_result == RMEC_ERROR_NOT_INITIALIZED);
+        scheduler_tick += 20U;
+        consume(false);
+        rmec_robot_recover_input(&input, ports, &stats);
+        CHECK(stats.dbus_recovery.attempts == 1U && stats.referee_recovery.attempts == 1U);
+        CHECK(!NVIC_GetEnableIRQ(DBUS_LINE) && !NVIC_GetEnableIRQ(REFEREE_LINE) && !check_inhibited());
+
+        TICK_TIMER->DIER = TIM_DIER_UIE;
+#ifndef STM32F407xx
+        uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+        scheduler_tick += 79U;
+        rmec_robot_recover_input(&input, ports, &stats);
+        CHECK(stats.dbus_recovery.attempts == 1U && stats.referee_recovery.attempts == 1U);
+        ++scheduler_tick;
+        rmec_robot_recover_input(&input, ports, &stats);
+        CHECK(stats.dbus_recovery.attempts == 2U && stats.referee_recovery.attempts == 2U);
+    }
     if (occupied == 3U) {
         CHECK(stats.referee_recovery.attempts == 1U && stats.referee_recovery.last_result == RMEC_ERROR_BUSY);
         CHECK(NVIC_GetEnableIRQ(DBUS_LINE) && !NVIC_GetEnableIRQ(REFEREE_LINE));
         CHECK(RCC->APB2ENR & REFEREE_GATE); /* A rejected claim preserves the existing owner's gate. */
         RCC->APB2ENR &= ~REFEREE_GATE;
-        tick += 99U;
+        scheduler_tick += 99U;
         consume(false);
-        rmec_robot_recover_input(&input, ports, tick, &stats);
+        rmec_robot_recover_input(&input, ports, &stats);
         CHECK(stats.referee_recovery.attempts == 1U && !check_inhibited());
-        ++tick;
-        rmec_robot_recover_input(&input, ports, tick, &stats);
+        ++scheduler_tick;
+        rmec_robot_recover_input(&input, ports, &stats);
         CHECK(stats.referee_recovery.attempts == 2U);
     }
     CHECK(NVIC_GetEnableIRQ(DBUS_LINE) && NVIC_GetEnableIRQ(REFEREE_LINE));
@@ -614,6 +639,7 @@ static int test_startup_retries(unsigned int occupied, bool tick_suspended)
     CHECK(current.run_generation == dbus_status.run_generation + (stats.dbus_start != RMEC_OK));
     CHECK(rmec_uart_async_get_status(ports->referee, &current) == RMEC_OK);
     CHECK(current.run_generation == referee_status.run_generation + (stats.referee_start != RMEC_OK));
+    CHECK(tick == 23U && !check_inhibited());
 
     /* Both streams must cross the requalification cutoff. Bytes already queued do not qualify. */
     inject(DBUS, IDLE, 0);
@@ -651,9 +677,9 @@ static int test_permanent_startup_error(void)
     rmec_robot_start_input(&input, &invalid, &stats);
     CHECK(stats.dbus_start == RMEC_ERROR_NOT_SUPPORTED && stats.referee_start == RMEC_OK);
     for (unsigned int retry = 0; retry < 4U; ++retry) {
-        tick += 100U;
+        scheduler_tick += 100U;
         consume(false);
-        rmec_robot_recover_input(&input, &invalid, tick, &stats);
+        rmec_robot_recover_input(&input, &invalid, &stats);
         CHECK(!check_inhibited());
     }
     CHECK(stats.dbus_recovery.attempts == 0U && !NVIC_GetEnableIRQ(DBUS_LINE));

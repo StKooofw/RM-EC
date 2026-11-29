@@ -1,8 +1,16 @@
+#include "FreeRTOS.h"
+#include "task.h"
 #include "robot_ports.h"
 
 #include <string.h>
 
 enum { DBUS_EVENT_LIMIT = 63, RX_BATCH = 8, RX_RECOVERY_INTERVAL_MS = 100 };
+
+/* Round up to a whole scheduler tick at the configured rate. */
+#define RX_RECOVERY_INTERVAL_TICKS (((uint64_t)RX_RECOVERY_INTERVAL_MS * configTICK_RATE_HZ + 999U) / 1000U)
+_Static_assert(sizeof(TickType_t) == sizeof(uint32_t), "Robot recovery uses a 32-bit scheduler tick");
+_Static_assert(RX_RECOVERY_INTERVAL_TICKS > 0U && RX_RECOVERY_INTERVAL_TICKS <= UINT32_MAX,
+               "Robot recovery interval must fit in one scheduler tick counter cycle");
 
 static void release_port(rmec_uart_async_t *uart)
 {
@@ -37,11 +45,11 @@ void rmec_robot_start_input(rmec_robot_input_t *input, const rmec_robot_ports_t 
                             rmec_robot_input_stats_t *stats)
 {
     stats->dbus_start = start_port(ports->dbus, &ports->dbus_profile, &input->dbus.recovery_pending);
-    input->dbus.last_recovery_ms = rmec_time_now_ms(ports->time);
+    input->dbus.last_recovery_tick = xTaskGetTickCount();
     input->dbus.recovery_attempted = input->dbus.recovery_pending;
     stats->referee_start = start_port(ports->referee, &ports->referee_profile,
                                      &input->referee.recovery_pending);
-    input->referee.last_recovery_ms = rmec_time_now_ms(ports->time);
+    input->referee.last_recovery_tick = xTaskGetTickCount();
     input->referee.recovery_attempted = input->referee.recovery_pending;
 }
 
@@ -253,11 +261,12 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *in
 }
 
 static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart,
-                         const rmec_uart_async_profile_t *profile, uint32_t now,
+                         const rmec_uart_async_profile_t *profile,
                          rmec_robot_uart_recovery_stats_t *stats)
 {
-    if ((!stream->recovery_pending && stream->state != RMEC_UART_ASYNC_FAULTED) ||
-        (stream->recovery_attempted && now - stream->last_recovery_ms < RX_RECOVERY_INTERVAL_MS)) {
+    if (!stream->recovery_pending && stream->state != RMEC_UART_ASYNC_FAULTED) { return false; }
+    const uint32_t tick = xTaskGetTickCount();
+    if (stream->recovery_attempted && tick - stream->last_recovery_tick < RX_RECOVERY_INTERVAL_TICKS) {
         return false;
     }
 
@@ -273,7 +282,7 @@ static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart
         stream->recovery_pending = true;
     }
     stream->recovery_attempted = true;
-    stream->last_recovery_ms = now;
+    stream->last_recovery_tick = tick;
     ++stats->attempts;
 
     if (status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
@@ -291,11 +300,11 @@ static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart
 }
 
 void rmec_robot_recover_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
-                              uint32_t now, rmec_robot_input_stats_t *stats)
+                              rmec_robot_input_stats_t *stats)
 {
-    const bool dbus_restarted = recover_port(&input->dbus, ports->dbus, &ports->dbus_profile, now,
+    const bool dbus_restarted = recover_port(&input->dbus, ports->dbus, &ports->dbus_profile,
                                              &stats->dbus_recovery);
-    const bool referee_restarted = recover_port(&input->referee, ports->referee, &ports->referee_profile, now,
+    const bool referee_restarted = recover_port(&input->referee, ports->referee, &ports->referee_profile,
                                                 &stats->referee_recovery);
     /* Requalify both inputs without restarting the healthy port. */
     if (dbus_restarted || referee_restarted) { input->require_fresh_pair = true; }

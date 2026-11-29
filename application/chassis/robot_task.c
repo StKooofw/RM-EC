@@ -115,7 +115,7 @@ static void run(void *argument)
             gap_reported = true;
             gap_report_ms = now;
         }
-        rmec_robot_recover_input(&input, io, rmec_time_now_ms(io->time), &rmec_robot_input_stats);
+        rmec_robot_recover_input(&input, io, &rmec_robot_input_stats);
         (void)rmec_task_finish(&rmec_robot_tasks, 0, rmec_time_now_ms(io->time),
                       uxTaskGetStackHighWaterMark(NULL));
         rmec_delay_ms(io->time, 2U);
