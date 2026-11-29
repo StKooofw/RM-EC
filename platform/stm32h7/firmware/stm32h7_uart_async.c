@@ -86,6 +86,9 @@ static rmec_status_t configure(const void *hardware,
     return RMEC_ERROR_NOT_SUPPORTED;
   }
   const uint32_t input_hz = hw->clock_hz();
+  if (input_hz > UINT32_MAX / 2U) {
+    return RMEC_ERROR_NOT_SUPPORTED;
+  }
   const uint32_t brr =
       (input_hz + profile->baud_rate / 2U) / profile->baud_rate;
   if (brr < 16U || brr > UINT16_MAX) {
@@ -203,19 +206,10 @@ static void enable_irq(const void *hardware) {
 
 static rmec_status_t release(const void *hardware) {
   const stm32h7_uart_async_hw_t *hw = hardware;
-  NVIC_DisableIRQ(hw->irq);
-  if ((*hw->clock_enable & hw->clock_mask) == 0U) {
-    return RMEC_ERROR_HARDWARE;
+  const rmec_status_t stopped = stop(hw);
+  if (stopped != RMEC_OK) {
+    return stopped;
   }
-
-  USART_TypeDef *uart = hw->uart;
-  uart->CR1 &= USART_CR1_UE | USART_CR1_M0 | USART_CR1_PCE;
-  uart->CR3 = 0U;
-  if (!wait_rx_ack(uart, false)) {
-    return RMEC_ERROR_HARDWARE;
-  }
-  clear_stale(hw);
-  uart->CR1 &= ~USART_CR1_UE;
 
   const uintptr_t mask = enter_critical();
   reset_port(hw);
