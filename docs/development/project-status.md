@@ -1,0 +1,70 @@
+# RM-EC 项目台账
+
+2026-11-29，北京时间。总控维护。项目目标为单仓库、多 MCU、多机器人，当前优先 Board C、DM-MC02，后续支持 G431。以[原始方案](../architecture/original-proposal.txt)、[六层职责](../architecture/overview.md)及[路线图](../architecture/roadmap.md)为准。L2 System Core 与 L5 Control & Algorithm 各有独立职责。消息、诊断和安全为横切能力。首版 A 是历史里程碑。
+
+## 工作包状态与依赖
+
+| 工作包 | 当前状态及验收 | 独立审阅入口和下一项 |
+| --- | --- | --- |
+| RA-00 接管 | 已建立接管基线及路线。历史认知校准提供本机只读审计报告，无独立 Git 变更。 | 架构与工程跟踪六层依赖、双板证据和发布门禁。 |
+| RA-01 工程门禁 | 已推送；PR 开放等待独立审阅。PR CI 9/9。`main` 为 `dec3f19a43d989d71e7ebb23f793b2b6a5302774`，其原有 Host 作业失败。 | [PR #1](https://github.com/StKooofw/RM-EC/pull/1) · [主线原有 CI](https://github.com/StKooofw/RM-EC/actions/runs/46166471010)。合并后核对真实 merge SHA、同 SHA CI 和本地快进。 |
+| RA-02 MC02 | 离线报告已推送；草稿 PR 开放。新镜像写入 **BLOCKED**。Board C 使用原 ST-LINK；MC02 经 Horco 只读的 Sector 0 与归档一致。独立有线身份、供电和接线待现场确认。 | [PR #3](https://github.com/StKooofw/RM-EC/pull/3) · [独立探针附录](https://github.com/StKooofw/RM-EC/blob/398ff3d3649c1fa043a26104fc1810ce393c5eae/docs/development/ra02-independent-probe-readiness.md)。架构与工程管门禁，与 UART 串行预约台架。 |
+| RA-03 双板 UART | 已推送并归集设计、公共 RX、两板适配、System Core、Robot 消费和台架诊断。`a0fee6d` 软件集成 Host 100/100、ARM 11/11、CI 9/9，确认 V1 诊断构建、强向量和冲突拒绝。Board C 两扇区各读回两次一致；双板真实 DBUS、裁判、连续 RX、错误恢复、MC02 921600 吞吐 **NOT TESTED**。缺少已确认的对端与采样链路，MC02 还受 RA-02 门禁。 | [PR #4](https://github.com/StKooofw/RM-EC/pull/4) · [台架记录](https://github.com/StKooofw/RM-EC/blob/d5366636a981506c353f9aed9a6f3f25b9634914/docs/development/ra03g-uart-hardware.md)。UART 工作流承接双板及 V1 回归。 |
+| RA-04a/c CAN | 设计和实现均已推送。双板实际 Classic 后端通过专项 Host/ARM。实板 ACK、线速/过滤、过载及 bus-off 恢复 **NOT TESTED**。业务使用现有 V1。 | [PR #5](https://github.com/StKooofw/RM-EC/pull/5)。CAN 工作流负责两板、保留邮箱/过滤/完成与 ACK、错误恢复的独立语义。 |
+| RA-04b/d RS485 | 设计和实现均已推送。MC02 P4/USART2 实际后端通过专项 Host/ARM。真实 DE/RE、TC 到 A/B 释放、周转、部分发送中止、错误恢复和实际响应 **NOT TESTED**，上板受 RA-02 门禁。 | [PR #6](https://github.com/StKooofw/RM-EC/pull/6)。RS485 工作流承接 P4 与对端验收。 |
+| RA-04 主控组合 | 冻结、设计和两个实现已归集。`76d0554` 软件集成 Host 105/105、ARM 11/11、CI 10/10；合并至 `main` 待团队流程。 | [PR #7](https://github.com/StKooofw/RM-EC/pull/7)、依赖 [PR #4](https://github.com/StKooofw/RM-EC/pull/4) 和两个专项审查。共享资源、生命周期、异步所有权、ISR 与恢复依 [冻结记录](https://github.com/StKooofw/RM-EC/blob/bb52238eb13ce37431548afe45b84869cf0d4640/docs/architecture/ra04-shared-contract.md)。 |
+| 协作整改 | 逐工作树核验、重复对话归口、补建 GitHub 审阅入口与 CI。 | [关联事项 #2](https://github.com/StKooofw/RM-EC/issues/2)记录本轮审阅入口，[制度](collaboration.md)与[任务模板](work-package-template.md)随整改 PR 评审。 |
+
+## 远端交付盘点
+
+以 GitHub `StKooofw/RM-EC` 的 `git ls-remote --heads`、PR 和 Actions API 核查。下表完整 SHA 同时是盘点时的本地与远端 SHA，所有列出的分支均已推送。现有工作树的分支、跟踪文件与未跟踪改动均已核查；17 个初始工作树无待提交文件。历史日志、构建和 Flash 备份留在本机忽略目录。关联 PR 标为「覆盖」时表示历史子包由汇总 PR 承接。所有列出的 PR 在盘点时均开放，尚无已合并并验证的 PR。
+
+| 工作包或基线 | 分支 | 本地 = 远端 SHA | PR | 同 SHA Actions |
+| --- | --- | --- | --- | --- |
+| 主线 | `main` | [`dec3f19a43d989d71e7ebb23f793b2b6a5302774`](https://github.com/StKooofw/RM-EC/commit/dec3f19a43d989d71e7ebb23f793b2b6a5302774) | — | [失败](https://github.com/StKooofw/RM-EC/actions/runs/46166471010) |
+| RA-01 | `codex/ra-01-ci` | [`cefcbe1591c8e105a637ba6cc5e9867c05721812`](https://github.com/StKooofw/RM-EC/commit/cefcbe1591c8e105a637ba6cc5e9867c05721812) | [1](https://github.com/StKooofw/RM-EC/pull/1) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46173440388) |
+| RA-02 | `codex/ra-02-flash-offline` | [`398ff3d3649c1fa043a26104fc1810ce393c5eae`](https://github.com/StKooofw/RM-EC/commit/398ff3d3649c1fa043a26104fc1810ce393c5eae) | [3](https://github.com/StKooofw/RM-EC/pull/3) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46189985425) |
+| RA-03a 设计 | `codex/ra-03a-uart-design` | [`24e56dd50986912d8f0869dc129e1ca08a23be15`](https://github.com/StKooofw/RM-EC/commit/24e56dd50986912d8f0869dc129e1ca08a23be15) | [4 覆盖](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46189935748) |
+| RA-03b 合同 | `codex/ra-03b-uart-contract` | [`d064ff2ad0fbb68eabc5a42689f46ab4314ff6a1`](https://github.com/StKooofw/RM-EC/commit/d064ff2ad0fbb68eabc5a42689f46ab4314ff6a1) | [4 覆盖](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46189012574) |
+| RA-03c System Core | `codex/ra-03c-system-core` | [`7a3c131b8baa659fdd6d9ed859dc60b6c49ec772`](https://github.com/StKooofw/RM-EC/commit/7a3c131b8baa659fdd6d9ed859dc60b6c49ec772) | [4 覆盖](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46190220036) |
+| RA-03d Board C | `codex/ra-03d-board-c-uart` | [`4a470a08d4d909d797ea0702e365e4d9608c25b5`](https://github.com/StKooofw/RM-EC/commit/4a470a08d4d909d797ea0702e365e4d9608c25b5) | [4 覆盖](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46190693226) |
+| RA-03e MC02 | `codex/ra-03e-dmmc02-uart` | [`8fb9bcd90325b9e31c05480c8117006c2de57f19`](https://github.com/StKooofw/RM-EC/commit/8fb9bcd90325b9e31c05480c8117006c2de57f19) | [4 覆盖](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46236665967) |
+| RA-03f Robot RX | `codex/ra-03f-robot-uart-rx` | [`e23a320caaefcc588297a7f5b5e18816df28085d`](https://github.com/StKooofw/RM-EC/commit/e23a320caaefcc588297a7f5b5e18816df28085d) | [4 覆盖](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46243562253) |
+| RA-03g 台架准备 | `codex/ra-03g-uart-hardware` | [`d5366636a981506c353f9aed9a6f3f25b9634914`](https://github.com/StKooofw/RM-EC/commit/d5366636a981506c353f9aed9a6f3f25b9634914) | [4 覆盖](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46245861462) |
+| RA-03 软件组合 | `codex/ra-03-uart-integration` | [`a0fee6d2b65613a1043d4ea4face1986827d6dde`](https://github.com/StKooofw/RM-EC/commit/a0fee6d2b65613a1043d4ea4face1986827d6dde) | [4 覆盖](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46243747445) |
+| RA-03 汇总审阅 | `feature/ra03-uart-review` | [`d8f7280660deb25b2c680451983eaef3fb3779d8`](https://github.com/StKooofw/RM-EC/commit/d8f7280660deb25b2c680451983eaef3fb3779d8) | [4](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46247239769) |
+| RA-04a CAN 边界 | `codex/ra-04a-can-boundary-review` | [`25f8f2c08bea213dbb7c2a5c6807c0c4da0116d2`](https://github.com/StKooofw/RM-EC/commit/25f8f2c08bea213dbb7c2a5c6807c0c4da0116d2) | [7 覆盖](https://github.com/StKooofw/RM-EC/pull/7) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46243557166) |
+| RA-04b RS485 边界 | `codex/ra-04b-rs485-boundary-review` | [`daad375fa0087d65eb888dddc234f6184a65ed97`](https://github.com/StKooofw/RM-EC/commit/daad375fa0087d65eb888dddc234f6184a65ed97) | [7 覆盖](https://github.com/StKooofw/RM-EC/pull/7) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46243709615) |
+| RA-04 共享冻结 | `codex/ra-04-shared-contract` | [`bb52238eb13ce37431548afe45b84869cf0d4640`](https://github.com/StKooofw/RM-EC/commit/bb52238eb13ce37431548afe45b84869cf0d4640) | [7 覆盖](https://github.com/StKooofw/RM-EC/pull/7) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46245297253) |
+| RA-04c CAN 实现 | `codex/ra-04c-can-impl` | [`7d91ef9732587508ca9e7bb75fc29082472fab1c`](https://github.com/StKooofw/RM-EC/commit/7d91ef9732587508ca9e7bb75fc29082472fab1c) | [5](https://github.com/StKooofw/RM-EC/pull/5) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46246656148) |
+| RA-04d RS485 实现 | `codex/ra-04d-rs485-impl` | [`d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8`](https://github.com/StKooofw/RM-EC/commit/d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8) | [6](https://github.com/StKooofw/RM-EC/pull/6) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46246547511) |
+| RA-04 软件组合 | `codex/ra-04-bus-integration` | [`76d05542f0cc238fbeeba2c9e9b500bc6c3ec880`](https://github.com/StKooofw/RM-EC/commit/76d05542f0cc238fbeeba2c9e9b500bc6c3ec880) | [7 覆盖](https://github.com/StKooofw/RM-EC/pull/7) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46246850548) |
+| RA-04 汇总审阅 | `feature/ra04-bus-review` | [`286bf6b3642c964c2aedc3d9d42a4df305d95515`](https://github.com/StKooofw/RM-EC/commit/286bf6b3642c964c2aedc3d9d42a4df305d95515) | [7](https://github.com/StKooofw/RM-EC/pull/7) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46247256763) |
+
+PR 事件的独立运行也已通过。RA-02 [46247232037](https://github.com/StKooofw/RM-EC/actions/runs/46247232037)、CAN [46247244837](https://github.com/StKooofw/RM-EC/actions/runs/46247244837)、RS485 [46247252321](https://github.com/StKooofw/RM-EC/actions/runs/46247252321)。
+
+## 对话盘点与承接
+
+| 历史对话或分工 | 核对结果 | 承接入口 |
+| --- | --- | --- |
+| 项目长期接管与 YOLO | 主控持有 RA-03/RA-04 组合与共享合同，维护路线、审查和合并。 | 保留为总控。 |
+| RA-01 CI 与工程门禁 | 工程检查修复已推送，独立队员审阅待完成。 | 保留为架构与工程工作流，同时协调 RA-02。 |
+| RA-02 Flash 离线复核 | 两份已推送文档，硬件门禁仍开放事项。 | 将离线专项移交架构与工程。 |
+| RA-03a UART 与 System Core 设计 | 设计在 `24e56dd`，原软件组合 `a0fee6d` 未包含该提交。汇总 `d8f7280` 包含两者与台架准备。 | UART 工作流，跨模块启动职责由架构与工程参与。 |
+| UART 公共异步合同与 Host | RA-03b 提供同一公共 RX 及后端接口。 | UART 工作流。 |
+| System Core 启动与任务所有权 | RA-03c 提供两板静态任务入口。属于 `a0fee6d` 的独立祖先，职责与 UART 公共接口分开。 | 架构与工程维护系统职责，UART 接管本次组合。 |
+| Board C 异步 UART 适配，两条对话 | 同一工作树和分支，同一最终 `4a470a0`。读到相同实现交付；无第二分支、未提交文件或活跃写入。 | 归档两条，UART 工作流唯一承接。 |
+| DM-MC02 异步 UART 适配，两条对话 | 同一工作树和分支。首轮 `40b70ad` 是最终 `8fb9bcd` 的祖先，后者补寄存器、启动和资源回归。无第二分支或未提交冲突。 | 归档两条，UART 工作流唯一承接。 |
+| 两板 Robot UART RX 消费者 | RA-03f 复用 RA-03b 接口并在装配接入两板适配。其 final SHA 已进入软件组合。 | UART 工作流。 |
+| RA-03g 双板 UART 实板验证 | 台架软件和只读证据已交付，实际 UART 输入验收待现场。 | 保留并作为 UART 工作流。 |
+| Classic CAN / RS485 公共边界审查，各一条 | 各自提交只有一份设计报告，分支与 CI 均真实存在。两份报告已进入 RA-04 汇总入口。 | 分别移交 CAN、RS485 工作流。 |
+| RA-04c / RA-04d 实现，各一条 | 两份代码在同一冻结提交上分支，改动路径交集为零。 | 保留为 CAN、RS485 工作流。 |
+| 项目认知校准与执行偏差审计 | 只读任务，工作区主线未改。历史报告在本机 `out/project-alignment-audit/`。 | 架构与工程保留其问题依据。 |
+
+重复分配产生了重复对话和在同一个工作树并发修改的可能性。当前 Git 证据可确认最终实现只有一条分支链。软件组合的 `d064ff2`、`7a3c131`、`4a470a0`、`8fb9bcd`、`e23a320` 均为 `a0fee6d` 的祖先。公共合同、两板适配、启动注入和消费者各有使用边界。组合已经解决 H7 CMake 与 Host mock 接线重叠，V1 冲突负向用例与两板向量回归均有记录。后续只发给现有 UART 入口，涉及公共启动或总线资源时由总控协调。
+
+## 推进条件
+
+- UART 优先验证已有设备和参考接线、V1 可构建及可复验，按台架矩阵补连续 RX、错误恢复和数据计量。与 CAN 串行使用 Board C 台架。MC02 只在实物确认和 RA-02 明确放行后启动新候选。
+- CAN 在独立工作流核查新 API 的双板短周期验收入口与台架对端。先安排可判别的过滤、真实 ACK、有界恢复，再按容量评估峰值运行。RS485 独立准备 P4 对端、方向测量和超时中止，核查 USART2/UART5 的共享配置和回滚。两者可并行离线工作。
+- 架构与工程跟踪 PR #1 与 Git 证据，审核 L2 依赖和增量门禁，维持 RA-02 安全附录。主控按依赖顺序做统一合并后核验与系统回归，增量结果只更新本台账。
