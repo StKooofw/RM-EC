@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { DBUS_EVENT_LIMIT = 63, RX_BATCH = 8 };
+enum { DBUS_EVENT_LIMIT = 63, RX_BATCH = 8, RX_RECOVERY_INTERVAL_MS = 100 };
 
 static rmec_status_t start_port(rmec_uart_async_t *uart, const rmec_uart_async_profile_t *profile)
 {
@@ -230,4 +230,48 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *in
         rmec_robot_publish_referee(robot, &input->referee_parser, input->referee_accepted, now);
         robot->inhibit |= input->referee_inhibit;
     }
+}
+
+static void recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart,
+                         const rmec_uart_async_profile_t *profile, uint32_t now,
+                         rmec_robot_uart_recovery_stats_t *stats)
+{
+    if ((!stream->recovery_pending && stream->state != RMEC_UART_ASYNC_FAULTED) ||
+        (stream->recovery_attempted && now - stream->last_recovery_ms < RX_RECOVERY_INTERVAL_MS)) {
+        return;
+    }
+
+    rmec_uart_async_status_t status;
+    if (rmec_uart_async_get_status(uart, &status) != RMEC_OK) { return; }
+    if (status.state == RMEC_UART_ASYNC_RUNNING ||
+        (!stream->recovery_pending && status.state != RMEC_UART_ASYNC_FAULTED)) {
+        stream->recovery_pending = false;
+        return;
+    }
+    if (!stream->recovery_pending) {
+        stats->fault = status.fault_status;
+        stream->recovery_pending = true;
+    }
+    stream->recovery_attempted = true;
+    stream->last_recovery_ms = now;
+    ++stats->attempts;
+
+    if (status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
+        (void)rmec_uart_async_stop(uart);
+        /* Release verifies isolation even if stop reported a hardware error. */
+        stats->last_result = rmec_uart_async_deinit(uart);
+        if (stats->last_result != RMEC_OK) { return; }
+    }
+    stats->last_result = start_port(uart, profile);
+    if (stats->last_result == RMEC_OK) {
+        ++stats->restarts;
+        stream->recovery_pending = false;
+    }
+}
+
+void rmec_robot_recover_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
+                              uint32_t now, rmec_robot_input_stats_t *stats)
+{
+    recover_port(&input->dbus, ports->dbus, &ports->dbus_profile, now, &stats->dbus_recovery);
+    recover_port(&input->referee, ports->referee, &ports->referee_profile, now, &stats->referee_recovery);
 }

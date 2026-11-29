@@ -88,6 +88,7 @@ BaseType_t xTaskGetSchedulerState(void)
 }
 
 uint32_t uart_board_c_irq_priority(IRQn_Type irq) { return priority[irq]; }
+void uart_board_c_set_irq_pending(IRQn_Type irq) { pending[irq] = true; }
 
 void uart_board_c_enable_timebase(void)
 {

@@ -21,6 +21,7 @@ static uint32_t enabled_irqs[TIM23_IRQn + 1U];
 static uint32_t pending_irqs[TIM23_IRQn + 1U];
 static uint32_t priorities[TIM23_IRQn + 1U];
 static void (*irq_enable_hook)(IRQn_Type irq);
+static bool acknowledge_configured_rx;
 
 typedef struct {
   GPIO_TypeDef *port;
@@ -30,6 +31,10 @@ typedef struct {
 static gpio_record_t initialized_gpio;
 
 void HAL_GPIO_Init(void *port, const GPIO_InitTypeDef *config) {
+  if (acknowledge_configured_rx) {
+    USART_TypeDef *uart = port == GPIOD ? UART5 : USART1;
+    uart->ISR = USART_ISR_REACK;
+  }
   initialized_gpio.port = port;
   initialized_gpio.config = *config;
   GPIO_TypeDef *gpio = port;
@@ -106,4 +111,8 @@ uint32_t uart_dmmc02_irq_pending(IRQn_Type irq) { return pending_irqs[irq]; }
 
 void uart_dmmc02_set_irq_enable_hook(void (*hook)(IRQn_Type irq)) {
   irq_enable_hook = hook;
+}
+
+void uart_dmmc02_acknowledge_configured_rx(bool enable) {
+  acknowledge_configured_rx = enable;
 }
