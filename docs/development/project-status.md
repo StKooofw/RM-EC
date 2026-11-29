@@ -11,7 +11,7 @@
 | UART / #14 | `feature/ra03-uart-review` 的启动和运行期恢复通过独立技术复审。`feature/uart-bench-validation` 已跟进 #4，复验正式镜像、同步 V1 和 RX 工装。 |
 | CAN / #15 | `feature/can-bench-validation` 的恢复取证修订已推送。检查同一次 Bus-Off 恢复代次、有效首帧和真实 ACK 取证入口。 |
 | RS485 / #16 | `feature/rs485-bench-validation` 的半帧超时和终态票据修订已通过独立复审。真实对端与精确 TC 同步采样均待验。 |
-| 架构与工程 / #13、#17、#18 | SPI2 DMA/BMI088 的补丁和专项 CI 已交付，双板 Topic 工装独立交付。Motor Service 双配置和诊断故障留存分别在 #22、#23 交付并通过独立复审。已分发 `feature/dmmc02-i2c-recovery`，核对 H7 I2C 中途故障、调用方 RX、双实例隔离和组合事务重试。#19 实施等待已审的组合基线。#18 写入 **BLOCKED**。 |
+| 架构与工程 / #13、#17、#18 | SPI2 DMA/BMI088 的补丁和专项 CI 已交付，双板 Topic 工装独立交付。Motor Service 双配置和诊断故障留存分别在 #22、#23 交付并通过独立复审。I2C 组合读恢复已在 #25 交付并通过独立复审。ADC1 启动超时占用 ADC12 的修复已分发到 `feature/dmmc02-adc-start-recovery`，验收覆盖共享资源和两种启动失败后的重试。#19 实施等待已审的组合基线。#18 写入 **BLOCKED**。 |
 
 ### 本轮远端交付
 
@@ -27,7 +27,10 @@
 | [#22 Motor Service](https://github.com/StKooofw/RM-EC/pull/22) `db058b12f0dff088d159a416c4132e9ef7562cf6` | 双配置、两组帧和失联隔离通过 Host 正负向。移除测试 `stdio` 依赖后，双板 `middleware/verify` Debug/Release 4/4 链接通过。独立复审通过，[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46279521773)。 |
 | [#23 故障证据留存](https://github.com/StKooofw/RM-EC/pull/23) `fec91b1d3014ea606e91897d2bd3fba3d96365ec` | Host 验证 ISR 队列饱和时任务故障记录仍可读，包含输出拒收、恢复顺序、FIFO 与丢弃计数饱和。独立复审通过，[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46279687792)。 |
 
-总控在独立临时树 `50db198a9925f49478b1b97b2bc2008e5b6b2220` 组合 #7、#9 当时验证提交 `900a62c`、#10、#11、#20 和 #21。主机全量 111/111，另有 DMA 专项 1/1。已构建双板 Robot Debug/Release、MC02 921600、双板 CAN 台架、MC02 RS485 RX-only/Echo、双板 Topic 和 MC02 SPI DMA 共 12 个 ARM 产物，校验 ELF/MAP/HEX 和 HEX 装载范围。后续临时树 `42889effcc6bfd6e50a2327ff5a311ade5fe4db6` 加入 #9 最终证据文档、#10 重复恢复修订及 #22 Host 用例，复跑 Host 111/111、双板 CAN 工装 Debug/Release 4/4。最新临时树 `360629f315ce87e2c4ecfbaccee88a492ce211ba` 加入 #22 ARM 修订和 #23，Host 111/111。组合树仅用于回归。上述候选的硬件状态均为 **NOT TESTED**，MC02 写入仍 **BLOCKED**。
+| [#24 ARM Middleware 门禁](https://github.com/StKooofw/RM-EC/pull/24) `93c3db077447bd92e72714e7ecbb6003ad4a48ae` | 双板 Robot Release 作业实际链接独立验证目标的 Debug/Release 4/4。旧 #22 快照触发链接失败，当前门禁通过独立复审。[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46280512544) |
+| [#25 H723 I2C](https://github.com/StKooofw/RM-EC/pull/25) `f03ba112a17242c67f2ff611fd6a11d82715e4c9` | 正式组合读中途超时、需重建、重试及 I2C2 隔离通过正负向。Host 91/91、ARM 6/6，裸机与 RTOS 新用例均在 [PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46280699090) 实际运行。独立复审通过。 |
+
+总控在独立临时树 `50db198a9925f49478b1b97b2bc2008e5b6b2220` 组合 #7、#9 当时验证提交 `900a62c`、#10、#11、#20 和 #21。主机全量 111/111，另有 DMA 专项 1/1。已构建双板 Robot Debug/Release、MC02 921600、双板 CAN 台架、MC02 RS485 RX-only/Echo、双板 Topic 和 MC02 SPI DMA 共 12 个 ARM 产物，校验 ELF/MAP/HEX 和 HEX 装载范围。后续临时树 `42889effcc6bfd6e50a2327ff5a311ade5fe4db6` 加入 #9 最终证据文档、#10 重复恢复修订及 #22 Host 用例，复跑 Host 111/111、双板 CAN 工装 Debug/Release 4/4。最新临时树 `360629f315ce87e2c4ecfbaccee88a492ce211ba` 加入 #22 ARM 修订和 #23，Host 111/111。纳入 #24 和 #25 后的本地树 `d4bda2aefd820b11ee8b7ecdd0195bef37eb06b3` 通过 Host 113/113 和独立 ClangCL DMA 1/1。各临时树用于回归。上述候选的硬件状态均为 **NOT TESTED**，MC02 写入仍 **BLOCKED**。
 
 ## GitHub Issue 分发与依赖
 

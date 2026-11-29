@@ -36,6 +36,8 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 | #21 | `develop` `93ec76f`，head `8be1c27e259d68e7a4a091941eb9c2e209256852` | Topic 工装单独审阅，与 #7 合成已验证，保留既定 #19 启动生命周期边界。 |
 | #22 | `develop` `93ec76f`，head `db058b12f0dff088d159a416c4132e9ef7562cf6` | Motor Service 多配置回归独立于通信分支，ARM 验证入口已修复并复审。 |
 | #23 | `develop` `93ec76f`，head `fec91b1d3014ea606e91897d2bd3fba3d96365ec` | 故障槽与普通 ISR 队列的 Host 正负向回归独立交付。 |
+| #24 | `develop` `93ec76f`，head `93c3db077447bd92e72714e7ecbb6003ad4a48ae` | CI 门禁与 #20 分别使用 ARM 和 Host 作业。试合并保留两项检查。 |
+| #25 | `develop` `93ec76f`，head `f03ba112a17242c67f2ff611fd6a11d82715e4c9` | H723 I2C V1 组合读回归独立审查；试合并 #7 无冲突。 |
 
 ## 独立审查与合并顺序
 
