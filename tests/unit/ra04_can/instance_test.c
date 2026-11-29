@@ -192,10 +192,41 @@ static void enqueue_error(void)
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
 }
 
+static void busy_submit_at_deadline(void)
+{
+    rmec_can_instance_t dev = {0};
+    rmec_can_claim_t owner = {0};
+    mock_t mock = {.quiet = true, .on_abort = RMEC_CAN_HW_CANCELLED};
+    const rmec_can_binding_t binding = {&owner, &ops, &mock};
+    const rmec_can_frame_t frame = {.id = 0x200U, .length = 8U};
+    rmec_can_ticket_t first;
+    rmec_can_ticket_t rejected = {.generation = 12U, .request = 34U};
+    rmec_can_tx_result_t result;
+
+    CHECK(rmec_can_instance_init(&dev, &binding) == RMEC_OK);
+    CHECK(rmec_can_instance_start(&dev, &active) == RMEC_OK);
+    CHECK(rmec_can_instance_submit(&dev, &frame, UINT32_MAX - 2U, 4U, &first) == RMEC_OK);
+    CHECK(rmec_can_instance_service(&dev, 0U) == RMEC_OK && mock.posts == 1U);
+
+    CHECK(rmec_can_instance_submit(&dev, &frame, 1U, 20U, &rejected) == RMEC_ERROR_BUSY);
+    CHECK(rejected.generation == 12U && rejected.request == 34U);
+    CHECK(mock.posts == 1U && mock.aborts == 0U && mock.tx == RMEC_CAN_HW_PENDING);
+    CHECK(rmec_can_instance_take_tx(&dev, &result) == RMEC_ERROR_BUSY);
+
+    CHECK(rmec_can_instance_service(&dev, 1U) == RMEC_OK && mock.aborts == 1U);
+    CHECK(rmec_can_instance_submit(&dev, &frame, 1U, 20U, &rejected) == RMEC_ERROR_BUSY);
+    CHECK(rejected.generation == 12U && rejected.request == 34U);
+    result = take(&dev, first);
+    CHECK(result.outcome == RMEC_CAN_TX_CANCELLED && result.stop_reason == RMEC_CAN_TX_TIMEOUT);
+    CHECK(result.controller_enqueued && result.controller_terminal && !result.link_ack);
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+}
+
 int main(void)
 {
     lifecycle_and_isolation();
     deadlines_and_recovery();
     enqueue_error();
+    busy_submit_at_deadline();
     return 0;
 }
