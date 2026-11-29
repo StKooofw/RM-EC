@@ -15,33 +15,126 @@
 
 ## 目标边界
 
+Middleware 在此处作为横切服务目录呈现，不构成新增架构层。下图实线箭头仅表示源码或构建依赖。
+
 ```mermaid
-flowchart TD
-    Assembly["L6 装配 · 静态设备与总线归属"] --> App["L6 控制任务 · 应用使能与停输出"]
-    App --> Control["L5 控制算法 · PID、限幅、目标计算"]
-    App --> Service["Middleware · 实例监督、时效、事件"]
-    App --> Driver["L4 设备驱动与协议调度"]
-    Driver --> Service
-    Driver --> CAN["L3 通用 CAN 端口"]
-    Driver --> Local["L3 编码器与 PWM 端口"]
+flowchart LR
+    Robot["L6 Robot Assembly"] --> App["L6 Application"]
+    App --> Control["L5 Control & Algorithm"]
+    App --> Supervision["Middleware Motor Supervision"]
+    App --> Device["L4 Device Protocol Adapter"]
+    Device --> BSP["L3 BSP"]
+    BSP --> Platform["Platform HAL / Registers"]
 ```
+
+运行时反馈数据从 L4 设备适配器返回 L6 调用者，再由 L6 把经过验证的键和时标交给 Middleware。Middleware 返回监督快照给 L6。两者的数据流不改变源依赖方向。
+
+```mermaid
+flowchart LR
+    Device["L4 已校验反馈"] -.数据.-> Owner["L6 唯一任务所有者"]
+    Owner -->|note_feedback / poll| Service["Middleware Motor Supervision"]
+    Service -->|状态快照 / 转换| Owner
+    Owner -->|设备类型命令| Device
+    Device -->|通用端口请求| Bus["L3 transport / 本地端口"]
+```
+
+L4 不得包含监督头文件、链接监督目标或调用 Middleware 回调。`middleware/rmec_middleware` 当前继续保留其 DJI 兼容依赖。新的监督模块使用单独构建目标及独立验证可执行文件，不能只用既有兼容目标证明协议无关性。
 
 | 归属 | 合同 |
 | --- | --- |
 | L3 通用 CAN transport | 按物理端口处理收发、FIFO、过滤、背压、取消和可用的发送结果。返回状态遵循已选端口的合同。V1 `send` 成功表示接受入队，线侧完成、ACK 和设备动作分别采证。CAN 收包的时标或现有 FIFO 读空保守时标由总线所有者交给上层。 |
 | L4 设备驱动与协议调度 | 解释 CAN ID、帧长、布局和设备状态，负责原始计数、物理单位与命令字段的换算。在输出层持有设备命令或驱动上下文。DJI 的组成员、组帧、空槽和安全零帧归 DJI 适配。达妙适配持有单设备模式帧和禁用重试，编码器/PWM 的方向、占空比和停止施加归本地适配。总线任务保证同一邮箱和队列的调度所有权。 |
-| Generic Motor Service | PCB 和协议无关的静态设备槽。监督服务使用设备逻辑键、已有能力或能力引用、最近通过验证的反馈时标、反馈有效性、连接状态和最近诊断原因。提供初始化、接收已校验反馈、周期检查/接收断流、请求失效以及状态快照。可复用现有 Daemon 的状态转换规则和事件输出。设备特有的反馈、命令数值及操作函数由绑定的适配器持有。 |
+| Generic Motor Supervision | 仅维护协议无关的设备有效性、反馈时效和失效原因，不保存或生成任何命令。配置复制到调用方提供的监督实例，键为调用方分配的 `owner_key` 与 `device_key` 组合。向 L6 提供状态和转换结果，具体零输出、禁用重试及使能仍由 L6 调用对应 L4 设备 API。Middleware 不保存设备回调或指针，不调用 L4。 |
 | L5 与 L6 | PID 等控制算法沿用现有实现。应用装配提供轮序、方向、减速比、能力和时限，控制任务负责应用授权、功率限幅、总线空窗、发送期限、撤销 arm 及恢复后的显式 arm。公共 Motor 的轴原点和 PID 状态与同一个失效事件同步清理，逐步归并重复的时效判定。 |
 
 第一步只新增独立的监督入口和静态描述。描述按设备及其所有者明确反馈和允许请求的范围。首期使用一个设备槽对应一个已知驱动实例。跨总线的 CAN ID 可以相同。同一物理总线内的反馈路由和发送帧所有者各自唯一。一个 DJI 组拥有一个发送 ID，组内每个槽绑定一个设备。所用设备能力至少区分软件可提供的控制模式、驱动实际接受的命令单位和有效量程。原始电流计数、电压计数、PWM 千分比和 N·m 在各自端口中保留类型和语义。已有 C610/C620 及自定义示例仍使用各自现成的数值接口。新监督接口以状态和时效作为复用边界。命令仍通过具体设备的有类型入口写入，通用服务只提供是否允许输出及何时失效的判据。
 
+### 最小静态 C 合同
+
+首包提供独立的 `rmec_motor_supervision` 构建目标，不纳入兼容 `rmec_middleware`。建议公开头文件为 `middleware/rmec_motor_supervision.h`，精确签名如下。
+
+```c
+enum { RMEC_MOTOR_SUPERVISION_MAX_DEVICES = 16 };
+
+typedef enum {
+    RMEC_MOTOR_SUPERVISION_WAITING = 0,
+    RMEC_MOTOR_SUPERVISION_ONLINE,
+    RMEC_MOTOR_SUPERVISION_OFFLINE
+} rmec_motor_supervision_state_t;
+
+typedef enum {
+    RMEC_MOTOR_SUPERVISION_REASON_NONE = 0,
+    RMEC_MOTOR_SUPERVISION_NO_FEEDBACK,
+    RMEC_MOTOR_SUPERVISION_FEEDBACK_TIMEOUT,
+    RMEC_MOTOR_SUPERVISION_TRANSPORT_LOST,
+    RMEC_MOTOR_SUPERVISION_INVALID_FEEDBACK,
+    RMEC_MOTOR_SUPERVISION_DEVICE_FAULT
+} rmec_motor_supervision_reason_t;
+
+typedef struct {
+    uint16_t owner_key;
+    uint16_t device_key;
+    uint32_t feedback_timeout_ms;
+} rmec_motor_supervision_config_t;
+
+typedef struct {
+    uint16_t owner_key;
+    uint16_t device_key;
+    uint32_t last_valid_sample_ms;
+    uint32_t changed_ms;
+    rmec_motor_supervision_state_t state;
+    rmec_motor_supervision_reason_t reason;
+    uint32_t transitions;
+} rmec_motor_supervision_snapshot_t;
+
+typedef struct {
+    rmec_motor_supervision_config_t devices[RMEC_MOTOR_SUPERVISION_MAX_DEVICES];
+    rmec_motor_supervision_snapshot_t snapshots[RMEC_MOTOR_SUPERVISION_MAX_DEVICES];
+    uint32_t initialized_ms;
+    uint32_t recovery_barrier_ms[RMEC_MOTOR_SUPERVISION_MAX_DEVICES];
+    bool has_feedback[RMEC_MOTOR_SUPERVISION_MAX_DEVICES];
+    bool transport_lost[RMEC_MOTOR_SUPERVISION_MAX_DEVICES];
+    size_t count;
+    bool initialized;
+} rmec_motor_supervision_t;
+
+rmec_status_t rmec_motor_supervision_init(
+    rmec_motor_supervision_t *service,
+    const rmec_motor_supervision_config_t *devices, size_t count,
+    uint32_t now_ms);
+rmec_status_t rmec_motor_supervision_deinit(
+    rmec_motor_supervision_t *service);
+rmec_status_t rmec_motor_supervision_note_feedback(
+    rmec_motor_supervision_t *service, uint16_t owner_key,
+    uint16_t device_key, uint32_t sample_ms, uint32_t now_ms,
+    bool *transitioned);
+rmec_status_t rmec_motor_supervision_invalidate(
+    rmec_motor_supervision_t *service, uint16_t owner_key,
+    uint16_t device_key, rmec_motor_supervision_reason_t reason,
+    uint32_t now_ms, bool *transitioned);
+rmec_status_t rmec_motor_supervision_poll(
+    rmec_motor_supervision_t *service, uint16_t owner_key,
+    uint32_t now_ms, bool transport_lost, uint32_t *transition_mask);
+rmec_status_t rmec_motor_supervision_snapshot(
+    const rmec_motor_supervision_t *service, uint16_t owner_key,
+    uint16_t device_key, rmec_motor_supervision_snapshot_t *snapshot);
+```
+
+头文件依赖 `<stdbool.h>`、`<stddef.h>`、`<stdint.h>` 与 `rmec_status.h`。调用方提供零初始化的静态实例，实例字段由模块维护。初始化先完整校验并复制 1 至 16 条配置，键均非零，超时为 1 至 `INT32_MAX` 毫秒。`(owner_key, device_key)` 在实例内唯一，`owner_key` 标识总线或本地反馈来源。配置表在实例生命周期内固定。空指针、重复键和容量超限返回 `RMEC_ERROR_INVALID_PARAM`，重复初始化返回 `RMEC_ERROR_BUSY`。停止输出并排空旧反馈后可反初始化、重建配置或移交任务所有权。反初始化清空实例。
+
+一个前台或任务所有者串行调用全部接口。跨任务诊断通过调用者复制并发布快照，ISR 通过传输队列交给所有者。空参数返回 `RMEC_ERROR_INVALID_PARAM`，未初始化的有效实例返回 `RMEC_ERROR_NOT_INITIALIZED`。已初始化后，未知来源或设备键返回 `RMEC_ERROR_INVALID_PARAM`。未来采样返回 `RMEC_ERROR_INVALID_PARAM`，重复、乱序、过期或恢复屏障之前的采样返回 `RMEC_ERROR_TIMEOUT`，传输中断期间提交反馈返回 `RMEC_ERROR_BUSY`。失败时保留原状态与输出参数。成功但无状态转换时返回 `transitioned=false` 或 `transition_mask=0`。位图按初始化表的 0–15 索引映射，所有者保留索引与逻辑键的对照。
+
+初始化状态为 `WAITING/NONE`，`changed_ms` 为初始化时刻，首次采样须在初始化时刻或之后。没有首个样本时，`last_valid_sample_ms` 为零。`invalidate` 接收 `INVALID_FEEDBACK` 或 `DEVICE_FAULT`，按调用时刻更新恢复屏障。来源中断期间保留 `TRANSPORT_LOST` 原因及中断状态，直到该来源恢复。超时转换使用首次到期时刻作为 `changed_ms` 和恢复屏障。`poll` 在该来源首次报告中断时使其离线，并在中断期间拒绝反馈。在来源重新可用的首次 `poll` 中更新恢复屏障，且仍保持离线。下一条有效样本须严格晚于恢复屏障和最近一次接受的采样。同一毫秒的连续有效反馈由调用方按设备合并，只提交一次。各调用的 `now_ms` 同域且按模 `2^32` 单调推进，比较区间小于半周期。
+
+失效原因变化与状态转换通过返回标志报告，同一状态和原因的重复通知不产生新事件。成功接受新反馈时转为 `ONLINE/NONE`。转换次数饱和，调用者使用 `transitioned` 或位图对账。失效与恢复期间保留最近有效时标，线上错误的原始设备字段由设备驱动保存。
+
 ### 状态、错误、时标与恢复
 
-1. 一个任务或前台所有者串行执行采集、超时检查、命令更新和发送。IRQ 向 transport 交付事件。两条总线分别持有自己的静态配置、状态和输出队列。报告同时带装配给出的设备逻辑键和总线或实例来源，使不同总线相同 CAN ID 的诊断可追溯。
-2. 采集区分总线层状态、协议校验失败、反馈陈旧和设备本身的已知故障。可用反馈只有在路由正确、帧校验通过且时标可用时才更新设备的新鲜度。状态快照至少提供 `WAITING`、`ONLINE`、`OFFLINE`、最后有效反馈时间和最近失效原因。对设备未解释的状态字段保留原始值。总线拥塞和实际 TX 完成由 transport/发送路径单独记录。
-3. 时效用同一 System Core 毫秒纪元。使用无符号差值，超时窗口限制在半周期以内，能够跨 `uint32_t` 回绕。沿用 `rmec_can_rx_collect` 对 V1 CAN 的保守时标和断流约定，恢复后的有效样本须来自可信的新采集。保留采样时间与任务观察到超时或恢复的时间供对账。
-4. 首次等待、超时或接收断流导致当前请求失效。单设备异常清除对应设备的请求，总线级断流清除该端口所属设备。清除点与状态转换由同一所有者执行。有效新反馈只恢复在线状态。随后需要新请求，并在有设备使能或 Robot arm 的路径上满足原有的显式使能条件。诊断按转换记录离线和恢复，持续故障的限频统计沿用既有诊断槽。
-5. 通用服务发出停止输出的状态。DJI 适配编码零组槽，达妙保留待禁用模式帧并处理背压，本地输出适配施加零占空比及其已定义的停用态。Robot 的组时效、取消和零帧扫尾仍由 `robot_tx` 掌管。发送背压、取消或错误时保持恢复待处理，实际线侧和执行器结果依当前证据判定。 [CAN V1](../../components/can/rmec_can.h) · [CAN 接收时效](../../components/can/rmec_can_rx.h) · [Robot TX](../../application/chassis/robot_tx.h)
+1. L6 调用者串行执行采集、驱动解码、监督更新、失效处理和发送。IRQ 向 L3 transport 交付事件，不调用 Middleware。每个设备具有 `(owner_key, device_key)`，使不同总线上的相同 CAN ID 仍可分别监督。
+2. L4 驱动独立判断帧路由、长度、协议校验并输出其协议特有反馈。L6 只将已经验证的样本提交给监督 API。非法帧不得刷新时效，驱动或应用可按具体协议将对应设备标记为失效。总线拥塞与真实 TX 完成仍由 transport/发送路径记录。
+3. 所有 `sample_ms` 与 `now_ms` 使用同一 System Core `rmec_time_now_ms()` 单调毫秒纪元。timeout 必须不大于 `INT32_MAX`，所有观测间隔必须小于半个 `uint32_t` 周期。有效样本需不晚于 `now_ms`、年龄小于设备 timeout，且严格晚于该设备上次接受的样本和当前恢复屏障。未来、重复、乱序、超龄和恢复前队列积压样本均被拒绝且不改变状态。每个周期先报告总线状态并检查超时，再提交带时标的有效样本。V1 使用现有 FIFO 读空保守时标，断流或重启时由来源所有者先清掉旧批次。
+4. `init` 将所有条目设为 `WAITING` 并记录初始化时标。无首个有效反馈达到 timeout 后变为 `OFFLINE/NO_FEEDBACK`。`poll(..., transport_lost=true)` 使该 owner 的设备立即 `OFFLINE/TRANSPORT_LOST`。有效 feedback timeout 后变为 `OFFLINE/FEEDBACK_TIMEOUT`，并以反馈时标加 timeout 作为恢复屏障。显式失效与传输中断采用上述屏障规则。每次状态变化更新 changed_ms 和饱和的 transitions，poll mask 供调用者逐项记录事件。
+5. 监督状态仅决定是否允许应用发布下一项设备命令。Middleware 不清除命令、不发零帧、不调用 disable，也不注册 L4 回调。L6 收到转换后按设备明确处理失效命令、取消、停止输出和恢复条件。DJI 组零槽由 DJI 适配编码；达妙禁用模式帧及背压由达妙命令所有者负责；本地输出停用由应用与本地适配负责。Robot 仍使用 `robot_tx` 的期限、取消、arm 和零帧扫尾。 [CAN V1](../../components/can/rmec_can.h) · [CAN 接收时效](../../components/can/rmec_can_rx.h) · [Robot TX](../../application/chassis/robot_tx.h)
 
 ### 兼容实例
 
@@ -54,16 +147,18 @@ flowchart TD
 
 [DJI 编解码](../../components/dji_motor/rmec_dji_motor.c) · [DJI 能力](../../components/motor/rmec_motor_dji.h) · [达妙驱动](../../components/dm_motor/rmec_dm_motor.c) · [自定义编码器/PWM](../../application/custom_motor_example/custom_motor.c)
 
+首包用两个 Host 调用者验证现有设备。每周期先 `poll` 并处理离线转换，再把反馈解码到设备实例的临时副本。只有设备校验与 `note_feedback` 均成功时才提交副本，避免迟到帧在驱动中复活旧状态。在达妙路径中，应用于失效时清除未发送的请求并调用 `rmec_dm_disable`，之后通过 `rmec_dm_poll` 跟进待发禁用。有效反馈恢复在线后，显式使能成功才可提交新的力矩请求。在编码器/PWM 路径中，应用通过 `rmec_motor_feedback` 验证临时采样，失效时由 `rmec_motor_check_feedback` 更新设备状态，并执行停用和零占空比。有效测量、显式使能和新请求均到齐后才通过 `custom_motor_step` 生成新输出。Host 用例分别对账拒绝的采样、待发禁用、后续重新使能以及零输出。
+
 ## 实施差集和文件范围
 
-1. **首个实施包**新增 `middleware/rmec_motor_supervision.{h,c}` 或经审查确定的同等独立入口。使用 `rmec_status_t` 并通过静态状态及事件参数复用现有状态转换规则。通用模块能够单独构建和链接，编译或链接门禁核对无 DJI、达妙、CAN 或 PWM 符号依赖。现有 `rmec_services.{h,c}`、`rmec_motor_service_t` 及旧调用在此阶段继续作为兼容入口。用自定义编码器/PWM 与达妙两个真实仓库示例的 Host 路径验证监督，避免仅用两套 DJI 配置自证抽象。范围限定在新模块、现有示例的测试接线、`middleware/CMakeLists.txt`、`tests/unit/CMakeLists.txt`、`middleware/verify/CMakeLists.txt` 和必要的 `tools/team/release-files.txt` 条目。
-2. **Robot 迁移包**在批准的组合基线上，由 DJI 适配接收反馈并返回逻辑设备键，通过装配映射匹配轮位，替换 Robot 的直接 CAN ID 减基址和对旧结构数组的读写。通过等价测试后再归并 Motor 与 Service 两处时效状态。保持原有输出帧、轮位、发送期限、静默默认和恢复后重新 arm。文件范围为经确认的 `components/dji_motor/` 专属适配、`application/chassis/robot_control.{c,h}` 和必要的 `robot_task.c` 组描述接线、`robots/wheeled/` 装配及相应 Host 用例。Robot 路径与 #4/#7 共享，实施前由总控锁定组合 SHA 和修改者。旧 Board C 采集消费者与 #22 的共享 ARM 验证继续使用旧 API，待其各自迁移后再单独审查移除旧接口。
+1. **首个实施包**新增 `middleware/rmec_motor_supervision.{h,c}` 和独立 `rmec_motor_supervision` CMake target。target 只含该模块源码、公开系统状态类型及标准 C 依赖，不链接 `rmec_middleware`、DJI、达妙、CAN 或 PWM。在 `middleware/supervision_verify/` 单独配置 `rmec_motor_supervision_link_check` 可执行目标。该目标直接调用公开 API，只引入监督目标及其系统状态头。正向构建验证协议目标无需配置，负向对照在监督源中引入协议符号并要求编译或链接失败。现有 `rmec_middleware_check.elf` 保持旧服务兼容验证。独立 Host 用例覆盖配置原子失败、owner/key 重用范围、WAITING/OFFLINE/ONLINE 转换、时标回绕和恢复屏障、批量断流 mask、reset 后初始化、所有操作仅从单 owner task 调用。先把自定义编码器/PWM 和达妙两个现有仓库 consumer 以 L6 调用者身份接入 test fixture，验证同一监督合同而不让它们反向包含 Middleware 头。仅在该 Host/链接合同稳定后交付新模块。范围限定在新模块和 target、对应 Host/link test、新 target 的 Debug/Release link 验证以及 release-files 条目，不修改旧 `rmec_services.{h,c}`、Robot 或共享启动构建。
+2. **Robot 迁移包**依赖监督 target 通过独立审查及集成。DJI 协议适配放在 L4 `components/dji_motor/` 或已有合适设备模块，不得在 L4 引入 Middleware。L6 Robot 先接收由 L4 解码并验证的 feedback，再以 `(owner_key, device_key, sample_ms)` 更新监督服务。L6 读快照并同步已有 Motor 轴反馈状态，决定应用使能及停输出，命令仍交给 DJI 适配与 `robot_tx`。通过逐帧对照后再归并 Motor 和监督时效状态。保持原输出帧、轮位、发送期限、静默默认和显式 re-arm。文件范围在获准的组合基线上锁定。Robot 与 #4/#7 文件共享，实施前由总控指定单一写入者。旧 Board C 采集消费者和 #22 的 ARM 验证可继续使用 DJI 兼容服务，待各自迁移后再单独审查旧 API 删除。
 
 ## 验收计划
 
 | 类型 | 通过判据 |
 | --- | --- |
-| Host 正向 | 运行全量 CTest，保留 `rmec_motor_abstraction`、`rmec_custom_motor_backend`、`rmec_dm_motor_yuelu_profile`、`rmec_middleware_services`、`rmec_robot_control_chain` 和 `rmec_robot_tx_freshness`。用两个独立配置交错送入反馈，按逻辑设备键和源核对隔离、反馈时标、首个超时、有效新反馈以及新命令后才复能。检查 DJI 四个槽位与组 ID 逐字节等价，达妙 Host 发送顺序应保持禁用重试、显式再使能和单设备输出，本地示例在失联及待重新使能时输出零 PWM。 |
-| Host 负向 | 覆盖重复逻辑键、同总线反馈或组槽冲突、跨总线相同 CAN ID、非法帧/状态及陈旧或回绕时标、单位或模式不匹配、越界和非有限力矩、旧命令污染和 `BUSY`。用故障注入分别验证错清同组设备、错恢复旧请求、错误延长时效和把入队误记为线侧确认会失败。独立链接测试应证明通用监督单元可在缺省协议库时链接。 |
+| Host 正向 | 两套独立源配置交错更新监督实例，按 owner/device pair 核对状态、采样与 transition 时间、timeout、运输断流及恢复后新样本。DJI、达妙和编码器/PWM 都由同一 L6 test owner 调用监督 API。第二阶段另外逐字节对比 DJI 四槽组帧、达妙禁用/再使能顺序、Robot 四轮映射和零帧扫尾。 |
+| Host 负向 | 校验包括重复 `(owner_key,device_key)`、缺省 owner/device、容量满表无副作用、第二次初始化、未初始化操作、unknown key、未来/重复/乱序/过期 sample、回绕、timeout 上限、反馈早于恢复屏障、transport loss、reset/deinit 次序及 output 状态未重新 arm。每个拒绝都核对状态快照、时间戳及 transition mask 不被错误修改。独立 link executable 在没有任何协议 target 时成功，加入无关设备符号不得成为监督 target 依赖。 |
 | ARM 与包验证 | 双板 `middleware/verify` 的 `rmec_middleware_check.elf` 用 Debug/Release 构建，保留裸机链接入口及无未定义符号的判据。双板 Robot Debug/Release、DM listen 及 Board C C620 采集候选回归。检查 ELF 符号和 MAP 依赖、静态存储预算、HEX 及默认静默入口。源码包清单覆盖新输入，PR CI 记录实际运行的组合。 |
 | 实板边界 | 当前设计为离线审查。实际停输出、线侧 ACK、双总线通信、电流/电压/力矩及电气故障恢复 **NOT TESTED**。后续实板验收沿现有专项授权与台架流程执行。 |
