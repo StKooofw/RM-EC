@@ -13,11 +13,11 @@
 | RA-04a/c CAN | 设计和实现均已推送。双板实际 Classic 后端通过专项 Host/ARM。实板 ACK、线速/过滤、过载及 bus-off 恢复 **NOT TESTED**。业务使用现有 V1。 | [PR #5](https://github.com/StKooofw/RM-EC/pull/5)。CAN 工作流负责两板、保留邮箱/过滤/完成与 ACK、错误恢复的独立语义。 |
 | RA-04b/d RS485 | 设计和实现均已推送。MC02 P4/USART2 实际后端通过专项 Host/ARM。真实 DE/RE、TC 到 A/B 释放、周转、部分发送中止、错误恢复和实际响应 **NOT TESTED**，上板受 RA-02 门禁。 | [PR #6](https://github.com/StKooofw/RM-EC/pull/6)。RS485 工作流承接 P4 与对端验收。 |
 | RA-04 主控组合 | 冻结、设计和两个实现已归集。`76d0554` 软件集成 Host 105/105、ARM 11/11、CI 10/10；合并至 `main` 待团队流程。 | [PR #7](https://github.com/StKooofw/RM-EC/pull/7)、依赖 [PR #4](https://github.com/StKooofw/RM-EC/pull/4) 和两个专项审查。共享资源、生命周期、异步所有权、ISR 与恢复依 [冻结记录](https://github.com/StKooofw/RM-EC/blob/bb52238eb13ce37431548afe45b84869cf0d4640/docs/architecture/ra04-shared-contract.md)。 |
-| 协作整改 | 逐工作树核验、重复对话归口、补建 GitHub 审阅入口与 CI。 | [关联事项 #2](https://github.com/StKooofw/RM-EC/issues/2)记录本轮审阅入口，[制度](collaboration.md)与[任务模板](work-package-template.md)随整改 PR 评审。 |
+| 协作整改 | 逐工作树核验、重复对话归口、补建 GitHub 审阅入口与 CI。 | [关联事项 #2](https://github.com/StKooofw/RM-EC/issues/2)记录本轮审阅入口，[制度](collaboration.md)与[任务模板](work-package-template.md)随[整改 PR #8](https://github.com/StKooofw/RM-EC/pull/8)评审。 |
 
 ## 远端交付盘点
 
-以 GitHub `StKooofw/RM-EC` 的 `git ls-remote --heads`、PR 和 Actions API 核查。下表完整 SHA 同时是盘点时的本地与远端 SHA，所有列出的分支均已推送。现有工作树的分支、跟踪文件与未跟踪改动均已核查；17 个初始工作树无待提交文件。历史日志、构建和 Flash 备份留在本机忽略目录。关联 PR 标为「覆盖」时表示历史子包由汇总 PR 承接。所有列出的 PR 在盘点时均开放，尚无已合并并验证的 PR。
+以 GitHub `StKooofw/RM-EC` 的 `git ls-remote --heads`、PR 和 Actions API 核查。下表完整 SHA 同时是盘点时的本地与远端 SHA，所有列出的分支均已推送。现有工作树的分支、跟踪文件与未跟踪改动均已核查；17 个初始工作树无待提交文件。主工作区的原始资料和在用工作流的 Flash 备份留在本机忽略目录。部分归档专项的忽略文件没有随托管检出恢复。关联 PR 标为「覆盖」时表示历史子包由汇总 PR 承接。所有列出的 PR 在盘点时均开放，尚无已合并并验证的 PR。
 
 | 工作包或基线 | 分支 | 本地 = 远端 SHA | PR | 同 SHA Actions |
 | --- | --- | --- | --- | --- |
@@ -68,3 +68,11 @@ PR 事件的独立运行也已通过。RA-02 [46247232037](https://github.com/St
 - UART 优先验证已有设备和参考接线、V1 可构建及可复验，按台架矩阵补连续 RX、错误恢复和数据计量。与 CAN 串行使用 Board C 台架。MC02 只在实物确认和 RA-02 明确放行后启动新候选。
 - CAN 在独立工作流核查新 API 的双板短周期验收入口与台架对端。先安排可判别的过滤、真实 ACK、有界恢复，再按容量评估峰值运行。RS485 独立准备 P4 对端、方向测量和超时中止，核查 USART2/UART5 的共享配置和回滚。两者可并行离线工作。
 - 架构与工程跟踪 PR #1 与 Git 证据，审核 L2 依赖和增量门禁，维持 RA-02 安全附录。主控按依赖顺序做统一合并后核验与系统回归，增量结果只更新本台账。
+
+## 整改执行记录
+
+已置顶总控，复用原 RA-03g、RA-04c、RA-04d、RA-01 对话执行 UART、CAN、RS485、架构与工程后续。四个工作流已收到下一包指令。12 条完成的专项与审计对话已归档，其中四条为两组重复 UART 适配对话。
+
+Codex 在归档时清理了九个托管检出。已按原路径、原分支和相同 SHA 恢复已跟踪内容。部分本地忽略的历史专项日志和构建输出尚不可核验，原始记录以保存的主控证据与同 SHA Actions 为准。主控 RA-02 对照、RA-03 组合 CTest 与在用的 RA-03g Flash 备份已核查仍在。后续归档先外置备份并核对忽略证据。
+
+早期项目初始化、原方案对照与版本历史核查保留为历史参考，均使用主工作区。可独立核对的主线提交见上表。其各自当时未提交的独立快照不能从现有远端分支反推。
