@@ -186,6 +186,14 @@ static int test_profiles_and_dbus(void)
     dbus_frame(long_frame, sizeof long_frame);
     consume(false);
     CHECK(robot.topic.sequence == 1U);
+    for (size_t chunk = 0; chunk < 8U; ++chunk) {
+        for (size_t i = 0; i < 32U; ++i) { inject(DBUS, DATA, 0); }
+        consume(false);
+        CHECK(input.dbus_used == sizeof remote + 1U && robot.topic.sequence == 1U);
+    }
+    dbus_frame(remote, sizeof remote);
+    consume(false);
+    CHECK(input.dbus_used == 0U && input.dbus_aligned && robot.topic.sequence == 1U);
     tick = UINT32_MAX - 20U;
     dbus_frame(remote, sizeof remote);
     ++tick;
@@ -357,6 +365,27 @@ static int test_stop_and_restart(void)
     consume(false);
     CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && input.referee_parser.used == 0);
     ++tick;
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_power.state == RMEC_LINK_ONLINE);
+    const uint32_t previous_gaps = stats.stream_gaps;
+    CHECK(stats.referee_rx_gaps > 0U);
+#ifndef STM32F407xx
+    REFEREE->ISR = DBUS->ISR = 0;
+#endif
+    rmec_robot_stop_input(ports);
+    CHECK(rmec_uart_async_deinit(ports->dbus) == RMEC_OK && rmec_uart_async_deinit(ports->referee) == RMEC_OK);
+#ifndef STM32F407xx
+    REFEREE->ISR = DBUS->ISR = USART_ISR_REACK;
+#endif
+    CHECK(rmec_robot_start_input(ports, &stats));
+    consume(false); /* The observer skipped the STOPPED and UNINITIALIZED states. */
+    CHECK(stats.referee_rx_gaps == 0U && stats.stream_gaps == previous_gaps);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
+    inject(REFEREE, ORE, 0);
+    consume(false);
+    CHECK(stats.referee_rx_gaps == 1U && stats.stream_gaps == previous_gaps + 1U);
     data(REFEREE, status, sizeof status);
     data(REFEREE, power, sizeof power);
     consume(false);

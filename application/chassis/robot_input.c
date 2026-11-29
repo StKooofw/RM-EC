@@ -50,10 +50,8 @@ static void reset_referee(rmec_robot_input_t *input)
     input->referee_inhibit = false;
 }
 
-static bool observe(rmec_robot_rx_stream_t *stream, const rmec_uart_async_t *uart,
-                    rmec_uart_async_status_t *status)
+static bool observe(rmec_robot_rx_stream_t *stream, const rmec_uart_async_status_t *status)
 {
-    if (rmec_uart_async_get_status(uart, status) != RMEC_OK) { return true; }
     const bool interrupted = status->state != RMEC_UART_ASYNC_RUNNING ||
         (stream->observed && (stream->state != status->state ||
                              stream->generation != status->rx_generation));
@@ -66,21 +64,23 @@ static bool observe(rmec_robot_rx_stream_t *stream, const rmec_uart_async_t *uar
 static void observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
                            rmec_robot_input_stats_t *stats)
 {
-    rmec_uart_async_status_t status = {0};
-    if (observe(&input->dbus, ports->dbus, &status)) {
+    rmec_uart_async_status_t status;
+    if (rmec_uart_async_get_status(ports->dbus, &status) != RMEC_OK || observe(&input->dbus, &status)) {
         input->dbus.reject = true;
         reset_dbus(input);
     }
-    status = (rmec_uart_async_status_t){0};
-    if (observe(&input->referee, ports->referee, &status)) {
+    const bool status_valid = rmec_uart_async_get_status(ports->referee, &status) == RMEC_OK;
+    const bool previously_observed = input->referee.observed;
+    if (!status_valid || observe(&input->referee, &status)) {
         input->referee.reject = true;
         reset_referee(input);
     }
-    /* Deinit clears RX counters. A new run may follow deinit between samples. */
-    if (status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
-        const bool counters_reset = status.run_generation != input->referee_run_generation &&
-                                    status.rx_gaps < stats->referee_rx_gaps;
-        stats->stream_gaps += counters_reset ? status.rx_gaps : status.rx_gaps - stats->referee_rx_gaps;
+    if (!status_valid) { return; }
+    /* Deinit may clear the cumulative counters between two status reads. A new
+     * run establishes its own baseline. Within one run, unsigned deltas can wrap. */
+    if (status.state != RMEC_UART_ASYNC_UNINITIALIZED &&
+        (!previously_observed || status.run_generation == input->referee_run_generation)) {
+        stats->stream_gaps += status.rx_gaps - stats->referee_rx_gaps;
     }
     input->referee_run_generation = status.run_generation;
     stats->referee_rx_gaps = status.rx_gaps;
