@@ -32,7 +32,7 @@ typedef struct {
     uint32_t rcc_mux_initial;
     uint32_t rcc_mux_last;
     bool rcc_mux_changed;
-    uint32_t tx_started_ms;
+    uint32_t tx_started_ms; /* Submission time of the published terminal. */
     uint32_t tx_terminal_ms;
     rmec_status_t tx_submit_status;
     uint32_t tx_accepted;

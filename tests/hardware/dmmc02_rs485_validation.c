@@ -14,6 +14,7 @@ volatile rmec_rs485_bench_observation_t rmec_rs485_bench_observation;
 static rmec_rs485_async_t port;
 static bool claim_held;
 static bool tx_pending;
+static uint32_t pending_started_ms;
 static bool hold_prefix;
 static bool waiting_first_rx;
 #ifdef RMEC_RS485_ECHO_BENCH
@@ -78,7 +79,7 @@ static rmec_status_t submit(const uint8_t *bytes, size_t size, uint32_t now, uin
     const rmec_status_t status = rmec_rs485_async_submit(&port, bytes, size, now, timeout, ticket);
     rmec_rs485_bench_observation.tx_submit_status = status;
     if (status == RMEC_OK) {
-        rmec_rs485_bench_observation.tx_started_ms = now;
+        pending_started_ms = now;
         ++rmec_rs485_bench_observation.tx_accepted;
         tx_pending = true;
         waiting_first_rx = false;
@@ -127,7 +128,7 @@ static rmec_status_t handle_command(uint32_t command, uint32_t now)
 
 static void service_tx(uint32_t now)
 {
-    if (hold_prefix && now - rmec_rs485_bench_observation.tx_started_ms < PREFIX_TIMEOUT_MS) {
+    if (hold_prefix && now - pending_started_ms < PREFIX_TIMEOUT_MS) {
         return;
     }
     hold_prefix = false;
@@ -136,6 +137,7 @@ static void service_tx(uint32_t now)
     if (rmec_rs485_async_take_result(&port, &result) == RMEC_OK) {
         rmec_rs485_bench_observation.first_rx = (rmec_rs485_bench_first_rx_t){0};
         rmec_rs485_bench_observation.terminal = result;
+        rmec_rs485_bench_observation.tx_started_ms = pending_started_ms;
         rmec_rs485_bench_observation.tx_terminal_ms = now;
         ++rmec_rs485_bench_observation.terminals;
         tx_pending = false;

@@ -50,7 +50,7 @@ cmake --build out/build/rs485-validation-async-tx-debug
 | `3` | 仅已武装的 TX 候选接受。尝试装载 `C3` 并立即提交取消，撤销剩余 `69 96`。 |
 | `4` | 仅已武装的 TX 候选接受。尝试装载 `3C`，暂停供数直至 2 ms 请求期限，撤销剩余 `69 96`。 |
 
-命令 `3` 和 `4` 的有效台架样本要求 `terminal.loaded == 1`。若首轮 TDR 不可写，保留零字节结果并复查条件。`tx_started_ms` 是提交时标，`tx_terminal_ms` 是工装取走终态的时标。两者为毫秒级诊断，微秒级方向时序由波形取证。 [工装源码](../../tests/hardware/dmmc02_rs485_validation.c) · [观测字段与指令](../../tests/hardware/dmmc02_rs485_validation.h)
+命令 `3` 和 `4` 的有效台架样本要求 `terminal.loaded == 1`。若首轮 TDR 不可写，保留零字节结果并复查条件。每次 `terminals` 增加，按 `terminal.ticket` 保存该请求的 `tx_started_ms` 与 `tx_terminal_ms`，分别为提交和取走终态的毫秒时标。下一请求在途时，这两个字段仍对应已发布的终态。微秒级方向时序用探头采集。 [工装源码](../../tests/hardware/dmmc02_rs485_validation.c) · [观测字段与指令](../../tests/hardware/dmmc02_rs485_validation.h)
 
 工装回显解析器用 `HAL_GetTick()` 的 1 ms 轮询时基记录最近一个已匹配字节。计数差达到 10 ms 时，在处理新字节前丢弃未完成帧。`uint32_t` 无符号差覆盖计数回绕。静默过期只清工装的解析状态。完整请求结束即复位解析状态，下一请求可在回显周转后开始。10 ms 是工装的字节间超时，依据软件取字节时标。连续帧的线侧周转仍按实测矩阵验收。
 
@@ -85,6 +85,6 @@ cmake --build out/build/rs485-validation-async-tx-debug
 
 ## 离线结果
 
-- Host RS485 7/7，新增半帧后静默 100 ms 恢复完整回显、连续请求及 9/10 ms 回绕边界。现有用例覆盖 RX-only、显式武装、PD4 和 TC、首个 RX、强制中止、隔离失败后的显式恢复及 V1 回归。根 Host Debug 105/105。
+- Host RS485 7/7，根 Host Debug 105/105。台架回归逐票据核对正常回显、单字节取消、有 TC 的单字节发送超时、无 TC 的强制隔离、RX-only 恢复及重新武装后的新序号回显。测试覆盖在途提交保留上一终态时标、首字节证据、半帧静默清除及连续请求。真实对端的应答与接收字节、最后停止位到 DE/RE 和差分释放的时间仍需同步采样。
 - ARM GCC 13.3.1 构建异步 RX、可武装 TX、V1 RX-only、V1 Echo 四种配置的 Debug 和 Release。反汇编核对 `main` 对台架启动、轮询的实际调用，以及异步候选到 `dmmc02_rs485_p4_init` 的实际调用。镜像范围和哈希见本机离线证据目录。
 - RA-02 写入 **BLOCKED**。已确认的对端、可预约的探针和测量链路是现场验收缺口。P5、DMA、Robot 组合和业务协议有各自的验收范围。

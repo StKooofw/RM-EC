@@ -406,16 +406,29 @@ static void bench_validation(void)
     CHECK(rmec_rs485_bench_observation.first_rx.observed_ms >
           rmec_rs485_bench_observation.tx_terminal_ms);
     CHECK(rmec_rs485_bench_observation.first_rx.gap_flags == RMEC_RS485_GAP_OVERRUN);
+    const uint32_t echo_started_ms = rmec_rs485_bench_observation.tx_started_ms;
+    const rmec_rs485_ticket_t echo_ticket = rmec_rs485_bench_observation.terminal.ticket;
 
+    const uint32_t cancel_started_ms = tick;
     bench_command(RMEC_RS485_BENCH_CANCEL_PREFIX, RMEC_OK);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 2U);
+    CHECK(rmec_rs485_bench_observation.tx_started_ms == echo_started_ms);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request);
     bench_complete_prefix();
     dmmc02_rs485_observe_poll();
     CHECK(loaded == 5U && transmitted[4] == 0xc3U);
     CHECK(rmec_rs485_bench_observation.terminals == 2U);
+    CHECK(rmec_rs485_bench_observation.tx_started_ms == cancel_started_ms);
     CHECK(rmec_rs485_bench_observation.terminal.end_requested == RMEC_RS485_END_CANCEL);
     CHECK(rmec_rs485_bench_observation.terminal.loaded == 1U);
     CHECK(rmec_rs485_bench_observation.terminal.tc_prefix == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_INTERRUPTED);
+    CHECK(rmec_rs485_bench_observation.terminal.rx_turnaround_observed);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.generation == echo_ticket.generation);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request + 1U);
     CHECK(!rmec_rs485_bench_observation.first_rx.seen);
+    bench_receive_byte(0x83U);
+    CHECK(rmec_rs485_bench_observation.first_rx.seen && rmec_rs485_bench_observation.first_rx.byte == 0x83U);
 
     bench_command(RMEC_RS485_BENCH_TIMEOUT_PREFIX, RMEC_OK);
     bench_complete_prefix();
@@ -427,13 +440,22 @@ static void bench_validation(void)
     CHECK(rmec_rs485_bench_observation.terminal.end_requested == RMEC_RS485_END_TIMEOUT);
     CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_INTERRUPTED);
     CHECK(rmec_rs485_bench_observation.terminal.tc_prefix == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.loaded == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.rx_turnaround_observed);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request + 2U);
+    bench_receive_byte(0x84U);
+    CHECK(rmec_rs485_bench_observation.first_rx.seen && rmec_rs485_bench_observation.first_rx.byte == 0x84U);
 
     bench_command(RMEC_RS485_BENCH_TIMEOUT_PREFIX, RMEC_OK);
     /* Keep the model's TC clear to exercise forced isolation and recovery. */
     for (unsigned int i = 0; i < 4U; ++i) { dmmc02_rs485_observe_poll(); }
     CHECK(loaded == 7U && rmec_rs485_bench_observation.terminals == 4U);
     CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_FAULT);
+    CHECK(transmitted[6] == 0x3cU && rmec_rs485_bench_observation.terminal.loaded == 1U);
     CHECK(rmec_rs485_bench_observation.terminal.tc_prefix == 0U);
+    CHECK(rmec_rs485_bench_observation.terminal.end_requested == RMEC_RS485_END_TIMEOUT);
+    CHECK(!rmec_rs485_bench_observation.terminal.rx_turnaround_observed);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request + 3U);
     CHECK(rmec_rs485_bench_observation.terminal.isolation_confirmed);
     CHECK(rmec_rs485_bench_observation.tx_accepted == 4U);
     CHECK(!rmec_rs485_bench_observation.first_rx.seen);
@@ -450,6 +472,18 @@ static void bench_validation(void)
     CHECK(rmec_rs485_bench_observation.last_rx_byte == 0x45U);
     CHECK(rmec_rs485_bench_observation.rx_generation != rmec_rs485_bench_observation.terminal.ticket.generation);
     CHECK(!rmec_rs485_bench_observation.first_rx.seen);
+    bench_command(RMEC_RS485_BENCH_ARM_TX, RMEC_OK);
+    dmmc02_rs485_observe_poll();
+    bench_request(0x46U);
+    bench_expect_echo(0x46U);
+    CHECK(loaded == 11U && rmec_rs485_bench_observation.tx_accepted == 5U);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.generation != echo_ticket.generation);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request + 4U);
+    CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_COMPLETE);
+    bench_receive_byte(0x85U);
+    CHECK(rmec_rs485_bench_observation.first_rx.seen && rmec_rs485_bench_observation.first_rx.byte == 0x85U);
+    CHECK(rmec_rs485_bench_observation.first_rx.generation ==
+          rmec_rs485_bench_observation.terminal.ticket.generation);
 #else
     bench_command(RMEC_RS485_BENCH_ARM_TX, RMEC_ERROR_NOT_SUPPORTED);
     bench_command(RMEC_RS485_BENCH_TIMEOUT_PREFIX, RMEC_ERROR_NOT_SUPPORTED);
