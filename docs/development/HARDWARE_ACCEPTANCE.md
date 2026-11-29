@@ -12,4 +12,6 @@
 
 双板 Topic 工装见 [PR #21](https://github.com/StKooofw/RM-EC/pull/21)。独立 RTOS 镜像中核对双订阅者的合并通知、过期和新消息恢复，保存两路调试结果和导出的 timeout、recover 日志。双板 **NOT TESTED**，MC02 受 #18 门禁。
 
+组合树 `64700005ced110951940f0c8290bc1964a66336d` 已在仓库外生成七个带哈希的 Debug 候选。对应 #14 三个 RX 诊断、#15 两板实例台架、#16 MC02 异步 RX-only 与 Echo。索引 `wire-acceptance-64700005/candidates.csv` 记录构建参数和 ELF/MAP/HEX。Board C 两个候选覆盖 Sector 0 和 1，MC02 五个候选覆盖 Sector 0。所有候选 **NOT TESTED**，MC02 写入 **BLOCKED**。
+
 每次运行记录板卡版本、固件完整 SHA、构建参数、探针、接线、对端或仪器、输入参数、通过判据和原始日志或波形。Board C 共用窗口先 UART 后 CAN，切换前核对安全状态和备份。保持 Board C Sector 1 原始全量备份。软件结果按 PR 单独追踪。

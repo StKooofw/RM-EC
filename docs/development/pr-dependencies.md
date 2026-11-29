@@ -42,6 +42,8 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 | #27 | `develop` `93ec76f`，head `84092225d7d4c6b16bcb4cbd4777f17c049027b8` | Board C TIM5 RGB 三路 PWM，共用计数器时基且独立通道所有权，独立复审通过。波形实测待验。 |
 | #28 | `develop` `93ec76f`，head `a6446aa739854b3b5d2a9b5a826a761705865468` | 设计独立复审通过。首个实现叠加此审查版本，Robot 迁移继续依赖获准的组合基线。 |
 | #29 | `feature/generic-motor-service-design` `a6446aa`，head `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 已通过独立复审。合并顺序跟随 #28，Robot 迁移另需获准组合基线。 |
+| #3 | `develop` `93ec76f`，head `965255fd1853d9d69ba136159526e4f98423a31c` | 双板验收指南可离线读取 #18 门禁。文档独立增量已审，写入 BLOCKED。 |
+| #19 | `develop` `93ec76f`，head `d1be4404fb78bcf0d2f7a3717ede08838a7f40dc` | 启动前置证据和恢复合同已通过独立增量复审。生产实施等待公共组合基线，RS485 同步 V1 为后续独立实现。 |
 
 ## 独立审查与合并顺序
 
