@@ -28,6 +28,8 @@ Phase 12.2 在 DM-MC02 的 I2C2（PB10/PB11 AF4）验证了外接的 VL53L0X 模
 
 Phase 12.3 的 `_i2c` 候选同时保留两个静态总线实例。每条总线独立管理事务与故障状态，应用为每条总线指定单一所有者，并保持共享 I2C 内核时钟与当前 64 MHz 绑定一致。 [资源矩阵（归档索引）](../development/evidence-index.md#evidence-2) · [VL53L0X 组件](vl53l0x.md)
 
+Host 的裸机和 RTOS `combined_recovery` 用例通过正式 `rmec_i2c_transfer` 发起 I2C1 组合读。寄存器替身在首字节后保持 SCL 低，触发接收超时并阻止 STOP 完成。检查有效前缀、未读尾部、`needs_reinit` 与 I2C2 的寄存器和 GPIOB、RCC 状态。模拟对端释放 SCL 后，显式重建 I2C1，再验证写地址阶段、重复起始、完整 RX 和 AUTOEND/STOPF 收尾。线侧故障恢复、P16 SCCB 兼容和实际波形仍为 **NOT TESTED**。 [Host 用例](../../tests/unit/stm32h7_i2c_test.c)
+
 ## IST8310 只读示例
 
 调用前由所有者完成实例初始化，并在未来实板阶段核实器件供电、复位和总线条件。
