@@ -138,6 +138,14 @@ foreach(suite lifecycle limits timing recovery)
     add_test(NAME rmec_pwm_${suite} COMMAND rmec_pwm_test ${suite})
 endforeach()
 
+add_executable(rmec_board_c_rgb_pwm_test stm32f407_rgb_pwm_test.c
+    "${f407_firmware}/stm32f407_board_io.c" "${board_c_bsp}/board_c_io.c")
+target_include_directories(rmec_board_c_rgb_pwm_test PRIVATE board_c_io_mock
+    "${f407_firmware}" "${board_c_bsp}")
+target_link_libraries(rmec_board_c_rgb_pwm_test PRIVATE rmec_pwm rmec_uart rmec_gpio)
+add_test(NAME rmec_board_c_rgb_pwm_ownership COMMAND rmec_board_c_rgb_pwm_test)
+set_tests_properties(rmec_board_c_rgb_pwm_ownership PROPERTIES TIMEOUT 5)
+
 add_subdirectory("${PROJECT_SOURCE_DIR}/components/i2c" "${PROJECT_BINARY_DIR}/components/i2c")
 add_executable(rmec_i2c_test rmec_i2c_test.c)
 target_link_libraries(rmec_i2c_test PRIVATE rmec_i2c)

@@ -62,21 +62,34 @@ static void run_ist8310(void)
     board_c_sensor_result.released = rmec_i2c_deinit(&board_c_i2c3);
 }
 
-/* Dedicated diagnostic owns the on-board blue die for this brief indication. */
+/* This task owns all three TIM5 channels for the duration of the indication. */
 volatile rmec_status_t board_c_blue_led_status;
+volatile rmec_status_t board_c_rgb_status[3]; /* Blue, green, red. */
 
 static void indicate(void)
 {
-    const rmec_pwm_config_t config = {.frequency_hz = 1000U, .duty_permyriad = 1000U};
-    rmec_pwm_rate_t rate;
-    board_c_blue_led_status = rmec_pwm_init(&board_c_blue_led_pwm, &config, &rate);
-    if (board_c_blue_led_status != RMEC_OK) { return; }
-    board_c_blue_led_status = rmec_pwm_set_enabled(&board_c_blue_led_pwm, true);
-    if (board_c_blue_led_status == RMEC_OK) {
-        rmec_delay_ms(&board_c_platform_time, 100U);
+    rmec_pwm_t *const rgb[] = {&board_c_blue_led_pwm, &board_c_green_led_pwm, &board_c_red_led_pwm};
+    bool acquired[3] = {false};
+    bool enabled = false;
+    for (unsigned int i = 0U; i < 3U; ++i) {
+        const rmec_pwm_config_t config = {.frequency_hz = 1000U, .duty_permyriad = 1000U * (i + 1U)};
+        rmec_pwm_rate_t rate;
+        rmec_status_t status = rmec_pwm_init(rgb[i], &config, &rate);
+        acquired[i] = status == RMEC_OK;
+        if (acquired[i]) {
+            status = rmec_pwm_set_enabled(rgb[i], true);
+            enabled |= status == RMEC_OK;
+        }
+        board_c_rgb_status[i] = status;
     }
-    const rmec_status_t release = rmec_pwm_deinit(&board_c_blue_led_pwm);
-    if (board_c_blue_led_status == RMEC_OK) { board_c_blue_led_status = release; }
+    if (enabled) { rmec_delay_ms(&board_c_platform_time, 100U); }
+    for (unsigned int i = 0U; i < 3U; ++i) {
+        if (acquired[i]) {
+            const rmec_status_t status = rmec_pwm_deinit(rgb[i]);
+            if (board_c_rgb_status[i] == RMEC_OK) { board_c_rgb_status[i] = status; }
+        }
+    }
+    board_c_blue_led_status = board_c_rgb_status[0];
 }
 
 static void run(void *argument)
