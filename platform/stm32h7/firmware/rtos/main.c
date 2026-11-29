@@ -252,6 +252,12 @@ int main(void)
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());
 #endif
+#ifdef RMEC_TOPIC_BOARD_BENCH
+    extern bool rmec_topic_board_create(void);
+    if (!rmec_topic_board_create()) {
+        startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
+    }
+#endif
     vTaskStartScheduler();
     startup_failure(RTOS_FAILURE_SCHEDULER_RETURN, RMEC_ERROR_INTERNAL);
 }

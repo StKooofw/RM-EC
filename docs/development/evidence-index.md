@@ -70,3 +70,16 @@
 - 后端审查 · `out/phase120/h723-i2c-backend-review.md`
 
 Board C 本轮原始记录位于 `out/topic-board/profile-observe.log`，复位后整扇区对照见 `out/topic-board/board.log`。
+
+## 双板 Topic 诊断
+
+Board C 和 DM-MC02 共用 [Topic 工装](../../tests/hardware/board_c_topic_validation.c)。使用 `f407-rtos-debug`、`f407-rtos-release`、`dmmc02-rtos-debug` 或 `dmmc02-rtos-release`，配置时传入 `-DRMEC_TOPIC_BOARD_BENCH=ON`。例如在仓库根运行：
+
+```powershell
+cmake --preset dmmc02-rtos-debug -B out/build/dmmc02-topic-debug -DRMEC_TOPIC_BOARD_BENCH=ON
+cmake --build out/build/dmmc02-topic-debug
+```
+
+MC02 产物名为 `rmec_dmmc02_rtos_topic`，Board C 沿用 `rmec_board_c_rtos`。分别使用独立构建目录，且调试符号须对应正在运行的镜像。
+
+启动前登记一个静态 Topic，并创建两个订阅任务和一个发布任务。两个订阅任务各有自己的游标。发布任务连续写入 `10` 和 `11`，两名订阅者第一次读取都应取得 `11`、序号 `2`。无新消息时，80 ms 等待结束后应得到 `RMEC_TOPIC_STALE` 并保留 `11`。下一条 `29` 唤醒两者，均应取得序号 `3`。现场验收读取 `rmec_topic_board_results[0..1]`，每项应满足 `first=11`、`timeout_status=RMEC_TOPIC_STALE`、`recovered=29`、`errors=0` 和 `done=1`，并核对 `rmec_robot_diag` 中两个订阅者各有一条 timeout 和 recover。原 Board C 归档对应当时的单次初始发布。升级工装的双板实测均为 **NOT TESTED**，MC02 写入准入仍为 **BLOCKED**。

@@ -43,4 +43,15 @@ if(RMEC_DMMC02_FPU_DIAGNOSTIC)
         PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror")
     target_link_options(${target} PRIVATE "LINKER:-z,noexecstack")
 endif()
+if(RMEC_TOPIC_BOARD_BENCH)
+    target_compile_definitions(${target} PRIVATE RMEC_TOPIC_BOARD_BENCH)
+    target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/middleware"
+        "${PROJECT_SOURCE_DIR}/application/chassis" "${PROJECT_SOURCE_DIR}/components/can"
+        "${PROJECT_SOURCE_DIR}/components/dji_motor")
+    target_sources(${target} PRIVATE
+        "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_topic_validation.c"
+        "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c"
+        "${PROJECT_SOURCE_DIR}/middleware/rmec_services.c"
+        "${PROJECT_SOURCE_DIR}/middleware/rmec_diagnostics.c")
+endif()
 target_link_libraries(${target} PRIVATE freertos_kernel)
