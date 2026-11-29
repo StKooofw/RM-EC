@@ -12,6 +12,7 @@ static rmec_can_mode_t controller_mode;
 static rmec_can_hw_tx_t controller_tx;
 static rmec_can_frame_t fifo;
 static bool rx_pending, peer_ack, inject_bus_off;
+static bool recovery_bad_sent;
 static unsigned int events, submissions, starts, stage;
 static uint32_t fault_generation;
 
@@ -106,7 +107,13 @@ void vTaskDelay(TickType_t ticks)
     tick += ticks;
     if (!evidence.running && evidence.command == RECOVER && stage == 9U) {
         CHECK(!rx_pending);
-        post_peer(11U);
+        if (!recovery_bad_sent) {
+            post_peer(11U);
+            fifo.data[0] = 0U;
+            recovery_bad_sent = true;
+        } else if (evidence.rx_bad_payload == 1U && evidence.recovery_rx_frames == 0U) {
+            post_peer(12U);
+        }
     }
     if (evidence.running) {
         if (ticks == RX_HOLD_MS) {
@@ -181,13 +188,14 @@ void vTaskDelay(TickType_t ticks)
         CHECK(evidence.bus_off_detected && evidence.bus_off_generation == fault_generation);
         CHECK(evidence.recovery_generation == evidence.can.generation);
         CHECK(evidence.recovery_duration_ms == evidence.finished_ms - evidence.started_ms);
-        CHECK(evidence.recovery_rx_frames == 1U && evidence.rx_peer == 1U);
-        CHECK(evidence.rx_last_sequence == 11U && evidence.recovery_rx_first_ms == evidence.rx_last_ms);
+        CHECK(evidence.recovery_rx_frames == 1U && evidence.rx_peer == 2U && evidence.rx_bad_payload == 1U);
+        CHECK(evidence.rx_last_sequence == 12U && evidence.recovery_rx_first_ms == evidence.rx_last_ms);
         issue(ACTIVE_ONCE);
         break;
     case 10:
         CHECK(evidence.tx_terminal == 1U && evidence.tx_ack == 1U && submissions == 20U);
         CHECK(evidence.last_tx.ticket.generation != fault_generation && evidence.mode == RMEC_CAN_SILENT);
+        CHECK(evidence.recovery_rx_frames == 0U && evidence.recovery_generation != evidence.last_tx.ticket.generation);
         longjmp(done, 1);
     default: CHECK(false);
     }

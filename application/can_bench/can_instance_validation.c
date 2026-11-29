@@ -129,16 +129,19 @@ static rmec_can_frame_t probe_frame(uint32_t sequence)
                  (uint8_t)(sequence >> 16U), (uint8_t)(sequence >> 24U)}};
 }
 
-static void record_rx(const rmec_can_rx_result_t *rx)
+static bool record_rx(const rmec_can_rx_result_t *rx)
 {
     const rmec_can_frame_t *frame = &rx->frame;
     if (frame->id == PROBE_ID) { ++report.rx_probe; }
     else if (frame->id == PEER_ID) { ++report.rx_peer; }
-    else { ++report.rx_unexpected; return; }
+    else {
+        ++report.rx_unexpected;
+        return false;
+    }
     if (frame->length != 8U || frame->data[0] != 0x52U || frame->data[1] != 0x4dU ||
         frame->data[2] != 0xecU || frame->data[3] != 0x04U) {
         ++report.rx_bad_payload;
-        return;
+        return false;
     }
     const uint32_t sequence = (uint32_t)frame->data[4] | ((uint32_t)frame->data[5] << 8U) |
                               ((uint32_t)frame->data[6] << 16U) | ((uint32_t)frame->data[7] << 24U);
@@ -146,6 +149,7 @@ static void record_rx(const rmec_can_rx_result_t *rx)
     else if (sequence != report.rx_last_sequence + 1U) { ++report.rx_out_of_order; }
     report.rx_last_sequence = sequence;
     report.rx_last_ms = now_ms();
+    return true;
 }
 
 static void receive(bool capture)
@@ -156,11 +160,11 @@ static void receive(bool capture)
         if (!capture && (status == RMEC_OK || status == RMEC_ERROR_NOT_INITIALIZED)) { continue; }
         if (!capture) { return; }
         if (status == RMEC_OK) {
-            record_rx(&rx);
-            if (report.command == RECOVER && report.recovery_rx_frames == 0U) {
+            const bool valid = record_rx(&rx);
+            if (valid && report.command == RECOVER && report.recovery_rx_frames == 0U) {
                 report.recovery_rx_first_ms = now_ms();
             }
-            if (report.command == RECOVER) { ++report.recovery_rx_frames; }
+            if (valid && report.command == RECOVER) { ++report.recovery_rx_frames; }
         }
         else if (status == RMEC_ERROR_NOT_INITIALIZED) { ++report.rx_resync_steps; }
         else {
