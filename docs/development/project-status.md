@@ -2,6 +2,17 @@
 
 2026-11-29，北京时间。总控维护。项目目标为单仓库、多 MCU、多机器人，当前优先 Board C、DM-MC02，后续支持 G431。以[原始方案](../architecture/original-proposal.txt)、[六层职责](../architecture/overview.md)及[路线图](../architecture/roadmap.md)为准。L2 System Core 与 L5 Control & Algorithm 各有独立职责。消息、诊断和安全为横切能力。首版 A 是历史里程碑。
 
+## 当前执行与交接
+
+软件基线处于双板启动与通信整合阶段。已有正式入口及编译证据。实板结果、原始证据和先决条件见[集中硬件验收](HARDWARE_ACCEPTANCE.md)及[阻塞记录](BLOCKERS.md)。在通信分支独立复审和实物准备期间，按[研发工作包](../architecture/implementation-plan.md)推进可独立回归的设备链路，保持 Components、Middleware 和车型联验依赖。
+
+| 工作流 | 已启动的范围与续接条件 |
+| --- | --- |
+| UART / #14 | 在 `feature/ra03-uart-review` 处理 #4 独立复审 P2。`57620b1f080e738147f6b70bb592f1bba057ef37` 已实现两路独立初次启动重试，Host 102/102、ARM 10/10、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46274586748)。HAL tick 冻结时重试停滞，下一版须验证调度时钟、100 ms、回绕、双路有效新数据和安全输出。 |
+| CAN / #15 | 在 `feature/can-bench-validation` 核对 #10 与 #5 已复审 `27b705a`，先补同基线组合回归和可离线复验的 FIFO 溢出、Bus-Off 与恢复观察证据。#7 由总控检查 #5 增量和 #4 的归集。 |
+| RS485 / #16 | `feature/rs485-bench-validation` 的 #11 半帧超时在 `1503cd4` 通过独立复审。已分发离线覆盖检查，核对部分发送、TC 超时、中止及恢复后应答的关联证据。 |
+| 架构与工程 / #13、#17、#18 | 已分发 SPI2 DMA 与 BMI088 的独立离线回归。预定分支 `codex/mc02-spi-dma-regression`，先审计已有测试，再以真实未覆盖故障作负向对照。#19 实施等待已审的组合基线。#18 写入 **BLOCKED**。 |
+
 ## GitHub Issue 分发与依赖
 
 [Issue #13](https://github.com/StKooofw/RM-EC/issues/13) 是总控维护的总体路线入口。当前 `main`、`develop` 均以已核验的 `93ec76f6d7b449d34475d98623d6636725d0ed80` 为基线。[主线 Actions](https://github.com/StKooofw/RM-EC/actions/runs/46260443299)
@@ -25,7 +36,7 @@ Issue #13–#18 的创建来源 ChatGPT 对话 ID 均待补充。项目所有者
 | --- | --- | --- |
 | #14 / [#9](https://github.com/StKooofw/RM-EC/pull/9) | `7ab98ccfb8f910a960dd2a841793e1c0dd5172f3` | 双板 UART 对账判据经独立复审，现场缺对端及采样链路。[CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46265770249) |
 | #15 / [#10](https://github.com/StKooofw/RM-EC/pull/10) | `6074c6b0a597e080c02224b15016222cd653f664` | CAN 端接和线侧判据离线复核完成，实板待验。[CI 通过](https://github.com/StKooofw/RM-EC/actions/runs/46262875271) |
-| #16 / [#11](https://github.com/StKooofw/RM-EC/pull/11) | `1503cd499a7f395713b252502fc2646ff4e51256` | RS485 工装的断流残帧修订已推送，复审待办。差分采样与真实对端待确认。[CI](https://github.com/StKooofw/RM-EC/actions/runs/46265910177) |
+| #16 / [#11](https://github.com/StKooofw/RM-EC/pull/11) | `1503cd499a7f395713b252502fc2646ff4e51256` | RS485 工装的断流残帧修订已推送，独立复审通过。差分采样与真实对端待确认。[CI](https://github.com/StKooofw/RM-EC/actions/runs/46265910177) |
 | #17 / [#19](https://github.com/StKooofw/RM-EC/pull/19) | `c270f1501f993cc506847917578720c963364746` | System Core 设计已独立复审，实施待定。[CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46265772450) |
 
 ## 工作包状态与依赖
@@ -35,10 +46,10 @@ Issue #13–#18 的创建来源 ChatGPT 对话 ID 均待补充。项目所有者
 | RA-00 接管 | 已建立接管基线及路线。历史认知校准提供本机只读审计报告，无独立 Git 变更。 | 架构与工程跟踪六层依赖、双板证据和发布门禁。 |
 | RA-01 工程门禁 | 已合并并验证。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，保留 `cefcbe1` 为第二父提交，完整树与修复 head 一致。本地 main 已快进，远端同 SHA Actions 9/9。 | [PR #1](https://github.com/StKooofw/RM-EC/pull/1) · [主线 CI](https://github.com/StKooofw/RM-EC/actions/runs/46260443299)。项目所有者批准本次非作者审阅例外。 |
 | RA-02 MC02 | 离线报告通过独立技术审查，GitHub 非作者 Review 待办。新镜像写入 **BLOCKED**。Board C 使用原 ST-LINK；MC02 经 Horco 只读的 Sector 0 与归档一致。独立有线身份、供电和接线待现场确认。 | [PR #3](https://github.com/StKooofw/RM-EC/pull/3) · [独立探针附录](https://github.com/StKooofw/RM-EC/blob/f900229b65a995851b1d40431f4eac456299187c/docs/development/ra02-independent-probe-readiness.md)。架构与工程管门禁，与 UART 串行预约台架。 |
-| RA-03 双板 UART | 已推送并归集设计、公共 RX、两板适配、System Core、Robot 消费和台架诊断。`a0fee6d` 软件集成 Host 100/100、ARM 11/11、CI 9/9，确认 V1 诊断构建、强向量和冲突拒绝。Board C 两扇区复核各两次一致；双板真实 DBUS、裁判、连续 RX、错误恢复、MC02 921600 吞吐 **NOT TESTED**。缺少已确认的对端与采样链路，MC02 还受 RA-02 门禁。 | [PR #4](https://github.com/StKooofw/RM-EC/pull/4) · [台架记录](https://github.com/StKooofw/RM-EC/blob/d5366636a981506c353f9aed9a6f3f25b9634914/docs/development/ra03g-uart-hardware.md)。UART 工作流承接双板及 V1 回归。Board C Bootstrap 首次让出 CPU 时的 TIM7 争用已在 Host 复现。修复 [PR #12](https://github.com/StKooofw/RM-EC/pull/12) 通过独立技术审查，GitHub 非作者 Review 待办。#4 尚缺运行期终止故障恢复，保留草稿。 |
+| RA-03 双板 UART | 已推送并归集设计、公共 RX、两板适配、System Core、Robot 消费和台架诊断。`a0fee6d` 软件集成 Host 100/100、ARM 11/11、CI 9/9，确认 V1 诊断构建、强向量和冲突拒绝。Board C 两扇区复核各两次一致；双板真实 DBUS、裁判、连续 RX、错误恢复、MC02 921600 吞吐 **NOT TESTED**。缺少已确认的对端与采样链路，MC02 还受 RA-02 门禁。 | [PR #4](https://github.com/StKooofw/RM-EC/pull/4) · [台架记录](https://github.com/StKooofw/RM-EC/blob/d5366636a981506c353f9aed9a6f3f25b9634914/docs/development/ra03g-uart-hardware.md)。UART 工作流承接双板及 V1 回归。Board C Bootstrap 首次让出 CPU 时的 TIM7 争用已在 Host 复现。修复 [PR #12](https://github.com/StKooofw/RM-EC/pull/12) 通过独立技术审查，GitHub 非作者 Review 待办。#4 已实现运行期终止故障恢复和两路初次启动重试，当前草稿因 HAL 时基冻结的 P2 继续返工。 |
 | RA-04a/c CAN | 设计和实现均已推送。双板实际 Classic 后端通过专项 Host/ARM。实板 ACK、线速/过滤、过载及 bus-off 恢复 **NOT TESTED**。业务使用现有 V1。 | [PR #5](https://github.com/StKooofw/RM-EC/pull/5)。CAN 工作流负责两板、保留邮箱/过滤/完成与 ACK、错误恢复的独立语义。 |
 | RA-04b/d RS485 | 设计和实现均已推送。MC02 P4/USART2 实际后端通过专项 Host/ARM。真实 DE/RE、TC 到 A/B 释放、周转、部分发送中止、错误恢复和实际响应 **NOT TESTED**，上板受 RA-02 门禁。 | [PR #6](https://github.com/StKooofw/RM-EC/pull/6)。RS485 工作流承接 P4 与对端验收。 |
-| RA-04 主控组合 | 冻结、设计和两个实现已归集。`76d0554` 软件集成 Host 105/105、ARM 11/11、CI 10/10；合并至 `main` 待团队流程。 | [PR #7](https://github.com/StKooofw/RM-EC/pull/7)、依赖 [PR #4](https://github.com/StKooofw/RM-EC/pull/4) 和两个专项审查。共享资源、生命周期、异步所有权、ISR 与恢复依 [冻结记录](https://github.com/StKooofw/RM-EC/blob/bb52238eb13ce37431548afe45b84869cf0d4640/docs/architecture/ra04-shared-contract.md)。 |
+| RA-04 主控组合 | 冻结、设计和两个实现已归集。`76d0554` 软件集成 Host 105/105、ARM 11/11、CI 10/10；依赖 #4、#5 增量及非作者审查后进入 `develop`。 | [PR #7](https://github.com/StKooofw/RM-EC/pull/7)、依赖 [PR #4](https://github.com/StKooofw/RM-EC/pull/4) 和两个专项审查。共享资源、生命周期、异步所有权、ISR 与恢复依 [冻结记录](https://github.com/StKooofw/RM-EC/blob/bb52238eb13ce37431548afe45b84869cf0d4640/docs/architecture/ra04-shared-contract.md)。 |
 | 协作整改 | 逐工作树核验、重复对话归口、补建 GitHub 审阅入口与 CI。 | [关联事项 #2](https://github.com/StKooofw/RM-EC/issues/2)记录本轮审阅入口，[制度](collaboration.md)与[任务模板](work-package-template.md)随[整改 PR #8](https://github.com/StKooofw/RM-EC/pull/8)评审。 |
 
 ## 历史分支与交付快照
@@ -47,7 +58,7 @@ Issue #13–#18 的创建来源 ChatGPT 对话 ID 均待补充。项目所有者
 
 | 工作包或基线 | 分支 | 本地 = 远端 SHA | PR | 同 SHA Actions |
 | --- | --- | --- | --- | --- |
-| 主线 | `main` | [`dec3f19a43d989d71e7ebb23f793b2b6a5302774`](https://github.com/StKooofw/RM-EC/commit/dec3f19a43d989d71e7ebb23f793b2b6a5302774) | — | [失败](https://github.com/StKooofw/RM-EC/actions/runs/46166471010) |
+| 合并前主线快照 | `main` | [`dec3f19a43d989d71e7ebb23f793b2b6a5302774`](https://github.com/StKooofw/RM-EC/commit/dec3f19a43d989d71e7ebb23f793b2b6a5302774) | — | [失败](https://github.com/StKooofw/RM-EC/actions/runs/46166471010) |
 | RA-01 | `codex/ra-01-ci` | [`cefcbe1591c8e105a637ba6cc5e9867c05721812`](https://github.com/StKooofw/RM-EC/commit/cefcbe1591c8e105a637ba6cc5e9867c05721812) | [1](https://github.com/StKooofw/RM-EC/pull/1) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46173440388) |
 | RA-02 | `codex/ra-02-flash-offline` | [`f900229b65a995851b1d40431f4eac456299187c`](https://github.com/StKooofw/RM-EC/commit/f900229b65a995851b1d40431f4eac456299187c) | [3](https://github.com/StKooofw/RM-EC/pull/3) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46249671875) |
 | RA-03a 设计 | `codex/ra-03a-uart-design` | [`24e56dd50986912d8f0869dc129e1ca08a23be15`](https://github.com/StKooofw/RM-EC/commit/24e56dd50986912d8f0869dc129e1ca08a23be15) | [4 覆盖](https://github.com/StKooofw/RM-EC/pull/4) | [通过](https://github.com/StKooofw/RM-EC/actions/runs/46189935748) |
@@ -93,7 +104,7 @@ PR 事件的独立运行也已通过。RA-02 [46247232037](https://github.com/St
 
 - UART 优先验证已有设备和参考接线、V1 可构建及可复验，按台架矩阵补连续 RX、错误恢复和数据计量。与 CAN 串行使用 Board C 台架。MC02 只在实物确认和 RA-02 明确放行后启动新候选。
 - CAN 在独立工作流核查新 API 的双板短周期验收入口与台架对端。先安排可判别的过滤、真实 ACK、有界恢复，再按容量评估峰值运行。RS485 独立准备 P4 对端、方向测量和超时中止，核查 USART2/UART5 的共享配置和回滚。两者可并行离线工作。
-- 架构与工程跟踪 PR #1 与 Git 证据，审核 L2 依赖和增量门禁，维持 RA-02 安全附录。主控按依赖顺序做统一合并后核验与系统回归，增量结果只更新本台账。
+- 架构与工程保留 PR #1 合并证据，审核 L2 依赖和增量门禁，维持 RA-02 安全附录。主控按依赖顺序做统一合并后核验与系统回归，增量结果只更新本台账。
 
 ## 整改执行记录
 
