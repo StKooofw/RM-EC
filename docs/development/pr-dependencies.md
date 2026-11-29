@@ -30,10 +30,12 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 | #4 | `develop` `93ec76f`，head `a7868be15445f6dd005ab31dd7bd6ad750f66db3` | #12 补丁等价于 `bff55f2`。调度时钟修订已过独立技术复审，作为 #7 和 #9 的 UART 基线。 |
 | #7 | base `feature/ra03-uart-review` `a7868be`，head `ae03310ffc8369bf7db4ce108de28723956820c9` | #4、#5 `27b705a` 和 #6 `d9f7efc` 均为祖先。三点差集与归集 #4 前的总线增量等价。 |
 | #9 | base `feature/ra03-uart-review` `a7868be`，head `d339e7dd0f815cc102178a1695e146e688c71e76` | #4 为祖先。三点差集限两份 UART 验收文件。 |
-| #10 | base `codex/ra-04c-can-impl` `27b705a`，head `19f32076589565fd333fc5358f829bb500515756` | #5 最终 head 已纳入，重复恢复修订等待独立复审。#7 进入目标后再复查 CAN 工装三点差集。 |
+| #10 | base `codex/ra-04c-can-impl` `27b705a`，head `19f32076589565fd333fc5358f829bb500515756` | #5 最终 head 已纳入，重复恢复修订已通过独立复审。#7 进入目标后再复查 CAN 工装三点差集。 |
 | #11 | base `codex/ra-04d-rs485-impl` `d9f7efc`，head `004925a4b1bd24b05ae6bc5658e94319c49691ad` | 确认 #7 已包含 #6。#11 只归集工装增量。 |
 | #20 | `develop` `93ec76f`，head `6343eb06d625a199714b156ba3b21fc56cef895e` | SPI2 DMA/BMI088 独立于通信分支，已持久化 DMA 专项 CI。 |
 | #21 | `develop` `93ec76f`，head `8be1c27e259d68e7a4a091941eb9c2e209256852` | Topic 工装单独审阅，与 #7 合成已验证，保留既定 #19 启动生命周期边界。 |
+| #22 | `develop` `93ec76f`，head `db058b12f0dff088d159a416c4132e9ef7562cf6` | Motor Service 多配置回归独立于通信分支，ARM 验证入口已修复并复审。 |
+| #23 | `develop` `93ec76f`，head `fec91b1d3014ea606e91897d2bd3fba3d96365ec` | 故障槽与普通 ISR 队列的 Host 正负向回归独立交付。 |
 
 ## 独立审查与合并顺序
 
