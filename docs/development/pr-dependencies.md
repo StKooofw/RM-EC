@@ -41,6 +41,7 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 | #26 | `develop` `93ec76f`，head `81c88504062331561715219bad411d4ba9bd5e0d` | H723 ADC12 启动超时复位及重试恢复独立复审通过。 |
 | #27 | `develop` `93ec76f`，head `84092225d7d4c6b16bcb4cbd4777f17c049027b8` | Board C TIM5 RGB 三路 PWM，共用计数器时基且独立通道所有权，独立复审通过。波形实测待验。 |
 | #28 | `develop` `93ec76f`，head `a6446aa739854b3b5d2a9b5a826a761705865468` | 设计独立复审通过。首个实现叠加此审查版本，Robot 迁移继续依赖获准的组合基线。 |
+| #29 | `feature/generic-motor-service-design` `a6446aa`，head `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 已通过独立复审。合并顺序跟随 #28，Robot 迁移另需获准组合基线。 |
 
 ## 独立审查与合并顺序
 
