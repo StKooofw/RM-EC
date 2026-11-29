@@ -1,9 +1,5 @@
 #include "rmec_services.h"
-#include <stdio.h>
-
-#define CHECK(test) do { if (!(test)) { \
-    fprintf(stderr, "%s:%d: %s\n", __func__, __LINE__, #test); return 1; \
-} } while (0)
+#define CHECK(test) do { if (!(test)) { return __LINE__; } } while (0)
 
 static bool group_matches(const rmec_motor_service_t *service, uint8_t first_id,
                           uint16_t can_id, const uint16_t expected[4])
