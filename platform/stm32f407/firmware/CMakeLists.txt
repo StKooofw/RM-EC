@@ -108,6 +108,7 @@ if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_CA
     target_compile_definitions(${board_c_target} PRIVATE HAL_CAN_MODULE_ENABLED RMEC_CAN_BENCH_BOARD_C)
     target_sources(${board_c_target} PRIVATE stm32f407_can.c "${board_c_bsp}/board_c_can.c"
         "${board_c_hal}/Src/stm32f4xx_hal_gpio.c" "${can_hal}/Src/stm32f4xx_hal_can.c")
+    include("${PROJECT_SOURCE_DIR}/components/can/firmware.cmake" OPTIONAL)
     if(RMEC_M3508_ONCE)
         if(RMEC_CAN_CAPTURE OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_BMI088_EXAMPLE OR RMEC_TOPIC_BOARD_BENCH OR RMEC_INFRA_BENCH OR RMEC_BOARD_C_SENSOR_DIAGNOSTIC)
             message(FATAL_ERROR "Use a dedicated single-motor candidate")
