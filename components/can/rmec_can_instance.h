@@ -104,7 +104,8 @@ rmec_status_t rmec_can_instance_start(rmec_can_instance_t *instance, const rmec_
 rmec_status_t rmec_can_instance_stop(rmec_can_instance_t *instance);
 rmec_status_t rmec_can_instance_deinit(rmec_can_instance_t *instance);
 
-/* Submit copies the frame. Service can enqueue it on a subsequent call.
+/* Submit copies the frame. An occupied TX slot returns BUSY without advancing
+ * the existing request. Service can enqueue an accepted request on a subsequent call.
  * now_ms is monotonic modulo 2^32, with wait_ms in 1..INT32_MAX. The task
  * services outstanding requests within that time domain, including during wrap. */
 rmec_status_t rmec_can_instance_submit(rmec_can_instance_t *instance, const rmec_can_frame_t *frame,

@@ -242,10 +242,11 @@ rmec_status_t rmec_can_instance_submit(rmec_can_instance_t *instance, const rmec
         wait_ms == 0U || wait_ms > INT32_MAX) {
         return RMEC_ERROR_INVALID_PARAM;
     }
-    const rmec_status_t status = update(instance, now_ms, false);
+    const rmec_status_t status = ready(instance);
     if (status != RMEC_OK) { return status; }
-    if (instance->mode == RMEC_CAN_SILENT) { return RMEC_ERROR_NOT_SUPPORTED; }
     if (instance->tx_pending || instance->tx_ready) { return RMEC_ERROR_BUSY; }
+    if (observe(instance) != 0U) { return RMEC_ERROR_HARDWARE; }
+    if (instance->mode == RMEC_CAN_SILENT) { return RMEC_ERROR_NOT_SUPPORTED; }
     instance->tx_frame = *frame;
     instance->submitted_at = now_ms;
     instance->wait_ms = wait_ms;
