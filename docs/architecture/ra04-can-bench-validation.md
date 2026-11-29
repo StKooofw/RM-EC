@@ -20,7 +20,7 @@ p rmec_can_validation_report
 set variable rmec_can_validation_command = 2
 ```
 
-实时读取时确认报告读取前后的 `snapshot` 值相等且为偶数，或在采样窗口结束后停止目标再读取偶数快照。时序窗口内保持目标运行。`start_generation` 与 `start_rx_epoch` 表示命令观察的起点。`can` 保存当前实例诊断，完成 TX 场景后可能已处于下一代静默。`tx_last_ticket` 和 `last_tx` 保留发送代次。`tx_enqueued`、`tx_controller_terminal` 和 `tx_ack` 从已取到的终态分别累计。`command_status` 反映执行状态，经表中判据评定 PASS。RX 统计采用 RTOS 毫秒轮询时间，线速和 ACK 槽以独立采集的轨迹认定。故障窗口还单独保留 `bus_off_detected_ms` 与 `bus_off_generation`，恢复窗口保留 `recovery_duration_ms`、`recovery_generation`、`recovery_rx_frames` 和 `recovery_rx_first_ms`，让单次命令报告可关联故障及显式恢复后的新 RX。
+实时读取时确认报告读取前后的 `snapshot` 值相等且为偶数，或在采样窗口结束后停止目标再读取偶数快照。时序窗口内保持目标运行。`start_generation` 与 `start_rx_epoch` 表示命令观察的起点。`can` 保存当前实例诊断，完成 TX 场景后可能已处于下一代静默。`tx_last_ticket` 和 `last_tx` 保留发送代次。`tx_enqueued`、`tx_controller_terminal` 和 `tx_ack` 从已取到的终态分别累计。`command_status` 反映工装操作结果，经表中判据评定 PASS。RX 统计采用 RTOS 毫秒轮询时间，线速和 ACK 槽以独立采集的轨迹认定。故障窗口还单独保留 `bus_off_detected_ms` 与 `bus_off_generation`。恢复字段只有成功执行 stop/deinit/init/start 并打开新代次统计后才有效，接收帧还需有相同的 `rx.generation` 且通过 ID 与 payload 检查，之后计入 `recovery_rx_frames` 和 `recovery_rx_first_ms`。命令 6 返回 BUSY 时不会创建恢复代次，也不会归属其后的普通 RX。
 
 测试数据使用 DLC 8，格式为 `52 4d ec 04` 后接小端 32 位序号。对端用 `0x6a1` 发送带序号帧。混合 `0x6a0` 和 `0x6a1` 的过滤样本时，用这两类预期接受帧共用连续序号。保存对端原始记录、ACK 槽及板端报告。用于闭合软件 ACK 证据的对端应独立供电和采时，线路上只保留被测机、指定 ACK 对端与高阻监听器。测量前核实总线终端与共地。主动场景使用无电机或执行器的隔离总线。
 
@@ -79,7 +79,7 @@ ctest --preset host-debug -R ^rmec_ra04_can_ --output-on-failure
 | 静默 RX 与过滤 | 命令 `1`。逐类发匹配标准数据帧、非匹配 ID、同基 ID 扩展帧和远程帧，保存实际上线路的帧类和序号。按对端日志核对 `rx_probe`、`rx_peer`、`rx_unexpected` 与 `rx_bad_payload`。静默 ACK 结论来自线侧采集。 |
 | 过载及错误计数 | 命令 `1` 测各负载档并记录线速或帧率、样本长度和时长，命令 `4` 复现暂停取 FIFO。保留过载锁存事件、RX epoch、消费恢复计数和读空时标。精确丢帧数按线侧发出的序号与板端接收结果核算，若现有累计及末帧字段无法重建中间序号，则分段取样或将精确值标记未知。错误分类和 TEC/REC 趋势需额外硬件证据。 |
 | 对端停止、断开与重连 | 先静默收一批定序帧，记录快照。控制对端停止或断开后，用同一诊断命令观察无新 RX、记录断开事件和端接状态，另用单发留取 TX 结果。恢复对端后再次验证静默 RX 及主动单发 ACK。工装没有物理断线探针或上层 freshness watchdog，记录观察区间和外部事件来源。 |
-| bus-off 与恢复时延 | 使用 `5`，保存板端 `FAULTED` 与 `RMEC_CAN_BUS_OFF`、硬件 `ESR.BOFF` 或 `PSR.BO`/`IR.BO`，并保存故障注入和停止注入时刻。报告中的 `bus_off_detected_ms` 和 `bus_off_generation` 标出工装首次观察到的故障。先等待一段可观测的静默期，确认代次保持且无旧帧重发。`6` 的 `recovery_duration_ms`（毫秒回绕差）表示显式恢复命令耗时，`recovery_generation` 记录新代次。保持恢复报告并在同一新代次输入定序 RX 帧，等待 `recovery_rx_frames` 增加且取得稳定快照。记录 `recovery_rx_first_ms` 后才可选运行 `3` 验证后续 TX 与显性 ACK。`3` 会重置单命令报告并创建下一个 CAN 代次，不能先运行它再读取命令 6 的恢复证据。故障解除至首次有效 RX 和首次显性 ACK 分别用关联的外部时间基准计算。硬件 bus-off 到软件发现的精确延迟需要同基准的两端事件采样，目前板端时间为有界轮询观测值。 |
+| bus-off 与恢复时延 | 使用 `5`，保存板端 `FAULTED` 与 `RMEC_CAN_BUS_OFF`、硬件 `ESR.BOFF` 或 `PSR.BO`/`IR.BO`，并保存故障注入和停止注入时刻。报告中的 `bus_off_detected_ms` 和 `bus_off_generation` 标出工装首次观察到的故障。先等待一段可观测的静默期，确认代次保持且无旧帧重发。`6` 的 `recovery_duration_ms`（毫秒回绕差）表示显式恢复命令耗时，`recovery_generation` 只在成功恢复后有效。保持恢复报告并在同一新代次输入定序 RX 帧，等待 `recovery_rx_frames` 增加且取得稳定快照。重复 `6` 若返回 BUSY，不会重新打开恢复统计，期间收到的正常帧不算恢复帧。记录 `recovery_rx_first_ms` 后才可选运行 `3` 验证后续 TX 与显性 ACK。`3` 会重置单命令报告并创建下一个 CAN 代次，不能先运行它再读取命令 6 的恢复证据。故障解除至首次有效 RX 和首次显性 ACK 分别用关联的外部时间基准计算。硬件 bus-off 到软件发现的精确延迟需要同基准的两端事件采样，目前板端时间为有界轮询观测值。 |
 | 多实例资源 | 两板本镜像分别只绑定 CAN1/FDCAN1。物理 claim 冲突已有 Host 和寄存器替身证据。当前配置没有第二实体控制器，因此本轮双实体并发判据不适用。 |
 
 当前 Board C 等主控完成 UART 窗口交接。历史 Sector 0/1 双读与归档一致，历史静默内环回 128/128，适用于原镜像。PR #10 候选的内环回和线侧验收均待执行。现场未确认独立 CAN 对端、端接实测、执行器隔离、ACK 采集和 bus-off 夹具。MC02 新镜像写入继续 **BLOCKED**。原始物证保存在仓库外的台架记录，Host 诊断回放保留软件证据属性。参考 [Issue #15](https://github.com/StKooofw/RM-EC/issues/15) 和 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。

@@ -13,8 +13,9 @@ static rmec_can_hw_tx_t controller_tx;
 static rmec_can_frame_t fifo;
 static bool rx_pending, peer_ack, inject_bus_off;
 static bool recovery_bad_sent;
+static bool repeated_recovery_rx_sent;
 static unsigned int events, submissions, starts, stage;
-static uint32_t fault_generation;
+static uint32_t fault_generation, successful_recovery_generation;
 
 static rmec_status_t start(void *context, const rmec_can_config_t *config)
 {
@@ -114,6 +115,11 @@ void vTaskDelay(TickType_t ticks)
         } else if (evidence.rx_bad_payload == 1U && evidence.recovery_rx_frames == 0U) {
             post_peer(12U);
         }
+    } else if (!evidence.running && evidence.command == RECOVER && stage == 10U &&
+               evidence.command_status == RMEC_ERROR_BUSY && !repeated_recovery_rx_sent) {
+        CHECK(!rx_pending);
+        post_peer(13U);
+        repeated_recovery_rx_sent = true;
     }
     if (evidence.running) {
         if (ticks == RX_HOLD_MS) {
@@ -186,16 +192,31 @@ void vTaskDelay(TickType_t ticks)
         CHECK(evidence.stop_status == RMEC_OK && evidence.deinit_status == RMEC_OK);
         CHECK(evidence.init_status == RMEC_OK && evidence.start_status == RMEC_OK);
         CHECK(evidence.bus_off_detected && evidence.bus_off_generation == fault_generation);
+        CHECK(evidence.recovery_tracking);
         CHECK(evidence.recovery_generation == evidence.can.generation);
         CHECK(evidence.recovery_duration_ms == evidence.finished_ms - evidence.started_ms);
         CHECK(evidence.recovery_rx_frames == 1U && evidence.rx_peer == 2U && evidence.rx_bad_payload == 1U);
         CHECK(evidence.rx_last_sequence == 12U && evidence.recovery_rx_first_ms == evidence.rx_last_ms);
-        issue(ACTIVE_ONCE);
+        successful_recovery_generation = evidence.recovery_generation;
+        issue(RECOVER);
         break;
     case 10:
+        CHECK(evidence.command == RECOVER && evidence.command_status == RMEC_ERROR_BUSY);
+        CHECK(!evidence.recovery_tracking && evidence.recovery_generation == 0U);
+        CHECK(evidence.can.state == RMEC_CAN_RUNNING && evidence.can.generation == successful_recovery_generation);
+        if (evidence.rx_peer == 0U) {
+            CHECK(rx_pending && repeated_recovery_rx_sent);
+            break;
+        }
+        CHECK(evidence.rx_peer == 1U && evidence.rx_last_sequence == 13U);
+        CHECK(evidence.recovery_rx_frames == 0U && evidence.recovery_rx_first_ms == 0U);
+        issue(ACTIVE_ONCE);
+        break;
+    case 11:
         CHECK(evidence.tx_terminal == 1U && evidence.tx_ack == 1U && submissions == 20U);
         CHECK(evidence.last_tx.ticket.generation != fault_generation && evidence.mode == RMEC_CAN_SILENT);
-        CHECK(evidence.recovery_rx_frames == 0U && evidence.recovery_generation != evidence.last_tx.ticket.generation);
+        CHECK(!evidence.recovery_tracking && evidence.recovery_rx_frames == 0U);
+        CHECK(evidence.recovery_generation != evidence.last_tx.ticket.generation);
         longjmp(done, 1);
     default: CHECK(false);
     }

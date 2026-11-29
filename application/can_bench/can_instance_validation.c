@@ -39,6 +39,7 @@ typedef struct {
     rmec_status_t stop_status, deinit_status, init_status, start_status;
     rmec_status_t restore_status;
     bool bus_off_detected;
+    bool recovery_tracking;
     uint32_t bus_off_detected_ms, bus_off_generation;
     uint32_t recovery_duration_ms, recovery_generation, recovery_rx_frames, recovery_rx_first_ms;
     rmec_can_diagnostics_t can;
@@ -161,10 +162,13 @@ static void receive(bool capture)
         if (!capture) { return; }
         if (status == RMEC_OK) {
             const bool valid = record_rx(&rx);
-            if (valid && report.command == RECOVER && report.recovery_rx_frames == 0U) {
+            if (valid && report.recovery_tracking && rx.generation == report.recovery_generation &&
+                report.recovery_rx_frames == 0U) {
                 report.recovery_rx_first_ms = now_ms();
             }
-            if (valid && report.command == RECOVER) { ++report.recovery_rx_frames; }
+            if (valid && report.recovery_tracking && rx.generation == report.recovery_generation) {
+                ++report.recovery_rx_frames;
+            }
         }
         else if (status == RMEC_ERROR_NOT_INITIALIZED) { ++report.rx_resync_steps; }
         else {
@@ -286,6 +290,7 @@ static void run(uint32_t command)
             if (report.command_status == RMEC_OK) {
                 rmec_can_diagnostics_t diagnostics;
                 (void)rmec_can_instance_diagnostics(&instance, &diagnostics);
+                report.recovery_tracking = true;
                 report.recovery_generation = diagnostics.generation;
                 previous_bus_off_detected = false;
             }
