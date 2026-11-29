@@ -172,7 +172,7 @@ static void test_lifecycle(void)
     assert(usart3.CR2 == 0U && usart3.CR3 == 0U && usart6.CR2 == 0U && usart6.CR3 == 0U);
     assert(priority[39] == 5U && priority[71] == 5U);
     assert(!pending[39] && !pending[71] && !enabled[39] && !enabled[71]);
-    assert(rmec_uart_async_start(dbus) == RMEC_ERROR_NOT_SUPPORTED);
+    assert(rmec_uart_async_start(dbus) == RMEC_ERROR_NOT_INITIALIZED);
     uart_board_c_enable_timebase();
     pclk2 /= 2U;
     assert(rmec_uart_async_start(referee) == RMEC_ERROR_NOT_SUPPORTED);

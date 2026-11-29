@@ -132,7 +132,8 @@ static rmec_status_t prepare_rx(const void *hardware)
     if (!(*hw->clock_enable_reg & hw->clock_enable)) {
         return RMEC_ERROR_HARDWARE;
     }
-    if (!timebase_running() || hw->pclk_hz() != hw->expected_pclk_hz) {
+    if (!timebase_running()) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (hw->pclk_hz() != hw->expected_pclk_hz) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
     clear_rx(hw->usart);

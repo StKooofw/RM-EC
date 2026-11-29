@@ -34,9 +34,10 @@ typedef struct {
     uint32_t cutoff_ms, dbus_byte_ms, dbus_frame_ms, referee_run_generation;
     uint8_t dbus_candidate[18], dbus_frame[18], dbus_used;
     unsigned int referee_accepted;
-    bool dbus_aligned, dbus_ready, referee_inhibit;
+    bool dbus_aligned, dbus_ready, referee_inhibit, require_fresh_pair;
 } rmec_robot_input_t;
-bool rmec_robot_start_input(const rmec_robot_ports_t *ports, rmec_robot_input_stats_t *stats);
+void rmec_robot_start_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
+                            rmec_robot_input_stats_t *stats);
 void rmec_robot_stop_input(const rmec_robot_ports_t *ports);
 void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
                            uint32_t now, bool scheduler_gap, rmec_robot_input_stats_t *stats);
