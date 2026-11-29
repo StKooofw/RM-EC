@@ -38,6 +38,8 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 | #23 | `develop` `93ec76f`，head `fec91b1d3014ea606e91897d2bd3fba3d96365ec` | 故障槽与普通 ISR 队列的 Host 正负向回归独立交付。 |
 | #24 | `develop` `93ec76f`，head `93c3db077447bd92e72714e7ecbb6003ad4a48ae` | CI 门禁与 #20 分别使用 ARM 和 Host 作业。试合并保留两项检查。 |
 | #25 | `develop` `93ec76f`，head `f03ba112a17242c67f2ff611fd6a11d82715e4c9` | H723 I2C V1 组合读回归独立审查；试合并 #7 无冲突。 |
+| #26 | `develop` `93ec76f`，head `81c88504062331561715219bad411d4ba9bd5e0d` | H723 ADC12 启动超时复位及重试恢复独立复审通过。 |
+| #27 | `develop` `93ec76f`，head `84092225d7d4c6b16bcb4cbd4777f17c049027b8` | Board C TIM5 RGB 三路 PWM，共用计数器时基且独立通道所有权，独立复审通过。波形实测待验。 |
 
 ## 独立审查与合并顺序
 
