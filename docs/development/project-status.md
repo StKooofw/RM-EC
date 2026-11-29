@@ -11,21 +11,22 @@
 | UART / #14 | `feature/ra03-uart-review` 的启动和运行期恢复通过独立技术复审。`feature/uart-bench-validation` 已跟进 #4，复验正式镜像、同步 V1 和 RX 工装。 |
 | CAN / #15 | `feature/can-bench-validation` 的恢复取证修订已推送。检查同一次 Bus-Off 恢复代次、有效首帧和真实 ACK 取证入口。 |
 | RS485 / #16 | `feature/rs485-bench-validation` 的半帧超时和终态票据修订已通过独立复审。真实对端与精确 TC 同步采样均待验。 |
-| 架构与工程 / #13、#17、#18 | SPI2 DMA/BMI088 的补丁和专项 CI 已交付，双板 Topic 工装独立交付。下一包 `feature/motor-service-multiconfig` 已启动，从 develop 核对两组 Motor Service 配置下的隔离、失联和恢复。#19 实施等待已审的组合基线。#18 写入 **BLOCKED**。 |
+| 架构与工程 / #13、#17、#18 | SPI2 DMA/BMI088 的补丁和专项 CI 已交付，双板 Topic 工装独立交付。Motor Service 双配置回归由 #22 交付。原测试同时供 ARM 独立验证目标使用，需去除新增 `stdio` 依赖后复审。诊断限流及故障证据留存已在 `feature/fault-evidence-retention` 独立启动。#19 实施等待已审的组合基线。#18 写入 **BLOCKED**。 |
 
 ### 本轮远端交付
 
 | PR 和远端 head | 同 SHA 验证及后续 |
 | --- | --- |
 | [#4 UART](https://github.com/StKooofw/RM-EC/pull/4) `a7868be15445f6dd005ab31dd7bd6ad750f66db3` | 调度 tick 驱动重试，业务时间戳保留原时源。Host 102/102、ARM 7/7、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46276629261)。调度时钟修订通过独立技术复审。 |
-| [#7 总线归集](https://github.com/StKooofw/RM-EC/pull/7) `ae03310ffc8369bf7db4ce108de28723956820c9` | 保留 #4/#5/#6 的祖先关系和 #12 的等价补丁。实际树 `b8690dabd1715bfe602bead3f945432b0637dc03`。Host 107/107、ARM 5/5、ELF/MAP/HEX、[PR CI 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46277580119)。 |
-| [#9 UART 工装](https://github.com/StKooofw/RM-EC/pull/9) `d339e7dd0f815cc102178a1695e146e688c71e76` | #4 为祖先。Host 102/102，正式 Robot 和 V1 ARM 11/11，RX 工装 3/3。[同 SHA CI](https://github.com/StKooofw/RM-EC/actions/runs/46278281660)。 |
-| [#10 CAN 工装](https://github.com/StKooofw/RM-EC/pull/10) `795e7aab22ff6a9cd5d3ca28d0ffe3e7b910c552` | 同恢复代次仅登记有效载荷的首帧。Host 104/104、双板 ARM 4/4、[PR CI 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46278078211)。已送独立复审。 |
+| [#7 总线归集](https://github.com/StKooofw/RM-EC/pull/7) `ae03310ffc8369bf7db4ce108de28723956820c9` | 保留 #4/#5/#6 的祖先关系和 #12 的等价补丁。实际树 `b8690dabd1715bfe602bead3f945432b0637dc03`。Host 107/107、ARM 5/5、ELF/MAP/HEX、[PR CI 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46277580119)，组合归集独立复审通过。 |
+| [#9 UART 工装](https://github.com/StKooofw/RM-EC/pull/9) `d339e7dd0f815cc102178a1695e146e688c71e76` | #4 为祖先。Host 102/102，正式 Robot 和 V1 ARM 11/11，RX 工装 3/3。[同 SHA CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46278281660)，独立增量复审通过。 |
+| [#10 CAN 工装](https://github.com/StKooofw/RM-EC/pull/10) `19f32076589565fd333fc5358f829bb500515756` | 仅在恢复成功且代次匹配时登记有效首帧。已送重复 `BUSY` 的独立复审。[PR CI 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46279068121)。 |
 | [#11 RS485 工装](https://github.com/StKooofw/RM-EC/pull/11) `004925a4b1bd24b05ae6bc5658e94319c49691ad` | 终态票据保留各自起止时标。Host 105/105、MC02 ARM 8/8、[PR CI 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46276052513)，独立增量复审通过。 |
-| [#20 SPI2/BMI088](https://github.com/StKooofw/RM-EC/pull/20) `6343eb06d625a199714b156ba3b21fc56cef895e` | MC02 SPI2 DMA 异常复位后恢复配置，BMI088 保留上一份完整样本。ARM 6/6，根 Host 89/89，DMA CTest 已在 [PR CI](https://github.com/StKooofw/RM-EC/actions/runs/46277740381/job/141392710763) 实际运行 1/1。 |
-| [#21 Topic 工装](https://github.com/StKooofw/RM-EC/pull/21) `8be1c27e259d68e7a4a091941eb9c2e209256852` | 两板共用双订阅者、过期和恢复工装，默认关闭。Host 89/89、双板 ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46277420764)。对 #7 组合无冲突，双板 Topic Debug 实际构建通过。 |
+| [#20 SPI2/BMI088](https://github.com/StKooofw/RM-EC/pull/20) `6343eb06d625a199714b156ba3b21fc56cef895e` | MC02 SPI2 DMA 异常复位后恢复配置，BMI088 保留上一份完整样本。ARM 6/6，根 Host 89/89，DMA CTest 已在 [PR CI](https://github.com/StKooofw/RM-EC/actions/runs/46277740381/job/141392710763) 实际运行 1/1，专项 CI 修订通过独立复审。 |
+| [#21 Topic 工装](https://github.com/StKooofw/RM-EC/pull/21) `8be1c27e259d68e7a4a091941eb9c2e209256852` | 两板共用双订阅者、过期和恢复工装，默认关闭。Host 89/89、双板 ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46277420764)。对 #7 组合无冲突，双板 Topic Debug 实际构建通过，工装和构建接入独立复审通过。 |
+| [#22 Motor Service](https://github.com/StKooofw/RM-EC/pull/22) `4af7151b09cb4d65ffecd983d03d1151941949ba` | 双配置、两组帧及失联隔离的 Host 正负向已实际复验，[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46278654796)。复审发现 `middleware/verify` 的 ARM 链接回归，已退回原分支。 |
 
-总控在独立临时树 `50db198a9925f49478b1b97b2bc2008e5b6b2220` 组合 #7、#9 当时验证提交 `900a62c`、#10、#11、#20 和 #21。主机全量 111/111，另有 DMA 专项 1/1。已构建双板 Robot Debug/Release、MC02 921600、双板 CAN 台架、MC02 RS485 RX-only/Echo、双板 Topic 和 MC02 SPI DMA 共 12 个 ARM 产物，校验 ELF/MAP/HEX 和 HEX 装载范围。组合树用于验证。上述候选的硬件状态均为 **NOT TESTED**，MC02 写入仍 **BLOCKED**。
+总控在独立临时树 `50db198a9925f49478b1b97b2bc2008e5b6b2220` 组合 #7、#9 当时验证提交 `900a62c`、#10、#11、#20 和 #21。主机全量 111/111，另有 DMA 专项 1/1。已构建双板 Robot Debug/Release、MC02 921600、双板 CAN 台架、MC02 RS485 RX-only/Echo、双板 Topic 和 MC02 SPI DMA 共 12 个 ARM 产物，校验 ELF/MAP/HEX 和 HEX 装载范围。后续临时树 `42889effcc6bfd6e50a2327ff5a311ade5fe4db6` 加入 #9 最终证据文档、#10 重复恢复修订及 #22 Host 用例，复跑 Host 111/111、双板 CAN 工装 Debug/Release 4/4。#22 的单独 ARM 验证入口由对应 PR 追踪。组合树用于验证。上述候选的硬件状态均为 **NOT TESTED**，MC02 写入仍 **BLOCKED**。
 
 ## GitHub Issue 分发与依赖
 
