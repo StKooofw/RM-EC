@@ -125,7 +125,7 @@ rmec_status_t rmec_motor_supervision_snapshot(
 
 一个前台或任务所有者串行调用全部接口。跨任务诊断通过调用者复制并发布快照，ISR 通过传输队列交给所有者。空参数返回 `RMEC_ERROR_INVALID_PARAM`，未初始化的有效实例返回 `RMEC_ERROR_NOT_INITIALIZED`。已初始化后，未知来源或设备键返回 `RMEC_ERROR_INVALID_PARAM`。未来采样返回 `RMEC_ERROR_INVALID_PARAM`，重复、乱序、过期或恢复屏障之前的采样返回 `RMEC_ERROR_TIMEOUT`，传输中断期间提交反馈返回 `RMEC_ERROR_BUSY`。失败时保留原状态与输出参数。成功但无状态转换时返回 `transitioned=false` 或 `transition_mask=0`。位图按初始化表的 0–15 索引映射，所有者保留索引与逻辑键的对照。
 
-初始化状态为 `WAITING/NONE`，`changed_ms` 为初始化时刻，恢复屏障在初始化时不生效。首个合格采样等于初始化时刻时返回 `RMEC_OK` 并转为 `ONLINE`。屏障生效后，采样等于屏障时返回 `RMEC_ERROR_TIMEOUT`。没有首个样本时，`last_valid_sample_ms` 为零。`invalidate` 接收 `INVALID_FEEDBACK` 或 `DEVICE_FAULT`，按调用时刻更新恢复屏障。来源中断期间保留 `TRANSPORT_LOST` 原因及中断状态，直到该来源恢复。超时转换使用首次到期时刻作为 `changed_ms` 和恢复屏障。`poll` 在该来源首次报告中断时使其离线，并在中断期间拒绝反馈。在来源重新可用的首次 `poll` 中更新恢复屏障，且仍保持离线。下一条有效样本须严格晚于恢复屏障和最近一次接受的采样。同一毫秒的连续有效反馈由调用方按设备合并，只提交一次。各调用的 `now_ms` 同域且按模 `2^32` 单调推进，比较区间小于半周期。
+初始化状态为 `WAITING/NONE`，`changed_ms` 为初始化时刻，恢复屏障在初始化时不生效。尚未接受过反馈时，采样必须在初始化时刻或之后。早于初始化的采样返回 `RMEC_ERROR_TIMEOUT`，包括仍在时效窗口内的旧队列样本。首个合格采样等于初始化时刻时返回 `RMEC_OK` 并转为 `ONLINE`。屏障生效后，采样等于屏障时返回 `RMEC_ERROR_TIMEOUT`。两种拒绝均保留快照、最近有效时标、计数和调用方传入的事件标志。没有首个样本时，`last_valid_sample_ms` 为零。`invalidate` 接收 `INVALID_FEEDBACK` 或 `DEVICE_FAULT`，按调用时刻更新恢复屏障。来源中断期间保留 `TRANSPORT_LOST` 原因及中断状态，直到该来源恢复。超时转换使用首次到期时刻作为 `changed_ms` 和恢复屏障。`poll` 在该来源首次报告中断时使其离线，并在中断期间拒绝反馈。在来源重新可用的首次 `poll` 中更新恢复屏障，且仍保持离线。下一条有效样本须严格晚于恢复屏障和最近一次接受的采样。同一毫秒的连续有效反馈由调用方按设备合并，只提交一次。各调用的 `now_ms` 同域且按模 `2^32` 单调推进，比较区间小于半周期。
 
 状态或原因任一变化时更新 `changed_ms`，将 `transitions` 饱和加一，并设置 `transitioned` 或对应位图。`OFFLINE` 原因变化按一次事件记录。同一状态与原因下仅推进内部屏障时，保持快照字段及计数，返回成功且事件标志为零。成功接受新反馈时设为 `ONLINE/NONE`，该状态下持续更新采样时标不重复发事件。失效与恢复期间保留最近有效时标，线上错误的原始设备字段由设备驱动保存。
 
@@ -170,6 +170,6 @@ Host 注入在接收调用才发现的硬件故障，并在下一周期恢复链
 | 类型 | 通过判据 |
 | --- | --- |
 | Host 正向 | 两套独立源配置交错更新监督实例，按 owner/device pair 核对状态、采样与 transition 时间、timeout、运输断流及恢复后新样本。DJI、达妙和编码器/PWM 都由同一 L6 test owner 调用监督 API。第二阶段另外逐字节对比 DJI 四槽组帧、达妙禁用/再使能顺序、Robot 四轮映射和零帧扫尾。 |
-| Host 负向 | 校验包括重复 `(owner_key,device_key)`、缺省 owner/device、容量满表无副作用、第二次初始化、未初始化操作、unknown key、未来/重复/乱序/过期 sample、回绕、timeout 上限、反馈早于恢复屏障、transport loss、reset/deinit 次序及 output 状态未重新 arm。每个拒绝都核对状态快照、时间戳及 transition mask 不被错误修改。独立 link executable 在没有任何协议 target 时成功，加入无关设备符号不得成为监督 target 依赖。 |
+| Host 负向 | 校验包括重复 `(owner_key,device_key)`、缺省 owner/device、容量满表无副作用、第二次初始化、未初始化操作、unknown key、未来/重复/乱序/过期 sample、回绕、timeout 上限、首样本早于初始化、等于初始化、等于已生效恢复屏障、transport loss、reset/deinit 次序及 output 状态未重新 arm。每个拒绝都核对状态快照、时间戳及 transition mask 不被错误修改。独立 link executable 在没有任何协议 target 时成功，加入无关设备符号不得成为监督 target 依赖。 |
 | ARM 与包验证 | 双板 `middleware/verify` 的 `rmec_middleware_check.elf` 用 Debug/Release 构建，保留裸机链接入口及无未定义符号的判据。双板 Robot Debug/Release、DM listen 及 Board C C620 采集候选回归。检查 ELF 符号和 MAP 依赖、静态存储预算、HEX 及默认静默入口。源码包清单覆盖新输入，PR CI 记录实际运行的组合。 |
 | 实板边界 | 当前设计为离线审查。实际停输出、线侧 ACK、双总线通信、电流/电压/力矩及电气故障恢复 **NOT TESTED**。后续实板验收沿现有专项授权与台架流程执行。 |
