@@ -7,22 +7,35 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Format and generated configuration
+        with:
+          fetch-depth: 0
+      - name: Incremental Git whitespace
         shell: pwsh
-        run: |
-          git diff-tree --root --check HEAD
-          python tools/team/engineering.py config robots/wheeled/bench.json robots/wheeled/bench.inc --check
-          python -m unittest discover -s tools/team -p "test_*.py"
+        run: ./tools/team/check-increment.ps1 -CheckWhitespace
+      - name: Generated configuration
+        shell: pwsh
+        run: python tools/team/engineering.py config robots/wheeled/bench.json robots/wheeled/bench.inc --check
+      - name: Python engineering tests
+        shell: pwsh
+        run: python -m unittest discover -s tools/team -p "test_*.py"
+      - name: LLVM format and static analysis
+        shell: pwsh
+        run: ./tools/team/check-increment.ps1
       - name: Host CTest
         shell: pwsh
         run: |
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          & (Join-Path $vs 'Common7/Tools/Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
-          ./tools/team/check-increment.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!$vs) { throw 'Visual Studio C++ build tools are required' }
+          & (Join-Path $vs 'Common7/Tools/Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          Write-Host 'Configure host-debug'
           cmake --preset host-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'Build host-debug'
           cmake --build --preset host-debug --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'Test host-debug'
           ctest --preset host-debug
   arm:
     runs-on: windows-2022
@@ -61,6 +74,9 @@ jobs:
         shell: pwsh
         run: |
           cmake -P tools/setup/${{ matrix.deps }}.cmake
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake -P tools/setup/dmmc02-freertos.cmake
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --preset ${{ matrix.preset }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2

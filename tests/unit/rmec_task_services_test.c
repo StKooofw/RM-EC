@@ -54,9 +54,11 @@ int main(void) {
   assert(rmec_task_start(&registry, 0, 3));
   assert(rmec_task_finish(&registry, 0, 6, 32));
   assert(rmec_task_snapshot(&registry, 0, &snapshot));
-  assert(snapshot.stats.runs == UINT32_MAX && snapshot.stats.overruns == UINT32_MAX);
+  assert(snapshot.stats.runs == UINT32_MAX &&
+         snapshot.stats.overruns == UINT32_MAX);
   assert(rmec_task_start(&registry, 0, 40));
-  assert(rmec_task_snapshot(&registry, 0, &snapshot) && snapshot.stats.max_jitter_ms == 33);
+  assert(rmec_task_snapshot(&registry, 0, &snapshot) &&
+         snapshot.stats.max_jitter_ms == 33);
   unsigned int storage, source = 17, out;
   rmec_topic_t topic = {.storage = &storage, .size = sizeof storage};
   rmec_subscription_t cursor[2] = {0};
