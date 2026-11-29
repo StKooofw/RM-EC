@@ -5,6 +5,73 @@ static bool capture(void *context, const char *data, uint32_t length)
 {
     return length == 55U && memcmp(context, data, length) == 0;
 }
+
+typedef struct {
+    char lines[4][56];
+    unsigned int count;
+    bool blocked;
+} fault_log_t;
+
+static bool append_line(void *context, const char *data, uint32_t length)
+{
+    fault_log_t *log = context;
+    if (log->blocked || log->count == 4U || length >= sizeof log->lines[0]) { return false; }
+    memcpy(log->lines[log->count], data, length);
+    log->lines[log->count++][length] = '\0';
+    return true;
+}
+
+static int test_fault_retention_under_saturation(void)
+{
+    rmec_isr_diag_t queue = {0};
+    rmec_fault_slot_t critical = {0};
+    fault_log_t log = {.blocked = true};
+    for (uint32_t i = 0; i < RMEC_ISR_DIAG_CAPACITY; ++i) {
+        CHECK(rmec_isr_diag_push(&queue, (rmec_isr_event_t){i, 1, 2, RMEC_DIAG_WARNING}));
+    }
+    CHECK(!rmec_isr_diag_push(&queue, (rmec_isr_event_t){8, 1, 2, RMEC_DIAG_WARNING}));
+
+    /* The task observes this fault independently of the ordinary ISR queue. */
+    CHECK(rmec_fault_report(&critical, 9, 7, RMEC_DIAG_FATAL, 10, 100));
+    CHECK(!rmec_fault_write(&critical.record, append_line, &log) && log.count == 0U);
+    CHECK(!rmec_isr_diag_push(&queue, (rmec_isr_event_t){11, 1, 2, RMEC_DIAG_WARNING}));
+    CHECK(atomic_load(&queue.dropped) == 2U);
+    CHECK(!rmec_fault_report(&critical, 9, 7, RMEC_DIAG_FATAL, 12, 100));
+
+    log.blocked = false;
+    CHECK(rmec_diag_event_write(RMEC_EVENT_DROP, 12, atomic_load(&queue.dropped), append_line, &log));
+    CHECK(rmec_fault_recover(&critical, 13) && !rmec_fault_recover(&critical, 14));
+    CHECK(!critical.active && critical.recovered_ms == 13);
+    CHECK(rmec_fault_write(&critical.record, append_line, &log));
+    CHECK(rmec_diag_event_write(RMEC_EVENT_RECOVER, critical.recovered_ms,
+                                critical.record.source, append_line, &log));
+    CHECK(rmec_fault_report(&critical, 9, 7, RMEC_DIAG_FATAL, 15, 100));
+    CHECK(critical.active && critical.record.count == 1U && critical.recovered_ms == 13);
+    CHECK(rmec_fault_write(&critical.record, append_line, &log));
+    CHECK(log.count == 4U);
+    CHECK(strcmp(log.lines[0], "drop 12 2\r\n") == 0);
+    CHECK(strcmp(log.lines[1], "00000004 00000009 00000007 0000000a 0000000c 00000002\r\n") == 0);
+    CHECK(strcmp(log.lines[2], "recover 13 9\r\n") == 0);
+    CHECK(strcmp(log.lines[3], "00000004 00000009 00000007 0000000f 0000000f 00000001\r\n") == 0);
+
+    /* Seed the count at its numeric boundary while the queue remains full. */
+    atomic_store(&queue.dropped, UINT32_MAX - 1U);
+    const rmec_isr_event_t later = {16, 1, 2, RMEC_DIAG_WARNING};
+    CHECK(!rmec_isr_diag_push(&queue, later) && atomic_load(&queue.dropped) == UINT32_MAX);
+    CHECK(!rmec_isr_diag_push(&queue, later) && atomic_load(&queue.dropped) == UINT32_MAX);
+    rmec_isr_event_t event;
+    CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == 0U);
+    CHECK(rmec_isr_diag_push(&queue, later));
+    for (uint32_t i = 1; i < RMEC_ISR_DIAG_CAPACITY; ++i) {
+        CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == i &&
+              event.source == 1U && event.code == 2U && event.level == RMEC_DIAG_WARNING);
+    }
+    CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == later.ms);
+    CHECK(!rmec_isr_diag_pop(&queue, &event));
+    CHECK(atomic_load(&queue.dropped) == UINT32_MAX);
+    return 0;
+}
+
 int main(void)
 {
     rmec_fault_slot_t fault = {0};
@@ -38,5 +105,5 @@ int main(void)
         CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == i);
     }
     CHECK(!rmec_isr_diag_pop(&queue, &event));
-    return 0;
+    return test_fault_retention_under_saturation();
 }
