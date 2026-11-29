@@ -1,37 +1,62 @@
+#include "FreeRTOS.h"
+#include "task.h"
 #include "robot_ports.h"
 
 #include <string.h>
 
-enum { DBUS_EVENT_LIMIT = 63, RX_BATCH = 8 };
+enum { DBUS_EVENT_LIMIT = 63, RX_BATCH = 8, RX_RECOVERY_INTERVAL_MS = 100 };
 
-static rmec_status_t start_port(rmec_uart_async_t *uart, const rmec_uart_async_profile_t *profile)
+/* Round up to a whole scheduler tick at the configured rate. */
+#define RX_RECOVERY_INTERVAL_TICKS (((uint64_t)RX_RECOVERY_INTERVAL_MS * configTICK_RATE_HZ + 999U) / 1000U)
+_Static_assert(sizeof(TickType_t) == sizeof(uint32_t), "Robot recovery uses a 32-bit scheduler tick");
+_Static_assert(RX_RECOVERY_INTERVAL_TICKS > 0U && RX_RECOVERY_INTERVAL_TICKS <= UINT32_MAX,
+               "Robot recovery interval must fit in one scheduler tick counter cycle");
+
+static void release_port(rmec_uart_async_t *uart)
 {
-    rmec_status_t status = rmec_uart_async_init(uart, profile);
-    if (status != RMEC_OK) { return status; }
-    status = rmec_uart_async_start(uart);
-    if (status != RMEC_OK) {
-        (void)rmec_uart_async_stop(uart);
-        (void)rmec_uart_async_deinit(uart);
-    }
-    return status;
+    (void)rmec_uart_async_stop(uart);
+    (void)rmec_uart_async_deinit(uart);
 }
 
-bool rmec_robot_start_input(const rmec_robot_ports_t *ports, rmec_robot_input_stats_t *stats)
+static bool retry_start(rmec_status_t status)
 {
-    stats->dbus_start = start_port(ports->dbus, &ports->dbus_profile);
-    stats->referee_start = RMEC_ERROR_NOT_INITIALIZED;
-    if (stats->dbus_start != RMEC_OK) { return false; }
-    stats->referee_start = start_port(ports->referee, &ports->referee_profile);
-    if (stats->referee_start == RMEC_OK) { return true; }
-    (void)rmec_uart_async_stop(ports->dbus);
-    (void)rmec_uart_async_deinit(ports->dbus);
-    return false;
+    return status == RMEC_ERROR_BUSY || status == RMEC_ERROR_NOT_INITIALIZED ||
+           status == RMEC_ERROR_TIMEOUT || status == RMEC_ERROR_HARDWARE;
+}
+
+static rmec_status_t start_port(rmec_uart_async_t *uart, const rmec_uart_async_profile_t *profile,
+                                bool *retry)
+{
+    const rmec_status_t configured = rmec_uart_async_init(uart, profile);
+    if (configured != RMEC_OK) {
+        /* The Board profiles and kernel clock selections are fixed at init. */
+        *retry = retry_start(configured);
+        if (configured == RMEC_ERROR_HARDWARE) { release_port(uart); }
+        return configured;
+    }
+
+    const rmec_status_t started = rmec_uart_async_start(uart);
+    *retry = retry_start(started);
+    if (started != RMEC_OK) { release_port(uart); }
+    return started;
+}
+
+void rmec_robot_start_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
+                            rmec_robot_input_stats_t *stats)
+{
+    stats->dbus_start = start_port(ports->dbus, &ports->dbus_profile, &input->dbus.recovery_pending);
+    input->dbus.last_recovery_tick = xTaskGetTickCount();
+    input->dbus.recovery_attempted = input->dbus.recovery_pending;
+    stats->referee_start = start_port(ports->referee, &ports->referee_profile,
+                                     &input->referee.recovery_pending);
+    input->referee.last_recovery_tick = xTaskGetTickCount();
+    input->referee.recovery_attempted = input->referee.recovery_pending;
 }
 
 void rmec_robot_stop_input(const rmec_robot_ports_t *ports)
 {
-    (void)rmec_uart_async_stop(ports->referee);
-    (void)rmec_uart_async_stop(ports->dbus);
+    release_port(ports->referee);
+    release_port(ports->dbus);
 }
 
 static void reset_dbus(rmec_robot_input_t *input)
@@ -205,7 +230,10 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
     input->referee_accepted = 0;
     input->referee_inhibit = false;
     observe_inputs(input, ports, stats);
-    if (scheduler_gap) { reset_after_stall(input, now); }
+    if (scheduler_gap || input->require_fresh_pair) {
+        reset_after_stall(input, now);
+        input->require_fresh_pair = false;
+    }
     rmec_uart_async_event_t events[RX_BATCH];
     drain_dbus(input, ports, events);
     drain_referee(input, ports, stats, events);
@@ -230,4 +258,54 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *in
         rmec_robot_publish_referee(robot, &input->referee_parser, input->referee_accepted, now);
         robot->inhibit |= input->referee_inhibit;
     }
+}
+
+static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart,
+                         const rmec_uart_async_profile_t *profile,
+                         rmec_robot_uart_recovery_stats_t *stats)
+{
+    if (!stream->recovery_pending && stream->state != RMEC_UART_ASYNC_FAULTED) { return false; }
+    const uint32_t tick = xTaskGetTickCount();
+    if (stream->recovery_attempted && tick - stream->last_recovery_tick < RX_RECOVERY_INTERVAL_TICKS) {
+        return false;
+    }
+
+    rmec_uart_async_status_t status;
+    if (rmec_uart_async_get_status(uart, &status) != RMEC_OK) { return false; }
+    if (status.state == RMEC_UART_ASYNC_RUNNING ||
+        (!stream->recovery_pending && status.state != RMEC_UART_ASYNC_FAULTED)) {
+        stream->recovery_pending = false;
+        return false;
+    }
+    if (!stream->recovery_pending) {
+        stats->fault = status.fault_status;
+        stream->recovery_pending = true;
+    }
+    stream->recovery_attempted = true;
+    stream->last_recovery_tick = tick;
+    ++stats->attempts;
+
+    if (status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
+        (void)rmec_uart_async_stop(uart);
+        /* Release verifies isolation even if stop reported a hardware error. */
+        stats->last_result = rmec_uart_async_deinit(uart);
+        if (stats->last_result != RMEC_OK) { return false; }
+    }
+    stats->last_result = start_port(uart, profile, &stream->recovery_pending);
+    if (stats->last_result == RMEC_OK) {
+        ++stats->restarts;
+        return true;
+    }
+    return false;
+}
+
+void rmec_robot_recover_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
+                              rmec_robot_input_stats_t *stats)
+{
+    const bool dbus_restarted = recover_port(&input->dbus, ports->dbus, &ports->dbus_profile,
+                                             &stats->dbus_recovery);
+    const bool referee_restarted = recover_port(&input->referee, ports->referee, &ports->referee_profile,
+                                                &stats->referee_recovery);
+    /* Requalify both inputs without restarting the healthy port. */
+    if (dbus_restarted || referee_restarted) { input->require_fresh_pair = true; }
 }

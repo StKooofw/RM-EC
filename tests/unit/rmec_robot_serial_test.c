@@ -1,5 +1,6 @@
 #include "robot_ports.h"
 #include "robot_tx.h"
+#include "task.h"
 #include "../../robots/wheeled/assembly.h"
 
 #include <stdio.h>
@@ -8,6 +9,10 @@
 #ifdef STM32F407xx
 #include "stm32f4xx_hal.h"
 #define DBUS USART3
+#define DBUS_GATE RCC_APB1ENR_USART3EN
+#define REFEREE_GATE RCC_APB2ENR_USART6EN
+#define DBUS_CLOCKS RCC->APB1ENR
+#define TICK_TIMER TIM7
 #define REFEREE USART6
 #define DATA USART_SR_RXNE
 #define IDLE USART_SR_IDLE
@@ -19,9 +24,14 @@
 #define REFEREE_VECTOR USART6_IRQHandler
 #define tick uart_board_c_mock_tick
 #define IRQ_PRIORITY uart_board_c_irq_priority
+#define SET_IRQ_PENDING uart_board_c_set_irq_pending
 #else
 #include "stm32h7xx_hal.h"
 #define DBUS UART5
+#define DBUS_GATE RCC_APB1LENR_UART5EN
+#define REFEREE_GATE RCC_APB2ENR_USART1EN
+#define DBUS_CLOCKS RCC->APB1LENR
+#define TICK_TIMER TIM23
 #define REFEREE USART1
 #define DATA USART_ISR_RXNE_RXFNE
 #define IDLE USART_ISR_IDLE
@@ -33,11 +43,13 @@
 #define REFEREE_VECTOR USART1_IRQHandler
 #define tick uart_dmmc02_mock_tick
 #define IRQ_PRIORITY uart_dmmc02_irq_priority
+#define SET_IRQ_PENDING uart_dmmc02_set_irq_pending
 #endif
 
 #define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "%d: %s\n", __LINE__, #expr); return 1; } } while (0)
 extern uint32_t tick;
 uint32_t IRQ_PRIORITY(IRQn_Type irq);
+void SET_IRQ_PENDING(IRQn_Type irq);
 void DBUS_VECTOR(void);
 void REFEREE_VECTOR(void);
 
@@ -46,9 +58,13 @@ static const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,
 static const uint8_t remote[18] = {0,0xa4,0x34,0,1,0x58};
 static const rmec_robot_ports_t *ports;
 static unsigned int batches_until_gap, cancelled;
+static rmec_can_frame_t sent;
 static rmec_robot_control_t robot;
 static rmec_robot_input_t input;
 static rmec_robot_input_stats_t stats;
+static TickType_t scheduler_tick;
+
+TickType_t xTaskGetTickCount(void) { return scheduler_tick; }
 
 static void inject(USART_TypeDef *uart, uint32_t flags, uint8_t byte)
 {
@@ -74,10 +90,17 @@ const rmec_time_source_t board_c_platform_time = {.now_ms = now_ms};
 void uart_board_c_enable_timebase(void);
 #else
 const rmec_time_source_t dmmc02_platform_time = {.now_ms = now_ms};
+void uart_dmmc02_acknowledge_configured_rx(bool enable);
+uint32_t uart_dmmc02_irq_pending(IRQn_Type irq);
 #endif
 
 static void cancel(void) { ++cancelled; }
-const rmec_can_port_t rmec_robot_can = {.cancel_tx = cancel};
+static rmec_status_t send(const rmec_can_frame_t *frame)
+{
+    sent = *frame;
+    return RMEC_OK;
+}
+const rmec_can_port_t rmec_robot_can = {.cancel_tx = cancel, .send = send};
 
 bool rmec_robot_create_task(const rmec_robot_ports_t *bound, const rmec_robot_config_t *config, bool silent)
 {
@@ -124,23 +147,13 @@ static int test_profiles_and_dbus(void)
     CHECK(rmec_wheeled_robot_create_task());
 #ifdef STM32F407xx
     uart_board_c_enable_timebase();
-    RCC->APB2ENR |= RCC_APB2ENR_USART6EN;
 #else
     RCC->APB1HENR = RCC_APB1HENR_TIM23EN;
     TIM23->CR1 = TIM_CR1_CEN;
     TIM23->DIER = TIM_DIER_UIE;
     NVIC_EnableIRQ(TIM23_IRQn);
     DBUS->ISR = REFEREE->ISR = USART_ISR_REACK;
-    RCC->APB2ENR |= RCC_APB2ENR_USART1EN;
 #endif
-    CHECK(!rmec_robot_start_input(ports, &stats));
-    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_ERROR_BUSY);
-    CHECK(!NVIC_GetEnableIRQ(DBUS_LINE) && !NVIC_GetEnableIRQ(REFEREE_LINE));
-    dbus_frame(remote, sizeof remote);
-    data(REFEREE, status, sizeof status);
-    consume(false);
-    CHECK(robot.topic.sequence == 0U && !input.referee_parser.state_seen);
-    RCC->APB2ENR = 0;
 #ifdef STM32F407xx
     const uint32_t dbus_cr1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE | USART_CR1_IDLEIE |
                              USART_CR1_PEIE | USART_CR1_PCE | USART_CR1_M;
@@ -153,7 +166,8 @@ static int test_profiles_and_dbus(void)
     const uint32_t referee_cr1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE_RXFNEIE;
     const uint32_t dbus_brr = 640U, dbus_stop = USART_CR2_STOP_1, referee_brr = EXPECTED_REFEREE_BRR;
 #endif
-    CHECK(rmec_robot_start_input(ports, &stats));
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
     CHECK(NVIC_GetEnableIRQ(DBUS_LINE) && NVIC_GetEnableIRQ(REFEREE_LINE));
     CHECK(IRQ_PRIORITY(DBUS_LINE) == 5 && IRQ_PRIORITY(REFEREE_LINE) == 5);
     CHECK(DBUS->BRR == dbus_brr && DBUS->CR1 == dbus_cr1 && DBUS->CR2 == dbus_stop);
@@ -337,6 +351,107 @@ static int test_referee_vectors_and_backlog(void)
     return 0;
 }
 
+static int test_runtime_recovery(void)
+{
+    rmec_uart_async_status_t before, peer, current;
+    CHECK(rmec_uart_async_get_status(ports->dbus, &before) == RMEC_OK);
+    CHECK(rmec_uart_async_get_status(ports->referee, &peer) == RMEC_OK);
+    scheduler_tick = UINT32_MAX - 49U;
+    rmec_robot_recover_input(&input, ports, &stats);
+    CHECK(stats.dbus_recovery.attempts == 0U && stats.referee_recovery.attempts == 0U);
+
+    for (unsigned int cycle = 0; cycle < 2; ++cycle) {
+        tick += cycle == 0 ? 1U : 100U;
+        if (cycle != 0U) { scheduler_tick += 100U; }
+        inject(DBUS, IDLE, 0);
+        dbus_frame(remote, sizeof remote);
+        data(REFEREE, status, sizeof status);
+        data(REFEREE, power, sizeof power);
+        consume(false);
+        CHECK(motor_feedback());
+        rmec_robot_poll(&robot, tick, false);
+        rmec_can_frame_t command[2];
+        CHECK(rmec_robot_step(&robot, tick, 3U, true, command) && !zero_output(command));
+        uint32_t arm = 1U;
+        rmec_robot_tx_t tx = {.groups = 1};
+        const uint32_t sequence = robot.topic.sequence;
+        dbus_frame(remote, sizeof remote); /* Queued before the terminal fault. */
+        SET_IRQ_PENDING(DBUS_LINE);
+#ifdef STM32F407xx
+        inject(DBUS, USART_SR_PE | USART_SR_NE, 0);
+#else
+        RCC->APB1LENR &= ~RCC_APB1LENR_UART5EN;
+        inject(DBUS, DATA, 0);
+#endif
+        CHECK(rmec_uart_async_get_status(ports->dbus, &current) == RMEC_OK);
+        CHECK(current.state == RMEC_UART_ASYNC_FAULTED && current.fault_status == RMEC_ERROR_HARDWARE);
+        CHECK(current.rx_known_dropped >= sizeof remote && !NVIC_GetEnableIRQ(DBUS_LINE));
+        consume(false);
+        CHECK(robot.remote.state == RMEC_LINK_OFFLINE && robot.topic.sequence == sequence);
+        const unsigned int previous_cancels = cancelled;
+        const bool armed = rmec_robot_step(&robot, tick, 3U, true, command);
+        CHECK(!armed && zero_output(command));
+        rmec_robot_tx_update_arm(&tx, ports->can, &arm, true, armed);
+        CHECK(arm == 0U && cancelled == previous_cancels + 1U);
+        CHECK(rmec_robot_tx_send(&tx, ports->can, command, tick) == RMEC_OK);
+        CHECK(memcmp(sent.data, (uint8_t[8]){0}, sizeof sent.data) == 0);
+
+        const uint32_t attempts = stats.dbus_recovery.attempts;
+        const uint32_t restarts = stats.dbus_recovery.restarts;
+#ifdef STM32F407xx
+        if (cycle == 0) { TIM7->DIER = 0U; }
+#endif
+        rmec_robot_recover_input(&input, ports, &stats);
+        CHECK(stats.dbus_recovery.fault == RMEC_ERROR_HARDWARE);
+        CHECK(stats.dbus_recovery.attempts == attempts + 1U);
+#ifdef STM32F407xx
+        if (cycle == 0) {
+            CHECK(stats.dbus_recovery.last_result == RMEC_ERROR_NOT_INITIALIZED && !NVIC_GetEnableIRQ(DBUS_LINE));
+            uart_board_c_enable_timebase();
+        }
+#else
+        CHECK(stats.dbus_recovery.last_result == RMEC_ERROR_HARDWARE && !NVIC_GetEnableIRQ(DBUS_LINE));
+        RCC->APB1LENR |= RCC_APB1LENR_UART5EN;
+        DBUS->ISR = 0; /* Receiver disabled before reclaim. */
+        uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+        if (stats.dbus_recovery.last_result != RMEC_OK) {
+            /* The business clock remains frozen while the owner keeps running. */
+            scheduler_tick += 99U;
+            consume(false);
+            rmec_robot_recover_input(&input, ports, &stats);
+            CHECK(stats.dbus_recovery.attempts == attempts + 1U && !NVIC_GetEnableIRQ(DBUS_LINE));
+            CHECK(!rmec_robot_step(&robot, tick, 3U, arm != 0U, command) && zero_output(command));
+            ++scheduler_tick;
+            rmec_robot_recover_input(&input, ports, &stats);
+            CHECK(stats.dbus_recovery.attempts == attempts + 2U);
+        }
+#ifndef STM32F407xx
+        uart_dmmc02_acknowledge_configured_rx(false);
+        CHECK((DBUS->RQR & USART_RQR_RXFRQ) != 0U && !uart_dmmc02_irq_pending(DBUS_LINE));
+#else
+        CHECK((DBUS->SR & (USART_SR_PE | USART_SR_NE | USART_SR_RXNE)) == 0U);
+#endif
+        CHECK(stats.dbus_recovery.restarts == restarts + 1U && stats.dbus_recovery.last_result == RMEC_OK);
+        CHECK(NVIC_GetEnableIRQ(DBUS_LINE) && NVIC_GetEnableIRQ(REFEREE_LINE));
+        CHECK(rmec_uart_async_get_status(ports->dbus, &current) == RMEC_OK);
+        CHECK(current.state == RMEC_UART_ASYNC_RUNNING && current.run_generation == before.run_generation + 1U);
+        before = current;
+        CHECK(rmec_uart_async_get_status(ports->referee, &current) == RMEC_OK);
+        CHECK(peer.run_generation == current.run_generation && stats.referee_recovery.attempts == 0U);
+        consume(false);
+        CHECK(robot.remote.state == RMEC_LINK_OFFLINE && robot.topic.sequence == sequence);
+        ++tick;
+        inject(DBUS, IDLE, 0);
+        dbus_frame(remote, sizeof remote);
+        consume(false);
+        CHECK(robot.remote.state == RMEC_LINK_ONLINE && robot.remote.last_ms == tick);
+        CHECK(robot.topic.sequence == sequence + 1U);
+        CHECK(!rmec_robot_step(&robot, tick, 3U, arm != 0U, command) && zero_output(command));
+    }
+    return 0;
+}
+
 static int test_stop_and_restart(void)
 {
     ++tick;
@@ -351,7 +466,8 @@ static int test_stop_and_restart(void)
 #else
     REFEREE->ISR = DBUS->ISR = 0; /* Model RX disable acknowledgment. */
 #endif
-    rmec_robot_stop_input(ports);
+    CHECK(rmec_uart_async_stop(ports->dbus) == RMEC_OK);
+    CHECK(rmec_uart_async_stop(ports->referee) == RMEC_OK);
     rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
     CHECK(!NVIC_GetEnableIRQ(DBUS_LINE) && !NVIC_GetEnableIRQ(REFEREE_LINE));
     CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
@@ -375,11 +491,12 @@ static int test_stop_and_restart(void)
     REFEREE->ISR = DBUS->ISR = 0;
 #endif
     rmec_robot_stop_input(ports);
-    CHECK(rmec_uart_async_deinit(ports->dbus) == RMEC_OK && rmec_uart_async_deinit(ports->referee) == RMEC_OK);
+    CHECK(!(DBUS_CLOCKS & DBUS_GATE) && !(RCC->APB2ENR & REFEREE_GATE));
 #ifndef STM32F407xx
     REFEREE->ISR = DBUS->ISR = USART_ISR_REACK;
 #endif
-    CHECK(rmec_robot_start_input(ports, &stats));
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
     consume(false); /* The observer skipped the STOPPED and UNINITIALIZED states. */
     CHECK(stats.referee_rx_gaps == 0U && stats.stream_gaps == previous_gaps);
     CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
@@ -405,11 +522,178 @@ static int test_stop_and_restart(void)
     data(REFEREE, power, sizeof power);
     consume(false);
     CHECK(!NVIC_GetEnableIRQ(REFEREE_LINE) && robot.referee_power.state == RMEC_LINK_OFFLINE);
+
+    /* Restore the simulated clock and verify only the faulted referee is restarted. */
+#ifdef STM32F407xx
+    RCC->APB2ENR |= RCC_APB2ENR_USART6EN;
+#else
+    RCC->APB2ENR |= RCC_APB2ENR_USART1EN;
+    REFEREE->ISR = 0;
+    uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+    SET_IRQ_PENDING(REFEREE_LINE);
+    rmec_robot_recover_input(&input, ports, &stats);
+#ifndef STM32F407xx
+    uart_dmmc02_acknowledge_configured_rx(false);
+    CHECK(!uart_dmmc02_irq_pending(REFEREE_LINE));
+#endif
+    CHECK(stats.referee_recovery.attempts == 1U && stats.referee_recovery.restarts == 1U);
+    CHECK(stats.referee_recovery.last_result == RMEC_OK && NVIC_GetEnableIRQ(REFEREE_LINE));
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_status.last_ms == tick);
+    CHECK(robot.referee_power.state == RMEC_LINK_ONLINE && robot.referee_power.last_ms == tick);
+    return 0;
+}
+
+static int check_inhibited(void)
+{
+    rmec_can_frame_t commands[2];
+    CHECK(motor_feedback());
+    rmec_robot_poll(&robot, tick, false);
+    CHECK(robot.inhibit);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+    return 0;
+}
+
+static int test_startup_retries(unsigned int occupied, bool tick_suspended)
+{
+    CHECK(rmec_wheeled_robot_create_task());
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+    tick = 23U;
+    scheduler_tick = UINT32_MAX - 49U;
+    if (occupied & 1U) { DBUS_CLOCKS |= DBUS_GATE; }
+    if (occupied & 2U) { RCC->APB2ENR |= REFEREE_GATE; }
+    if (tick_suspended) { TICK_TIMER->DIER = 0U; }
+#ifndef STM32F407xx
+    uart_dmmc02_acknowledge_configured_rx(!tick_suspended);
+#endif
+    SET_IRQ_PENDING(DBUS_LINE);
+    SET_IRQ_PENDING(REFEREE_LINE);
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == ((occupied & 1U) ? RMEC_ERROR_BUSY :
+                               tick_suspended ? RMEC_ERROR_NOT_INITIALIZED : RMEC_OK));
+    CHECK(stats.referee_start == ((occupied & 2U) ? RMEC_ERROR_BUSY :
+                                  tick_suspended ? RMEC_ERROR_NOT_INITIALIZED : RMEC_OK));
+    CHECK(NVIC_GetEnableIRQ(DBUS_LINE) == (stats.dbus_start == RMEC_OK));
+    CHECK(NVIC_GetEnableIRQ(REFEREE_LINE) == (stats.referee_start == RMEC_OK));
+    if (tick_suspended) {
+        /* A failed prepare must release its clock and claim so init can run again. */
+        CHECK(!(DBUS_CLOCKS & DBUS_GATE) && !(RCC->APB2ENR & REFEREE_GATE));
+    }
+    rmec_uart_async_status_t dbus_status, referee_status;
+    CHECK(rmec_uart_async_get_status(ports->dbus, &dbus_status) == RMEC_OK);
+    CHECK(rmec_uart_async_get_status(ports->referee, &referee_status) == RMEC_OK);
+    scheduler_tick += 99U;
+    consume(false);
+    rmec_robot_recover_input(&input, ports, &stats);
+    CHECK(stats.dbus_recovery.attempts == 0U && stats.referee_recovery.attempts == 0U);
+    CHECK(!check_inhibited());
+
+    ++scheduler_tick;
+    if (occupied & 1U) { DBUS_CLOCKS &= ~DBUS_GATE; }
+    if (occupied == 2U) { RCC->APB2ENR &= ~REFEREE_GATE; }
+    rmec_robot_recover_input(&input, ports, &stats);
+    if (tick_suspended) {
+        CHECK(stats.dbus_recovery.attempts == 1U && stats.referee_recovery.attempts == 1U);
+        CHECK(stats.dbus_recovery.last_result == RMEC_ERROR_NOT_INITIALIZED &&
+              stats.referee_recovery.last_result == RMEC_ERROR_NOT_INITIALIZED);
+        scheduler_tick += 20U;
+        consume(false);
+        rmec_robot_recover_input(&input, ports, &stats);
+        CHECK(stats.dbus_recovery.attempts == 1U && stats.referee_recovery.attempts == 1U);
+        CHECK(!NVIC_GetEnableIRQ(DBUS_LINE) && !NVIC_GetEnableIRQ(REFEREE_LINE) && !check_inhibited());
+
+        TICK_TIMER->DIER = TIM_DIER_UIE;
+#ifndef STM32F407xx
+        uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+        scheduler_tick += 79U;
+        rmec_robot_recover_input(&input, ports, &stats);
+        CHECK(stats.dbus_recovery.attempts == 1U && stats.referee_recovery.attempts == 1U);
+        ++scheduler_tick;
+        rmec_robot_recover_input(&input, ports, &stats);
+        CHECK(stats.dbus_recovery.attempts == 2U && stats.referee_recovery.attempts == 2U);
+    }
+    if (occupied == 3U) {
+        CHECK(stats.referee_recovery.attempts == 1U && stats.referee_recovery.last_result == RMEC_ERROR_BUSY);
+        CHECK(NVIC_GetEnableIRQ(DBUS_LINE) && !NVIC_GetEnableIRQ(REFEREE_LINE));
+        CHECK(RCC->APB2ENR & REFEREE_GATE); /* A rejected claim preserves the existing owner's gate. */
+        RCC->APB2ENR &= ~REFEREE_GATE;
+        scheduler_tick += 99U;
+        consume(false);
+        rmec_robot_recover_input(&input, ports, &stats);
+        CHECK(stats.referee_recovery.attempts == 1U && !check_inhibited());
+        ++scheduler_tick;
+        rmec_robot_recover_input(&input, ports, &stats);
+        CHECK(stats.referee_recovery.attempts == 2U);
+    }
+    CHECK(NVIC_GetEnableIRQ(DBUS_LINE) && NVIC_GetEnableIRQ(REFEREE_LINE));
+    rmec_uart_async_status_t current;
+    CHECK(rmec_uart_async_get_status(ports->dbus, &current) == RMEC_OK);
+    CHECK(current.run_generation == dbus_status.run_generation + (stats.dbus_start != RMEC_OK));
+    CHECK(rmec_uart_async_get_status(ports->referee, &current) == RMEC_OK);
+    CHECK(current.run_generation == referee_status.run_generation + (stats.referee_start != RMEC_OK));
+    CHECK(tick == 23U && !check_inhibited());
+
+    /* Both streams must cross the requalification cutoff. Bytes already queued do not qualify. */
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.topic.sequence == 0U && !check_inhibited());
+    ++tick;
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    consume(false);
+    CHECK(robot.remote.state == RMEC_LINK_ONLINE && !check_inhibited());
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_power.state == RMEC_LINK_ONLINE);
+    CHECK(motor_feedback());
+    rmec_robot_poll(&robot, tick, false);
+    rmec_can_frame_t commands[2];
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+    rmec_robot_stop_input(ports);
+    CHECK(!NVIC_GetEnableIRQ(DBUS_LINE) && !NVIC_GetEnableIRQ(REFEREE_LINE));
+    CHECK(!(DBUS_CLOCKS & DBUS_GATE) && !(RCC->APB2ENR & REFEREE_GATE));
+    return 0;
+}
+
+static int test_permanent_startup_error(void)
+{
+    CHECK(rmec_wheeled_robot_create_task());
+    rmec_robot_ports_t invalid = *ports;
+    invalid.dbus_profile.baud_rate = 9600U;
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+    rmec_robot_start_input(&input, &invalid, &stats);
+    CHECK(stats.dbus_start == RMEC_ERROR_NOT_SUPPORTED && stats.referee_start == RMEC_OK);
+    for (unsigned int retry = 0; retry < 4U; ++retry) {
+        scheduler_tick += 100U;
+        consume(false);
+        rmec_robot_recover_input(&input, &invalid, &stats);
+        CHECK(!check_inhibited());
+    }
+    CHECK(stats.dbus_recovery.attempts == 0U && !NVIC_GetEnableIRQ(DBUS_LINE));
+    CHECK(!(DBUS_CLOCKS & DBUS_GATE) && NVIC_GetEnableIRQ(REFEREE_LINE));
+    rmec_robot_stop_input(ports);
     return 0;
 }
 
 int main(void)
 {
-    return test_profiles_and_dbus() || test_referee_gaps() || test_referee_vectors_and_backlog() ||
-           test_stop_and_restart();
+    if (test_profiles_and_dbus() || test_referee_gaps() || test_referee_vectors_and_backlog() ||
+        test_runtime_recovery() || test_stop_and_restart()) { return 1; }
+    rmec_robot_stop_input(ports);
+    return test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
+           test_startup_retries(3U, false) || test_startup_retries(0U, true) ||
+           test_permanent_startup_error();
 }
