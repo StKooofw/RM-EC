@@ -80,6 +80,14 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 
 总控只读预演按 #4→#7→#9→#10→#11，均无文件树冲突。离线组合 Host 111/111、10 个 ARM 预设通过、30 个 ELF/MAP/HEX 已校验。完整证据及同 SHA Actions run 引用列在项目状态记录中。本地合成 SHA 没有推送或合并，不改变 PR 开放状态。
 
+## 2026-12-01 System Core implementation review
+
+| PR | Base and head | Independent review and CI | Dependency / merge state |
+| --- | --- | --- | --- |
+| [#33](https://github.com/StKooofw/RM-EC/pull/33) | `feature/ra04-bus-review` `9cfd013201d28a54220a46f4e84c3d70b629ae78` → `codex/system-core-production-gate-20261130` `6747e2aece033c60f522e1cf48c391f451e96491` | **REQUEST CHANGES**. Push [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46480052676), PR [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46480178907). | Stacked on #7, which remains open. Do not merge before the #7 integration baseline and all findings are accepted. |
+
+Findings require corrections for same-directory incremental rebuilds, same-build provenance verification of linked archive members, post-link coverage when explicitly building the firmware target, reuse of a build directory across valid profiles, and runtime include-root policy validation. The bounded six-Debug-profile and two-Robot-Release results do not establish the full profile space or complete legacy-diagnostic parity. Hardware remains **NOT TESTED**, and Issue #18 write remains **BLOCKED**.
+
 ## 2026-12-01 · System Core implementation PR
 
 | PR | Base / Head | Current result and dependency |
