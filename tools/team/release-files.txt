@@ -23,7 +23,6 @@ application/chassis/robot_control.c
 application/chassis/robot_control.h
 application/chassis/robot_diagnostics.c
 application/chassis/robot_diagnostics.h
-application/chassis/robot_input.c
 application/chassis/robot_ports.h
 application/chassis/robot_task.c
 application/chassis/robot_tx.h
@@ -43,8 +42,6 @@ bsp/board_c/board_c_io.h
 bsp/board_c/board_c_spi.c
 bsp/board_c/board_c_spi.h
 bsp/board_c/README.md
-bsp/board_c/rmec_uart_async.c
-bsp/board_c/rmec_uart_async.h
 bsp/board_c/robot_inputs.c
 bsp/dmmc02/dmmc02_adc.c
 bsp/dmmc02/dmmc02_bmi088.c
@@ -64,8 +61,6 @@ bsp/dmmc02/dmmc02_uart.c
 bsp/dmmc02/dmmc02_uart.h
 bsp/dmmc02/README.md
 bsp/dmmc02/rmec_rs485.h
-bsp/dmmc02/rmec_uart_async.c
-bsp/dmmc02/rmec_uart_async.h
 bsp/dmmc02/robot_inputs.c
 cmake/msvc-ninja-includes.cmake
 cmake/toolchains/arm-none-eabi.cmake
@@ -145,9 +140,6 @@ components/system/rmec_system.h
 components/system/rmec_time.c
 components/system/rmec_time.h
 components/uart/CMakeLists.txt
-components/uart/rmec_uart_async.c
-components/uart/rmec_uart_async.h
-components/uart/rmec_uart_async_backend.h
 components/uart/rmec_uart_backend.h
 components/uart/rmec_uart.c
 components/uart/rmec_uart.h
@@ -169,7 +161,6 @@ docs/architecture/implementation-plan.md
 docs/architecture/original-proposal.txt
 docs/architecture/overview.md
 docs/architecture/peripheral-roadmap.md
-docs/architecture/ra03a-uart-system-design.md
 docs/architecture/ra04-can-boundary-review.md
 docs/architecture/ra04-can-implementation.md
 docs/architecture/ra04-rs485-boundary-review.md
@@ -185,7 +176,6 @@ docs/development/dmmc02_rtos_scheduler.md
 docs/development/evidence-index.md
 docs/development/dual-board-validation.md
 docs/development/porting.md
-docs/development/ra03g-uart-hardware.md
 docs/development/team_workflow.md
 docs/development/workflow.md
 docs/hardware/board_c_reference_analysis.md
@@ -253,8 +243,6 @@ platform/stm32f407/firmware/stm32f407_i2c.c
 platform/stm32f407/firmware/stm32f407_i2c.h
 platform/stm32f407/firmware/stm32f407_spi.c
 platform/stm32f407/firmware/stm32f407_spi.h
-platform/stm32f407/firmware/stm32f407_uart_async.c
-platform/stm32f407/firmware/stm32f407_uart_async.h
 platform/stm32f407/firmware/stm32f407ig.ld
 platform/stm32f407/README.md
 platform/stm32g431/README.md
@@ -288,8 +276,6 @@ platform/stm32h7/firmware/stm32h7_spi.h
 platform/stm32h7/firmware/stm32h7_uart.c
 platform/stm32h7/firmware/stm32h7_uart.h
 platform/stm32h7/firmware/stm32h723vg.ld
-platform/stm32h7/firmware/stm32h7_uart_async.c
-platform/stm32h7/firmware/stm32h7_uart_async.h
 platform/stm32h7/firmware/stm32h7xx_hal_conf.h
 platform/stm32h7/README.md
 README.md
@@ -305,11 +291,6 @@ robots/wheeled/README.md
 robots/wheeled/referee.c
 robots/wheeled/referee.h
 robots/wheeled/robot_serial.h
-tests/diagnostics/ra03g/board_c_images.py
-tests/diagnostics/ra03g/build.ps1
-tests/diagnostics/ra03g/overlay.cmake
-tests/diagnostics/ra03g/replay.py
-tests/diagnostics/ra03g/rx_probe.c
 tests/hardware/adc_observe.c
 tests/hardware/bmi088_validation.c
 tests/hardware/bmi088_validation.h
@@ -388,7 +369,6 @@ tests/unit/rmec_robot_tx_test.c
 tests/unit/rmec_spi_test.c
 tests/unit/rmec_system_core_test.c
 tests/unit/rmec_task_services_test.c
-tests/unit/rmec_uart_async_test.c
 tests/unit/rmec_uart_test.c
 tests/unit/rmec_vl53l0x_test.c
 tests/unit/robot_serial_mock/robot_serial_mock.h
@@ -401,18 +381,6 @@ tests/unit/stm32h7_i2c_test.c
 tests/unit/stm32h7_uart_test.c
 tests/unit/topic_rtos_mock/FreeRTOS.h
 tests/unit/topic_rtos_mock/task.h
-tests/unit/uart_board_c/CMakeLists.txt
-tests/unit/uart_board_c/FreeRTOS.h
-tests/unit/uart_board_c/board_c_rtos_startup_test.c
-tests/unit/uart_board_c/stm32f4xx_hal.h
-tests/unit/uart_board_c/task.h
-tests/unit/uart_board_c/uart_board_c_test.c
-tests/unit/uart_board_c/verify_conflict.cmake
-tests/unit/uart_dmmc02/CMakeLists.txt
-tests/unit/uart_dmmc02/adapter_backend_mock.c
-tests/unit/uart_dmmc02/adapter_test.c
-tests/unit/uart_dmmc02/mock/stm32h723xx.h
-tests/unit/uart_dmmc02/mock/stm32h7xx_hal.h
 tools/debug/board-c-tcp.cfg
 tools/debug/firmware_evidence.py
 tools/debug/read-sector.cfg
