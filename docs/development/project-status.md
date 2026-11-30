@@ -34,10 +34,13 @@
 | [#29 Motor Supervision 首包](https://github.com/StKooofw/RM-EC/pull/29) `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 独立监督模块和两条实际 Host 消费夹具通过复审。达妙故障周期撤销旧请求、PWM 重使能后等待新命令均通过负向对照。分支 Host 93/93、双板独立链接 Debug/Release 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296337669)。PR 以 #28 为基线且开放。 |
 | [#3 离线安全说明](https://github.com/StKooofw/RM-EC/pull/3) `965255fd1853d9d69ba136159526e4f98423a31c` | 双板验收指南在包内保留 #18 只读与写入门禁、Board C Sector 1 保全。独立增量复审通过，[CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297514411)。 |
 | [#19 启动边界](https://github.com/StKooofw/RM-EC/pull/19) `d1be4404fb78bcf0d2f7a3717ede08838a7f40dc` | 设计增量通过独立复审，[CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297959362)。基于 `64700005` 的实际 ARM 对象六种组合复验通过，链接夹具 8 拒绝、6 允许，Host 123/123。明确 TIM7 与 UART 双路独立恢复。生产实施等待门禁批准的共同基线。 |
+| [#30 源码包 Host 门禁](https://github.com/StKooofw/RM-EC/pull/30) `999f2d1bff4d09a170bb272edfb1a975631d29c9` | 从 ZIP 解包运行 Host 并对账测试名称，独立复审通过，[CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46362699759)。完整组合通过 123 项，缺九项的包虽通过自身测试，仍被清单对账拒绝。 |
 
 总控在独立临时树 `50db198a9925f49478b1b97b2bc2008e5b6b2220` 组合 #7、#9 当时验证提交 `900a62c`、#10、#11、#20 和 #21。主机全量 111/111，另有 DMA 专项 1/1。已构建双板 Robot Debug/Release、MC02 921600、双板 CAN 台架、MC02 RS485 RX-only/Echo、双板 Topic 和 MC02 SPI DMA 共 12 个 ARM 产物，校验 ELF/MAP/HEX 和 HEX 装载范围。后续临时树 `42889effcc6bfd6e50a2327ff5a311ade5fe4db6` 加入 #9 最终证据文档、#10 重复恢复修订及 #22 Host 用例，复跑 Host 111/111、双板 CAN 工装 Debug/Release 4/4。最新临时树 `360629f315ce87e2c4ecfbaccee88a492ce211ba` 加入 #22 ARM 修订和 #23，Host 111/111。纳入至 #27 和最新 PR #8 台账的全 PR 本地合成树 `0b254ea09dae742e9934086725b875b37d8e10dd` 无冲突。与已测树 `f92a937aa102c1d9ae8401e869d23f3768f8e972` 的差异仅为两份台账文档。该精确最新树 Host 119/119、ClangCL DMA 1/1；同代码树验证了 18 个 Board C/MC02 ELF/MAP/HEX 和四个 middleware/verify ARM 镜像，68 条 artifact hash 复读一致、构建警告为 0。监督首包精确合成树 `64700005ced110951940f0c8290bc1964a66336d` 无冲突，Host 123/123、双板独立链接 4/4。各结果属于本地离线候选回归。上述候选的硬件状态均为 **NOT TESTED**，MC02 写入仍 **BLOCKED**。
 
 源码包修订对应本地树 `0b254ea09dae742e9934086725b875b37d8e10dd`。旧包通过内容哈希校验，但在空目录配置 `host-debug` 时缺少两板 UART CMake 子目录。新清单覆盖当前组合的构建和测试输入。内部对照曾补入两份 RA-02 文档。当前候选采用 #3 的离线门禁说明，受控附录分别保管。更新验收指南及台账后，编译输入仍与已复建包逐字节一致，包内门禁链接已验。追加监督首包的本地源码候选基于 `64700005ced110951940f0c8290bc1964a66336d`。打包与摘要核验通过，空目录 Host 123/123、10 个发布 ARM 预设 10/10，包内独立链接双板 Debug/Release 4/4。源码清单引用尚未合入同一远端基线的文件，当前证据状态为本地已验证。
+
+#30 已在组合树 `56ffe674adf46f37adfdaca1b1ed601ec264e824` 重放 Host 作业，源码包和检出目录各通过 123 项，名称逐一相符。#17 仓库外门禁原型复验了接口中转、导入库及配置条件。CMake 4.2.3 双板 Debug/Release 夹具允许 14 项、拒绝 14 项，4 项不支持的路径返回元数据错误，另有 32 项损坏或缺失元数据对照。CMake 3.21.4 的实际元数据为 2.3，原型明确返回不支持。该原型仍需正式目标接线与工具链决策，项目当前工具链要求照现有配置执行。
 
 ## GitHub Issue 分发与依赖
 

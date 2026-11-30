@@ -44,6 +44,7 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 | #29 | `feature/generic-motor-service-design` `a6446aa`，head `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 已通过独立复审。合并顺序跟随 #28，Robot 迁移另需获准组合基线。 |
 | #3 | `develop` `93ec76f`，head `965255fd1853d9d69ba136159526e4f98423a31c` | 双板验收指南可离线读取 #18 门禁。文档独立增量已审，写入 BLOCKED。 |
 | #19 | `develop` `93ec76f`，head `d1be4404fb78bcf0d2f7a3717ede08838a7f40dc` | 启动前置证据和恢复合同已通过独立增量复审。生产实施等待公共组合基线，RS485 同步 V1 为后续独立实现。 |
+| #30 | `develop` `93ec76f`，head `999f2d1bff4d09a170bb272edfb1a975631d29c9` | 源码包 Host 对账独立复审通过。当前基线可单独审阅，归集功能分支时须同时更新相关源码清单。 |
 
 ## 独立审查与合并顺序
 
