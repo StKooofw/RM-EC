@@ -44,6 +44,8 @@
 
 #17 首批目标与诊断保留试验（外置证据 `system-core-diagnostics-scope`）复用了组合树 `05207c1054aff2b6c682c1d4d396f95825dbbf70` 上的启动试接。CMake 3.21.4 下，两板 Robot、CAN bench 和普通 RTOS 的 Debug/Release 共 12/12 通过预链接门禁并生成 ELF。两板 BMI088、MC02 FPU 与 UART 共 4/4 保留编译宏、任务创建和启动顺序，加载二进制与各自基准逐字节一致。强制套用原隔离钩子的四项对照均能链接，但全部丢失诊断宏、创建引用及 ELF 定义，验收均拒绝。H7 启动 Host 回归 8/8。上述矩阵覆盖已验证的规范参数。另在 CMake 3.21.4 用 `dmmc02-rtos-debug` 分别传入 `-DRMEC_INFRA_BENCH=ON` 和 `-DRMEC_INFRA_BENCH=2`，两项均成功构建。`migration-scope.cmake` 的字符串白名单与 CMake 的布尔求值不同。`ON` 走 `legacy-unlisted`，ELF 保留 `rmec_infra_create_task`。`2` 被 CMake 判为真，却误入 `isolated`，ELF 缺失该任务创建符号。非规范真值的防漏放仍待验证（外置证据 `system-core-scope-bool`）。
 
+#17 扩展配置枚举及生效分类（外置证据 `system-core-rtos-enumeration`、`system-core-option-classification`）在 CMake 3.21.4 下核对 313 项，185 项成功构建，128 项由 CMake 拒绝，最终审计失败 0 项。旧检查将 Thumb relocation 的线性地址顺序视为执行顺序，误报 9 个 Board C Release 项。改用实际编译参数预处理活动分支，并用反汇编核对调用存在及成功路径可达，九项独立重建及全量重审均通过。按请求实际生效或禁用的配置为 163 项。另有 20 个成功构建项的请求未生效，其中 3 项被目标或分支优先级遮蔽，17 项缺少父功能。两板同时选择 Robot 与 CAN bench 时只装配 Robot，MC02 921600 单独启用时仍为普通 RTOS，M3508/CAN 子选项需要对应父功能。另有 2 项显式关闭 CPU profiling 被 Infra 约束覆盖。宏、创建符号和 ELF 仅作构建证据，静默无效项及实板行为不计功能验收。
+
 #17 启动拆分与 RS485 V1 薄转接另作组合重放（外置证据 `system-core-rs485-replay`），基线 `92850165d6426116879cf268fb54d8d6dcab9aa2`，Host 126/126、ARM 8/8。ARM 覆盖两板 Robot 和 MC02 RS485 V1 RX-only、Echo 的 Debug/Release。两组均为仓库外试验，补丁尚未合入生产。生产接入 **HOLD**，其余诊断组合和本轮独立复审待完成。须从实际构建独立核验必查镜像的登记完整性，并在获审共同基线上复核消费上下文。实板 **NOT TESTED**，#18 Flash **BLOCKED**。
 
 将已独立复审的清单增量归集为本地树 `05207c1054aff2b6c682c1d4d396f95825dbbf70`。加法冲突仅涉及发布清单。组合内 467 项输入与远端各分支清单并集一致，零缺项、零额外项。ZIP 与检出目录各通过 Host 123/123，名称逐一相符，空目录复建 Host 123/123、发布 ARM 预设 10/10。正式分支归集仍受团队审查约束。
