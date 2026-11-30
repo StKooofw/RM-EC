@@ -1,0 +1,64 @@
+# 双板 UART V1 兼容与 RX 候选复验
+
+2026-11-29（北京时间）。PR #9 主题分支 `feature/uart-bench-validation` 最初从 PR #4 的 `d8f7280660deb25b2c680451983eaef3fb3779d8` 派生，复验后将获独立技术审查通过的 PR #4 提交 `a7868be15445f6dd005ab31dd7bd6ad750f66db3` 合入 #9。RA-03g 分支以 #9 的 `f19994ba598166250a53e6c0791ccd8955560456` 版文档为底稿，沿用其中已有的软件验证记录。 [#2 协作整改](https://github.com/StKooofw/RM-EC/issues/2) · [#4 UART 软件审阅](https://github.com/StKooofw/RM-EC/pull/4) · [#14 双板实板验收](https://github.com/StKooofw/RM-EC/issues/14)
+
+## V1 兼容构建
+
+使用 ARM GCC 13.3.1，各行从独立构建目录运行 `cmake --preset <preset> -B <目录> -D<选项>=ON`、`cmake --build <目录>` 和 `python tools/debug/firmware_evidence.py inspect <board> <hex>`。
+
+| 固件入口 | Preset | 选项 | ARM 结果与 ELF 观察 |
+|---|---|---|---|
+| Board C RTOS 传感器控制台 | `f407-rtos-debug` | `RMEC_BOARD_C_SENSOR_DIAGNOSTIC` | PASS。USART6 控制台保留 `board_c_console_write` 和同步 `rmec_uart_write`。`USART6_IRQHandler` 为弱入口。 |
+| Board C 裸机 IST8310 控制台 | `f407-debug` | `RMEC_BOARD_C_IST8310_DIAGNOSTIC` | PASS。旧控制台保留 `HAL_UART_Transmit`。`USART6_IRQHandler` 为弱入口。 |
+| DM-MC02 裸机同步 V1 | `dmmc02-debug`、`dmmc02-release` | `RMEC_DMMC02_UART_DIAGNOSTIC` | 2/2 PASS。保留 `rmec_uart_read`、`rmec_uart_write` 和诊断命令符号。`USART1_IRQHandler` 为弱入口。 |
+| DM-MC02 RTOS 同步 V1 | `dmmc02-rtos-debug`、`dmmc02-rtos-release` | `RMEC_DMMC02_UART_DIAGNOSTIC` | 2/2 PASS。同步符号及 `dmmc02_uart_validation_create_task` 保留。`USART1_IRQHandler` 为弱入口。 |
+
+同一选项分别叠加到正式 Robot preset 时，四组冲突均在 CMake 配置期以退出码 1 正确拒绝。`f407-robot-debug` 对传感器控制台及裸机 IST8310 控制台分别报告 `both own USART6`。`dmmc02-robot-debug` 和 `dmmc02-robot-referee-921600-debug` 对同步 V1 分别报告 `both own USART1`。
+
+Host 使用 MSVC 构建后运行 `ctest --test-dir out/uart-bench-validation/host --output-on-failure`，100/100 PASS，覆盖同步 V1、公共异步生命周期、溢出与恢复及两板 Robot 串口替身。V1 结果覆盖编译、链接和 Host 行为。
+
+## RX 候选的向量与缓冲
+
+运行 `./tests/diagnostics/ra03g/build.ps1 -OutputName uart-bench-rx-checked`。脚本从 ELF 提取 `.isr_vector`，通过固定 CMSIS 的外部 IRQ 编号索引实际向量表，核对表项指向独立的强处理函数且带 Thumb 位。脚本同时核对 RAM 中两个缓冲的链接大小和地址范围，并保留逐镜像布局日志。
+
+| 候选 | 实际向量项 | ELF 中的 RX 缓冲 |
+|---|---|---|
+| Board C 115200 | USART3 IRQ 39 `0x08001fb5`，USART6 IRQ 71 `0x08001fbd` | DBUS `0x200023b0`，63 槽 / 504 B。裁判 `0x200013b8`，511 槽 / 4088 B。 |
+| MC02 115200、921600 | UART5 IRQ 53 `0x0800258d`，USART1 IRQ 37 `0x08002595` | DBUS `0x20001fa8`，63 槽 / 504 B。裁判 `0x20000fb0`，511 槽 / 4088 B。 |
+
+三份候选均通过上述检查，HEX SHA-256 与 [RA-03g 备份和镜像记录](ra03g-uart-hardware.md)逐一一致。链接布局验证不覆盖实测水位、IRQ 时序或吞吐。
+
+## Issue #14 验收矩阵
+
+首批复核记录的 `main` 和 `develop` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。当时 PR #12 的 Board C 启动修复 `ec3eb0fddecf99d550c210ebc7e44682d95e3767` 尚未进入 PR #4，PR #9 的软件基线为 `ec86618199b07e9b8e5080a63c9cafb7b0f1f82b`。本节此前的镜像和兼容构建记录属于该历史基线，不能作为更新后部署候选。 [Issue #14](https://github.com/StKooofw/RM-EC/issues/14) · [PR #12](https://github.com/StKooofw/RM-EC/pull/12) · [#12 CI](https://github.com/StKooofw/RM-EC/actions/runs/46261780772)
+
+2026-11-29 总控独立复审确认 PR #4 提交 `a7868be15445f6dd005ab31dd7bd6ad750f66db3` 通过。PR #12 等价补丁位于 PR #4 的 `bff55f266d667ef0de7186d5ce7bef736db060c8`，与原提交 patch-id 一致且只出现一次。将该 #4 head 临时合入 PR #9 后无冲突，预览合并树 `8069bbe817a42b17422b6c029187b2f21eccd094` 与随后集成提交的文件树一致。PR #9 相对 #4 head 的三点差集仍只有本验收文档和 RX 工装构建脚本。
+
+该合并树上 Host CTest **102/102**；F407 与 H723 Robot Debug/Release、H723 921600、两板六种同步 V1 配置共 **11/11** 干净 ARM 构建；三份 RX 诊断候选 **3/3** 构建和 HEX/ELF、向量、缓冲检查通过。四种 USART6/USART1 V1 争用配置均被拒绝。V1 HEX 对照中五项与上一轮软件基线逐字节一致。Board C RTOS 传感器诊断镜像 SHA 从 `b83a279c6af1b99045b67ecfdea89dac0a85b21541d4247fdf10b46ec416288c` 变为 `db5230543f9630d451f595c2436680054c95b826d7c0c839074503ab03a39afd`，对应 PR #12 的 Board C 启动修复。**这些结果均为 Host/ARM 软件验证，不能替代实板验收。**
+
+每组板端试验独立登记板卡型号及修订、MCU 身份、源码提交、preset、ELF 和 HEX SHA-256、接收实例和引脚、线序和电平、供电与共地、执行器隔离、真实对端或回放器型号、仪器时基精度及原始文件 SHA-256。上电无输入时先记录两路启动返回值和任务计数，并确认采样过程中核心持续运行。真实协议验收使用正式 Robot 入口，受控负载和精确字节对账使用 RX 诊断镜像。各镜像的结论对应各自的任务时序和负载。
+
+| 项目 | 对照及验收 | 当前证据 |
+|---|---|---|
+| Board C 真实输入 | DBUS USART3/PC11 `100000 8E1`、裁判 USART6/PG9 `115200 8N1`。分别接实际接收机与裁判设备，连续采集每路至少 30 s，含可识别的输入变化。核对线端帧和 Robot 输入有效性及时间戳，随后分别断流和恢复。 | **NOT TESTED**。缺真实对端、已核实线束及采样链路。 |
+| DM-MC02 真实输入 | DBUS UART5/PD2 `100000 8E2`、裁判 USART1/PA10 以实物支持的 `8N1` 速率接入。使用相同窗口，并记录 PCB 修订对应的 DBUS 反相链路和裁判接头针序。 | **NOT TESTED**。同类物理设备缺口，且新镜像写入由 #18 阻塞。 |
+| 双板持续 RX 和峰值 | 裁判 `115200 8N1` 使用定序合法回放，按线端活动采样至少 60 s，连续满线理论 11520 B/s，60 s 对应 691200 B。另在双路同时输入下记录线端最大负载、各路最大 `rx_high_water`、`max_poll_interval_ms`、裁判 `drain_limit_hits` 及接收状态。DBUS 回放保留可测 IDLE 边界。 | **NOT TESTED**。已有 Host 回放、ELF 槽位和 IRQ 证据。 |
+| MC02 921600 持续 RX | `8N1` 发送 251345 个合法 22 B 帧，共 5529590 B，满线理论 92160 B/s，名义活动时间约 60 s。记录实际活动时间，并按下文判据对账。 | **NOT TESTED**。已构建候选并离线验证回放文件，缺物理负载及 #18 放行。 |
+| 缓冲边界、断流及故障恢复 | 分开采正常、触边、溢出和恢复窗口。用消费任务暂停跨过 63 槽 DBUS 或 511 槽裁判边界，记录实际暂停时长、输入事件数及水位。按 [RA-03g 矩阵](ra03g-uart-hardware.md#实板待验矩阵)分别注入线路错误和 CRC 坏帧。 | **NOT TESTED**。已有 Host 溢出、IRQ 错误及解析回归。 |
+| 同步 V1 互斥 | Board C 两个轮询控制台与正式 RX 共用 USART6，MC02 轮询 V1 与正式 RX 共用 USART1。两板的 V1 路径使用轮询且相应 IRQ 为弱入口，正式 RX 通过强 IRQ 收取并使用软件环形缓冲。上述候选 UART 路径均未分配 DMA 通道。 | 软件 **PASS**，六个兼容构建、四个互斥配置拒绝及三份候选向量核对见上文。 |
+
+持续吞吐按线端已捕获的首个起始位到末尾停止位计算活动时长，报告 `捕获字节数 / 活动秒数` 及其与满线理论值的偏差。另由位间隔测实际 baud。首轮定序回放可用 `|实际 baud − 标称 baud| / 标称 baud ≤ 2%` 作为建议判据，保留采样不确定度和线端间隙。真实对端的报文间隔按实测登记。稳定窗口在开始前和结束排空后取快照，比较线端与板端 DATA 字节数，要求 GAP、溢出和物理错误增量均为 0。顺序 FNV-1a 32 以起始快照的累计哈希为初值，对本窗口线端字节续算后与最终快照比较。裁判用合法定序回放对账解析器接受帧数。无法复原的字节或帧损失保持为未知并记录触发事件。
+
+DBUS 逐帧对账使用单帧回放。先发对齐帧，让诊断消费其 IDLE 并建立基准快照，再每次只发一个合法的 18 B 帧。用线端抓包确认每次发送只有一帧且留足 IDLE。保持核心运行，在下一帧发送前取得一致快照，确认 `polls` 已推进、`dbus.data_bytes` 增加 18、`dbus.idle_events` 增加 1，逐帧记录 `dbus_frames` 增量，预期为 1。取样超时或任一差异均保留当前帧和快照，上一帧未确认排空时停止继续发送。
+
+连续真实输入、并发或高负载窗口以 DATA 字节数、顺序 FNV-1a 32、GAP 和驱动计数核对 DBUS 接收，并记录线端帧数、板端接收水位和有效性。生产消费器每轮只保留最新候选，诊断的 `dbus_frames` 每轮最多加 1。该字段用于记录消费轮次中的有效候选，窗口内的精确 DBUS 帧损失保持未知。
+
+故障窗口按原因登记 GAP、线路错误、已知丢弃、未知损失及 `rx_generation`。裁判 CRC 错帧检查解析拒绝，物理线错检查对应驱动计数。恢复窗口记录重新有合法数据时的第一帧、首次重新有效的时刻及恢复延迟，并核对故障前残帧没有恢复输入有效性。对齐时钟后计量跨设备延迟；否则分别保留线上与板端时间。达到预期故障后，重新稳定的完整窗口执行一次零损失对账。
+
+## 现场状态与交接
+
+截至 2026-11-30（北京时间），Windows PnP 在相关设备中仍只枚举到原有 ST-LINK 与 Horco 的 COM5。本轮没有现场接触记录，双板 UART 线侧均为 **NOT TESTED**。探针到目标板的接线、板卡供电及共地、执行器隔离、真实 DBUS／裁判对端和采样链路均待现场核实。Board C 准备窗口已交还总控。DM-MC02 新镜像写入继续受 #18 门禁约束，状态为 **BLOCKED**。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
+Board C Sector 0／1 各两份历史完整读回及恢复副本均与可信归档逐字节一致。当前组合候选覆盖两个扇区，整扇区写后预期已由候选 HEX 离线生成。以上均为归档及离线复核资料。任何新写入前，按 RA-03g 流程核实当前目标及覆盖范围，在两个独立会话中完整读回所涉扇区，核对备份和恢复预期。 [Board C 备份和恢复](ra03g-uart-hardware.md#board-c-候选与恢复准备)
+
+Host 与 V1 原始构建、冲突和符号输出位于忽略目录 `out/uart-bench-validation/`。RX 候选的 `*-rx-layout.log`、`*-nm.log`、`*-flash.json`、`*-sha256.csv` 和构建日志位于 `out/uart-bench-rx-checked/`。
