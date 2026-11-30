@@ -15,7 +15,7 @@ Issue #16 由本台架验收承接。PR #11 以 PR #6 的实现 `d9f7efca5ff9bb2
 
 参考快照的 `例程/CtrBoard-H7_RS485/Core/Src/usart.c` 第 87–112、206–239 行给出 USART2 高有效 DE、零插入位时与 AF7。共享 `USART234578SEL` 即 H723 CMSIS 的 `USART28SEL`。现有 P4 后端只读取该字段，诊断记录启动前、命令前后和发送终态的快照。Host 以 UART5 和 PD2 已配置的寄存器模型核对共享 mux、时钟门控、复位及 UART5 控制状态。P4 与真实 UART5 联合运行待装配验收。 [参考索引](../../reference/README.md) · [H7 寄存器测试](../../tests/unit/ra04_rs485/h7_test.c)
 
-2026-11-29 的 Windows 在场 PnP 枚举仅有 `COM5`。该端口是 `VID_EF1A&PID_74E5` 复合设备的 `MI_01` 接口，驱动为 `usbser`，子接口和 USB 父设备的总线描述均为 `Horco CMSIS-DAP`。此记录确认主机侧 USB 枚举，独立 RS485 对端的实物和 A/B 接口仍未确认。筛选结果没有已标识的 USB 示波器、USBTMC 或逻辑分析仪。独立、网络或其他未被该筛选识别的仪器仍为 **UNKNOWN**。
+2026-11-30 被动复核了 Windows 在场设备。`COM5` 仍为 Horco CMSIS-DAP 的 `VID_EF1A&PID_74E5` 复合设备 `MI_01` 接口，同时枚举到 `STM32 STLink`（`0483:3748`）。历史接管记录将该 ST-LINK 路径用于 Board C。当前记录只确认 USB 枚举，MC02 实物身份、供电、独立探针固件及目标侧线束仍待现场确认。筛选未识别独立 RS485 对端、USB 示波器、USBTMC 或逻辑分析仪。独立或网络接入的仪器仍为 **UNKNOWN**。 [独立探针准入 #18](https://github.com/StKooofw/RM-EC/issues/18)
 
 ### P4 接线与采样准备
 
@@ -31,6 +31,14 @@ Issue #16 由本台架验收承接。PR #11 以 PR #6 的实现 `d9f7efca5ff9bb2
 先在独立工装侧核对对端的一发一收、原始字节导出、收发方向和可控回送延迟。按相同接线保存驱动态与被动偏置态波形，再确定差分释放的判据。若没有能区分两态的负载、偏置或采样条件，将该试次的实际释放保留为 **UNKNOWN**。现场仍缺独立对端型号、线束核线、差分探头和示波器型号、可达测点及独立探针批准。
 
 ## 候选入口
+
+在 Visual Studio 开发者 PowerShell 中，从仓库根目录运行 Host 检查。需要核对待测镜像符号时，从下方构建产物执行 `arm-none-eabi-nm --defined-only out/build/rs485-validation-async-tx-debug/rmec_dmmc02_minimal.elf`，查找 `dmmc02_rs485_p4_init`、`rmec_rs485_bench_command` 和 `rmec_rs485_bench_observation`。这些步骤可在目标断开时执行。
+
+```powershell
+cmake --preset host-debug
+cmake --build --preset host-debug
+ctest --preset host-debug -R rs485
+```
 
 ```powershell
 cmake --preset dmmc02-debug -B out/build/rs485-validation-async-rx-debug -DRMEC_RS485_BENCH=ON -DRMEC_RS485_ASYNC_BENCH=ON -DRMEC_RS485_ECHO_BENCH=OFF
@@ -55,6 +63,13 @@ cmake --build out/build/rs485-validation-async-tx-debug
 工装回显解析器用 `HAL_GetTick()` 的 1 ms 轮询时基记录最近一个已匹配字节。计数差达到 10 ms 时，在处理新字节前丢弃未完成帧。`uint32_t` 无符号差覆盖计数回绕。静默过期只清工装的解析状态。完整请求结束即复位解析状态，下一请求可在回显周转后开始。10 ms 是工装的字节间超时，依据软件取字节时标。连续帧的线侧周转仍按实测矩阵验收。
 
 ## 实板放行后的验收矩阵
+
+线侧前置与首轮执行顺序如下。独立工装预检不依赖 MC02，其余步骤以 #18 和台架交接的准入记录为前提。
+
+1. 确认板修订、P4 针号和线束导通，记录板端实测电压与探针型号、固件、目标侧接线。确认独立 RS485 对端、端接与偏置，保存可达测点和仪器通道表。
+2. 在独立测试总线上以 115200 8N1 分别向两个方向送 `00 55 A5 FF`。保存接收方原始字节、差分波形与驱动释放标定。有可控回送的对端时，记录单次实际回送延迟。
+3. 从 RX-only 启动，在对端发送 `A5 5A 52 71` 前后读取计数。期望 `rx_bytes` 增加 4、末字节为 `71`、PD4 持低，线侧无应答。切到可武装候选后先重复静默检查，再发命令 `2`。同一请求应回 `A5 5A 72 71`，并保存终态与同步波形。
+4. 按矩阵分别执行单字节取消、部分超时、静默或断开和最短周转。每次刺激后先保存 `terminal.ticket` 和 `first_rx`，再开始下一试次。最后用命令 `1` 恢复 RX-only，确认静默后重新武装，以新序号验收。强制隔离的线侧试次等候可控故障注入条件。
 
 | 场景 | 刺激与记录 | 判据 |
 | --- | --- | --- |
