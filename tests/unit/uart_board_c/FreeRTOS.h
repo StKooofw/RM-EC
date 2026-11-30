@@ -12,5 +12,6 @@ typedef struct { unsigned int unused; } StaticTask_t;
 #define configMINIMAL_STACK_SIZE 128U
 #define configTICK_RATE_HZ 1000U
 #define portBYTE_ALIGNMENT 8U
+#define pdMS_TO_TICKS(ms) ((TickType_t)(ms))
 
 #endif

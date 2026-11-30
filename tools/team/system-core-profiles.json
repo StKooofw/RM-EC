@@ -1,0 +1,6008 @@
+{
+  "schema": 3,
+  "origin": "9cfd013201d28a54220a46f4e84c3d70b629ae78",
+  "known_options": [
+    "RMEC_ADC_BENCH",
+    "RMEC_BMI088_EXAMPLE",
+    "RMEC_BOARD_C_IST8310_DIAGNOSTIC",
+    "RMEC_BOARD_C_RTOS",
+    "RMEC_BOARD_C_SENSOR_DIAGNOSTIC",
+    "RMEC_CAN_BENCH",
+    "RMEC_CAN_BENCH_ACTIVE",
+    "RMEC_CAN_CAPTURE",
+    "RMEC_CAN_INSTANCE_VALIDATION",
+    "RMEC_CAN_INTERNAL_TEST",
+    "RMEC_CAN_MOTOR_CHAIN",
+    "RMEC_CAN_MOTOR_DROP",
+    "RMEC_CHASSIS_EXAMPLE",
+    "RMEC_CPU_PROFILE",
+    "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+    "RMEC_DMMC02_FPU_DIAGNOSTIC",
+    "RMEC_DMMC02_GPIO_V1",
+    "RMEC_DMMC02_I2C_V1",
+    "RMEC_DMMC02_PWM_DIAGNOSTIC",
+    "RMEC_DMMC02_REFEREE_921600",
+    "RMEC_DMMC02_RTOS",
+    "RMEC_DMMC02_SPI_DIAGNOSTIC",
+    "RMEC_DMMC02_UART_DIAGNOSTIC",
+    "RMEC_DMMC02_VL53L0X_DIAGNOSTIC",
+    "RMEC_DM_LISTEN",
+    "RMEC_INFRA_BENCH",
+    "RMEC_M3508_12RPM",
+    "RMEC_M3508_DROP",
+    "RMEC_M3508_ONCE",
+    "RMEC_M3508_POSITION",
+    "RMEC_ROBOT_FIXTURE",
+    "RMEC_RS485_ASYNC_BENCH",
+    "RMEC_RS485_BENCH",
+    "RMEC_RS485_ECHO_BENCH",
+    "RMEC_SPI2_DMA_BENCH",
+    "RMEC_TOPIC_BOARD_BENCH",
+    "RMEC_WHEELED_ROBOT"
+  ],
+  "dm_parameters": [
+    "RMEC_DM_COMMAND_ID",
+    "RMEC_DM_FEEDBACK_ID",
+    "RMEC_DM_POSITION_MAX",
+    "RMEC_DM_TIMEOUT_MS",
+    "RMEC_DM_TORQUE_MAX",
+    "RMEC_DM_VELOCITY_MAX"
+  ],
+  "entries": [
+    {
+      "id": "sc-0159667badfe",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_i2c",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "195-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-021bd91f6727",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_robot",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "160-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-06d8bb9d3245",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_INTERNAL_TEST",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "011-f407-debug",
+        "024-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-06f166f7b5e2",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "212-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-09e25cdd727b",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "191-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-0a5a05d63d36",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_pwm_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "313-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-0b6d76476741",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "177-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-0bf73b8f89bc",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "311-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-0d3f0de7d7e7",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_vl53l0x_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "184-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-0d8a915a0853",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_SPI2_DMA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "295-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-0df44eca7f1f",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_12RPM",
+        "RMEC_M3508_ONCE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "115-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-0ebc5cf24551",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_MOTOR_DROP",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "109-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-0f454a47c858",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "232-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-104575db8bdd",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_RS485_ASYNC_BENCH"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "297-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-1082a70d56aa",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_board_c_ist8310",
+      "effective": [
+        "RMEC_BOARD_C_IST8310_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "121-f407-debug",
+        "123-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-1088e18c8c73",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_topic",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "206-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-12cedb021b68",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_DROP"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "113-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-130ed8332dc5",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "291-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-14a03579d04e",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_ONCE",
+        "RMEC_M3508_POSITION"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "114-f407-release"
+      ]
+    },
+    {
+      "id": "sc-14ce976811bd",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "271-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-14f32f044a75",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_RS485_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "302-dmmc02-debug",
+        "305-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-14fc5b54d9b8",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "128-dmmc02-release",
+        "145-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-15082689d67b",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "290-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-1609a5f45425",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "096-f407-release"
+      ]
+    },
+    {
+      "id": "sc-173a1614f7ed",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "288-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-17e5c3530429",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "085-f407-release"
+      ]
+    },
+    {
+      "id": "sc-1c8b25b7784b",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_sensors_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_BOARD_C_SENSOR_DIAGNOSTIC",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "041-f407-release"
+      ]
+    },
+    {
+      "id": "sc-1e84c16f9138",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_INSTANCE_VALIDATION",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "090-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-1eaeb20f6702",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "243-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-20094fc8a55a",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "170-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-20c443ed2d10",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "231-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-218d7a28499d",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "274-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-2286b4e2b3b7",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "270-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-232766d0f7e7",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "166-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-24367bda6c83",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "085-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-24b317c2923d",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "190-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-24e799bc8604",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "001-f407-debug",
+        "014-f407-debug",
+        "087-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-25a48b4044f4",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_MOTOR_CHAIN",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "107-f407-release"
+      ]
+    },
+    {
+      "id": "sc-25f7fa91be91",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "133-dmmc02-release",
+        "150-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-260787355b03",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_bmi088_example_robot",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "028-f407-release"
+      ]
+    },
+    {
+      "id": "sc-26cae93dc353",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "258-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-292dbbaec7dc",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "254-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-2c8e5da96d28",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_INTERNAL_TEST",
+        "RMEC_CAN_MOTOR_CHAIN",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "108-f407-release"
+      ]
+    },
+    {
+      "id": "sc-2cc038322d71",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "088-f407-release"
+      ]
+    },
+    {
+      "id": "sc-2dc2a3004998",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "002-f407-release",
+        "015-f407-release"
+      ]
+    },
+    {
+      "id": "sc-2e70340273f2",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "265-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-2fddf7a45a86",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_ONCE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "013-f407-debug",
+        "026-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-2fe50145a249",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "212-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-319e7c7817c1",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "252-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-3221a23ba967",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "134-dmmc02-debug",
+        "151-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-32549965c832",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "126-dmmc02-release",
+        "143-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-327ec47a3bd6",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DM_LISTEN"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "273-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-32ff6915dbf1",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_sensors_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_BOARD_C_SENSOR_DIAGNOSTIC",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "041-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-3448eba6a33e",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "093-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-34c050d2acba",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "244-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-34f6b9a0e362",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "247-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-3702ed6b44a1",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_i2c",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "195-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-375af5edccfe",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "255-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-37cfbba2beaf",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "285-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-37e75b7829e0",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "278-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-38ffeaf74b0a",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "169-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-3a3125cfcc3e",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "246-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-3b173a56f6bb",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "267-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-3df633ccfac0",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "278-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-3e70b4d90b14",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "237-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-3e823628b26d",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "135-dmmc02-debug",
+        "152-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-3fdbf09deb4f",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "182-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-4006b7ff0487",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_i2c_vl53l0x",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "196-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-4092c4c3a028",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "088-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-418fa866bb9b",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_INSTANCE_VALIDATION",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "094-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-42011025bf9c",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_bmi088_example_can_bench",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "037-f407-release"
+      ]
+    },
+    {
+      "id": "sc-4308c00e9c2d",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "178-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-454b477b0a38",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "250-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-456bc8051ee5",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_topic",
+      "effective": [
+        "RMEC_DMMC02_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "266-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-46a49aa4d51c",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "005-f407-debug",
+        "018-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-47801aa62fd1",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "271-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-47dca6a56495",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "264-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-4a7c346c7a6a",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "287-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-4aa90b6c91fe",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_pwm",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "194-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-4bb05790d63d",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "bare",
+      "target": "",
+      "effective": [],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "307-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-4bc453934ecb",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "267-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-4c12ec25ebb4",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "127-dmmc02-debug",
+        "144-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-4d5a02d29d68",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "265-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-4eadf551e623",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_INSTANCE_VALIDATION",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "276-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-50832a54b647",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "230-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-50c400c74f36",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "136-dmmc02-debug",
+        "153-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-53613bc6138b",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "125-dmmc02-debug",
+        "142-dmmc02-debug",
+        "269-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-5443898f7a44",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "181-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-5585bcb9745f",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "137-dmmc02-debug",
+        "154-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-56d884afbaa5",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DM_LISTEN"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "277-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-57c36c0adf55",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_ONCE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "013-f407-release",
+        "026-f407-release"
+      ]
+    },
+    {
+      "id": "sc-581e28780985",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "007-f407-release",
+        "020-f407-release",
+        "086-f407-release"
+      ]
+    },
+    {
+      "id": "sc-5966b137ee13",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "246-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-5b574159aabf",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_INTERNAL_TEST",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "011-f407-release",
+        "024-f407-release"
+      ]
+    },
+    {
+      "id": "sc-5c6d34619ec9",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "135-dmmc02-release",
+        "152-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-5cbf0c8d4e7c",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "004-f407-debug",
+        "017-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-5d083b2c4d1a",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_12RPM",
+        "RMEC_M3508_ONCE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "115-f407-release"
+      ]
+    },
+    {
+      "id": "sc-5d7f5b5f36bf",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_SPI2_DMA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "295-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-5e241afaab3d",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_topic",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "130-dmmc02-debug",
+        "147-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-5f1654f13f3e",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "105-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-60d255ec8ed0",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "002-f407-debug",
+        "015-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-615a2b00f89d",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "003-f407-release",
+        "016-f407-release"
+      ]
+    },
+    {
+      "id": "sc-6172eb21fcb8",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_DROP"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "113-f407-release"
+      ]
+    },
+    {
+      "id": "sc-6199b53789e0",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "293-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-6241b6f5ff1c",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DM_LISTEN"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "095-f407-release"
+      ]
+    },
+    {
+      "id": "sc-62abdccb80cd",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "241-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-63d5a4f452bf",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "128-dmmc02-debug",
+        "145-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-650cb03a9a9f",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "216-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-660936aa6ea4",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "234-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-6629082e3add",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_ROBOT_FIXTURE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "103-f407-release"
+      ]
+    },
+    {
+      "id": "sc-677c1ba13b18",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_12RPM",
+        "RMEC_M3508_ONCE",
+        "RMEC_M3508_POSITION"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "117-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-68703ff11b63",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_pwm",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_SPI2_DMA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "312-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-69490f986e2b",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "168-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-69f35babf103",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "106-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-6a740fe7c54a",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "169-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-6a7e39a02956",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "289-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-6b0e2ed2ed38",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_12RPM",
+        "RMEC_M3508_ONCE",
+        "RMEC_M3508_POSITION"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "117-f407-release"
+      ]
+    },
+    {
+      "id": "sc-6b43aac34f8b",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_i2c_vl53l0x",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "196-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-6c276b7bd317",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_RS485_ASYNC_BENCH",
+        "RMEC_RS485_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "308-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-6dc3a05a282c",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_INSTANCE_VALIDATION",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "090-f407-release"
+      ]
+    },
+    {
+      "id": "sc-6f4a87c04ad5",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_sensors",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_BOARD_C_SENSOR_DIAGNOSTIC",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "009-f407-release",
+        "022-f407-release"
+      ]
+    },
+    {
+      "id": "sc-701d5da63169",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_gpio",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "236-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-71084958f7f4",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_pwm_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "313-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-710e5ee64bd1",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "",
+      "effective": [],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "307-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-733f284d118a",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "241-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-73f40ee50294",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "251-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-748c543c47a2",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "251-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-74cc2a96e611",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "140-dmmc02-release",
+        "157-dmmc02-release",
+        "261-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-74f3141adcbc",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "231-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-76594e604c77",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "125-dmmc02-release",
+        "142-dmmc02-release",
+        "269-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-7681a67b7baf",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "179-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-7702a8d5b51b",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "256-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-7876701657e1",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_board_c_readiness",
+      "effective": [
+        "RMEC_ADC_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "122-f407-release",
+        "124-f407-release"
+      ]
+    },
+    {
+      "id": "sc-78df176a90f5",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "292-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-79666997b5c7",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "286-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-7a5e2bd9fd7f",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_topic",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "202-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-7b7a14d31512",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "183-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-7be5e7fc77c7",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "264-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-7c71acc98685",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_pwm",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "194-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-7ca7d5762e2a",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "164-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-7e3585c31182",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "",
+      "effective": [],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "008-f407-release",
+        "010-f407-release",
+        "021-f407-release",
+        "023-f407-release",
+        "029-f407-release",
+        "030-f407-release",
+        "031-f407-release",
+        "032-f407-release",
+        "033-f407-release",
+        "034-f407-release",
+        "035-f407-release",
+        "036-f407-release",
+        "038-f407-release",
+        "039-f407-release",
+        "040-f407-release",
+        "042-f407-release",
+        "043-f407-release",
+        "044-f407-release",
+        "045-f407-release",
+        "046-f407-release",
+        "047-f407-release",
+        "048-f407-release",
+        "049-f407-release",
+        "050-f407-release",
+        "051-f407-release",
+        "052-f407-release",
+        "053-f407-release",
+        "054-f407-release",
+        "055-f407-release",
+        "056-f407-release",
+        "057-f407-release",
+        "058-f407-release",
+        "059-f407-release",
+        "060-f407-release",
+        "061-f407-release",
+        "062-f407-release",
+        "063-f407-release",
+        "064-f407-release",
+        "065-f407-release",
+        "066-f407-release",
+        "067-f407-release",
+        "068-f407-release",
+        "069-f407-release",
+        "070-f407-release",
+        "071-f407-release",
+        "072-f407-release",
+        "073-f407-release",
+        "074-f407-release",
+        "075-f407-release",
+        "076-f407-release",
+        "077-f407-release",
+        "078-f407-release",
+        "079-f407-release",
+        "080-f407-release",
+        "081-f407-release",
+        "097-f407-release",
+        "098-f407-release",
+        "099-f407-release",
+        "100-f407-release",
+        "101-f407-release",
+        "102-f407-release",
+        "116-f407-release",
+        "118-f407-release",
+        "120-f407-release"
+      ]
+    },
+    {
+      "id": "sc-7f4523d1970a",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "129-dmmc02-release",
+        "146-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-807daded4fe7",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_INTERNAL_TEST",
+        "RMEC_CAN_MOTOR_CHAIN",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "108-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-810854a290fd",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "138-dmmc02-debug",
+        "155-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-821106bbc942",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "270-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-830b005d6f05",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_board_c_readiness",
+      "effective": [
+        "RMEC_ADC_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "122-f407-debug",
+        "124-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-84c6f4ddb9cc",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "239-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-86658d142914",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "096-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-866a22174115",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "084-f407-release"
+      ]
+    },
+    {
+      "id": "sc-87c79d4205c2",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_topic",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "202-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-8a2b5e568f7c",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "290-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-8abd355b6563",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "233-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-8b2f88f2e29f",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_ONCE",
+        "RMEC_M3508_POSITION"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "114-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-8b43d6ba114c",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "190-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-8ba616abf155",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_vl53l0x_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "171-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-8ccc79f52f60",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_CAPTURE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "012-f407-debug",
+        "025-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-8ce72dcef6f9",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "287-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-8cf40b9c2abc",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_can_bench",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "173-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-8d32fd115d06",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_RS485_BENCH",
+        "RMEC_RS485_ECHO_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "303-dmmc02-release",
+        "306-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-8f194d29cbdf",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "089-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-92b6fc3fd543",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "183-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-935c5d1393f3",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DM_LISTEN"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "277-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-93d8c1494e4e",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "105-f407-release"
+      ]
+    },
+    {
+      "id": "sc-9644b1778c14",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "240-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-98743bef141f",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_12RPM"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "112-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-9895b6f1cef5",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "215-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-98b43d597bcb",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "311-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-98e4a920575c",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_can_bench",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "173-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-9934786f9cd4",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "274-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-9972ccb34e04",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "255-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-9a286b38d917",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_RS485_ASYNC_BENCH",
+        "RMEC_RS485_BENCH",
+        "RMEC_RS485_ECHO_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "309-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-9a44e21051ea",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "083-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-9a8826cb1f84",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "166-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-9ca9388ce9be",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_gpio",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "229-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-9db3ce94d53e",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "289-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-9dce5cffc3f0",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_MOTOR_DROP",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "109-f407-release"
+      ]
+    },
+    {
+      "id": "sc-9eed6a4df7a3",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "",
+      "effective": [],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "132-dmmc02-debug",
+        "141-dmmc02-debug",
+        "149-dmmc02-debug",
+        "158-dmmc02-debug",
+        "161-dmmc02-debug",
+        "162-dmmc02-debug",
+        "163-dmmc02-debug",
+        "165-dmmc02-debug",
+        "172-dmmc02-debug",
+        "174-dmmc02-debug",
+        "175-dmmc02-debug",
+        "176-dmmc02-debug",
+        "185-dmmc02-debug",
+        "186-dmmc02-debug",
+        "187-dmmc02-debug",
+        "188-dmmc02-debug",
+        "192-dmmc02-debug",
+        "193-dmmc02-debug",
+        "197-dmmc02-debug",
+        "198-dmmc02-debug",
+        "199-dmmc02-debug",
+        "200-dmmc02-debug",
+        "201-dmmc02-debug",
+        "203-dmmc02-debug",
+        "204-dmmc02-debug",
+        "205-dmmc02-debug",
+        "207-dmmc02-debug",
+        "208-dmmc02-debug",
+        "209-dmmc02-debug",
+        "210-dmmc02-debug",
+        "211-dmmc02-debug",
+        "217-dmmc02-debug",
+        "218-dmmc02-debug",
+        "219-dmmc02-debug",
+        "220-dmmc02-debug",
+        "221-dmmc02-debug",
+        "222-dmmc02-debug",
+        "223-dmmc02-debug",
+        "224-dmmc02-debug",
+        "225-dmmc02-debug",
+        "226-dmmc02-debug",
+        "227-dmmc02-debug",
+        "228-dmmc02-debug",
+        "235-dmmc02-debug",
+        "242-dmmc02-debug",
+        "248-dmmc02-debug",
+        "249-dmmc02-debug",
+        "253-dmmc02-debug",
+        "257-dmmc02-debug",
+        "260-dmmc02-debug",
+        "262-dmmc02-debug",
+        "263-dmmc02-debug",
+        "279-dmmc02-debug",
+        "280-dmmc02-debug",
+        "281-dmmc02-debug",
+        "282-dmmc02-debug",
+        "283-dmmc02-debug",
+        "284-dmmc02-debug",
+        "294-dmmc02-debug",
+        "296-dmmc02-debug",
+        "298-dmmc02-debug",
+        "299-dmmc02-debug",
+        "300-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-9efd5fce38b3",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "191-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-9f38871e44b8",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_RS485_BENCH",
+        "RMEC_RS485_ECHO_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "303-dmmc02-debug",
+        "306-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-9f62351a31d6",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "139-dmmc02-debug",
+        "156-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-a012189ee158",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CAN_INSTANCE_VALIDATION",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "272-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-a0c218af68c9",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "216-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-a0ebf4ed3324",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "178-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-a1a795f03338",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_CAPTURE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "012-f407-release",
+        "025-f407-release"
+      ]
+    },
+    {
+      "id": "sc-a1f85d6eaf36",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "084-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-a2f7215732d5",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "291-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-a3c876466c29",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_ADC_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "301-dmmc02-debug",
+        "304-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-a405567f10c6",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "240-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-a4474d8423ef",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "004-f407-release",
+        "017-f407-release"
+      ]
+    },
+    {
+      "id": "sc-a4a2ef5a52f0",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_12RPM",
+        "RMEC_M3508_DROP",
+        "RMEC_M3508_ONCE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "119-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-a4ad3372d79d",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DM_LISTEN"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "095-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-a4fcd5bbded3",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_CAPTURE",
+        "RMEC_CAN_MOTOR_DROP",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "110-f407-release"
+      ]
+    },
+    {
+      "id": "sc-a514128a39b8",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "181-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-a6e5193f4da4",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "159-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-a80057f2c19e",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "003-f407-debug",
+        "016-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-a9496deee95f",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "006-f407-release",
+        "019-f407-release"
+      ]
+    },
+    {
+      "id": "sc-a9b52683afe5",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "170-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-ab08874c5be5",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "252-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-ab53e3b0b681",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "104-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-ac03df3e8ea7",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "256-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-ae1d5ab09a17",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "093-f407-release"
+      ]
+    },
+    {
+      "id": "sc-af34d9b77aa3",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "286-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-afca85bc02cf",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_robot",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "160-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-b04584727d42",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "189-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-b047def5eedb",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_spi_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "310-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-b0fc163d457c",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "213-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-b1b6adae992b",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_POSITION"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "111-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-b293ef2c899e",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "131-dmmc02-release",
+        "148-dmmc02-release",
+        "268-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-b2b14f1e57fc",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "",
+      "effective": [],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "132-dmmc02-release",
+        "141-dmmc02-release",
+        "149-dmmc02-release",
+        "158-dmmc02-release",
+        "161-dmmc02-release",
+        "162-dmmc02-release",
+        "163-dmmc02-release",
+        "165-dmmc02-release",
+        "172-dmmc02-release",
+        "174-dmmc02-release",
+        "175-dmmc02-release",
+        "176-dmmc02-release",
+        "185-dmmc02-release",
+        "186-dmmc02-release",
+        "187-dmmc02-release",
+        "188-dmmc02-release",
+        "192-dmmc02-release",
+        "193-dmmc02-release",
+        "197-dmmc02-release",
+        "198-dmmc02-release",
+        "199-dmmc02-release",
+        "200-dmmc02-release",
+        "201-dmmc02-release",
+        "203-dmmc02-release",
+        "204-dmmc02-release",
+        "205-dmmc02-release",
+        "207-dmmc02-release",
+        "208-dmmc02-release",
+        "209-dmmc02-release",
+        "210-dmmc02-release",
+        "211-dmmc02-release",
+        "217-dmmc02-release",
+        "218-dmmc02-release",
+        "219-dmmc02-release",
+        "220-dmmc02-release",
+        "221-dmmc02-release",
+        "222-dmmc02-release",
+        "223-dmmc02-release",
+        "224-dmmc02-release",
+        "225-dmmc02-release",
+        "226-dmmc02-release",
+        "227-dmmc02-release",
+        "228-dmmc02-release",
+        "235-dmmc02-release",
+        "242-dmmc02-release",
+        "248-dmmc02-release",
+        "249-dmmc02-release",
+        "253-dmmc02-release",
+        "257-dmmc02-release",
+        "260-dmmc02-release",
+        "262-dmmc02-release",
+        "263-dmmc02-release",
+        "279-dmmc02-release",
+        "280-dmmc02-release",
+        "281-dmmc02-release",
+        "282-dmmc02-release",
+        "283-dmmc02-release",
+        "284-dmmc02-release",
+        "294-dmmc02-release",
+        "296-dmmc02-release",
+        "298-dmmc02-release",
+        "299-dmmc02-release",
+        "300-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-b2cd2855be4b",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "167-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-b3304d6e4985",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "082-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-b33f25f766cf",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DM_LISTEN"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "273-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-b3d62b2451d2",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "134-dmmc02-release",
+        "151-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-b60400b66634",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "027-f407-release"
+      ]
+    },
+    {
+      "id": "sc-b60af35921d1",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_vl53l0x_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "184-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-b6df8bf3d783",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "126-dmmc02-debug",
+        "143-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-b7082545e30c",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "234-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-b7e4cb3dd751",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "247-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-b87f28f7817b",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_bmi088_example_robot",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "028-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-ba2ae4b71d0b",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_gpio",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "229-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-ba2cbfe2984f",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "238-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-baa101a8d6a2",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "164-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-bbcc373a1b66",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "140-dmmc02-debug",
+        "157-dmmc02-debug",
+        "261-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-bbd61f928a66",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "106-f407-release"
+      ]
+    },
+    {
+      "id": "sc-bc3fc17f3464",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "288-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-bc7204832828",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "254-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-bd00c9298471",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "250-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-bd42fea97ae4",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "285-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-bf9cf61cc52b",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "139-dmmc02-release",
+        "156-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-c173bbc12ce1",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "136-dmmc02-release",
+        "153-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-c2031c51ffaf",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "",
+      "effective": [],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "008-f407-debug",
+        "010-f407-debug",
+        "021-f407-debug",
+        "023-f407-debug",
+        "029-f407-debug",
+        "030-f407-debug",
+        "031-f407-debug",
+        "032-f407-debug",
+        "033-f407-debug",
+        "034-f407-debug",
+        "035-f407-debug",
+        "036-f407-debug",
+        "038-f407-debug",
+        "039-f407-debug",
+        "040-f407-debug",
+        "042-f407-debug",
+        "043-f407-debug",
+        "044-f407-debug",
+        "045-f407-debug",
+        "046-f407-debug",
+        "047-f407-debug",
+        "048-f407-debug",
+        "049-f407-debug",
+        "050-f407-debug",
+        "051-f407-debug",
+        "052-f407-debug",
+        "053-f407-debug",
+        "054-f407-debug",
+        "055-f407-debug",
+        "056-f407-debug",
+        "057-f407-debug",
+        "058-f407-debug",
+        "059-f407-debug",
+        "060-f407-debug",
+        "061-f407-debug",
+        "062-f407-debug",
+        "063-f407-debug",
+        "064-f407-debug",
+        "065-f407-debug",
+        "066-f407-debug",
+        "067-f407-debug",
+        "068-f407-debug",
+        "069-f407-debug",
+        "070-f407-debug",
+        "071-f407-debug",
+        "072-f407-debug",
+        "073-f407-debug",
+        "074-f407-debug",
+        "075-f407-debug",
+        "076-f407-debug",
+        "077-f407-debug",
+        "078-f407-debug",
+        "079-f407-debug",
+        "080-f407-debug",
+        "081-f407-debug",
+        "097-f407-debug",
+        "098-f407-debug",
+        "099-f407-debug",
+        "100-f407-debug",
+        "101-f407-debug",
+        "102-f407-debug",
+        "116-f407-debug",
+        "118-f407-debug",
+        "120-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-c27d1ecd6dcc",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_topic",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "130-dmmc02-release",
+        "147-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-c349435a7fb7",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "275-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-c3dd5861608b",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "238-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-c43c19619120",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "180-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-c50083328deb",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_spi_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "310-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-c5b48fb55ebf",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "131-dmmc02-debug",
+        "148-dmmc02-debug",
+        "268-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-c5eb7087193e",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "233-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-c968589d4256",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "245-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-c98435c1c586",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_INSTANCE_VALIDATION",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "094-f407-release"
+      ]
+    },
+    {
+      "id": "sc-cac1f550c789",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DM_LISTEN"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "091-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-cbf5ff170442",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "259-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-cc6c452a8359",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "275-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-cc833ea965af",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "082-f407-release"
+      ]
+    },
+    {
+      "id": "sc-cc93fcfaa0e4",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_RS485_ASYNC_BENCH",
+        "RMEC_RS485_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "308-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-ced0fbe1ec38",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_bmi088_example_can_bench",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "037-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-cf0fd30ff7c8",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "292-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-d0376b3eaa03",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "214-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-d1bc5efa8455",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_gpio",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "236-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-d5ce76366613",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "245-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-d80590d6e1e9",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "244-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-d872cac132d1",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "129-dmmc02-debug",
+        "146-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-d8bcff188272",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm_i2c",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "258-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-da860ef25012",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_RS485_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "302-dmmc02-release",
+        "305-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-dad0e1a05315",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CAN_INSTANCE_VALIDATION",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "272-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-db9776782170",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "007-f407-debug",
+        "020-f407-debug",
+        "086-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-dd479125f383",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "177-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-dded01cf2d96",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "180-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-de5937be1802",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_POSITION"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "111-f407-release"
+      ]
+    },
+    {
+      "id": "sc-dee7c7138871",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "159-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-dfb98341a5f5",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "213-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-e18b0811de1e",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "027-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-e23734c3a057",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_topic",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "206-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-e2c2207fe4df",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "168-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-e33a94a31eaa",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "243-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-e3fb2bf1690a",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_ROBOT_FIXTURE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "103-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-e52e1b771051",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "214-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-e6969738c300",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "230-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-e6b7cd6debf4",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "005-f407-release",
+        "018-f407-release"
+      ]
+    },
+    {
+      "id": "sc-e80c37b413fe",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "092-f407-release"
+      ]
+    },
+    {
+      "id": "sc-e8b9d6859e26",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "239-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-eac220875523",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_12RPM"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "112-f407-release"
+      ]
+    },
+    {
+      "id": "sc-eac96bc6d032",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088_example_pwm",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_SPI2_DMA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "312-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-eb1a6ff39c68",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_RS485_ASYNC_BENCH",
+        "RMEC_RS485_BENCH",
+        "RMEC_RS485_ECHO_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "309-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-eb63f4491139",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "127-dmmc02-release",
+        "144-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-eba238228e7f",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_M3508_12RPM",
+        "RMEC_M3508_DROP",
+        "RMEC_M3508_ONCE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "119-f407-release"
+      ]
+    },
+    {
+      "id": "sc-ebf6341c6daf",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_RS485_ASYNC_BENCH"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "297-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-ec52a8803c49",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_bmi088",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_BMI088_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "137-dmmc02-release",
+        "154-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-ec73ef7fc434",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "138-dmmc02-release",
+        "155-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-edd40d21c361",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "092-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-ef5c4de61a8d",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_spi_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "167-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-efd4eb9e098d",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "232-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-efe3433abf29",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm_i2c_vl53l0x",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "259-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-f054c694f0e4",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_board_c_ist8310",
+      "effective": [
+        "RMEC_BOARD_C_IST8310_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "121-f407-release",
+        "123-f407-release"
+      ]
+    },
+    {
+      "id": "sc-f2bb54c12b0e",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu_bmi088_example",
+      "effective": [
+        "RMEC_BMI088_EXAMPLE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "189-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-f4bc8ae48712",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "001-f407-release",
+        "014-f407-release",
+        "087-f407-release"
+      ]
+    },
+    {
+      "id": "sc-f661cad24945",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "182-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-f6f3a95db8cf",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_i2c_vl53l0x_robot",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_I2C_V1",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_VL53L0X_DIAGNOSTIC",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "171-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-f70d19917a51",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_CAPTURE",
+        "RMEC_CAN_MOTOR_DROP",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "110-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-f724bd312570",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_robot",
+      "effective": [
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_REFEREE_921600",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_ROBOT_FIXTURE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "293-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-f820b1dbb63c",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_gpio_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_GPIO_V1",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "179-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-f86be108b268",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CAN_INSTANCE_VALIDATION",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "276-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-f8991372f559",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_MOTOR_CHAIN",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "107-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-f90172ca1b28",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_robot",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH_ACTIVE",
+        "RMEC_CPU_PROFILE",
+        "RMEC_WHEELED_ROBOT"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "104-f407-release"
+      ]
+    },
+    {
+      "id": "sc-f9163f719b64",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_topic",
+      "effective": [
+        "RMEC_DMMC02_RTOS",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "266-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-fa01a78bc666",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_sensors",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_BOARD_C_SENSOR_DIAGNOSTIC",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "009-f407-debug",
+        "022-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-fab9fd150f6b",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [
+        "RMEC_ADC_BENCH"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "301-dmmc02-release",
+        "304-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-fb37abe66682",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CHASSIS_EXAMPLE",
+        "RMEC_CPU_PROFILE"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "089-f407-release"
+      ]
+    },
+    {
+      "id": "sc-fba6c88b8f15",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DM_LISTEN"
+      ],
+      "mode": "reject",
+      "status": "reject",
+      "reason": "",
+      "aliases": [
+        "091-f407-release"
+      ]
+    },
+    {
+      "id": "sc-fcae3c44450f",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_TOPIC_BOARD_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "006-f407-debug",
+        "019-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-fd70b2c089ea",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_fpu",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_FPU_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "133-dmmc02-debug",
+        "150-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-fd913840f61c",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_uart_spi",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DMMC02_SPI_DIAGNOSTIC",
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "237-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-fd9506db26e1",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "083-f407-release"
+      ]
+    },
+    {
+      "id": "sc-ff7cda3298e9",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_pwm",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_PWM_DIAGNOSTIC",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_INFRA_BENCH"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "215-dmmc02-release"
+      ]
+    }
+  ],
+  "candidate_count": 626
+}

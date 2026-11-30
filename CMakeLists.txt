@@ -3,6 +3,7 @@ project(RMEC LANGUAGES NONE)
 
 set(RMEC_TARGET host CACHE STRING "RMEC target: host, board_c or dmmc02")
 set_property(CACHE RMEC_TARGET PROPERTY STRINGS host board_c dmmc02)
+set(RMEC_SYSTEM_CORE_PROFILE_ID "" CACHE STRING "Expected System Core image profile")
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)

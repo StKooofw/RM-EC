@@ -92,6 +92,7 @@ endif()
 target_link_options(${board_c_target} PRIVATE ${f407_cpu_flags} -nostartfiles
     "-T${board_c_linker}" -Wl,--gc-sections,--no-undefined
     "-Wl,-Map=$<TARGET_FILE_DIR:${board_c_target}>/${board_c_target}.map"
+    -Wl,--cref
     # Keep the I2C API and binding in the ELF for inspection while boot leaves I2C disabled.
     -Wl,--undefined=board_c_i2c3,--undefined=rmec_i2c_init,--undefined=rmec_i2c_deinit,--undefined=rmec_i2c_transfer)
 add_custom_command(TARGET ${board_c_target} POST_BUILD
@@ -196,4 +197,10 @@ if(RMEC_ADC_BENCH)
     target_include_directories(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/components/adc")
     target_sources(${board_c_target} PRIVATE stm32f407_adc.c "${board_c_bsp}/board_c_adc.c"
         "${PROJECT_SOURCE_DIR}/components/adc/rmec_adc.c" "${PROJECT_SOURCE_DIR}/tests/hardware/adc_observe.c")
+endif()
+include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")
+rmec_core_resolve_profile(${board_c_target} ${RMEC_TARGET})
+include("${PROJECT_SOURCE_DIR}/cmake/system-core-runtime.cmake")
+if(RMEC_BOARD_C_RTOS)
+    rmec_core_isolate_runtime(${board_c_target} "rtos/board_c_rtos.c" board_c)
 endif()

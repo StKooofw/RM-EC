@@ -33,8 +33,8 @@ foreach(kernel_target IN ITEMS freertos_kernel freertos_kernel_port)
 endforeach()
 
 target_compile_definitions(${target} PRIVATE RMEC_DMMC02_RTOS)
-target_sources(${target} PRIVATE rtos/dmmc02_hal_timebase_tim23.c)
-set_source_files_properties(rtos/dmmc02_hal_timebase_tim23.c
+target_sources(${target} PRIVATE rtos/dmmc02_hal_timebase_tim23.c rtos/dmmc02_rtos.c)
+set_source_files_properties(rtos/dmmc02_hal_timebase_tim23.c rtos/dmmc02_rtos.c
     PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror")
 if(RMEC_DMMC02_FPU_DIAGNOSTIC)
     target_compile_definitions(freertos_config INTERFACE RMEC_DMMC02_FPU_DIAGNOSTIC)

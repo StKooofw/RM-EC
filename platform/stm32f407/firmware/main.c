@@ -20,6 +20,8 @@ static rmec_status_t create_wheeled_robot_task(void *context)
 static const rmec_system_application_t application = {
     .create_task = create_wheeled_robot_task,
 };
+#elif defined(RMEC_CAN_BENCH)
+#include "assembly.h"
 #endif
 
 #ifdef RMEC_BOARD_C_IST8310_DIAGNOSTIC
@@ -130,6 +132,8 @@ int main(void)
     board_c_rtos_start(&system_state, status,
 #ifdef RMEC_WHEELED_ROBOT
                        &application
+#elif defined(RMEC_CAN_BENCH)
+                       &rmec_can_bench_application
 #else
                        NULL
 #endif

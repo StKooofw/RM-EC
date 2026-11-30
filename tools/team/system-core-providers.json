@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "runtime_base": {
+    "board_c": [
+      "STM32F407xx",
+      "USE_HAL_DRIVER",
+      "HSE_VALUE=12000000U",
+      "RMEC_BOARD_C_RTOS"
+    ],
+    "dmmc02": [
+      "STM32H723xx",
+      "USE_HAL_DRIVER",
+      "USER_VECT_TAB_ADDRESS",
+      "RMEC_DMMC02_RTOS"
+    ]
+  },
+  "can_hal": {
+    "board_c": "HAL_CAN_MODULE_ENABLED",
+    "dmmc02": "HAL_FDCAN_MODULE_ENABLED"
+  },
+  "runtime_includes": {
+    "board_c": [
+      "platform/stm32f407/firmware",
+      "platform/stm32f407/firmware/rtos",
+      "bsp/board_c",
+      "components/system",
+      "out/deps/FreeRTOS-Kernel-89592801dd8b73329a7583719b7e3567b50910e5/include",
+      "out/deps/FreeRTOS-Kernel-89592801dd8b73329a7583719b7e3567b50910e5/portable/GCC/ARM_CM4F",
+      "reference/board_c/11.ist8310/Drivers/CMSIS/Include",
+      "reference/board_c/11.ist8310/Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+      "reference/board_c/11.ist8310/Drivers/STM32F4xx_HAL_Driver/Inc",
+      "reference/board_c/11.ist8310/Inc"
+    ],
+    "dmmc02": [
+      "platform/stm32h7/firmware",
+      "platform/stm32h7/firmware/rtos",
+      "bsp/dmmc02",
+      "components/system",
+      "out/deps/FreeRTOS-Kernel-89592801dd8b73329a7583719b7e3567b50910e5/include",
+      "out/deps/FreeRTOS-Kernel-89592801dd8b73329a7583719b7e3567b50910e5/portable/GCC/ARM_CM4F",
+      "out/deps/dmmc02/cube/Drivers/CMSIS/Include",
+      "out/deps/dmmc02/device/Include",
+      "out/deps/dmmc02/hal/Inc"
+    ]
+  },
+  "runtime_flags": {
+    "board_c": [
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-mfpu=fpv4-sp-d16",
+      "-mfloat-abi=hard",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "dmmc02": [
+      "-mcpu=cortex-m7",
+      "-mthumb",
+      "-mfpu=fpv5-d16",
+      "-mfloat-abi=hard",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Werror=implicit-function-declaration"
+    ]
+  },
+  "runtime_object_exports": {
+    "board_c": {
+      "platform/stm32f407/firmware/main.c": [
+        "board_c_platform_time"
+      ],
+      "platform/stm32f407/firmware/rtos/timebase_tim7.c": [
+        "HAL_SuspendTick",
+        "HAL_ResumeTick"
+      ],
+      "platform/stm32f407/firmware/rtos/fpu_check.S": [
+        "board_c_fpu_check"
+      ],
+      "reference/board_c/11.ist8310/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c": [
+        "HAL_Delay",
+        "HAL_GetTick"
+      ],
+      "platform/rmec_cpu_profile.c": [
+        "rmec_cpu_profile_poll"
+      ]
+    },
+    "dmmc02": {
+      "platform/stm32h7/firmware/dmmc02_platform.c": [
+        "dmmc02_platform_init",
+        "dmmc02_platform_stop",
+        "dmmc02_platform_time"
+      ],
+      "bsp/dmmc02/dmmc02_gpio.c": [
+        "dmmc02_board"
+      ],
+      "platform/rmec_cpu_profile.c": [
+        "rmec_cpu_profile_poll"
+      ]
+    }
+  },
+  "runtime_archives": {
+    "components/system/librmec_system_core.a": {
+      "members": {
+        "rmec_system.c.obj": {
+          "source": "components/system/rmec_system.c",
+          "symbols": [
+            "rmec_system_init",
+            "rmec_system_create_application_task",
+            "rmec_system_get_state",
+            "rmec_system_start"
+          ]
+        },
+        "rmec_error.c.obj": {
+          "source": "components/system/rmec_error.c",
+          "symbols": [
+            "rmec_error_clear",
+            "rmec_error_read",
+            "rmec_error_record"
+          ]
+        },
+        "rmec_time.c.obj": {
+          "source": "components/system/rmec_time.c",
+          "symbols": [
+            "rmec_delay_ms",
+            "rmec_time_now_ms"
+          ]
+        }
+      }
+    },
+    "freertos-kernel/libfreertos_kernel.a": {
+      "members": {
+        "tasks.c.obj": {
+          "source": "out/deps/FreeRTOS-Kernel-89592801dd8b73329a7583719b7e3567b50910e5/tasks.c",
+          "symbols": [
+            "uxTaskGetStackHighWaterMark",
+            "vTaskDelay",
+            "vTaskStartScheduler",
+            "xTaskCreateStatic",
+            "xTaskDelayUntil",
+            "xTaskGetCurrentTaskHandle",
+            "xTaskGetIdleTaskHandle",
+            "xTaskGetSchedulerState",
+            "xTaskGetTickCount"
+          ]
+        }
+      }
+    }
+  }
+}

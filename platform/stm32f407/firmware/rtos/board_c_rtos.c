@@ -3,10 +3,6 @@
 
 #include <stddef.h>
 
-#if defined(RMEC_CAN_BENCH)
-#include <stdbool.h>
-bool rmec_can_bench_create_task(void);
-#endif
 #include "stm32f4xx_hal.h"
 
 #include "board_c_rtos.h"
@@ -184,11 +180,6 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
         rmec_system_create_application_task(system, application) != RMEC_OK) {
         board_c_rtos_fail(7U);
     }
-#if defined(RMEC_CAN_BENCH)
-    if (!rmec_can_bench_create_task()) {
-        board_c_rtos_fail(7U);
-    }
-#endif
 #ifdef RMEC_INFRA_BENCH
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());

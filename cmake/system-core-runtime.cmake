@@ -1,0 +1,129 @@
+include_guard(GLOBAL)
+
+function(rmec_core_isolate_runtime image source board)
+    get_property(mode GLOBAL PROPERTY RMEC_SYSTEM_CORE_MODE)
+    if(NOT mode)
+        message(FATAL_ERROR "System Core profile must be resolved before runtime integration")
+    endif()
+    if(NOT mode STREQUAL "isolated")
+        return()
+    endif()
+    get_target_property(sources "${image}" SOURCES)
+    set(runtime_sources)
+    set(image_sources)
+    foreach(item IN LISTS sources)
+        if(IS_ABSOLUTE "${item}")
+            set(absolute "${item}")
+        else()
+            get_filename_component(absolute "${item}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        endif()
+        if(absolute STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
+            list(APPEND runtime_sources "${item}")
+        else()
+            list(APPEND image_sources "${item}")
+        endif()
+    endforeach()
+    list(LENGTH runtime_sources runtime_source_count)
+    if(NOT runtime_source_count EQUAL 1)
+        message(FATAL_ERROR "Profile requires one RTOS runtime source ${source}, found=${runtime_sources}")
+    endif()
+    set_property(TARGET "${image}" PROPERTY SOURCES "${image_sources}")
+
+    if(board STREQUAL "board_c")
+        set(runtime_target rmec_board_c_rtos_runtime)
+        add_library(${runtime_target} OBJECT "${source}")
+        set(includes "${PROJECT_SOURCE_DIR}/platform/stm32f407/firmware"
+            "${PROJECT_SOURCE_DIR}/platform/stm32f407/firmware/rtos" "${PROJECT_SOURCE_DIR}/bsp/board_c"
+            "${PROJECT_SOURCE_DIR}/components/system" "${rmec_freertos_source}/include"
+            "${rmec_freertos_source}/portable/GCC/ARM_CM4F" "${board_c_cmsis}/Include"
+            "${board_c_cmsis}/Device/ST/STM32F4xx/Include" "${board_c_hal}/Inc" "${board_c_reference}/Inc")
+        if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT)
+            list(APPEND includes "${PROJECT_SOURCE_DIR}/reference/board_c/14.CAN/Drivers/STM32F4xx_HAL_Driver/Inc")
+            target_compile_definitions(${runtime_target} PRIVATE HAL_CAN_MODULE_ENABLED)
+        endif()
+        target_include_directories(${runtime_target} PRIVATE ${includes})
+        target_compile_definitions(${runtime_target} PRIVATE STM32F407xx USE_HAL_DRIVER HSE_VALUE=12000000U RMEC_BOARD_C_RTOS)
+        if(RMEC_CPU_PROFILE OR RMEC_INFRA_BENCH)
+            target_compile_definitions(${runtime_target} PRIVATE RMEC_CPU_PROFILE)
+        endif()
+        target_compile_options(${runtime_target} PRIVATE ${f407_cpu_flags} -ffunction-sections -fdata-sections
+            -Wall -Wextra -Werror $<$<CONFIG:Debug>:-Og> $<$<CONFIG:Release>:-Os>)
+    elseif(board STREQUAL "dmmc02")
+        set(runtime_target rmec_dmmc02_rtos_runtime)
+        add_library(${runtime_target} OBJECT "${source}")
+        set(includes "${PROJECT_SOURCE_DIR}/platform/stm32h7/firmware"
+            "${PROJECT_SOURCE_DIR}/platform/stm32h7/firmware/rtos" "${PROJECT_SOURCE_DIR}/bsp/dmmc02"
+            "${PROJECT_SOURCE_DIR}/components/system" "${rmec_freertos_source}/include"
+            "${rmec_freertos_source}/portable/GCC/ARM_CM4F" "${deps}/cube/Drivers/CMSIS/Include"
+            "${device}/Include" "${hal}/Inc")
+        if(RMEC_DMMC02_UART_DIAGNOSTIC)
+            list(APPEND includes "${PROJECT_SOURCE_DIR}/tests/hardware")
+        endif()
+        target_include_directories(${runtime_target} PRIVATE ${includes})
+        target_compile_definitions(${runtime_target} PRIVATE STM32H723xx USE_HAL_DRIVER USER_VECT_TAB_ADDRESS RMEC_DMMC02_RTOS)
+        if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT)
+            target_compile_definitions(${runtime_target} PRIVATE HAL_FDCAN_MODULE_ENABLED)
+        endif()
+        if(RMEC_CPU_PROFILE OR RMEC_INFRA_BENCH)
+            target_compile_definitions(${runtime_target} PRIVATE RMEC_CPU_PROFILE)
+        endif()
+        target_compile_options(${runtime_target} PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
+            -Werror=implicit-function-declaration $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>
+            -Wall -Wextra -Werror)
+    else()
+        message(FATAL_ERROR "Unsupported RTOS board ${board}")
+    endif()
+    set_property(TARGET ${runtime_target} PROPERTY RMEC_SYSTEM_CORE_ROLE runtime)
+    get_target_property(runtime_links ${runtime_target} LINK_LIBRARIES)
+    if(runtime_links)
+        message(FATAL_ERROR "Isolated RTOS runtime may not own link dependencies: ${runtime_links}")
+    endif()
+    get_target_property(runtime_sources ${runtime_target} SOURCES)
+    if(NOT runtime_sources STREQUAL "${source}")
+        message(FATAL_ERROR "Isolated runtime must contain exactly ${source}, got=${runtime_sources}")
+    endif()
+    get_target_property(runtime_links ${runtime_target} LINK_LIBRARIES)
+    if(NOT runtime_links OR runtime_links STREQUAL "runtime_links-NOTFOUND")
+        set(runtime_links "")
+    else()
+        message(FATAL_ERROR "Isolated runtime may not own link dependencies: ${runtime_links}")
+    endif()
+    foreach(property IN ITEMS INTERFACE_LINK_LIBRARIES INTERFACE_LINK_OPTIONS INTERFACE_LINK_DEPENDS
+            INTERFACE_SOURCES LINK_OPTIONS LINK_FLAGS LINK_DEPENDS)
+        get_target_property(value ${runtime_target} "${property}")
+        if(value)
+            message(FATAL_ERROR "Isolated runtime publishes forbidden ${property}: ${value}")
+        endif()
+    endforeach()
+    file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/system-core-runtime-$<CONFIG>.tsv"
+        CONTENT "target\t${runtime_target}\nsource\t${source}\nlinks\t${runtime_links}\nboard\t${board}\nconfig\t${CMAKE_BUILD_TYPE}\nimage\t${image}\nprofile\t${RMEC_SYSTEM_CORE_PROFILE_ID}\n")
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    if(NOT CMAKE_GENERATOR MATCHES "Ninja")
+        message(FATAL_ERROR "System Core contract gate requires Ninja depfile inspection")
+    endif()
+    get_filename_component(arm_bin "${CMAKE_C_COMPILER}" DIRECTORY)
+    find_program(arm_nm NAMES arm-none-eabi-nm PATHS "${arm_bin}" NO_DEFAULT_PATH REQUIRED)
+    set(gate_args --source "${PROJECT_SOURCE_DIR}" --build "${PROJECT_BINARY_DIR}"
+        --board "${board}" --config "${CMAKE_BUILD_TYPE}" --target "${image}"
+        --runtime-target "${runtime_target}" --runtime-source "${source}"
+        --profile "${RMEC_SYSTEM_CORE_PROFILE_ID}" --manifest "${RMEC_SYSTEM_CORE_MANIFEST}"
+        --policy "${PROJECT_SOURCE_DIR}/tools/team/system-core-providers.json"
+        --arm-bin "${arm_bin}" --nm "${arm_nm}" --ninja "${CMAKE_MAKE_PROGRAM}"
+        --workdir "${PROJECT_BINARY_DIR}/system-core-gate")
+    add_custom_command(TARGET ${image} PRE_LINK
+        COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/team/system_core_gate.py"
+            --stage prelink ${gate_args}
+        VERBATIM)
+    if(TARGET ${image}_hex)
+        add_custom_target(${image}_system_core_audit ALL
+            COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/team/system_core_gate.py"
+                --stage postlink ${gate_args}
+            DEPENDS ${image}_hex VERBATIM)
+    else()
+        add_custom_target(${image}_system_core_audit ALL
+            COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/team/system_core_gate.py"
+                --stage postlink ${gate_args}
+            DEPENDS ${image} VERBATIM)
+    endif()
+    target_sources(${image} PRIVATE $<TARGET_OBJECTS:${runtime_target}>)
+endfunction()
