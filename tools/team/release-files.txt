@@ -300,6 +300,7 @@ tests/unit/can_filter_mock/stm32f4xx_hal.h
 tests/unit/can_filter_mock/stm32h7xx_hal_fdcan.h
 tests/unit/can_filter_mock/stm32h7xx_hal.h
 tests/unit/CMakeLists.txt
+tests/unit/dmmc02_adc_mock/stm32h7xx_hal.h
 tests/unit/dmmc02_context_test.c
 tests/unit/dmmc02_gpio_mock/stm32h723xx.h
 tests/unit/dmmc02_gpio_mock/stm32h7xx_hal.h
@@ -361,6 +362,7 @@ tools/setup/board-c-deps.cmake
 tools/setup/check-tools.ps1
 tools/setup/dmmc02-deps.cmake
 tools/setup/dmmc02-freertos.cmake
+tests/unit/stm32h7_adc_test.c
 tools/team/check-increment.ps1
 tools/team/engineering.py
 tools/team/release-files.txt
