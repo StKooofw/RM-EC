@@ -307,6 +307,9 @@ tests/unit/dmmc02_i2c_mock/stm32h7xx_hal.h
 tests/unit/dmmc02_mock/FreeRTOS.h
 tests/unit/dmmc02_mock/stm32h7xx_hal.h
 tests/unit/dmmc02_mock/task.h
+tests/unit/dmmc02_spi_dma/CMakeLists.txt
+tests/unit/dmmc02_spi_dma/spi_dma_test.c
+tests/unit/dmmc02_spi_dma/stm32h7xx_hal.h
 tests/unit/dmmc02_uart_mock/stm32h7xx_hal.h
 tests/unit/rmec_bmi088_test.c
 tests/unit/rmec_build_smoke.c
