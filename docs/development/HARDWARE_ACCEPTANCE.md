@@ -4,7 +4,7 @@
 
 | Issue / 工作流 | 当前状态与前置条件 | 执行步骤与判定 |
 | --- | --- | --- |
-| [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | **NOT TESTED**。Board C 和 MC02 均需真实 DBUS、裁判对端与采样链路。锁定通过独立复审的 #4/#9 组合候选。MC02 新镜像受 #18 约束。 | 接入真实输入并采集已发送和已解码数量。验持续 RX、溢出与错误恢复、V1 同步诊断兼容，以及 MC02 921600 持续吞吐。按工装判据对账丢失、错误、峰值和恢复前后的新帧。 |
+| [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | 2026-11-30 **NOT TESTED**。主机枚举仍见 ST-LINK 和 Horco COM5。现场待核实 Board C ST-LINK 到目标的线束及供电、执行器隔离，以及两板的真实 DBUS、裁判对端与采样链路。MC02 新镜像写入受 #18 门禁约束，保持 **BLOCKED**。 | 锁定通过独立复审的 #4/#9 组合候选。Board C Sector 0/1 各两份历史全量读回和恢复文件已离线逐字节复核，组合候选覆盖两个扇区且整扇区预期已生成。现场核实身份和隔离后，按双板流程新采两份写前读回，覆盖两个扇区。真实输入验收记录发送与接收、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
 | [#15 CAN](https://github.com/StKooofw/RM-EC/issues/15) | **NOT TESTED**。两板需隔离总线、端接、真实活动对端和抓帧设备。锁定包含 #5 已审修复的集成候选及 #10 工装。 | 对端核验帧和 ACK。分别记录发送终态、定序接收、接受和拒绝的过滤帧、FIFO 溢出以及硬件报告的 Bus-Off。恢复后重新验证新帧和 ACK。 |
 | [#16 RS485](https://github.com/StKooofw/RM-EC/issues/16) | **NOT TESTED**。MC02 P4 新候选受 #18 约束。确认真实对端、终端、差分采样和 P4 模式。使用包含 #6 实现的集成候选及 #11 工装。 | 先同步采集 DE/RE 与 A/B，测外部末位、线路释放和半双工周转。精确 USART2 内部 TC 到 A/B 释放的延迟需经同步校验的观测链路，保持待验，见 [RS485 工装判据](https://github.com/StKooofw/RM-EC/blob/004925a4b1bd24b05ae6bc5658e94319c49691ad/docs/development/rs485-p4-bench-validation.md)。用真实对端验证应答、部分发送、中止和超时，恢复后对账一条独立的新应答。 |
 | [#18 MC02 Flash 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | 独立路径 **NOT TESTED / BLOCKED**，写入 **BLOCKED**。独立有线探针、实际线束和供电待确认。 | 按 [PR #3 安全附录](https://github.com/StKooofw/RM-EC/blob/f900229b65a995851b1d40431f4eac456299187c/docs/development/ra02-independent-probe-readiness.md)核对 MCU 身份、两次完整只读备份、哈希及恢复载荷。现场准入与写入门禁分别记录。 |
