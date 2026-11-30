@@ -29,6 +29,7 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 | --- | --- | --- |
 | #4 | `develop` `93ec76f`，head `bba661eea44aa6f323978b8acbb22388fee5850a` | #12 补丁等价于 `bff55f2`。#7/#9 已有功能基线 `a7868be`。最新 #4 只增加已复审的发布清单，后续组合须纳入该增量。 |
 | #7 | base `feature/ra03-uart-review` `a7868be`，head `ae03310ffc8369bf7db4ce108de28723956820c9` | #4、#5 `27b705a` 和 #6 `d9f7efc` 均为祖先。三点差集与归集 #4 前的总线增量等价。 |
+| #8 | `develop` `93ec76f`，2026-11-30 实时核对 head `d04203c35b5b9a4a6c2a9366d4823d3c156a6a51` | 发布快照记录的历史 head 为 `779d0bdd9479f48497ccabf0727e1276ae2084b6`。[PR CI](https://github.com/StKooofw/RM-EC/actions/runs/46371663519) 和 [push CI](https://github.com/StKooofw/RM-EC/actions/runs/46371655109) 通过。 |
 | #9 | base `feature/ra03-uart-review` `a7868be`，head `d339e7dd0f815cc102178a1695e146e688c71e76` | #4 为祖先。三点差集限两份 UART 验收文件。 |
 | #10 | base `codex/ra-04c-can-impl` `27b705a`，head `19f32076589565fd333fc5358f829bb500515756` | #5 最终 head 已纳入，重复恢复修订已通过独立复审。#7 进入目标后再复查 CAN 工装三点差集。 |
 | #11 | base `codex/ra-04d-rs485-impl` `d9f7efc`，head `004925a4b1bd24b05ae6bc5658e94319c49691ad` | 确认 #7 已包含 #6。#11 只归集工装增量。 |
@@ -41,7 +42,7 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 | #26 | `develop` `93ec76f`，head `81c88504062331561715219bad411d4ba9bd5e0d` | H723 ADC12 启动超时复位及重试恢复独立复审通过。 |
 | #27 | `develop` `93ec76f`，head `84092225d7d4c6b16bcb4cbd4777f17c049027b8` | Board C TIM5 RGB 三路 PWM，共用计数器时基且独立通道所有权，独立复审通过。波形实测待验。 |
 | #28 | `develop` `93ec76f`，head `a6446aa739854b3b5d2a9b5a826a761705865468` | 设计独立复审通过。首个实现叠加此审查版本，Robot 迁移继续依赖获准的组合基线。 |
-| #29 | `feature/generic-motor-service-design` `a6446aa`，head `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 已通过独立复审。合并顺序跟随 #28，Robot 迁移另需获准组合基线。 |
+| #29 | `feature/generic-motor-service-design` `a6446aa`，head `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | [PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296337669) 与 [push CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296332670) 通过。独立复审待完成。实板 NOT TESTED。合并顺序跟随 #28，Robot 迁移另需获准组合基线。 |
 | #3 | `develop` `93ec76f`，head `965255fd1853d9d69ba136159526e4f98423a31c` | 双板验收指南可离线读取 #18 门禁。文档独立增量已审，写入 BLOCKED。 |
 | #19 | `develop` `93ec76f`，head `d1be4404fb78bcf0d2f7a3717ede08838a7f40dc` | 启动前置证据和恢复合同已通过独立增量复审。生产实施等待公共组合基线，RS485 同步 V1 为后续独立实现。 |
 | #30 | `develop` `93ec76f`，head `999f2d1bff4d09a170bb272edfb1a975631d29c9` | 源码包 Host 对账独立复审通过。当前基线可单独审阅，归集功能分支时须同时更新相关源码清单。 |

@@ -11,7 +11,7 @@
 | UART / #14 | `feature/ra03-uart-review` 的启动和运行期恢复通过独立技术复审。`feature/uart-bench-validation` 已跟进 #4，复验正式镜像、同步 V1 和 RX 工装。 |
 | CAN / #15 | `feature/can-bench-validation` 的恢复取证修订已推送。检查同一次 Bus-Off 恢复代次、有效首帧和真实 ACK 取证入口。 |
 | RS485 / #16 | `feature/rs485-bench-validation` 的半帧超时和终态票据修订已通过独立复审。真实对端与精确 TC 同步采样均待验。 |
-| 架构与工程 / #13、#17、#18 | SPI2 DMA/BMI088 的补丁和专项 CI 已交付，双板 Topic 工装独立交付。Motor Service 双配置和诊断故障留存分别在 #22、#23 交付并通过独立复审。I2C 组合读恢复 #25、ADC12 启动超时恢复 #26 与 Board C RGB PWM #27 均已交付并通过独立复审。Motor Supervision 的设计 #28 与首个实现 #29 均通过独立复审。现阶段保留 Robot 和旧 DJI 服务。包含监督首包的本地源码候选已通过空目录复建。#17 双板 RTOS 实施前置核查已完成，#19 设计增量已通过独立复审。各分支已补齐组合候选所需的源码清单。完整候选已从空目录复建通过，待团队审查与归集。#19 实施等待已审的组合基线。#18 写入 **BLOCKED**。 |
+| 架构与工程 / #13、#17、#18 | SPI2 DMA/BMI088 的补丁和专项 CI 已交付，双板 Topic 工装独立交付。Motor Service 双配置和诊断故障留存分别在 #22、#23 交付并通过独立复审。I2C 组合读恢复 #25、ADC12 启动超时恢复 #26 与 Board C RGB PWM #27 均已交付并通过独立复审。Motor Supervision 的设计 #28 通过独立复审。首个实现 #29 同 SHA CI 通过，独立复审待完成，实板 NOT TESTED。现阶段保留 Robot 和旧 DJI 服务。包含监督首包的本地源码候选已通过空目录复建。#17 双板 RTOS 实施前置核查已完成，#19 设计增量已通过独立复审。各分支已补齐组合候选所需的源码清单。完整候选已从空目录复建通过，待团队审查与归集。#19 实施等待已审的组合基线。#18 写入 **BLOCKED**。 |
 
 ### 本轮远端交付
 
@@ -31,7 +31,7 @@
 | [#26 ADC 启动恢复](https://github.com/StKooofw/RM-EC/pull/26) `81c88504062331561715219bad411d4ba9bd5e0d` | ADCAL、ADRDY 超时后仅清理本次获取的 ADC12 组资源；Host 94/94、双板 ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46281432867)，独立复审通过。 |
 | [#27 Board C RGB PWM](https://github.com/StKooofw/RM-EC/pull/27) `84092225d7d4c6b16bcb4cbd4777f17c049027b8` | TIM5 RGB 三路静态绑定，PSC/ARR 共享、通道独立、UART 所有权保护。Host 90/90、ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46282672970)，独立复审通过；波形 NOT TESTED。 |
 | [#28 Motor Supervision 设计](https://github.com/StKooofw/RM-EC/pull/28) `a6446aa739854b3b5d2a9b5a826a761705865468` | 明确 L6 所有权、无协议依赖的独立链接目标、旧样本拒绝及断流恢复边界。双架构 C11 声明检查、15 个文档链接和 [PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46294216399) 通过。独立设计复审通过，PR 开放。 |
-| [#29 Motor Supervision 首包](https://github.com/StKooofw/RM-EC/pull/29) `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 独立监督模块和两条实际 Host 消费夹具通过复审。达妙故障周期撤销旧请求、PWM 重使能后等待新命令均通过负向对照。分支 Host 93/93、双板独立链接 Debug/Release 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296337669)。PR 以 #28 为基线且开放。 |
+| [#29 Motor Supervision 首包](https://github.com/StKooofw/RM-EC/pull/29) `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 独立监督模块和两条实际 Host 消费夹具已完成软件验证。达妙故障周期撤销旧请求、PWM 重使能后等待新命令均通过负向对照。分支 Host 93/93、双板独立链接 Debug/Release 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296337669) 与 [push CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296332670) 通过。独立复审待完成，实板 NOT TESTED。PR 以 #28 为基线且开放。 |
 | [#3 离线安全说明](https://github.com/StKooofw/RM-EC/pull/3) `965255fd1853d9d69ba136159526e4f98423a31c` | 双板验收指南在包内保留 #18 只读与写入门禁、Board C Sector 1 保全。独立增量复审通过，[CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297514411)。 |
 | [#19 启动边界](https://github.com/StKooofw/RM-EC/pull/19) `d1be4404fb78bcf0d2f7a3717ede08838a7f40dc` | 设计增量通过独立复审，[CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297959362)。基于 `64700005` 的实际 ARM 对象六种组合复验通过，链接夹具 8 拒绝、6 允许，Host 123/123。明确 TIM7 与 UART 双路独立恢复。生产实施等待门禁批准的共同基线。 |
 | [#30 源码包 Host 门禁](https://github.com/StKooofw/RM-EC/pull/30) `999f2d1bff4d09a170bb272edfb1a975631d29c9` | 从 ZIP 解包运行 Host 并对账测试名称，独立复审通过，[CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46362699759)。完整组合通过 123 项，缺九项的包虽通过自身测试，仍被清单对账拒绝。 |
