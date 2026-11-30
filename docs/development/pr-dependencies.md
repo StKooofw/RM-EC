@@ -27,7 +27,7 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 
 | PR | 基线和 head | 归集顺序 |
 | --- | --- | --- |
-| #4 | `develop` `93ec76f`，head `a7868be15445f6dd005ab31dd7bd6ad750f66db3` | #12 补丁等价于 `bff55f2`。调度时钟修订已过独立技术复审，作为 #7 和 #9 的 UART 基线。 |
+| #4 | `develop` `93ec76f`，head `bba661eea44aa6f323978b8acbb22388fee5850a` | #12 补丁等价于 `bff55f2`。#7/#9 已有功能基线 `a7868be`。最新 #4 只增加已复审的发布清单，后续组合须纳入该增量。 |
 | #7 | base `feature/ra03-uart-review` `a7868be`，head `ae03310ffc8369bf7db4ce108de28723956820c9` | #4、#5 `27b705a` 和 #6 `d9f7efc` 均为祖先。三点差集与归集 #4 前的总线增量等价。 |
 | #9 | base `feature/ra03-uart-review` `a7868be`，head `d339e7dd0f815cc102178a1695e146e688c71e76` | #4 为祖先。三点差集限两份 UART 验收文件。 |
 | #10 | base `codex/ra-04c-can-impl` `27b705a`，head `19f32076589565fd333fc5358f829bb500515756` | #5 最终 head 已纳入，重复恢复修订已通过独立复审。#7 进入目标后再复查 CAN 工装三点差集。 |
