@@ -39,6 +39,18 @@ jobs:
           Write-Host 'Configure host-debug'
           cmake --preset host-debug
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $checkoutInventory = ctest --preset host-debug --show-only=json-v1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $archiveInventory = ctest --test-dir (Join-Path $unpacked 'out/build/host-debug') --show-only=json-v1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $checkoutTests = @(($checkoutInventory | ConvertFrom-Json).tests.name)
+          $archiveTests = @(($archiveInventory | ConvertFrom-Json).tests.name)
+          $testDifferences = Compare-Object $checkoutTests $archiveTests -CaseSensitive
+          if ($testDifferences) {
+            $testDifferences | Format-Table -AutoSize
+            throw 'The source archive and checkout register different Host tests (<= checkout, => archive)'
+          }
+          Write-Host "Archive and checkout register the same $($checkoutTests.Count) Host tests"
           Write-Host 'Build host-debug'
           cmake --build --preset host-debug --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
