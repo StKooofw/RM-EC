@@ -44,7 +44,7 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 | #28 | `develop` `93ec76f`，head `a6446aa739854b3b5d2a9b5a826a761705865468` | 设计独立复审通过。首个实现叠加此审查版本，Robot 迁移继续依赖获准的组合基线。 |
 | #29 | `feature/generic-motor-service-design` `a6446aa`，head `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | [PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296337669) 与 [push CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296332670) 通过。独立对话复审 **PASS**。GitHub Review 未提交，PR 开放、未合并。实板 **NOT TESTED**。合并顺序跟随 #28，Robot 迁移另需获准组合基线。 |
 | #3 | `develop` `93ec76f`，head `965255fd1853d9d69ba136159526e4f98423a31c` | 双板验收指南可离线读取 #18 门禁。文档独立增量已审，写入 BLOCKED。 |
-| #19 | `develop` `93ec76f`，head `d1be4404fb78bcf0d2f7a3717ede08838a7f40dc` | 启动前置证据和恢复合同已通过独立增量复审。生产接入 **HOLD**。隔离门禁已复现组合缺失，合入前须独立核对实际镜像的登记完整性并确认公共组合基线。RS485 同步 V1 为后续独立实现。 |
+| #19 | `develop` `93ec76f`，2026-11-30 核对的远端 head `ca049b99ab921768bcf4740754805f298cf5d2e1` | 当前 head 的 [PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46368287412) 和 [push CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46368281851) 均通过。历史设计审查证据 SHA `d1be4404fb78bcf0d2f7a3717ede08838a7f40dc` 的启动前置证据和恢复合同已通过独立增量复审。后续清单增量也已独立复审。GitHub 未收到正式 Review。PR 开放、未合并。生产接入 **HOLD**。隔离门禁已复现组合缺失，合入前须独立核对实际镜像的登记完整性并确认公共组合基线。RS485 同步 V1 为后续独立实现。 |
 | #30 | `develop` `93ec76f`，head `999f2d1bff4d09a170bb272edfb1a975631d29c9` | 源码包 Host 对账独立复审通过。当前基线可单独审阅，归集功能分支时须同时更新相关源码清单。 |
 
 后续清单增量已独立复审。#7 `9cfd013`、#9 `f19994b`、#10 `e3ad6f0`、#11 `6b67bc7`、#19 `ca049b9`、#20 `e991414`、#26 `33e7403`、#28 `5b17e49` 和 #30 `89a6d1f`。以实际远端提交组成的候选只在发布清单发生加法冲突，已在仓库外完成合并预演和复建。归集时按本表原有顺序核验实际基线及同 SHA CI。
