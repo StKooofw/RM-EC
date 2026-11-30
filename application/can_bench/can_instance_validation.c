@@ -63,6 +63,7 @@ volatile can_validation_report_t rmec_can_validation_report;
 
 static rmec_can_instance_t instance;
 static can_validation_report_t report;
+static bool rx_sequence_initialized;
 static bool can_claimed;
 static bool previous_bus_off_detected;
 static uint32_t previous_bus_off_detected_ms, previous_bus_off_generation;
@@ -146,10 +147,15 @@ static bool record_rx(const rmec_can_rx_result_t *rx)
     }
     const uint32_t sequence = (uint32_t)frame->data[4] | ((uint32_t)frame->data[5] << 8U) |
                               ((uint32_t)frame->data[6] << 16U) | ((uint32_t)frame->data[7] << 24U);
-    if (report.rx_probe + report.rx_peer == 1U) { report.rx_first_ms = now_ms(); }
-    else if (sequence != report.rx_last_sequence + 1U) { ++report.rx_out_of_order; }
+    const uint32_t received_ms = now_ms();
+    if (!rx_sequence_initialized) {
+        report.rx_first_ms = received_ms;
+        rx_sequence_initialized = true;
+    } else if (sequence != report.rx_last_sequence + 1U) {
+        ++report.rx_out_of_order;
+    }
     report.rx_last_sequence = sequence;
-    report.rx_last_ms = now_ms();
+    report.rx_last_ms = received_ms;
     return true;
 }
 
@@ -262,6 +268,7 @@ static void run(uint32_t command)
         .start_status = RMEC_ERROR_NOT_INITIALIZED, .restore_status = RMEC_ERROR_NOT_INITIALIZED,
         .bus_off_detected = bus_off_detected, .bus_off_detected_ms = bus_off_detected_ms,
         .bus_off_generation = bus_off_generation};
+    rx_sequence_initialized = false;
     remember_generation();
     publish();
     if (state() == RMEC_CAN_FAULTED && command != RECOVER) {

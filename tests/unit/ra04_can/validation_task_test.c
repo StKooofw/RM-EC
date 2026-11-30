@@ -5,9 +5,11 @@
 /* Exercise the actual firmware task without publishing its private debugger layout. */
 #include "../../../application/can_bench/can_instance_validation.c"
 
+#define INITIAL_TICK (UINT32_MAX - 1U)
+
 static jmp_buf done;
 static TaskFunction_t entry;
-static TickType_t tick;
+static TickType_t tick = INITIAL_TICK;
 static rmec_can_mode_t controller_mode;
 static rmec_can_hw_tx_t controller_tx;
 static rmec_can_frame_t fifo;
@@ -104,7 +106,7 @@ static void issue(uint32_t command)
 void vTaskDelay(TickType_t ticks)
 {
     const can_validation_report_t evidence = rmec_can_validation_report;
-    CHECK((evidence.snapshot & 1U) == 0U && tick < 2000U);
+    CHECK((evidence.snapshot & 1U) == 0U && tick - INITIAL_TICK < 2000U);
     tick += ticks;
     if (!evidence.running && evidence.command == RECOVER && stage == 9U) {
         CHECK(!rx_pending);
@@ -133,11 +135,31 @@ void vTaskDelay(TickType_t ticks)
     case 0:
         CHECK(evidence.command == SILENT && evidence.command_status == RMEC_OK);
         CHECK(controller_mode == RMEC_CAN_SILENT && starts == 1U && submissions == 0U);
-        post_peer(1U);
+        post_peer(41U);
+        fifo.data[0] = 0U;
         ++stage;
         break;
     case 1:
-        CHECK(evidence.rx_peer == 1U && evidence.rx_last_sequence == 1U && evidence.tx_accepted == 0U);
+        CHECK(evidence.rx_bad_payload == 1U && evidence.tx_accepted == 0U);
+        if (evidence.rx_peer == 1U) {
+            CHECK(evidence.now_ms == UINT32_MAX && evidence.rx_last_ms == 0U);
+            post_peer(42U);
+            break;
+        }
+        if (evidence.rx_peer == 2U) {
+            CHECK(evidence.now_ms == 0U && evidence.rx_last_sequence == 42U);
+            CHECK(evidence.rx_first_ms == 0U && evidence.rx_last_ms == 0U && evidence.rx_out_of_order == 0U);
+            post_peer(43U);
+            break;
+        }
+        if (evidence.rx_peer == 3U) {
+            CHECK(evidence.rx_last_sequence == 43U && evidence.rx_last_ms == 1U);
+            CHECK(evidence.rx_first_ms == 0U && evidence.rx_out_of_order == 0U);
+            post_peer(45U);
+            break;
+        }
+        CHECK(evidence.rx_peer == 4U && evidence.rx_last_sequence == 45U);
+        CHECK(evidence.rx_first_ms == 0U && evidence.rx_last_ms == 2U && evidence.rx_out_of_order == 1U);
         issue(LOOPBACK);
         break;
     case 2:
@@ -197,6 +219,8 @@ void vTaskDelay(TickType_t ticks)
         CHECK(evidence.recovery_duration_ms == evidence.finished_ms - evidence.started_ms);
         CHECK(evidence.recovery_rx_frames == 1U && evidence.rx_peer == 2U && evidence.rx_bad_payload == 1U);
         CHECK(evidence.rx_last_sequence == 12U && evidence.recovery_rx_first_ms == evidence.rx_last_ms);
+        CHECK(evidence.rx_last_ms != 0U && evidence.rx_first_ms == evidence.rx_last_ms);
+        CHECK(evidence.rx_out_of_order == 0U);
         successful_recovery_generation = evidence.recovery_generation;
         issue(RECOVER);
         break;
