@@ -152,6 +152,7 @@ docs/architecture/original-proposal.txt
 docs/architecture/overview.md
 docs/architecture/peripheral-roadmap.md
 docs/architecture/roadmap.md
+docs/architecture/system-core-boundary-design.md
 docs/architecture/system_core.md
 docs/architecture/timer-resource-audit.md
 docs/coding_standard/c11.md
