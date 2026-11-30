@@ -156,3 +156,11 @@ Codex 在归档时清理了九个托管检出。已按原路径、原分支和�
 早期项目初始化、原方案对照与版本历史核查保留为历史参考，均使用主工作区。可独立核对的主线提交见上表。其各自当时未提交的独立快照不能从现有远端分支反推。
 
 当前堆叠审阅的完整基线、SHA 与合入顺序见 [PR 依赖表](pr-dependencies.md)。表中组合回归与实板状态分别登记。
+
+## 2026-11-30 通信堆叠离线复建
+
+总控重新读取实时远端状态后，为待集成通信栈建立独立检出并进行顺序合成复建。基线 `main`/`develop` 均为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。参与工作分支为 #4 `bba661eea44aa6f323978b8acbb22388fee5850a`、#7 `9cfd013201d28a54220a46f4e84c3d70b629ae78`、#9 `f19994ba598166250a53e6c0791ccd8955560456`、#10 `1a20ff5da612eec3eb5f00273aacb496674f4e2a`、#11 `2e6e38168f946f524813fd4be95fb237adaae8f7`。这些 head 的 PR/Push Actions 均成功，PR 均保持 OPEN。
+
+`#4 → #7 → #9 → #10 → #11` 的实时 head 顺序回放无树冲突。#5 的 CAN 实现和 #6 的 RS485 实现已是 #7 祖先，不再另行重复叠加。#12 的修复等价包含在 #4；单独预演 #12→#4 会与 `tests/unit/uart_board_c/FreeRTOS.h` 冲突。离线最终候选 `128ed7f4eba635c1e7202fe9e363ba5fd7544117` Host 111/111，十个板级 ARM Debug/Release 或台架构建通过，30 个 ELF/MAP/HEX 均生成，HEX 与 ELF 重导出的 Intel HEX 一致。ARM 编译警告 0。Host 存在既有 MSVC C4819，Robot CMake preset 另有既有未使用变量警告。
+
+候选提交没有推送，没有 PR，也没有合并。它只证明当前通信栈差集可以组合与构建，不代表独立审查门禁、线上集成或实板通过。实板状态继续 NOT TESTED，Issue #18 写入 BLOCKED。逐 PR 文件差集和 merge-base 记录、完整原始日志及 30 个产物 SHA-256 索引见主控外置证据目录 `E:/RM-EC-evidence/2026-11-30-pr-stack-retarget/`。

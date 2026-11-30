@@ -73,3 +73,9 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 将 #3、#9、#10 和 #11 的先前提交 `05fc801` 合成到 #7，得到树 `ebd2d577abfaf1b55f7c158172f102fa8d5fee14`，文件无合并冲突，`git diff --cached --check` 通过。总控复验 Host 108/108、ARM 7/7。ARM 覆盖两板 Robot Debug、MC02 Robot 921600、双板 CAN 实例台架、MC02 P4 异步 RX-only 和 Echo。此组合仅用于审查验证，候选均待相应线侧验收。
 
 仓库外已保全 7,150 份现有原始证据、卷影恢复文件及回归产物，并逐文件复读校验 SHA-256。RA-03f、RA-04a、RA-04b 的原工作树忽略目录未在卷影中找到，保留对应 Actions 日志和可审查提交。RA-02 跨探针归档、近期 Flash 转储和恢复载荷留有校验副本。MC02 新镜像写入门禁为 **BLOCKED**。
+
+## 2026-11-30 实时依赖与组合回归增量
+
+最新核验的 PR #4/#7/#9/#10/#11 head 分别为 `bba661eea44aa6f323978b8acbb22388fee5850a`、`9cfd013201d28a54220a46f4e84c3d70b629ae78`、`f19994ba598166250a53e6c0791ccd8955560456`、`1a20ff5da612eec3eb5f00273aacb496674f4e2a`、`2e6e38168f946f524813fd4be95fb237adaae8f7`。当前线上 base 分别是 `develop`、`feature/ra03-uart-review`、`feature/ra03-uart-review`、`codex/ra-04c-can-impl`、`codex/ra-04d-rs485-impl`。PR #5/#6 head 是 #7 祖先，#10/#11 只保留各自工具增量。#12 原修复等价随 #4，重复集成会导致测试替身冲突。
+
+总控只读预演按 #4→#7→#9→#10→#11，均无文件树冲突。离线组合 Host 111/111、10 个 ARM 预设通过、30 个 ELF/MAP/HEX 已校验。完整证据及同 SHA Actions run 引用列在项目状态记录中。本地合成 SHA 没有推送或合并，不改变 PR 开放状态。
