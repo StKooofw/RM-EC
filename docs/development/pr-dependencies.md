@@ -79,3 +79,9 @@ PR #1 已合入。`cefcbe1` 为合并提交的第二父提交。本地 `main` �
 最新核验的 PR #4/#7/#9/#10/#11 head 分别为 `bba661eea44aa6f323978b8acbb22388fee5850a`、`9cfd013201d28a54220a46f4e84c3d70b629ae78`、`f19994ba598166250a53e6c0791ccd8955560456`、`1a20ff5da612eec3eb5f00273aacb496674f4e2a`、`2e6e38168f946f524813fd4be95fb237adaae8f7`。当前线上 base 分别是 `develop`、`feature/ra03-uart-review`、`feature/ra03-uart-review`、`codex/ra-04c-can-impl`、`codex/ra-04d-rs485-impl`。PR #5/#6 head 是 #7 祖先，#10/#11 只保留各自工具增量。#12 原修复等价随 #4，重复集成会导致测试替身冲突。
 
 总控只读预演按 #4→#7→#9→#10→#11，均无文件树冲突。离线组合 Host 111/111、10 个 ARM 预设通过、30 个 ELF/MAP/HEX 已校验。完整证据及同 SHA Actions run 引用列在项目状态记录中。本地合成 SHA 没有推送或合并，不改变 PR 开放状态。
+
+## 2026-12-01 · System Core implementation PR
+
+| PR | Base / Head | Current result and dependency |
+| --- | --- | --- |
+| [#33](https://github.com/StKooofw/RM-EC/pull/33) | `feature/ra04-bus-review` `9cfd013201d28a54220a46f4e84c3d70b629ae78` → `codex/system-core-production-gate-20261130` `6747e2aece033c60f522e1cf48c391f451e96491` | PR #7 is the integration base and must be accepted before #33 is considered for merge. Push Actions [46480052676](https://github.com/StKooofw/RM-EC/actions/runs/46480052676) and PR Actions [46480178907](https://github.com/StKooofw/RM-EC/actions/runs/46480178907) both pass 9/9. Independent review pending. Scope is a bounded runtime/profile-gate implementation, not completion of all configurations or diagnostic parity. Hardware NOT TESTED; Issue #18 write BLOCKED. |
