@@ -85,6 +85,9 @@ if(RMEC_DMMC02_VL53L0X_DIAGNOSTIC)
     string(APPEND target "_vl53l0x")
 endif()
 
+if(RMEC_WHEELED_ROBOT AND RMEC_CAN_BENCH)
+    message(FATAL_ERROR "Select exactly one application image: Robot or CAN bench")
+endif()
 if(RMEC_WHEELED_ROBOT)
     string(APPEND target "_robot")
 elseif(RMEC_CAN_BENCH)
@@ -225,19 +228,12 @@ if(RMEC_DMMC02_VL53L0X_DIAGNOSTIC)
     set_source_files_properties("${validation}" PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-fstack-usage")
 endif()
 target_link_options(${target} PRIVATE ${cpu_flags} -nostartfiles
-    -T "${linker_script}" "LINKER:--gc-sections,--fatal-warnings,-Map,${PROJECT_BINARY_DIR}/${target}.map")
+    -T "${linker_script}" "LINKER:--gc-sections,--fatal-warnings,--cref,-Map,${PROJECT_BINARY_DIR}/${target}.map")
 set_target_properties(${target} PROPERTIES
     SUFFIX ".elf" RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}" LINK_DEPENDS "${linker_script}")
 
 get_filename_component(gnu_bin "${CMAKE_C_COMPILER}" DIRECTORY)
 find_program(arm_objcopy NAMES arm-none-eabi-objcopy PATHS "${gnu_bin}" NO_DEFAULT_PATH REQUIRED)
-add_custom_target(${target}_hex ALL
-    COMMAND "${arm_objcopy}" -O ihex "$<TARGET_FILE:${target}>" "${PROJECT_BINARY_DIR}/${target}.hex"
-    BYPRODUCTS "${PROJECT_BINARY_DIR}/${target}.hex"
-    DEPENDS ${target}
-    VERBATIM)
-set_property(TARGET ${target} APPEND PROPERTY ADDITIONAL_CLEAN_FILES "${PROJECT_BINARY_DIR}/${target}.map")
-
 if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT)
     if(NOT RMEC_DMMC02_RTOS)
         message(FATAL_ERROR "The CAN application requires DM-MC02 FreeRTOS")
@@ -282,3 +278,9 @@ if(RMEC_RS485_BENCH)
         "${PROJECT_SOURCE_DIR}/tests/hardware/dmmc02_rs485_observe.c")
     include("${PROJECT_SOURCE_DIR}/components/rs485/firmware.cmake" OPTIONAL)
 endif()
+include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")
+rmec_core_resolve_profile(${target} ${RMEC_TARGET})
+include("${PROJECT_SOURCE_DIR}/cmake/system-core-runtime.cmake")
+rmec_core_configure_image(${target} "rtos/dmmc02_rtos.c" dmmc02 "${arm_objcopy}")
+# Keep the existing convenience target for callers that request it explicitly.
+add_custom_target(${target}_hex DEPENDS "${PROJECT_BINARY_DIR}/${target}.hex")

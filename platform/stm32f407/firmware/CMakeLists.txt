@@ -92,13 +92,9 @@ endif()
 target_link_options(${board_c_target} PRIVATE ${f407_cpu_flags} -nostartfiles
     "-T${board_c_linker}" -Wl,--gc-sections,--no-undefined
     "-Wl,-Map=$<TARGET_FILE_DIR:${board_c_target}>/${board_c_target}.map"
+    -Wl,--cref
     # Keep the I2C API and binding in the ELF for inspection while boot leaves I2C disabled.
     -Wl,--undefined=board_c_i2c3,--undefined=rmec_i2c_init,--undefined=rmec_i2c_deinit,--undefined=rmec_i2c_transfer)
-add_custom_command(TARGET ${board_c_target} POST_BUILD
-    COMMAND "${CMAKE_OBJCOPY}" -O ihex "$<TARGET_FILE:${board_c_target}>"
-        "$<TARGET_FILE_DIR:${board_c_target}>/${board_c_target}.hex"
-    VERBATIM)
-
 if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_CAPTURE OR RMEC_M3508_ONCE)
     if(NOT RMEC_BOARD_C_RTOS)
         message(FATAL_ERROR "The CAN application requires Board C FreeRTOS")
@@ -197,3 +193,7 @@ if(RMEC_ADC_BENCH)
     target_sources(${board_c_target} PRIVATE stm32f407_adc.c "${board_c_bsp}/board_c_adc.c"
         "${PROJECT_SOURCE_DIR}/components/adc/rmec_adc.c" "${PROJECT_SOURCE_DIR}/tests/hardware/adc_observe.c")
 endif()
+include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")
+rmec_core_resolve_profile(${board_c_target} ${RMEC_TARGET})
+include("${PROJECT_SOURCE_DIR}/cmake/system-core-runtime.cmake")
+rmec_core_configure_image(${board_c_target} "rtos/board_c_rtos.c" board_c "${CMAKE_OBJCOPY}")
