@@ -469,6 +469,137 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
     print(f"PASS postlink {profile['id']} {args.target} {audit}", flush=True)
 
 
+def linked_robot_objects(args, graph, objects):
+    image = firmware_artifacts(args)[0]
+    rule = graph.splitlines()[1].removeprefix("  input: ")
+    commands = json.loads(
+        subprocess.check_output(
+            [args.ninja, "-C", args.build, "-t", "compdb", "-x", rule], encoding="utf-8"
+        )
+    )
+    link = exactly_one(
+        [record for record in commands if (args.build / record["output"]).resolve() == image],
+        f"Ninja link command for {args.target}",
+    )
+    # The expanded command distinguishes libraries from LINK_DEPENDS and order-only edges.
+    # Strip the surrounding shell commands before interpreting the compiler arguments.
+    link_arguments = exactly_one(
+        [
+            part[compiler.end() :]
+            for part in link["command"].split("&&")
+            if (compiler := re.search(r'arm-none-eabi-gcc(?:\.exe)?"?\s', part))
+        ],
+        f"ARM linker invocation for {args.target}",
+    )
+    inputs = {
+        (args.build / token).resolve()
+        for value in re.findall(r'(?:[^\s"]+|"[^"]*")+', link_arguments)
+        if not (token := value.replace('"', "")).startswith("-")
+        and Path(token).suffix in {".o", ".obj", ".a"}
+    }
+    selected = {path for path in inputs if path.suffix in {".o", ".obj"}}
+    if not selected:
+        raise ContractError(f"Missing Ninja linker object inputs for {args.target}")
+    for archive in sorted(path for path in inputs if path.suffix == ".a"):
+        query = subprocess.check_output(
+            [
+                args.ninja,
+                "-C",
+                args.build,
+                "-t",
+                "query",
+                archive.relative_to(args.build).as_posix(),
+            ],
+            encoding="utf-8",
+        )
+        dependencies, separator, _ = query.partition("\n  outputs:")
+        lines = dependencies.splitlines()
+        if (
+            not separator
+            or len(lines) < 3
+            or not lines[1].startswith("  input: C_STATIC_LIBRARY_LINKER__")
+        ):
+            raise ContractError(f"Missing Ninja archive inputs for {archive}")
+        members = [
+            (args.build / value).resolve()
+            for line in lines[2:]
+            if not (value := line.strip()).startswith("|") and Path(value).suffix in {".o", ".obj"}
+        ]
+        if not members:
+            raise ContractError(f"Missing Ninja archive members for {archive}")
+        selected.update(members)
+    missing = selected - objects.keys()
+    if missing:
+        raise ContractError(
+            f"Missing compile records for linked objects {sorted(str(path) for path in missing)}"
+        )
+    return {obj: objects[obj] for obj in sorted(selected)}
+
+
+def verify_layer_objects(args, objects, l6_exports):
+    core_root = args.source / "components/system"
+    bsp_root = args.source / "bsp" / args.board
+    core = [
+        obj for obj, source in objects.items() if (args.source / source).is_relative_to(core_root)
+    ]
+    bsp = [
+        obj for obj, source in objects.items() if (args.source / source).is_relative_to(bsp_root)
+    ]
+    if not core or not bsp or not l6_exports:
+        raise ContractError("Robot layer check requires built Core, BSP and L6 objects")
+
+    core_exports = {"rmec_error_lock_enter", "rmec_error_lock_leave"}
+    for obj in core:
+        core_exports.update(nm_symbols(args.nm, obj, "defined"))
+    for obj in core + bsp:
+        relative = obj.relative_to(args.build).as_posix()
+        output = subprocess.check_output(
+            [args.ninja, "-C", args.build, "-t", "deps", relative], text=True
+        )
+        deps = [
+            (args.build / line.strip()).resolve()
+            for line in output.splitlines()
+            if line.startswith("    ")
+        ]
+        source = (args.source / objects[obj]).resolve()
+        if (
+            not output.splitlines()
+            or not output.splitlines()[0].endswith(" (VALID)")
+            or source not in deps
+        ):
+            raise ContractError(f"Missing Ninja dependencies for {objects[obj]}")
+        imports = nm_symbols(args.nm, obj, "undefined")
+        if obj in core:
+            forbidden = [
+                path
+                for path in deps
+                if not path.is_relative_to(core_root)
+                and not path.is_relative_to(args.arm_bin.parent)
+            ]
+            if forbidden:
+                raise ContractError(
+                    f"Core object {objects[obj]} includes non-Core headers {forbidden}"
+                )
+            if imports - core_exports:
+                raise ContractError(
+                    f"Core object {objects[obj]} imports non-Core symbols {sorted(imports - core_exports)}"
+                )
+        else:
+            forbidden = [
+                path
+                for path in deps
+                if path.is_relative_to(args.source / "application")
+                or path.is_relative_to(args.source / "robots")
+            ]
+            if forbidden:
+                raise ContractError(f"BSP object {objects[obj]} includes L6 headers {forbidden}")
+            if imports & l6_exports:
+                raise ContractError(
+                    f"BSP object {objects[obj]} references L6 exports {sorted(imports & l6_exports)}"
+                )
+    print(f"PASS Robot layer dependencies: {len(core)} Core and {len(bsp)} BSP objects", flush=True)
+
+
 def gate(args):
     profile = selected_profile(args)
     effective = set(profile["effective"])
@@ -526,6 +657,10 @@ def gate(args):
     ):
         raise ContractError("Runtime depfile imports application headers")
     l6 = l6_inputs(db)
+    robot_objects = None
+    if "RMEC_WHEELED_ROBOT" in effective:
+        robot_objects = linked_robot_objects(args, graph, runtime_sources(db, args.build))
+        l6 = [item for item in l6 if get_object(args.build, item) in robot_objects]
     imports = nm_symbols(
         args.nm,
         get_object(args.build, runtime_record),
@@ -539,6 +674,8 @@ def gate(args):
         raise ContractError(f"Runtime references L6 exports {sorted(l6_imports)}")
     if args.stage == "prelink":
         verify_prelink_imports(args, runtime_record)
+        if robot_objects is not None:
+            verify_layer_objects(args, robot_objects, exports)
         if firmware_artifacts(args)[0].exists():
             raise ContractError("Pre-link gate found a stale ELF at the registered link output")
         report = dict(
