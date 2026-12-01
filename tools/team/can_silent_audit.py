@@ -12,12 +12,24 @@ PEER_ID = 0x6A1
 PAYLOAD_PREFIX = bytes((0x52, 0x4D, 0xEC, 0x04))
 COUNTERS = ("rx_probe", "rx_peer", "rx_unexpected", "rx_bad_payload", "rx_out_of_order")
 HEALTH_COUNTERS = ("rx_hardware_errors", "rx_resync_steps", "rx_budget_hits")
-FILTER_CATEGORIES = (
+ACCEPTED_FILTER_CATEGORIES = (
     "accepted_probe_standard_data",
     "accepted_peer_standard_data",
+)
+REQUIRED_REJECTED_FILTER_CATEGORIES = (
     "rejected_nonmatching_standard_data",
-    "rejected_same_id_extended",
-    "rejected_same_id_remote",
+    "rejected_same_id_extended_data",
+    "rejected_same_id_standard_remote",
+)
+OPTIONAL_REJECTED_FILTER_CATEGORIES = ("rejected_same_id_extended_remote",)
+FILTER_CATEGORIES = (
+    *ACCEPTED_FILTER_CATEGORIES,
+    *REQUIRED_REJECTED_FILTER_CATEGORIES,
+    *OPTIONAL_REJECTED_FILTER_CATEGORIES,
+)
+REQUIRED_FILTER_CATEGORIES = (
+    *ACCEPTED_FILTER_CATEGORIES,
+    *REQUIRED_REJECTED_FILTER_CATEGORIES,
 )
 FRAME_COLUMNS = ("elapsed_us", "origin", "id_format", "frame_type", "can_id", "dlc", "data_hex")
 UINT32_MAX = 0xFFFFFFFF
@@ -201,10 +213,15 @@ def audit(capture_path, report_path, original_path, source_declaration, peer):
             category = "accepted_probe_standard_data"
         elif is_selected_format and frame["can_id"] == PEER_ID:
             category = "accepted_peer_standard_data"
-        elif frame["can_id"] in (PROBE_ID, PEER_ID) and frame["id_format"] == "extended":
-            category = "rejected_same_id_extended"
-        elif frame["can_id"] in (PROBE_ID, PEER_ID) and frame["frame_type"] == "remote":
-            category = "rejected_same_id_remote"
+        elif (frame["can_id"] in (PROBE_ID, PEER_ID) and
+              frame["id_format"] == "extended" and frame["frame_type"] == "data"):
+            category = "rejected_same_id_extended_data"
+        elif (frame["can_id"] in (PROBE_ID, PEER_ID) and
+              frame["id_format"] == "standard" and frame["frame_type"] == "remote"):
+            category = "rejected_same_id_standard_remote"
+        elif (frame["can_id"] in (PROBE_ID, PEER_ID) and
+              frame["id_format"] == "extended" and frame["frame_type"] == "remote"):
+            category = "rejected_same_id_extended_remote"
         elif is_selected_format:
             category = "rejected_nonmatching_standard_data"
         else:
@@ -249,9 +266,8 @@ def audit(capture_path, report_path, original_path, source_declaration, peer):
         name: value for name, value in health.items()
         if value != 0
     }
-    aggregate_counters_match = not mismatches and not health_mismatches
     missing_filter_categories = [
-        name for name, count in categories.items() if count == 0
+        name for name in REQUIRED_FILTER_CATEGORIES if categories[name] == 0
     ]
     complete_filter_coverage = not missing_filter_categories
     if valid_sequences and after["rx_last_sequence"] != valid_sequences[-1]:
@@ -259,6 +275,7 @@ def audit(capture_path, report_path, original_path, source_declaration, peer):
             "expected": valid_sequences[-1],
             "observed": after["rx_last_sequence"],
         }
+    aggregate_counters_match = not mismatches and not health_mismatches
     return {
         "schema": "rmec-can-silent-audit-result/v1",
         "passed": aggregate_counters_match and complete_filter_coverage,
@@ -279,7 +296,10 @@ def audit(capture_path, report_path, original_path, source_declaration, peer):
         "capture_frames": len(capture),
         "filter_category_frames": categories,
         "other_rejected_frames": other_rejected,
-        "frames_expected_to_be_filtered": sum(categories[name] for name in FILTER_CATEGORIES[2:]) +
+        "frames_expected_to_be_filtered": sum(
+            categories[name] for name in FILTER_CATEGORIES
+            if name not in ACCEPTED_FILTER_CATEGORIES
+        ) +
             sum(other_rejected.values()),
         "valid_probe_sequences": len(valid_sequences),
         "expected": expected,

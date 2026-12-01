@@ -115,8 +115,9 @@ class CanSilentAuditTests(unittest.TestCase):
             "accepted_probe_standard_data": 3,
             "accepted_peer_standard_data": 2,
             "rejected_nonmatching_standard_data": 1,
-            "rejected_same_id_extended": 1,
-            "rejected_same_id_remote": 1,
+            "rejected_same_id_extended_data": 1,
+            "rejected_same_id_standard_remote": 1,
+            "rejected_same_id_extended_remote": 0,
         })
         self.assertEqual(result["expected"]["rx_probe"], 3)
         self.assertEqual(result["expected"]["rx_peer"], 2)
@@ -183,9 +184,20 @@ class CanSilentAuditTests(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertEqual(result["missing_filter_categories"], [
             "rejected_nonmatching_standard_data",
-            "rejected_same_id_extended",
-            "rejected_same_id_remote",
+            "rejected_same_id_extended_data",
+            "rejected_same_id_standard_remote",
         ])
+
+    def test_extended_remote_cannot_replace_extended_data_filter_sample(self):
+        self.frames[3] = frame(40, 0x6A0, frame_type="remote", id_format="extended")
+        self.write_capture()
+        result = self.run_audit()
+        self.assertTrue(result["aggregate_counters_match"])
+        self.assertFalse(result["complete_filter_coverage"])
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["filter_category_frames"]["rejected_same_id_extended_data"], 0)
+        self.assertEqual(result["filter_category_frames"]["rejected_same_id_extended_remote"], 1)
+        self.assertIn("rejected_same_id_extended_data", result["missing_filter_categories"])
 
     def test_requires_baseline_before_first_valid_rx_of_command(self):
         before = snapshot(2, rx_probe=1, rx_last_sequence=17)
@@ -220,9 +232,28 @@ class CanSilentAuditTests(unittest.TestCase):
         passed = subprocess.run(command, check=False, capture_output=True, text=True)
         self.assertEqual(passed.returncode, 0, passed.stderr)
         result = json.loads(output.read_text(encoding="utf-8"))
+        self.assertTrue(result["aggregate_counters_match"])
+        self.assertTrue(result["complete_filter_coverage"])
+        self.assertEqual(result["mismatches"], {})
         self.assertEqual(result["inputs"]["original_capture"]["sha256"],
                          hashlib.sha256(self.original.read_bytes()).hexdigest())
         self.assertEqual(result["source_declaration"], "peer-a capture export")
+
+        self.write_report(after=snapshot(
+            4,
+            rx_probe=3,
+            rx_peer=2,
+            rx_bad_payload=1,
+            rx_out_of_order=1,
+            rx_last_sequence=14,
+        ))
+        sequence_mismatch = subprocess.run(command, check=False, capture_output=True, text=True)
+        self.assertEqual(sequence_mismatch.returncode, 1)
+        sequence_result = json.loads(output.read_text(encoding="utf-8"))
+        self.assertFalse(sequence_result["aggregate_counters_match"])
+        self.assertTrue(sequence_result["complete_filter_coverage"])
+        self.assertEqual(sequence_result["mismatches"]["rx_last_sequence"],
+                         {"expected": 13, "observed": 14})
 
         self.write_report(after=snapshot(4, rx_probe=2, rx_peer=2, rx_bad_payload=1,
                                          rx_out_of_order=1, rx_last_sequence=13))

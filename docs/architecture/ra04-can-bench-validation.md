@@ -67,7 +67,7 @@ python tools/team/can_silent_audit.py `
   --output evidence/command-1-audit.json
 ```
 
-判定按实际工装 `record_rx` 行为执行。标准数据帧中 ID `0x6a0` 和 `0x6a1` 分别对应 `rx_probe` 和 `rx_peer`，即使载荷无效也先计 ID；无效载荷另计 `rx_bad_payload`。有效载荷要求 DLC 8、前缀 `52 4d ec 04` 及小端序号。其他 ID、扩展帧和远程帧属于硬件过滤样本，期望不进入软件接收计数。报告分别给出 `aggregate_counters_match` 与 `complete_filter_coverage`。完整过滤覆盖要求采集到 `0x6a0/0x6a1` 标准数据接受样本、非匹配标准数据、相同 ID 扩展帧和相同 ID 远程帧。只有窗口内计数与序号对账成功、无错误诊断，且各接受/拒收类别均有样本时，整体 `passed` 才为真。命令 1 的软件发送受理增量必须为 0。低速观察窗中不应有 overrun、硬件错误、读 FIFO 重同步或 RX budget hit，RX epoch 与实例代次须保持不变。工具只核对聚合软件计数和有效序号诊断，不证明逐帧控制器接收身份。
+判定按实际工装 `record_rx` 行为执行。标准数据帧中 ID `0x6a0` 和 `0x6a1` 分别对应 `rx_probe` 和 `rx_peer`，即使载荷无效也先计 ID；无效载荷另计 `rx_bad_payload`。有效载荷要求 DLC 8、前缀 `52 4d ec 04` 及小端序号。其他 ID、扩展帧和远程帧属于硬件过滤样本，期望不进入软件接收计数。报告分别给出 `aggregate_counters_match` 与 `complete_filter_coverage`。完整过滤覆盖要求采集到 `0x6a0/0x6a1` 标准数据接受样本、非匹配标准数据、相同 ID 扩展数据帧和相同 ID 标准远程帧。相同 ID 的扩展远程帧单独分类，不能代替扩展数据或标准远程样本。只有窗口内计数与末序号对账成功、无错误诊断，且各必要接受/拒收类别均有样本时，整体 `passed` 才为真。命令 1 的软件发送受理增量必须为 0。低速观察窗中不应有 overrun、硬件错误、读 FIFO 重同步或 RX budget hit，RX epoch 与实例代次须保持不变。工具只核对聚合软件计数和有效序号诊断，不证明逐帧控制器接收身份。
 
 该离线结果不能证明 ACK 槽、总线错误、执行器或对端业务行为，也不能证明 Bus-Off 或其恢复。ACK 和物理状态仍需独立监听设备及控制器状态证据。工具的完整正向、过滤类别缺项、计数差异、坏载荷、窗口/来源不匹配、有效帧起点与不稳定报告样本由 `python -m unittest tools.team.test_can_silent_audit -v` 覆盖。
 
