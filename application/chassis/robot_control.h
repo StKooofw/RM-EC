@@ -1,7 +1,8 @@
 #ifndef RMEC_ROBOT_CONTROL_H
 #define RMEC_ROBOT_CONTROL_H
 #include "rmec_chassis.h"
-#include "rmec_services.h"
+#include "rmec_common_services.h"
+#include "rmec_dji_motor.h"
 #include "rmec_referee.h"
 #include "rmec_motor.h"
 #include "rmec_can_rx.h"

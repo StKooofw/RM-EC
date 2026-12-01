@@ -215,4 +215,9 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             cmake --build $build --parallel 2
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $common = "$build-common"
+            cmake -S middleware/verify -B $common -G Ninja "-DRMEC_BOARD=$env:RMEC_VERIFY_BOARD" "-DCMAKE_BUILD_TYPE=$config" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DMIDDLEWARE_VERIFY_DJI_COMPAT=OFF
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $common --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

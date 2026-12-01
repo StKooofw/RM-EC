@@ -25,7 +25,7 @@ target_sources(${robot_target} PRIVATE
 foreach(module IN ITEMS components/algorithms components/dbus components/referee components/dji_motor components/motor middleware)
     add_subdirectory("${PROJECT_SOURCE_DIR}/${module}" "${PROJECT_BINARY_DIR}/${module}")
 endforeach()
-target_link_libraries(${robot_target} PRIVATE rmec_middleware rmec_dbus rmec_referee rmec_motor)
+target_link_libraries(${robot_target} PRIVATE rmec_middleware rmec_dji_motor rmec_dbus rmec_referee rmec_motor)
 add_library(rmec_robot_motor_supervision STATIC
     "${PROJECT_SOURCE_DIR}/middleware/rmec_motor_supervision.c")
 target_include_directories(rmec_robot_motor_supervision PUBLIC "${PROJECT_SOURCE_DIR}/middleware"

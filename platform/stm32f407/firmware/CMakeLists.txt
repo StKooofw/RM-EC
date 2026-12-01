@@ -147,6 +147,7 @@ if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_CA
                 "${PROJECT_SOURCE_DIR}/components/uart/rmec_uart.c"
                 "${PROJECT_SOURCE_DIR}/components/pwm/rmec_pwm.c"
                 "${PROJECT_SOURCE_DIR}/components/motor/rmec_motor.c"
+                "${PROJECT_SOURCE_DIR}/middleware/rmec_common_services.c"
                 "${PROJECT_SOURCE_DIR}/middleware/rmec_services.c")
         endif()
     elseif(RMEC_CAN_INTERNAL_TEST)
@@ -165,7 +166,7 @@ if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_CA
             foreach(module IN ITEMS rmec_dbus rmec_referee rmec_dji_motor rmec_motor rmec_middleware)
                 target_compile_options(${module} PRIVATE ${f407_cpu_flags} -Os -ffunction-sections -fdata-sections)
             endforeach()
-            target_link_libraries(${board_c_target} PRIVATE rmec_middleware rmec_dbus rmec_referee rmec_motor)
+            target_link_libraries(${board_c_target} PRIVATE rmec_middleware rmec_dji_motor rmec_dbus rmec_referee rmec_motor)
             target_sources(${board_c_target} PRIVATE
                 "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_can_motor_chain.c"
                 "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c"

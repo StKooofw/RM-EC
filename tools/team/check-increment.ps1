@@ -56,6 +56,6 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 Write-Host 'Running Clang static analysis'
 & (Join-Path $LlvmBin 'clang.exe') --analyze -Xanalyzer -analyzer-output=text `
     -Xanalyzer -analyzer-werror -Werror -std=c11 `
-    -Imiddleware -Icomponents/dji_motor -Icomponents/can -Icomponents/system -Itests/unit/topic_rtos_mock `
+    -Imiddleware -Icomponents/system -Itests/unit/topic_rtos_mock `
     middleware/rmec_task_registry.c middleware/rmec_diagnostics.c tests/unit/rmec_task_services_test.c
 exit $LASTEXITCODE
