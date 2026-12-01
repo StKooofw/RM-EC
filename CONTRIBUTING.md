@@ -28,3 +28,7 @@
 - 工程文档使用 Markdown，优先写职责、调用入口、可复现命令和验收标准。硬件参数注明板卡版本及资料页码或文件位置，未确认值标为待确认。
 - 可独立执行的模块测试放入 `tests/unit/` 并注册到 CTest。覆盖正常输入、边界和可达错误，测试应可重复运行，独立于实际硬件。
 - 涉及板端行为的改动按 [硬件验证记录](tests/hardware/README.md) 提交证据。编译、烧录、调试连接和行为验证分别记录。
+
+## 工作流交付
+
+当前分工、依赖、审核及验收以[项目台账](docs/development/project-status.md)为准。总控维护台账和共享接口，执行者按[工作流规范](docs/development/collaboration.md)和[任务模板](docs/development/work-package-template.md)交付。每个独立工作包提供远端分支、完整 SHA、PR 和对应 Actions，合并保留现有非作者评审门禁。
