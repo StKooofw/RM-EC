@@ -30,7 +30,7 @@ set variable rmec_can_validation_command = 2
 
 `tools/team/can_silent_audit.py` 将对端记录的 Classic CAN 帧与同一观察窗内命令 1 的板端报告计数对账。它只接受 UTF-8 CSV，列名及顺序固定为 `elapsed_us,origin,id_format,frame_type,can_id,dlc,data_hex`。每行代表对端实际发出的一帧，`origin` 必须与 `--peer` 相同，`id_format` 为 `standard` 或 `extended`，`frame_type` 为 `data` 或 `remote`，CAN ID 用十六进制，数据字段用连续十六进制字节。时间为单调微秒。不要删帧或重排原始文件。
 
-在整个对账窗开始和结束各保存一份稳定板端报告，并用以下 JSON 封装两份快照。快照保留调试器导出的报告字段，至少包含示例中的键。`before` 和 `after` 必须是同一已完成的命令 1，`snapshot` 为不同的偶数值。报告窗与 CSV 时间戳使用同一采集时钟。
+在整个对账窗开始和结束各保存一份稳定板端报告，并用以下 JSON 封装两份快照。快照保留调试器导出的报告字段，至少包含示例中的键。`before` 和 `after` 必须是同一已完成的命令 1，`snapshot` 为不同的偶数值。`before` 的 `rx_probe + rx_peer - rx_bad_payload` 必须为 0，表明本命令尚无有效 RX 序号起点，窗口内首条有效帧可独立建立序号基准。命令期间不应在采集窗口外发送匹配帧。报告窗和 CSV 都使用采集设备的单调微秒时钟，且观察窗必须为正时长并包含至少一条对端帧记录。
 
 ```json
 {
@@ -67,9 +67,9 @@ python tools/team/can_silent_audit.py `
   --output evidence/command-1-audit.json
 ```
 
-判定按实际工装 `record_rx` 行为执行。标准数据帧中 ID `0x6a0` 和 `0x6a1` 分别对应 `rx_probe` 和 `rx_peer`，即使载荷无效也先计 ID；无效载荷另计 `rx_bad_payload`。有效载荷要求 DLC 8、前缀 `52 4d ec 04` 及小端序号。其他 ID、扩展帧和远程帧属于硬件过滤样本，期望不进入软件接收计数。命令 1 的软件发送受理增量必须为 0。无低速观察窗中不应有 overrun、硬件错误、读 FIFO 重同步或 RX budget hit，RX epoch 与实例代次须保持不变。工具只核对聚合软件计数和有效序号诊断，不证明逐帧控制器接收身份。
+判定按实际工装 `record_rx` 行为执行。标准数据帧中 ID `0x6a0` 和 `0x6a1` 分别对应 `rx_probe` 和 `rx_peer`，即使载荷无效也先计 ID；无效载荷另计 `rx_bad_payload`。有效载荷要求 DLC 8、前缀 `52 4d ec 04` 及小端序号。其他 ID、扩展帧和远程帧属于硬件过滤样本，期望不进入软件接收计数。报告分别给出 `aggregate_counters_match` 与 `complete_filter_coverage`。完整过滤覆盖要求采集到 `0x6a0/0x6a1` 标准数据接受样本、非匹配标准数据、相同 ID 扩展帧和相同 ID 远程帧。只有窗口内计数与序号对账成功、无错误诊断，且各接受/拒收类别均有样本时，整体 `passed` 才为真。命令 1 的软件发送受理增量必须为 0。低速观察窗中不应有 overrun、硬件错误、读 FIFO 重同步或 RX budget hit，RX epoch 与实例代次须保持不变。工具只核对聚合软件计数和有效序号诊断，不证明逐帧控制器接收身份。
 
-该离线结果不能证明 ACK 槽、总线错误、执行器或对端业务行为，也不能证明 Bus-Off 或其恢复。ACK 和物理状态仍需独立监听设备及控制器状态证据。工具的正向、计数差异、坏载荷、来源/窗口不匹配及不稳定报告样本由 `python -m unittest tools.team.test_can_silent_audit -v` 覆盖。
+该离线结果不能证明 ACK 槽、总线错误、执行器或对端业务行为，也不能证明 Bus-Off 或其恢复。ACK 和物理状态仍需独立监听设备及控制器状态证据。工具的完整正向、过滤类别缺项、计数差异、坏载荷、窗口/来源不匹配、有效帧起点与不稳定报告样本由 `python -m unittest tools.team.test_can_silent_audit -v` 覆盖。
 
 | 场景与命令 | 操作与判据 |
 | --- | --- |

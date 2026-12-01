@@ -12,6 +12,13 @@ PEER_ID = 0x6A1
 PAYLOAD_PREFIX = bytes((0x52, 0x4D, 0xEC, 0x04))
 COUNTERS = ("rx_probe", "rx_peer", "rx_unexpected", "rx_bad_payload", "rx_out_of_order")
 HEALTH_COUNTERS = ("rx_hardware_errors", "rx_resync_steps", "rx_budget_hits")
+FILTER_CATEGORIES = (
+    "accepted_probe_standard_data",
+    "accepted_peer_standard_data",
+    "rejected_nonmatching_standard_data",
+    "rejected_same_id_extended",
+    "rejected_same_id_remote",
+)
 FRAME_COLUMNS = ("elapsed_us", "origin", "id_format", "frame_type", "can_id", "dlc", "data_hex")
 UINT32_MAX = 0xFFFFFFFF
 UINT64_MAX = 0xFFFFFFFFFFFFFFFF
@@ -161,8 +168,10 @@ def audit(capture_path, report_path, original_path, source_declaration, peer):
         raise ValueError("board report must include a capture window")
     start_us = require_uint64(window.get("start_us"), "window.start_us")
     end_us = require_uint64(window.get("end_us"), "window.end_us")
-    if end_us < start_us:
-        raise ValueError("capture window end_us must be greater than or equal to start_us")
+    if end_us <= start_us:
+        raise ValueError("capture window must have positive duration")
+    if not capture:
+        raise ValueError("capture must contain at least one observed peer frame")
     if any(frame["elapsed_us"] < start_us or frame["elapsed_us"] > end_us for frame in capture):
         raise ValueError("capture frame lies outside the declared observation window")
     before = report.get("before")
@@ -172,16 +181,37 @@ def audit(capture_path, report_path, original_path, source_declaration, peer):
     command_number = require_uint32(before.get("command_number"), "before.command_number")
     stable_snapshot(before, "before", command_number)
     stable_snapshot(after, "after", command_number)
+    valid_frames_before = (
+        before["rx_probe"] + before["rx_peer"] - before["rx_bad_payload"]
+    ) & UINT32_MAX
+    if valid_frames_before or before["rx_out_of_order"]:
+        raise ValueError(
+            "before snapshot must be from command 1 before its first valid RX frame"
+        )
     snapshot_advance = (after["snapshot"] - before["snapshot"]) & UINT32_MAX
     if snapshot_advance == 0 or snapshot_advance >= 0x80000000 or snapshot_advance & 1:
         raise ValueError("after snapshot must be a newer stable report publication")
     expected = {name: 0 for name in COUNTERS}
+    categories = {name: 0 for name in FILTER_CATEGORIES}
+    other_rejected = {"extended": 0, "remote": 0}
     valid_sequences = []
-    filtered_frames = 0
     for frame in capture:
-        is_selected_id = frame["id_format"] == "standard" and frame["frame_type"] == "data"
-        if not is_selected_id or frame["can_id"] not in (PROBE_ID, PEER_ID):
-            filtered_frames += 1
+        is_selected_format = frame["id_format"] == "standard" and frame["frame_type"] == "data"
+        if is_selected_format and frame["can_id"] == PROBE_ID:
+            category = "accepted_probe_standard_data"
+        elif is_selected_format and frame["can_id"] == PEER_ID:
+            category = "accepted_peer_standard_data"
+        elif frame["can_id"] in (PROBE_ID, PEER_ID) and frame["id_format"] == "extended":
+            category = "rejected_same_id_extended"
+        elif frame["can_id"] in (PROBE_ID, PEER_ID) and frame["frame_type"] == "remote":
+            category = "rejected_same_id_remote"
+        elif is_selected_format:
+            category = "rejected_nonmatching_standard_data"
+        else:
+            other_rejected[frame["id_format"] if frame["id_format"] == "extended" else "remote"] += 1
+            continue
+        categories[category] += 1
+        if category not in ("accepted_probe_standard_data", "accepted_peer_standard_data"):
             continue
         expected["rx_probe" if frame["can_id"] == PROBE_ID else "rx_peer"] += 1
         payload = frame["data"]
@@ -219,6 +249,11 @@ def audit(capture_path, report_path, original_path, source_declaration, peer):
         name: value for name, value in health.items()
         if value != 0
     }
+    aggregate_counters_match = not mismatches and not health_mismatches
+    missing_filter_categories = [
+        name for name, count in categories.items() if count == 0
+    ]
+    complete_filter_coverage = not missing_filter_categories
     if valid_sequences and after["rx_last_sequence"] != valid_sequences[-1]:
         mismatches["rx_last_sequence"] = {
             "expected": valid_sequences[-1],
@@ -226,8 +261,11 @@ def audit(capture_path, report_path, original_path, source_declaration, peer):
         }
     return {
         "schema": "rmec-can-silent-audit-result/v1",
-        "passed": not mismatches and not health_mismatches,
-        "claim": "aggregate silent-mode RX/filter counter reconciliation",
+        "passed": aggregate_counters_match and complete_filter_coverage,
+        "aggregate_counters_match": aggregate_counters_match,
+        "complete_filter_coverage": complete_filter_coverage,
+        "missing_filter_categories": missing_filter_categories,
+        "claim": "command 1 silent-mode aggregate RX reconciliation and required filter-category coverage",
         "source_declaration": source_declaration,
         "peer": peer,
         "inputs": {
@@ -237,8 +275,12 @@ def audit(capture_path, report_path, original_path, source_declaration, peer):
         },
         "command_number": command_number,
         "window_us": {"start": start_us, "end": end_us},
+        "window_duration_us": end_us - start_us,
         "capture_frames": len(capture),
-        "frames_expected_to_be_filtered": filtered_frames,
+        "filter_category_frames": categories,
+        "other_rejected_frames": other_rejected,
+        "frames_expected_to_be_filtered": sum(categories[name] for name in FILTER_CATEGORIES[2:]) +
+            sum(other_rejected.values()),
         "valid_probe_sequences": len(valid_sequences),
         "expected": expected,
         "observed": observed,

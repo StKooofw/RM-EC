@@ -110,6 +110,14 @@ class CanSilentAuditTests(unittest.TestCase):
         self.assertTrue(result["passed"])
         self.assertEqual(result["capture_frames"], 8)
         self.assertEqual(result["frames_expected_to_be_filtered"], 3)
+        self.assertTrue(result["complete_filter_coverage"])
+        self.assertEqual(result["filter_category_frames"], {
+            "accepted_probe_standard_data": 3,
+            "accepted_peer_standard_data": 2,
+            "rejected_nonmatching_standard_data": 1,
+            "rejected_same_id_extended": 1,
+            "rejected_same_id_remote": 1,
+        })
         self.assertEqual(result["expected"]["rx_probe"], 3)
         self.assertEqual(result["expected"]["rx_peer"], 2)
         self.assertEqual(result["expected"]["rx_bad_payload"], 1)
@@ -153,6 +161,38 @@ class CanSilentAuditTests(unittest.TestCase):
             self.run_audit()
         self.write_report(before=snapshot(2, command=2))
         with self.assertRaisesRegex(ValueError, "completed command 1"):
+            self.run_audit()
+
+    def test_requires_positive_window_and_at_least_one_frame(self):
+        self.write_report(window={"start_us": 10, "end_us": 10})
+        with self.assertRaisesRegex(ValueError, "positive duration"):
+            self.run_audit()
+        self.write_report()
+        self.frames = []
+        self.write_capture()
+        with self.assertRaisesRegex(ValueError, "at least one observed"):
+            self.run_audit()
+
+    def test_separates_aggregate_match_from_complete_filter_coverage(self):
+        self.frames = [frame(10, 0x6A0, 9), frame(20, 0x6A1, 10)]
+        self.write_capture()
+        self.write_report(after=snapshot(4, rx_probe=1, rx_peer=1, rx_last_sequence=10))
+        result = self.run_audit()
+        self.assertTrue(result["aggregate_counters_match"])
+        self.assertFalse(result["complete_filter_coverage"])
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["missing_filter_categories"], [
+            "rejected_nonmatching_standard_data",
+            "rejected_same_id_extended",
+            "rejected_same_id_remote",
+        ])
+
+    def test_requires_baseline_before_first_valid_rx_of_command(self):
+        before = snapshot(2, rx_probe=1, rx_last_sequence=17)
+        after = snapshot(4, rx_probe=4, rx_peer=2, rx_bad_payload=1,
+                         rx_out_of_order=1, rx_last_sequence=13)
+        self.write_report(before=before, after=after)
+        with self.assertRaisesRegex(ValueError, "before its first valid RX"):
             self.run_audit()
 
     def test_rejects_capture_rows_outside_window_or_from_wrong_peer(self):
