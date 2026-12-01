@@ -171,6 +171,11 @@ PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd0
 
 `develop` 从 `93ec76f6d7b449d34475d98623d6636725d0ed80` 前进到 `edb64797afef529c65ed5db61185a53d0e083590`。依次合入 #27 Board C RGB PWM、#4 双板 UART、#25 MC02 I2C 回归、#7 CAN/RS485、#20 MC02 SPI DMA 修复和 #9 UART 工装。每次以非作者独立技术 APPROVE、远端原始 head、实际差集和本地组合回归为合入依据。独立结论保存在项目审查对话。六个 GitHub 合并 SHA 均复跑 Host、两板 ARM Debug/Release 和同 SHA Actions。[完整盘点与证据](pr-dependencies.md#已核验的目标分支批次)
 
-`main` 的发布基线仍是 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#10/#11/#32 转向 `develop` 后完成独立审查及合并，见下段。#33 的 #7 基线已归集，仍待修订复审。Board C 的 PWM 波形、两板 UART 与 CAN 线侧、MC02 RS485 均为 **NOT TESTED**。Issue #18 的写入准入为 **BLOCKED**。相关硬件 Issue 仍开放。
+`main` 的发布基线仍是 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#10/#11/#32 转向 `develop` 后完成独立审查及合并，见下段。#33 的新 head `4204c729e6c0f40ac7b4019a5cc44557cf1928c6` 正在合成验证，功能 PR 尚未合入。Board C 的 PWM 波形、两板 UART 与 CAN 线侧、MC02 RS485 均为 **NOT TESTED**。Issue #18 的写入准入为 **BLOCKED**。相关硬件 Issue 仍开放。
 
-随后合入 #10、#11、#32，`develop` 前进到 `b62c7d666d0d1aa0d1b5e439ffb3dfd84b5435fa`。Host 114/114、两板 Robot Debug/Release 4/4，同 SHA Actions 10/10。两板 CAN 台架与 MC02 P4 只收和应答工装已完成软件集成。Board C 和 MC02 线侧仍为 **NOT TESTED**，MC02 写入为 **BLOCKED**。[合并与验证](pr-dependencies.md#canrs485-台架与-uart-记录归集)
+随后合入 #10、#11、#32，`develop` 前进到 `b62c7d666d0d1aa0d1b5e439ffb3dfd84b5435fa`。Host 114/114、两板 Robot Debug/Release 4/4，同 SHA Actions 10/10。两板 CAN 台架与 MC02 P4 只收和应答工装已完成软件集成。Board C 和 MC02 线侧仍为 **NOT TESTED**，MC02 写入为 **BLOCKED**。
+
+#26 随后合入，`develop` 前进至 `6f2c151ae718802095268b0be07afec02ecfd6fc`。合并保留 ADC 修复头、当前 develop 和仅有的发布清单冲突修复。新 SHA Host 119/119、两板 Robot Debug/Release 4/4、Actions 10/10。[合并与验证](pr-dependencies.md#canrs485-台架与-uart-记录归集)
+
+
+2026-12-01 后续合入 #26 ADC 启动恢复，随后 #8 治理与台账进入 `develop`。当前目标 SHA 为 `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`，`main` 仍保持 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#33 最新 head `4852ba89552ad10f03f979628ca925eda5e43659` 已针对该目标合成并通过同 SHA CI，独立复审进行中，不能提前关闭 Issue #17。两板实板验收仍待执行，#18 写入 BLOCKED。

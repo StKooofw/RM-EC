@@ -78,3 +78,6 @@
 - #10 合并 `2613f623a3d2a0881b5d96c4df0350ac9ae6ecbc`，Host 111/111、两板 Robot Debug/Release 和 CAN Debug 6/6。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46564347540)
 - #11 合并 `c08597a8092ea1932c99d622c3ab8788ab76b2b1`，Host 114/114、两板 Robot Debug/Release 4/4。合并树等同离线候选，候选两板 CAN 和 MC02 P4 工装 Debug/Release 8/8。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46564567977)
 - #32 合并 `b62c7d666d0d1aa0d1b5e439ffb3dfd84b5435fa`，更新 UART 现场准备，Host 114/114、两板 Robot Debug/Release 4/4。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46564769545)
+- #26 合并 `6f2c151ae718802095268b0be07afec02ecfd6fc`，Host 119/119、两板 Robot Debug/Release 4/4。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46576787675)
+- #8 合并 `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`，Host 119/119，源码包解包 Host 清单与 checkout 一致，治理 PR Actions 10/10。[develop Actions](https://github.com/StKooofw/RM-EC/actions/runs/46578739599)
+- #33 当前集成 head `4852ba89552ad10f03f979628ca925eda5e43659` 对应最新 develop。Host 121/121、九个 Host/ARM 配置、四个直接目标 link/post-link 审计通过，30 个 ELF/MAP/HEX 和源码包已校验。同 SHA PR/push Actions 10/10，独立增量复审中。该代码尚未合入 develop。
