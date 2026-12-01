@@ -138,4 +138,10 @@ PR #57 通过独立审查后合入 `8a2677f4cc0e151066ec8ec8ba629683877a9520`，
 
 ### `develop` `08f9563` 干净源码包复建
 
-从 `develop` `08f95631f59f723bf907ef20c90ca60fadc518c9` 制作源码包并在空目录解包复建。包内 494 个源文件及清单均通过摘要核验，源码包 SHA-256 为 `1efabf187f70beb25b0dd260d9daa50ebb7792db927c94a272b33d947904e06e`。Host CTest **150/150**，清单中的 ARM 预设 **10/10** 构建通过，产生 10 个 ELF、10 个 MAP 和 10 个 HEX。每份 HEX 均与独立 `arm-none-eabi-objcopy` 从同一 ELF 导出的字节完全一致。外置构建及哈希索引见本工作区 `out/release-20261202/`。该包是 `08f9563` 的重建快照，不是发布 Tag。板端验收 **NOT TESTED**，MC02 Flash 写入仍 **BLOCKED**。
+从 `develop` `08f95631f59f723bf907ef20c90ca60fadc518c9` 制作源码包并在空目录解包复建。包内 494 个源文件及清单均通过摘要核验，源码包 SHA-256 为 `1efabf187f70beb25b0dd260d9daa50ebb7792db927c94a272b33d947904e06e`。Host CTest **150/150**，清单中的 ARM 预设 **10/10** 构建通过，产生 10 个 ELF、10 个 MAP 和 10 个 HEX。每份 HEX 均与独立 `arm-none-eabi-objcopy` 从同一 ELF 导出的字节完全一致。原构建及哈希索引见打包工作树的 `out/release-20261202/`。此包登记为 `08f9563` 的源码复建快照。板端验收 **NOT TESTED**，MC02 Flash 写入 **BLOCKED**。
+
+### `develop` `dc47030` 合并后复建
+
+PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立审查在合并后执行，确认了远端提交及源码包证据，并提出阶段退出条件、历史板测与台账时间标记三项文档修订。该合并提交的 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46708955546) 通过。
+
+从 `dc47030` 制作的源码包 SHA-256 为 `3ba48ab589342186e1c7e6c78e1d89a235e90af519f4889a31d691fa439144fe`。核验了 494 个源文件及清单，空目录重建 Host **150/150**、ARM **10/10**、ELF/MAP/HEX 共 **30** 份，十份 HEX 均与同一 ELF 独立重导出的字节一致。另从同包构建三个 UART RX 工装、两个 CAN 实例工装和两个 MC02 P4 RS485 工装。七份工装均核对 ELF 符号、HEX 和涉写扇区。标签、产物哈希和原始构建日志保存在团队外置证据目录 `2026-12-02-system-convergence/` 的 `sha256.csv` 和 `wire-candidates.csv` 所列路径。此版本是软件候选。新镜像和线侧 **NOT TESTED**，#18 **BLOCKED**。

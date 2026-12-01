@@ -6,20 +6,20 @@
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
-| `develop` | `08f95631f59f723bf907ef20c90ca60fadc518c9` | PR #60 合并提交。对应 Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46701547066) 通过。 |
+| `develop` | `dc4703067b30e30a527b8a4fa23f8556b974f2eb` | PR #61 合并提交，包含 #60。对应 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46708955546)。 |
 | `main` | `93ec76f6d7b449d34475d98623d6636725d0ed80` | 发布分支未推进。该 SHA 的最近 Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46260443299) 通过。 |
 | PR #60 / Issue #17 | PR #60 已独立复审 APPROVE 并合并。Issue #17 按软件架构验收完成后关闭。 | System Core 启动所有权及 Core/BSP/L6 边界已有设计、Host、双板 Robot Debug/Release 和 CI 证据。板端新验证仍按硬件 Issue 单独追踪。 |
-| PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。GitHub 当前 mergeability 为 UNKNOWN。Issue #18 仍 OPEN。 | MC02 独立探针与新镜像写入均 BLOCKED。不得通过软件合并解除门禁。 |
+| PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。对本节 `develop` 提交试合并在双板验收指南发生冲突。#18 OPEN。 | MC02 独立探针与新镜像写入均 BLOCKED。 |
 | PR #5、#6 | 两个草稿 PR 仍 OPEN，分别基于 `codex/ra-04-shared-contract`。 | 实现 head 已经由 #7 集成至 `develop`，不应重复合并。对应线侧 CAN、RS485 仍 NOT TESTED。 |
 | PR #12 | 仍 OPEN 且与旧 UART 功能分支冲突。 | 等价 Board C 启动修复已随 PR #4 合并，不应再次集成。 |
 | Issue #13–#16 | 均 OPEN。 | #14 UART、#15 CAN、#16 RS485 的真实对端与当前固件线侧验收仍 NOT TESTED。 |
-| 干净源码包 | `develop` 快照 `08f95631f59f723bf907ef20c90ca60fadc518c9` 已通过空目录复建。 | 494 个源文件及清单验证，Host CTest 150/150，ARM 预设 10/10，30 份 ELF/MAP/HEX 均生成且 HEX 与 ELF 重导出一致。源码包 SHA-256 `1efabf187f70beb25b0dd260d9daa50ebb7792db927c94a272b33d947904e06e`。此快照早于本次台账/路线图更新，更新后需再复建。 |
+| 干净源码包 | `dc47030` 合并后空目录复建通过。 | 494 个源文件及清单验证，Host 150/150，ARM 10/10，30 份 ELF/MAP/HEX，10 份 HEX 与 ELF 重导出一致。见[复建记录](../architecture/execution-log.md#develop-dc47030-合并后复建)。 |
 
 Board C 和 DM-MC02 的软件开发可以继续。MC02 Flash 准入、通信实板证据和正式版本发布分别维护，不用 Host/ARM/CI 结果代替硬件验收。
 
 2026-11-29，北京时间。总控维护。项目目标为单仓库、多 MCU、多机器人，当前优先 Board C、DM-MC02，后续支持 G431。以[原始方案](../architecture/original-proposal.txt)、[六层职责](../architecture/overview.md)及[路线图](../architecture/roadmap.md)为准。L2 System Core 与 L5 Control & Algorithm 各有独立职责。消息、诊断和安全为横切能力。首版 A 是历史里程碑。
 
-## 当前执行与交接
+## 2026-11-29 执行与交接快照
 
 软件基线处于双板启动与通信整合阶段。已有正式入口及编译证据。实板结果、原始证据和先决条件见[集中硬件验收](HARDWARE_ACCEPTANCE.md)及[阻塞记录](BLOCKERS.md)。在通信分支独立复审和实物准备期间，按[研发工作包](../architecture/implementation-plan.md)推进可独立回归的设备链路，保持 Components、Middleware 和车型联验依赖。
 
@@ -233,11 +233,11 @@ PR #54 经独立技术复审批准，合入 `develop` 的 `f91654bcdba400487e6d2
 - #56 的已审 head `de970c0f410202f9250162dec180503663243a98` 合入 `3a59d151455eef480512d1583f2ed184ff787362`。CAN 静默过滤对账覆盖末序号和过滤类别缺失，聚合工具不判定 ACK、Bus-Off 或物理错误。合并 Actions 27/27。
 - #57 的已审 head `c4eb8ead791c0dbd40bd71b97a668c6d48da1ff8` 合入 `8a2677f4cc0e151066ec8ec8ba629683877a9520`。P4 离线对账核对终态票据、TC 前缀、接收周转和双份原始快照。末尾未确认的发送字节及物理 DE/TC/A/B 时序均不会由软件计数宣称通过。合并 Actions 27/27，Host 150/150、Python 28/28、专项 10/10。
 
-线侧状态仍按[集中硬件验收](HARDWARE_ACCEPTANCE.md)单项登记。Board C 与 DM-MC02 的 CAN/UART 物理对端测试 **NOT TESTED**。MC02 专用 P4 RS485 方向、电气周转和对端应答 **NOT TESTED**。BMI088/SPI2 DMA 实板功能 **NOT TESTED**。MC02 Flash 写入 **BLOCKED**。Issue #13–#18 均开放。离线对账工具不代替物理链路验收。
+当时 Issue #13–#18 均开放。线侧状态按[集中硬件验收](HARDWARE_ACCEPTANCE.md)单项登记。Board C 与 DM-MC02 的 CAN/UART 物理对端测试 **NOT TESTED**。MC02 专用 P4 RS485 方向、电气周转和对端应答 **NOT TESTED**。BMI088/SPI2 DMA 实板功能 **NOT TESTED**。MC02 Flash 写入 **BLOCKED**。
 
 
-## 当前 develop 核验
+## 2026-12-01 `5860a01` 核验快照
 
-`develop` 已推进到 `5860a01ae68a778dd6cffb2ab535bfc17667de88`。#58 已将 #55–#57 的真实合并关系、精确 head、Actions 与硬件边界写入台账。#58 合并后 Host 重跑 150/150、工程 Python 28/28，Actions 27/27。发布分支 `main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
+该批 `develop` 合并快照为 `5860a01ae68a778dd6cffb2ab535bfc17667de88`。#58 将 #55–#57 的合并关系、精确 head、Actions 与硬件边界写入台账。#58 合并后 Host 重跑 150/150、工程 Python 28/28，Actions 27/27。该批的发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
 
 两板 CAN/UART 物理对端、MC02 专用 P4 RS485 和 BMI088/SPI2 DMA 实板功能仍 **NOT TESTED**。MC02 独立探针读回和 Flash 写入仍 **BLOCKED**。架构与工程工作流继续 #17 的后续迁移评估，RS485 工作流维护 P4 离线核对工具。
