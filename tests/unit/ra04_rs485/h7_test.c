@@ -1,4 +1,5 @@
 #include "check.h"
+#include "dmmc02_rs485_validation.h"
 #include "rmec_rs485.h"
 #include "stm32h7xx_hal.h"
 
@@ -21,7 +22,7 @@ static uint32_t pclk1;
 static uint32_t tick;
 static unsigned int resets, pin_edits, flushes;
 static bool block_teack, block_ack_off, hold_auto_de, stuck_gpio_de;
-static uint8_t transmitted[8];
+static uint8_t transmitted[16];
 static size_t loaded;
 
 static uint32_t mode(unsigned int pin)
@@ -118,6 +119,7 @@ static void setup(void)
     mock_gpiod = (GPIO_TypeDef){.MODER = UART5_RX_MODE, .AFR = {UART5_RX_AF, 0U}};
     uart5 = uart5_config;
     pclk1 = 64000000U;
+    tick = 0U;
     resets = pin_edits = flushes = 0U;
     block_teack = block_ack_off = hold_auto_de = stuck_gpio_de = false;
     loaded = 0U;
@@ -254,8 +256,264 @@ static void direction_and_fault(void)
     uart5_unchanged(OTHER_MUX);
 }
 
-int main(void)
+static void bench_command(rmec_rs485_bench_command_t command, rmec_status_t expected)
 {
+    const uint32_t before = rmec_rs485_bench_observation.commands;
+    rmec_rs485_bench_command = (uint32_t)command;
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_command == 0U);
+    CHECK(rmec_rs485_bench_observation.commands == before + 1U);
+    CHECK(rmec_rs485_bench_observation.command_status == expected);
+}
+
+static void bench_request(uint8_t sequence)
+{
+    const uint8_t bytes[] = {0xa5U, 0x5aU, 0x52U, sequence};
+    for (size_t i = 0; i < sizeof bytes; ++i) {
+        usart2.RDR = bytes[i];
+        usart2.ISR |= USART_ISR_RXNE_RXFNE;
+        dmmc02_rs485_observe_poll();
+        usart2.ISR &= ~USART_ISR_RXNE_RXFNE; /* Model the RDR read side effect. */
+    }
+}
+
+static void bench_receive_byte(uint8_t byte)
+{
+    usart2.RDR = byte;
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    dmmc02_rs485_observe_poll();
+    usart2.ISR &= ~USART_ISR_RXNE_RXFNE;
+}
+
+#ifdef RMEC_RS485_ECHO_BENCH
+static void bench_complete_prefix(void)
+{
+    (void)mock_usart2();
+    usart2.ISR |= USART_ISR_TC | USART_ISR_TXE_TXFNF;
+    hold_auto_de = false;
+}
+
+static void bench_expect_echo(uint8_t sequence)
+{
+    const uint8_t expected[] = {0xa5U, 0x5aU, 0x72U, sequence};
+    const size_t before = loaded;
+    const uint32_t terminals = rmec_rs485_bench_observation.terminals;
+    for (size_t i = 0U; i < sizeof expected; ++i) {
+        dmmc02_rs485_observe_poll();
+        bench_complete_prefix();
+        CHECK(loaded == before + i + 1U);
+        CHECK(transmitted[before + i] == expected[i]);
+    }
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_observation.terminals == terminals + 1U);
+}
+
+static void bench_frame_timeout(void)
+{
+    setup();
+    dmmc02_rs485_observe_start();
+    CHECK(rmec_rs485_bench_observation.run_status == RMEC_OK);
+    bench_command(RMEC_RS485_BENCH_ARM_TX, RMEC_OK);
+    dmmc02_rs485_observe_poll(); /* Consume the armed generation's start GAP. */
+    const uint32_t gaps = rmec_rs485_bench_observation.rx_gaps;
+
+    bench_receive_byte(0xa5U);
+    bench_receive_byte(0x5aU);
+    bench_receive_byte(0x52U);
+    tick += 99U; /* 100 ms between the last prefix byte and the new header. */
+    bench_receive_byte(0xa5U);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 0U);
+    bench_receive_byte(0x5aU);
+    bench_receive_byte(0x52U);
+    bench_receive_byte(0x71U);
+    bench_expect_echo(0x71U);
+    CHECK(rmec_rs485_bench_observation.rx_gaps == gaps + 1U); /* TX direction only. */
+
+    /* A consecutive request can begin as soon as the preceding echo drains. */
+    bench_request(0x72U);
+    bench_expect_echo(0x72U);
+
+    /* Adjacent bytes 9 ms apart keep a frame intact across tick wrap. */
+    tick = UINT32_MAX - 12U;
+    bench_receive_byte(0xa5U);
+    tick += 8U;
+    bench_receive_byte(0x5aU);
+    tick += 8U;
+    bench_receive_byte(0x52U);
+    tick += 8U;
+    bench_receive_byte(0x73U);
+    bench_expect_echo(0x73U);
+
+    /* A gap at the 10 ms boundary also expires the prefix across wrap. */
+    tick = UINT32_MAX - 4U;
+    bench_receive_byte(0xa5U);
+    bench_receive_byte(0x5aU);
+    bench_receive_byte(0x52U);
+    tick += 9U;
+    bench_request(0x74U);
+    bench_expect_echo(0x74U);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 4U);
+}
+#endif
+
+static void bench_validation(void)
+{
+    setup();
+    dmmc02_rs485_observe_start();
+    CHECK(rmec_rs485_bench_observation.run_status == RMEC_OK);
+    CHECK(!rmec_rs485_bench_observation.tx_armed && mode(4U) == GPIO_MODE_OUTPUT_PP);
+    dmmc02_rs485_observe_poll(); /* Consume the start GAP. */
+    bench_request(0x13U);
+    CHECK(rmec_rs485_bench_observation.rx_bytes == 4U && rmec_rs485_bench_observation.terminals == 0U);
+    CHECK(loaded == 0U && rmec_rs485_bench_observation.last_rx_byte == 0x13U);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 0U);
+    CHECK(rmec_rs485_bench_observation.tx_submit_status == RMEC_ERROR_NOT_INITIALIZED);
+    bench_command(RMEC_RS485_BENCH_CANCEL_PREFIX, RMEC_ERROR_NOT_SUPPORTED);
+#ifdef RMEC_RS485_ECHO_BENCH
+    bench_command(RMEC_RS485_BENCH_ARM_TX, RMEC_OK);
+    CHECK(rmec_rs485_bench_observation.tx_armed && mode(4U) == GPIO_MODE_AF_PP);
+    dmmc02_rs485_observe_poll();
+    bench_request(0x71U);
+
+    const uint8_t echo[] = {0xa5U, 0x5aU, 0x72U, 0x71U};
+    for (size_t i = 0; i < sizeof echo; ++i) {
+        dmmc02_rs485_observe_poll();
+        bench_complete_prefix();
+        CHECK(loaded == i + 1U && transmitted[i] == echo[i]);
+    }
+    /* TC alone cannot finish while the terminal PD4 sample remains high. */
+    hold_auto_de = true;
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_observation.terminals == 0U);
+    hold_auto_de = false;
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_observation.terminals == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_COMPLETE);
+    CHECK(rmec_rs485_bench_observation.terminal.tc_prefix == sizeof echo);
+    CHECK(rmec_rs485_bench_observation.terminal.rx_turnaround_observed);
+    CHECK(rmec_rs485_bench_observation.terminal.link.de == RMEC_RS485_DE_LOW);
+    CHECK(rmec_rs485_bench_observation.terminal.link.usart_rx_enabled);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 1U);
+    CHECK(!rmec_rs485_bench_observation.first_rx.seen);
+    usart2.ISR |= USART_ISR_ORE;
+    dmmc02_rs485_observe_poll();
+    bench_receive_byte(0x81U);
+    bench_receive_byte(0x82U);
+    CHECK(rmec_rs485_bench_observation.first_rx.seen);
+    CHECK(rmec_rs485_bench_observation.first_rx.byte == 0x81U);
+    CHECK(rmec_rs485_bench_observation.first_rx.generation ==
+          rmec_rs485_bench_observation.terminal.ticket.generation);
+    CHECK(rmec_rs485_bench_observation.first_rx.observed_ms >
+          rmec_rs485_bench_observation.tx_terminal_ms);
+    CHECK(rmec_rs485_bench_observation.first_rx.gap_flags == RMEC_RS485_GAP_OVERRUN);
+    const uint32_t echo_started_ms = rmec_rs485_bench_observation.tx_started_ms;
+    const rmec_rs485_ticket_t echo_ticket = rmec_rs485_bench_observation.terminal.ticket;
+
+    const uint32_t cancel_started_ms = tick;
+    bench_command(RMEC_RS485_BENCH_CANCEL_PREFIX, RMEC_OK);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 2U);
+    CHECK(rmec_rs485_bench_observation.tx_started_ms == echo_started_ms);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request);
+    bench_complete_prefix();
+    dmmc02_rs485_observe_poll();
+    CHECK(loaded == 5U && transmitted[4] == 0xc3U);
+    CHECK(rmec_rs485_bench_observation.terminals == 2U);
+    CHECK(rmec_rs485_bench_observation.tx_started_ms == cancel_started_ms);
+    CHECK(rmec_rs485_bench_observation.terminal.end_requested == RMEC_RS485_END_CANCEL);
+    CHECK(rmec_rs485_bench_observation.terminal.loaded == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.tc_prefix == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_INTERRUPTED);
+    CHECK(rmec_rs485_bench_observation.terminal.rx_turnaround_observed);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.generation == echo_ticket.generation);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request + 1U);
+    CHECK(!rmec_rs485_bench_observation.first_rx.seen);
+    bench_receive_byte(0x83U);
+    CHECK(rmec_rs485_bench_observation.first_rx.seen && rmec_rs485_bench_observation.first_rx.byte == 0x83U);
+
+    bench_command(RMEC_RS485_BENCH_TIMEOUT_PREFIX, RMEC_OK);
+    bench_complete_prefix();
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_observation.terminals == 2U);
+    dmmc02_rs485_observe_poll();
+    CHECK(loaded == 6U && transmitted[5] == 0x3cU);
+    CHECK(rmec_rs485_bench_observation.terminals == 3U);
+    CHECK(rmec_rs485_bench_observation.terminal.end_requested == RMEC_RS485_END_TIMEOUT);
+    CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_INTERRUPTED);
+    CHECK(rmec_rs485_bench_observation.terminal.tc_prefix == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.loaded == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.rx_turnaround_observed);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request + 2U);
+    bench_receive_byte(0x84U);
+    CHECK(rmec_rs485_bench_observation.first_rx.seen && rmec_rs485_bench_observation.first_rx.byte == 0x84U);
+
+    bench_command(RMEC_RS485_BENCH_TIMEOUT_PREFIX, RMEC_OK);
+    /* Keep the model's TC clear to exercise forced isolation and recovery. */
+    for (unsigned int i = 0; i < 4U; ++i) { dmmc02_rs485_observe_poll(); }
+    CHECK(loaded == 7U && rmec_rs485_bench_observation.terminals == 4U);
+    CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_FAULT);
+    CHECK(transmitted[6] == 0x3cU && rmec_rs485_bench_observation.terminal.loaded == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.tc_prefix == 0U);
+    CHECK(rmec_rs485_bench_observation.terminal.end_requested == RMEC_RS485_END_TIMEOUT);
+    CHECK(!rmec_rs485_bench_observation.terminal.rx_turnaround_observed);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request + 3U);
+    CHECK(rmec_rs485_bench_observation.terminal.isolation_confirmed);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 4U);
+    CHECK(!rmec_rs485_bench_observation.first_rx.seen);
+    CHECK(!rmec_rs485_bench_observation.tx_armed && mode(4U) == GPIO_MODE_OUTPUT_PP);
+    bench_command(RMEC_RS485_BENCH_ARM_TX, RMEC_ERROR_HARDWARE);
+    stuck_gpio_de = true;
+    bench_command(RMEC_RS485_BENCH_RESTART_RX, RMEC_ERROR_HARDWARE);
+    CHECK(!rmec_rs485_bench_observation.tx_armed && rmec_rs485_bench_observation.terminals == 4U);
+    stuck_gpio_de = false;
+    bench_command(RMEC_RS485_BENCH_RESTART_RX, RMEC_OK);
+    dmmc02_rs485_observe_poll();
+    bench_request(0x45U);
+    CHECK(loaded == 7U && rmec_rs485_bench_observation.terminals == 4U);
+    CHECK(rmec_rs485_bench_observation.last_rx_byte == 0x45U);
+    CHECK(rmec_rs485_bench_observation.rx_generation != rmec_rs485_bench_observation.terminal.ticket.generation);
+    CHECK(!rmec_rs485_bench_observation.first_rx.seen);
+    bench_command(RMEC_RS485_BENCH_ARM_TX, RMEC_OK);
+    dmmc02_rs485_observe_poll();
+    bench_request(0x46U);
+    bench_expect_echo(0x46U);
+    CHECK(loaded == 11U && rmec_rs485_bench_observation.tx_accepted == 5U);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.generation != echo_ticket.generation);
+    CHECK(rmec_rs485_bench_observation.terminal.ticket.request == echo_ticket.request + 4U);
+    CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_COMPLETE);
+    bench_receive_byte(0x85U);
+    CHECK(rmec_rs485_bench_observation.first_rx.seen && rmec_rs485_bench_observation.first_rx.byte == 0x85U);
+    CHECK(rmec_rs485_bench_observation.first_rx.generation ==
+          rmec_rs485_bench_observation.terminal.ticket.generation);
+#else
+    bench_command(RMEC_RS485_BENCH_ARM_TX, RMEC_ERROR_NOT_SUPPORTED);
+    bench_command(RMEC_RS485_BENCH_TIMEOUT_PREFIX, RMEC_ERROR_NOT_SUPPORTED);
+    bench_command(RMEC_RS485_BENCH_RESTART_RX, RMEC_OK);
+    dmmc02_rs485_observe_poll();
+    bench_receive_byte(0x81U);
+    CHECK(rmec_rs485_bench_observation.rx_generation == 2U);
+    CHECK(rmec_rs485_bench_observation.rx_bytes == 5U);
+    CHECK(rmec_rs485_bench_observation.tx_accepted == 0U);
+    CHECK(rmec_rs485_bench_observation.terminals == 0U && loaded == 0U);
+    CHECK(!rmec_rs485_bench_observation.first_rx.seen);
+    CHECK(!rmec_rs485_bench_observation.tx_armed && !hold_auto_de);
+    CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT);
+#endif
+    CHECK(!rmec_rs485_bench_observation.rcc_mux_changed && rmec_rs485_bench_observation.rcc_mux_last == 0U);
+    uart5_unchanged(OTHER_MUX);
+}
+
+int main(int argc, char *argv[])
+{
+#ifdef RMEC_RS485_ECHO_BENCH
+    if (argc == 2 && strcmp(argv[1], "frame_timeout") == 0) {
+        bench_frame_timeout();
+        return EXIT_SUCCESS;
+    }
+#endif
+    if (argc == 2 && strcmp(argv[1], "bench") == 0) {
+        bench_validation();
+        return EXIT_SUCCESS;
+    }
     claims_mux_and_rollback();
     direction_and_fault();
     return EXIT_SUCCESS;

@@ -188,6 +188,7 @@ docs/development/dmmc02_rtos_scheduler.md
 docs/development/evidence-index.md
 docs/development/dual-board-validation.md
 docs/development/porting.md
+docs/development/rs485-p4-bench-validation.md
 docs/development/team_workflow.md
 docs/development/workflow.md
 docs/development/ra03g-uart-hardware.md
@@ -321,6 +322,8 @@ tests/hardware/dmmc02_bmi088_validation.c
 tests/hardware/dmmc02_pwm_validation.c
 tests/hardware/dmmc02_pwm_validation.h
 tests/hardware/dmmc02_rs485_observe.c
+tests/hardware/dmmc02_rs485_validation.c
+tests/hardware/dmmc02_rs485_validation.h
 tests/hardware/dmmc02_spi_validation.c
 tests/hardware/dmmc02_spi_validation.h
 tests/hardware/dmmc02_uart_validation.c
