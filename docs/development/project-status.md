@@ -181,3 +181,10 @@ PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd0
 2026-12-01 后续合入 #26 ADC 启动恢复，随后 #8 治理与台账进入 `develop`。当前目标 SHA 为 `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`，`main` 仍保持 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#33 在当时的组合提交 `4852ba89552ad10f03f979628ca925eda5e43659` 通过同 SHA CI，该 head 独立复审为 **REQUEST CHANGES**，剩余问题为 Release 编译优化选项的顺序核验。Issue #17 保持开放。两板实板验收仍待执行，#18 写入 BLOCKED。
 
 `develop` 随后合入 #22、#23、#24、#30 和 #21，推进到 `4ddfafe07d3c882a7bc858d47be5eab9a3befd27`。本地 Middleware 与诊断组合 Host 119/119，两板 Middleware 链接和 INFRA 各 4/4。源码包 CI 组合 Host 检出和解包均 119/119，DMA 1/1。Topic 的两板 Debug/Release 工装 4/4，工作流正在将其启动路径同步至 #33。各合并 SHA 的 Actions 均为 10/10。
+
+
+### System Core 与 RS485 归集结果
+
+`develop` 软件基线推进到 `d2c8e5b90c0e23c971017ad41e35d59766d5f684`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#33 将受审配置的 System Core 回调与运行时门禁接入两板。#35 让 BSP 持有公开 RS485 V1 端口，V1 和异步路径共用 P4 描述和 USART2 所有权。#34 承接 #3 的通用指南增量，原取证附录由专项负责人受控管理。
+
+最新合并基线 Host 127/127，Actions 10/10。Issue #17 继续追踪诊断配置覆盖、双板实际运行和架构验收。Issue #13 的正式 Robot 对 Motor Supervision 的消费设计已发往架构与工程工作流。Board C / DM-MC02 的 UART、CAN 及 MC02 RS485 实板新增项目为 **NOT TESTED**，Issue #18 的 MC02 独立只读和写入为 **BLOCKED**。 [准确合并 SHA 和软件证据](../architecture/execution-log.md)

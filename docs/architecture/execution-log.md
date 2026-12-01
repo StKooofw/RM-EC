@@ -81,3 +81,18 @@
 - #26 合并 `6f2c151ae718802095268b0be07afec02ecfd6fc`，Host 119/119、两板 Robot Debug/Release 4/4。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46576787675)
 - #8 合并 `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`，Host 119/119，源码包解包 Host 清单与 checkout 一致，治理 PR Actions 10/10。[develop Actions](https://github.com/StKooofw/RM-EC/actions/runs/46578739599)
 - #33 审查快照 `4852ba89552ad10f03f979628ca925eda5e43659`，Host 121/121、四个直接目标构建及 post-link 检查通过，同 SHA PR/push Actions 各 10/10。独立复审为 **REQUEST CHANGES**，Release 优化选项换序改变了镜像，但当时的门禁仍放行。
+
+
+## System Core、RS485 和源码交付归集
+
+| PR | `develop` 合并 SHA | 软件证据 | 同 SHA Actions |
+| --- | --- | --- | --- |
+| [#19](https://github.com/StKooofw/RM-EC/pull/19) | `fb948a986f78381ce14de94badd8be87ac5cefd8` | System Core 启动与依赖方向设计 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46591639922) |
+| [#28](https://github.com/StKooofw/RM-EC/pull/28) | `852351e0ef29d05b0e358f83b497644269ccde2a` | Motor Supervision 接口设计 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46591864116) |
+| [#29](https://github.com/StKooofw/RM-EC/pull/29) | `56d7342e7b1f4234f607511f389585ca04d94188` | 独立监督模块，检出与源码包 Host 各 123/123，两板独立链接 Debug/Release 共 4/4 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46592082280) |
+| [#31](https://github.com/StKooofw/RM-EC/pull/31) | `4fecea7626f18f6e45d2dc5ce1d113d48288e1f2` | 台账与验收记录 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46592964800) |
+| [#33](https://github.com/StKooofw/RM-EC/pull/33) | `3f8aa576f32f4fa816813a0642c6fb50cb420496` | 实际合并 SHA 本地 Host 125/125，十套 ARM 预设和 30 个产物，十份 HEX 与 ELF 重导出相同。CI 的 ZIP 与检出均为 Host 125/125，DMA 1/1 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46594088635) |
+| [#34](https://github.com/StKooofw/RM-EC/pull/34) | `7922605151408d0502c07ae0e5c8af539b5f7ee8` | 通用双板验收指南。该 SHA 的三份 UART RX 专用候选已完成离线构建和布局校验 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46595652331) |
+| [#35](https://github.com/StKooofw/RM-EC/pull/35) | `d2c8e5b90c0e23c971017ad41e35d59766d5f684` | 合并 SHA Host 127/127。同树离线候选通过源码包与检出测试名对账及八套 MC02 RS485 工装构建和对象符号检查 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46596895974) |
+
+#33 独立复审覆盖实际 Ninja 与编译数据库的 GCC 参数顺序负控、Topic 任务启动顺序和创建失败处理。#35 独立复审覆盖 P4 的 V1/异步互斥、TC 超时清理及 UART5/PD2 保全。对应 head、日志和产物校验索引见团队外置 `2026-12-01-target-integration` 证据目录。
