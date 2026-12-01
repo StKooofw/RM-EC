@@ -134,4 +134,8 @@ PR #57 通过独立审查后合入 `8a2677f4cc0e151066ec8ec8ba629683877a9520`，
 
 实现提交的 Host CTest **150/150**、团队 Python 检查 **30/30**，增量 LLVM 格式和 Clang 静态分析通过。两板 Robot ARM Debug/Release **4/4**，每个镜像的 pre-link/post-link 依赖门禁均通过，并生成 ELF/MAP/HEX。该实现提交的 Push Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46696333507) 与 PR Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46696426377) 对应 head `90eff9072f06ec4edad4a869127d33ac11f8cc9a`。
 
-证据记录提交 `29242cfdf23a2b9c0ff246f4fa2385a0ba8f649f` 只更新本日志。其 Push Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46697401718) 与 PR Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46697417823) 均对应该 SHA。独立复审对此快照提出三项 P3 修订，涉及外设后端筛选精确性、完整对象检查路径测试和矩阵表述，已在 PR #60 原分支修复。此工作仍只完成软件依赖门禁，板端实测 **NOT TESTED**。#17 保持开放，Issue #18 的 MC02 Flash 写入门禁继续 **BLOCKED**。
+证据记录提交 `29242cfdf23a2b9c0ff246f4fa2385a0ba8f649f` 只更新本日志。其 Push Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46697401718) 与 PR Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46697417823) 均对应该 SHA。独立复审对该快照提出三项 P3 修订，涉及外设后端筛选精确性、完整对象检查路径测试和矩阵表述。后续提交 `ba6648d78dc486f72bcb4dd580eae5bf0dec6987` 修复全部问题，经独立复审 APPROVE 后合入 `develop`，merge commit `08f95631f59f723bf907ef20c90ca60fadc518c9`。PR/push Actions `46700248877` / `46700237171` 均 27/27；合并后 Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46701547066)。Issue #17 按软件验收条件完成后关闭。新候选板端状态仍 **NOT TESTED**，Issue #18 的 MC02 Flash 写入门禁继续 **BLOCKED**。
+
+### `develop` `08f9563` 干净源码包复建
+
+从 `develop` `08f95631f59f723bf907ef20c90ca60fadc518c9` 制作源码包并在空目录解包复建。包内 494 个源文件及清单均通过摘要核验，源码包 SHA-256 为 `1efabf187f70beb25b0dd260d9daa50ebb7792db927c94a272b33d947904e06e`。Host CTest **150/150**，清单中的 ARM 预设 **10/10** 构建通过，产生 10 个 ELF、10 个 MAP 和 10 个 HEX。每份 HEX 均与独立 `arm-none-eabi-objcopy` 从同一 ELF 导出的字节完全一致。外置构建及哈希索引见本工作区 `out/release-20261202/`。该包是 `08f9563` 的重建快照，不是发布 Tag。板端验收 **NOT TESTED**，MC02 Flash 写入仍 **BLOCKED**。
