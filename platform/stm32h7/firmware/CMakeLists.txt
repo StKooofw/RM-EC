@@ -40,6 +40,14 @@ endif()
 if(RMEC_WHEELED_ROBOT AND RMEC_DMMC02_UART_DIAGNOSTIC)
     message(FATAL_ERROR "The wheeled robot referee input and UART diagnostic both own USART1")
 endif()
+option(RMEC_TOPIC_BOARD_BENCH "Build the dedicated two-subscriber Topic bench" OFF)
+if(RMEC_TOPIC_BOARD_BENCH AND (NOT RMEC_DMMC02_RTOS OR RMEC_WHEELED_ROBOT OR
+   RMEC_CAN_BENCH OR RMEC_RS485_BENCH OR RMEC_INFRA_BENCH OR RMEC_BMI088_EXAMPLE OR
+   RMEC_DMMC02_FPU_DIAGNOSTIC OR RMEC_DMMC02_UART_DIAGNOSTIC OR
+   RMEC_DMMC02_SPI_DIAGNOSTIC OR RMEC_DMMC02_BMI088_DIAGNOSTIC OR
+   RMEC_DMMC02_PWM_DIAGNOSTIC OR RMEC_DMMC02_VL53L0X_DIAGNOSTIC))
+    message(FATAL_ERROR "The Topic bench requires a dedicated DM-MC02 RTOS image")
+endif()
 if(RMEC_DMMC02_RTOS)
     set(target rmec_dmmc02_rtos)
     set(entry rtos/main.c)
@@ -81,6 +89,8 @@ if(RMEC_WHEELED_ROBOT)
     string(APPEND target "_robot")
 elseif(RMEC_CAN_BENCH)
     string(APPEND target "_can_bench")
+elseif(RMEC_TOPIC_BOARD_BENCH)
+    string(APPEND target "_topic")
 endif()
 
 add_subdirectory("${PROJECT_SOURCE_DIR}/components/system" "${PROJECT_BINARY_DIR}/components/system")

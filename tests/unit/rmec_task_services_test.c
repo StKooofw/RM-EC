@@ -61,6 +61,10 @@ int main(void) {
          snapshot.stats.max_jitter_ms == 33);
   unsigned int storage, source = 17, out;
   rmec_topic_t topic = {.storage = &storage, .size = sizeof storage};
+  rmec_topic_registration_t registration[1] = {0};
+  assert(rmec_topic_register(registration, 1, 1, &topic));
+  assert(rmec_topic_find(registration, 1, 1) == &topic);
+  assert(!rmec_topic_register(registration, 1, 1, &topic));
   rmec_subscription_t cursor[2] = {0};
   const TaskHandle_t handles[] = {0, 1};
   assert(!rmec_topic_wait(5));
@@ -73,7 +77,18 @@ int main(void) {
                RMEC_TOPIC_NEW &&
            out == 19);
     assert(rmec_topic_read_locked(&topic, &cursor[current], &out, 6, 4) ==
-           RMEC_TOPIC_STALE);
+               RMEC_TOPIC_STALE &&
+           out == 19 && cursor[current].sequence == 2);
+  }
+  source = 29;
+  rmec_topic_publish_wake(&topic, &source, 7, handles, 2);
+  for (current = 0; current < 2; ++current) {
+    assert(rmec_topic_wait(0) && !rmec_topic_wait(0));
+    assert(rmec_topic_read_locked(&topic, &cursor[current], &out, 7, 4) ==
+               RMEC_TOPIC_NEW &&
+           out == 29 && cursor[current].sequence == 3);
+    assert(rmec_topic_read_locked(&topic, &cursor[current], &out, 7, 4) ==
+           RMEC_TOPIC_SAME);
   }
   assert(rmec_diag_event_write(RMEC_EVENT_DROP, UINT32_MAX, UINT32_MAX, capture,
                                "drop 4294967295 4294967295\r\n"));
