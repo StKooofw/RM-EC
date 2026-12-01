@@ -30,3 +30,5 @@ C 板 SWD 恢复后，当前两种 Robot 固件静默启动、BMI088 连续样�
 本轮 `develop` 批次包含 [#27](https://github.com/StKooofw/RM-EC/pull/27)、[#4](https://github.com/StKooofw/RM-EC/pull/4) 、[#25](https://github.com/StKooofw/RM-EC/pull/25)、[#7](https://github.com/StKooofw/RM-EC/pull/7)、[#20](https://github.com/StKooofw/RM-EC/pull/20) 和 [#9](https://github.com/StKooofw/RM-EC/pull/9)。每次合并的精确 SHA、测试与产物见[执行日志](execution-log.md#2026-12-01-develop-软件集成)。
 
 后续批次纳入 #10 双板 CAN 专用台架、#11 MC02 P4 异步工装和 #32 UART 现场准备记录。Board C 与 MC02 的新增线侧验收仍为 **NOT TESTED**。见[执行日志](execution-log.md#2026-12-01-develop-软件集成)。
+
+2026-12-01 更新。Board C 的 Horco 只读已验证，Sector 0/1 保全与 Sector 2 对账均有新证据。双板 UART 三份 Debug 诊断候选离线验明中断向量、缓冲区及 HEX。UART、CAN、RS485 和 Robot 线侧仍 **NOT TESTED**。合并基线 `97845a44687864395ee0101ae9c9d7f06b13ed2c` 的 Host 139/139，双板 Robot ARM Debug/Release 4/4。见[执行日志](execution-log.md#board-c-horco-与当前验收基线)。

@@ -172,3 +172,15 @@ PR #33 在 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 上的审查快�
 | [#21](https://github.com/StKooofw/RM-EC/pull/21) | `4ddfafe07d3c882a7bc858d47be5eab9a3befd27` | 双板 Topic 诊断工装 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46589755475) |
 
 #31 历史审查针对 `ba9a95bdf6a83c95d03425315a0ff388ef61944d`。本次修订恢复盘点时的 #31 head、更新 #33 的独立审查结论，并补录上述合并证据。#33 后续同步须保留 #21 的 H7 Topic 独立启动和创建失败处理。双板新增实板项目 **NOT TESTED**，Issue #18 写入 **BLOCKED**。
+
+### Board C Horco 批次核验
+
+截点为 `develop` `de334f55b7c876bb49aa26f984ffece9d3644b91`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
+
+| PR | 当前核验的依赖和处理 |
+| --- | --- |
+| [#44](https://github.com/StKooofw/RM-EC/pull/44) | 独立复审 `e41e07096ac8173561a2bfff390fcc4b9487cf53` 通过，合入 develop `97845a44687864395ee0101ae9c9d7f06b13ed2c`。合并 SHA Host 139/139、双板 Robot Debug/Release 4/4，[Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46616889111)。 |
+| [#43](https://github.com/StKooofw/RM-EC/pull/43) | 基于 #33，检查实际 Robot 链接对象并沿用 #35 的 RS485 对象检查。独立复审 `f1fd182157eb073444f7a7658d8b3059a8342a1e` 通过，合入 `de334f55b7c876bb49aa26f984ffece9d3644b91`。Host 139/139、双板 Robot Debug/Release 4/4、[目标 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46618153821)。 |
+| [#3](https://github.com/StKooofw/RM-EC/pull/3) | #34 已承接通用验收指南。原分支在该指南与 develop 有冲突，原始附录保留受控。#18 仍 **BLOCKED**。 |
+| [#5](https://github.com/StKooofw/RM-EC/pull/5)、[#6](https://github.com/StKooofw/RM-EC/pull/6) | 两个原 head 均经 #7 纳入 develop，原 PR 保持历史跟踪。 |
+| [#12](https://github.com/StKooofw/RM-EC/pull/12) | Board C 启动修复的等价补丁 `bff55f2` 随 #4 已集成，原 PR 保持历史跟踪。 |
