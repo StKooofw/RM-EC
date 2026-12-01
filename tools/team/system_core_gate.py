@@ -410,6 +410,38 @@ def runtime_commands(args, record):
     yield "Ninja", exactly_one(command.splitlines(), f"Ninja compiler command for {obj}")
 
 
+def verify_topic_entry_relocations(output, startup):
+    creator = "rmec_topic_board_create"
+    main_sections = {".text.main", ".text.startup.main"}
+    section = None
+    creator_refs = []
+    startup_sections = set()
+    for line in output.splitlines():
+        header = re.fullmatch(r"RELOCATION RECORDS FOR \[(.+)\]:", line)
+        if header:
+            section = header[1]
+            continue
+        row = re.fullmatch(r"\s*[0-9a-fA-F]+\s+(R_ARM_\w+)\s+(\S+)\s*", line)
+        if not row:
+            continue
+        kind, symbol = row.groups()
+        if re.split(r"[+-]", symbol, maxsplit=1)[0] == creator:
+            creator_refs.append((section, kind, symbol))
+        if (
+            section in main_sections
+            and symbol == startup
+            and kind in {"R_ARM_THM_CALL", "R_ARM_THM_JUMP24"}
+        ):
+            startup_sections.add(section)
+
+    # The firmware toolchain emits a literal address for the callback in main.
+    if not any(creator_refs == [(section, "R_ARM_ABS32", creator)] for section in startup_sections):
+        raise ContractError(
+            f"Topic diagnostic must have one address binding in main's section with a call to "
+            f"{startup}; creator relocations={creator_refs}, startup calls={sorted(startup_sections)}"
+        )
+
+
 def post_link(args, profile, runtime_record, entry_record, provider_reports, verified_members):
     nm = args.nm
     objdump = args.arm_bin / "arm-none-eabi-objdump.exe"
@@ -681,6 +713,14 @@ def gate(args):
         raise ContractError(f"Runtime references L6 exports {sorted(l6_imports)}")
     if args.stage == "prelink":
         verify_prelink_imports(args, runtime_record)
+        if "RMEC_TOPIC_BOARD_BENCH" in effective:
+            objdump = args.arm_bin / "arm-none-eabi-objdump.exe"
+            relocations = subprocess.check_output(
+                [objdump, "-r", get_object(args.build, entry_record)],
+                text=True,
+                encoding="utf-8",
+            )
+            verify_topic_entry_relocations(relocations, f"{args.board}_rtos_start")
         if robot_objects is not None:
             verify_layer_objects(args, robot_objects, exports)
         if firmware_artifacts(args)[0].exists():
