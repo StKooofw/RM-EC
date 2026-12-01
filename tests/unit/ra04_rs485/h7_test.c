@@ -1,0 +1,262 @@
+#include "check.h"
+#include "rmec_rs485.h"
+#include "stm32h7xx_hal.h"
+
+#include <string.h>
+
+#define NO_TDR UINT32_MAX
+#define UART5_RX_MODE (2U << (2U * 2U))
+#define UART5_RX_AF (8U << (2U * 4U))
+#define OTHER_MUX (2U << 3U)
+#define OTHER_GATE (1U << 19U)
+#define OTHER_RESET (1U << 23U)
+#define ERRORS (USART_ISR_PE | USART_ISR_FE | USART_ISR_NE | USART_ISR_ORE)
+
+RCC_TypeDef mock_rcc;
+GPIO_TypeDef mock_gpiod;
+static USART_TypeDef usart2;
+static const USART_TypeDef uart5_config = {.BRR = 640U, .CR1 = 0x1725U, .CR3 = 0x81U};
+static USART_TypeDef uart5;
+static uint32_t pclk1;
+static uint32_t tick;
+static unsigned int resets, pin_edits, flushes;
+static bool block_teack, block_ack_off, hold_auto_de, stuck_gpio_de;
+static uint8_t transmitted[8];
+static size_t loaded;
+
+static uint32_t mode(unsigned int pin)
+{
+    return (GPIOD->MODER >> (pin * 2U)) & 3U;
+}
+
+USART_TypeDef *mock_usart2(void)
+{
+    CHECK((RCC->APB1LENR & RCC_APB1LENR_USART2EN) != 0U);
+    if (usart2.CR1 & USART_CR1_UE) {
+        if (usart2.CR1 & USART_CR1_RE) { usart2.ISR |= USART_ISR_REACK; }
+        if ((usart2.CR1 & USART_CR1_TE) && !block_teack) { usart2.ISR |= USART_ISR_TEACK; }
+    } else if (!block_ack_off) {
+        usart2.ISR &= ~(USART_ISR_REACK | USART_ISR_TEACK);
+    }
+    if (usart2.ICR != 0U) {
+        usart2.ISR &= ~usart2.ICR;
+        usart2.ICR = 0U;
+    }
+    if (usart2.RQR & USART_RQR_RXFRQ) {
+        ++flushes;
+        usart2.ISR &= ~USART_ISR_RXNE_RXFNE;
+        usart2.RQR = 0U;
+    }
+    if (usart2.TDR != NO_TDR) {
+        CHECK(loaded < sizeof(transmitted));
+        transmitted[loaded++] = (uint8_t)usart2.TDR;
+        usart2.ISR &= ~(USART_ISR_TC | USART_ISR_TXE_TXFNF);
+        usart2.TDR = NO_TDR;
+        hold_auto_de = true;
+    }
+    return &usart2;
+}
+
+void mock_usart2_reset(void)
+{
+    ++resets;
+    RCC->APB1LRSTR |= RCC_APB1LRSTR_USART2RST;
+    usart2 = (USART_TypeDef){.ISR = USART_ISR_TC | USART_ISR_TXE_TXFNF, .TDR = NO_TDR};
+    hold_auto_de = false;
+}
+
+uint32_t HAL_GetTick(void) { return tick++; }
+uint32_t HAL_RCC_GetPCLK1Freq(void) { return pclk1; }
+
+void HAL_GPIO_WritePin(GPIO_TypeDef *gpio, uint16_t pin, GPIO_PinState level)
+{
+    CHECK(gpio == GPIOD && pin == GPIO_PIN_4 && level == GPIO_PIN_RESET);
+    gpio->ODR &= ~(uint32_t)pin;
+}
+
+GPIO_PinState HAL_GPIO_ReadPin(GPIO_TypeDef *gpio, uint16_t pin)
+{
+    CHECK(gpio == GPIOD && pin == GPIO_PIN_4);
+    const bool high = mode(4U) == GPIO_MODE_AF_PP ? hold_auto_de : stuck_gpio_de;
+    return high ? GPIO_PIN_SET : GPIO_PIN_RESET;
+}
+
+void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *init)
+{
+    CHECK(gpio == GPIOD && (RCC->AHB4ENR & RCC_AHB4ENR_GPIODEN));
+    unsigned int pin = 4U;
+    if (init->Pin == GPIO_PIN_5) { pin = 5U; }
+    if (init->Pin == GPIO_PIN_6) { pin = 6U; }
+    CHECK(init->Pin == (1U << pin));
+    ++pin_edits;
+    if (pin == 4U && init->Mode == GPIO_MODE_AF_PP) {
+        CHECK(mode(5U) == GPIO_MODE_AF_PP && mode(6U) == GPIO_MODE_AF_PP);
+        CHECK((usart2.CR3 & USART_CR3_DEM) != 0U && !hold_auto_de);
+    }
+    gpio->MODER = (gpio->MODER & ~(3U << (pin * 2U))) | (init->Mode << (pin * 2U));
+    gpio->OTYPER &= ~init->Pin;
+    if (init->Mode == GPIO_MODE_AF_PP) {
+        CHECK(init->Alternate == GPIO_AF7_USART2);
+        gpio->AFR[0] = (gpio->AFR[0] & ~(15U << (pin * 4U))) | (init->Alternate << (pin * 4U));
+    }
+}
+
+static void uart5_unchanged(uint32_t mux)
+{
+    CHECK((RCC->APB1LENR & ~RCC_APB1LENR_USART2EN) == (RCC_APB1LENR_UART5EN | OTHER_GATE));
+    CHECK(RCC->D2CCIP2R == mux && RCC->APB1LRSTR == OTHER_RESET);
+    CHECK(RCC->AHB4ENR == RCC_AHB4ENR_GPIODEN && mode(2U) == GPIO_MODE_AF_PP);
+    CHECK((GPIOD->AFR[0] & (15U << 8U)) == UART5_RX_AF);
+    CHECK(uart5.BRR == uart5_config.BRR && uart5.CR1 == uart5_config.CR1 && uart5.CR3 == uart5_config.CR3);
+}
+
+static void setup(void)
+{
+    mock_rcc = (RCC_TypeDef){.APB1LENR = RCC_APB1LENR_UART5EN | OTHER_GATE,
+                            .APB1LRSTR = OTHER_RESET, .D2CCIP2R = OTHER_MUX,
+                            .AHB4ENR = RCC_AHB4ENR_GPIODEN};
+    mock_gpiod = (GPIO_TypeDef){.MODER = UART5_RX_MODE, .AFR = {UART5_RX_AF, 0U}};
+    uart5 = uart5_config;
+    pclk1 = 64000000U;
+    resets = pin_edits = flushes = 0U;
+    block_teack = block_ack_off = hold_auto_de = stuck_gpio_de = false;
+    loaded = 0U;
+}
+
+static void gap(rmec_rs485_async_t *port, uint32_t expected)
+{
+    rmec_rs485_rx_event_t event;
+    CHECK(rmec_rs485_async_receive(port, &event) == RMEC_OK && event.gap == expected);
+}
+
+static void claims_mux_and_rollback(void)
+{
+    setup();
+    rmec_rs485_async_t port = {0}, duplicate = {0};
+    RCC->APB1LENR |= RCC_APB1LENR_USART2EN;
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_ERROR_BUSY);
+    CHECK(dmmc02_rs485.start(false) == RMEC_ERROR_BUSY && pin_edits == 0U && resets == 0U);
+    RCC->APB1LENR &= ~RCC_APB1LENR_USART2EN;
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    CHECK(dmmc02_rs485_p4_init(&duplicate) == RMEC_ERROR_BUSY);
+    CHECK(dmmc02_rs485.start(true) == RMEC_ERROR_BUSY);
+    RCC->D2CCIP2R = OTHER_MUX | 5U;
+    CHECK(rmec_rs485_async_start(&port, true) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(port.state == RMEC_RS485_STOPPED && pin_edits == 0U && resets == 0U);
+    uart5_unchanged(OTHER_MUX | 5U);
+    RCC->D2CCIP2R = OTHER_MUX;
+    pclk1 = 100U;
+    CHECK(rmec_rs485_async_start(&port, true) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(pin_edits == 0U && resets == 0U);
+    pclk1 = 64000000U;
+
+    block_teack = true;
+    CHECK(rmec_rs485_async_start(&port, true) == RMEC_ERROR_HARDWARE);
+    CHECK(port.state == RMEC_RS485_STOPPED && resets == 1U);
+    CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT && mode(6U) == GPIO_MODE_INPUT);
+    CHECK(!(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
+    uart5_unchanged(OTHER_MUX);
+    block_ack_off = true;
+    CHECK(rmec_rs485_async_start(&port, true) == RMEC_ERROR_HARDWARE);
+    CHECK(port.state == RMEC_RS485_FAULTED && resets == 2U);
+    CHECK(dmmc02_rs485.start(false) == RMEC_ERROR_BUSY);
+    CHECK(rmec_rs485_async_recover_quiesce(&port) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_ERROR_HARDWARE);
+    block_ack_off = false;
+    CHECK(rmec_rs485_async_recover_quiesce(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    block_teack = false;
+    CHECK(dmmc02_rs485.start(false) == RMEC_OK);
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_ERROR_BUSY);
+    dmmc02_rs485.stop();
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_start(&port, false) == RMEC_OK);
+    CHECK(usart2.BRR == 556U && usart2.CR3 == 0U && usart2.CR1 == (USART_CR1_UE | USART_CR1_RE));
+    CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT && mode(6U) == GPIO_MODE_AF_PP);
+    CHECK(HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
+    CHECK(rmec_rs485_async_start(&port, true) == RMEC_ERROR_BUSY);
+    gap(&port, RMEC_RS485_GAP_START);
+    usart2.ISR |= ERRORS | USART_ISR_RXNE_RXFNE;
+    usart2.RDR = 0x73U;
+    gap(&port, RMEC_RS485_GAP_OVERRUN | RMEC_RS485_GAP_FRAMING | RMEC_RS485_GAP_NOISE | RMEC_RS485_GAP_PARITY);
+    CHECK((mock_usart2()->ISR & (ERRORS | USART_ISR_RXNE_RXFNE)) == 0U && flushes == 1U);
+    CHECK(rmec_rs485_async_stop(&port, 0U) == RMEC_OK);
+    CHECK(rmec_rs485_async_stop(&port, 0U) == RMEC_OK);
+    gap(&port, RMEC_RS485_GAP_STOP);
+    CHECK(dmmc02_rs485.start(false) == RMEC_ERROR_BUSY);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    uart5_unchanged(OTHER_MUX);
+}
+
+static void direction_and_fault(void)
+{
+    setup();
+    rmec_rs485_async_t port = {0}, duplicate = {0};
+    rmec_rs485_ticket_t ticket;
+    rmec_rs485_tx_result_t result;
+    rmec_rs485_rx_event_t event;
+    uint8_t bytes[] = {0x55U, 0x2cU};
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_start(&port, true) == RMEC_OK);
+    CHECK(usart2.CR3 == USART_CR3_DEM && mode(4U) == GPIO_MODE_AF_PP);
+    CHECK((usart2.CR1 & USART_CR1_TE) != 0U && !hold_auto_de);
+    gap(&port, RMEC_RS485_GAP_START);
+    usart2.ISR |= USART_ISR_RXNE_RXFNE | USART_ISR_ORE;
+    CHECK(rmec_rs485_async_submit(&port, bytes, sizeof(bytes), 0U, 4U, &ticket) == RMEC_OK);
+    bytes[0] = 0xffU;
+    CHECK(rmec_rs485_async_service(&port, 0U) == RMEC_OK);
+    CHECK((mock_usart2()->ISR & (USART_ISR_TC | USART_ISR_RXNE_RXFNE | USART_ISR_ORE)) == 0U);
+    gap(&port, RMEC_RS485_GAP_TX | RMEC_RS485_GAP_OVERRUN);
+    CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_ERROR_BUSY);
+    CHECK(rmec_rs485_async_service(&port, 1U) == RMEC_OK && loaded == 1U && transmitted[0] == 0x55U);
+    usart2.ISR |= USART_ISR_TXE_TXFNF | USART_ISR_TC | USART_ISR_RXNE_RXFNE;
+    hold_auto_de = false;
+    CHECK(rmec_rs485_async_service(&port, 1U) == RMEC_OK);
+    CHECK((mock_usart2()->ISR & (USART_ISR_TC | USART_ISR_RXNE_RXFNE)) == 0U);
+    CHECK(loaded == 2U && transmitted[1] == 0x2cU && flushes == 2U);
+    CHECK(rmec_rs485_async_service(&port, 4U) == RMEC_OK);
+    CHECK(rmec_rs485_async_service(&port, 6U) == RMEC_ERROR_HARDWARE);
+    CHECK(port.state == RMEC_RS485_FAULTED && mode(4U) == GPIO_MODE_OUTPUT_PP);
+    CHECK(HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
+    CHECK(!(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
+    CHECK(dmmc02_rs485_p4_init(&duplicate) == RMEC_ERROR_BUSY);
+    CHECK(rmec_rs485_async_take_result(&port, &result) == RMEC_OK);
+    CHECK(result.ticket.request == ticket.request && result.ticket.generation == ticket.generation);
+    CHECK(result.outcome == RMEC_RS485_TX_FAULT && result.end_requested == RMEC_RS485_END_TIMEOUT);
+    CHECK(result.loaded == 2U && result.tc_prefix == 1U && result.isolation_confirmed);
+    CHECK(result.link.de == RMEC_RS485_DE_LOW && !result.link.usart_rx_enabled && !result.rx_turnaround_observed);
+    CHECK(rmec_rs485_async_take_result(&port, &result) == RMEC_ERROR_BUSY);
+    gap(&port, RMEC_RS485_GAP_FAULT);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_rs485_async_recover_quiesce(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_start(&port, true) == RMEC_OK);
+    CHECK(rmec_rs485_async_service(&port, 7U) == RMEC_OK && loaded == 2U);
+    gap(&port, RMEC_RS485_GAP_START);
+    CHECK(rmec_rs485_async_submit(&port, bytes, 1U, 8U, 4U, &ticket) == RMEC_OK);
+    CHECK(rmec_rs485_async_service(&port, 8U) == RMEC_OK);
+    (void)mock_usart2();
+    usart2.ISR |= USART_ISR_TC;
+    CHECK(rmec_rs485_async_service(&port, 8U) == RMEC_OK);
+    CHECK(rmec_rs485_async_take_result(&port, &result) == RMEC_ERROR_BUSY);
+    hold_auto_de = false;
+    usart2.RDR = 0x91U;
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    CHECK(rmec_rs485_async_service(&port, 8U) == RMEC_OK);
+    CHECK(rmec_rs485_async_take_result(&port, &result) == RMEC_OK);
+    CHECK(result.outcome == RMEC_RS485_TX_COMPLETE && result.loaded == 1U && result.tc_prefix == 1U);
+    CHECK(result.link.usart_rx_enabled && result.link.de == RMEC_RS485_DE_LOW && result.rx_turnaround_observed);
+    gap(&port, RMEC_RS485_GAP_TX);
+    CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_OK && event.byte == 0x91U && event.gap == 0U);
+    CHECK(rmec_rs485_async_stop(&port, 9U) == RMEC_OK);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    uart5_unchanged(OTHER_MUX);
+}
+
+int main(void)
+{
+    claims_mux_and_rollback();
+    direction_and_fault();
+    return EXIT_SUCCESS;
+}

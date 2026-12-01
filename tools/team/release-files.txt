@@ -33,6 +33,7 @@ application/README.md
 bsp/board_c/board_c_adc.c
 bsp/board_c/board_c_bmi088.c
 bsp/board_c/board_c_can.c
+bsp/board_c/board_c_can.h
 bsp/board_c/board_c_diagnostics.c
 bsp/board_c/board_c_diagnostics.h
 bsp/board_c/board_c_i2c.c
@@ -48,6 +49,7 @@ bsp/board_c/rmec_uart_async.h
 bsp/dmmc02/dmmc02_adc.c
 bsp/dmmc02/dmmc02_bmi088.c
 bsp/dmmc02/dmmc02_can.c
+bsp/dmmc02/dmmc02_can.h
 bsp/dmmc02/dmmc02_gpio_v1.h
 bsp/dmmc02/dmmc02_gpio.c
 bsp/dmmc02/dmmc02_gpio.h
@@ -82,7 +84,11 @@ components/bmi088/rmec_bmi088.c
 components/bmi088/rmec_bmi088.h
 components/bmi088/rmec_imu.c
 components/bmi088/rmec_imu.h
+components/can/firmware.cmake
 components/can/rmec_can.h
+components/can/rmec_can_backend.h
+components/can/rmec_can_instance.c
+components/can/rmec_can_instance.h
 components/can/rmec_can_rx.h
 components/dbus/CMakeLists.txt
 components/dbus/rmec_dbus.c
@@ -118,6 +124,10 @@ components/README.md
 components/referee/CMakeLists.txt
 components/referee/rmec_referee.c
 components/referee/rmec_referee.h
+components/rs485/firmware.cmake
+components/rs485/rmec_rs485_async.c
+components/rs485/rmec_rs485_async.h
+components/rs485/rmec_rs485_backend.h
 components/rs485/rmec_rs485_port.h
 components/spi/CMakeLists.txt
 components/spi/rmec_spi_backend.h
@@ -159,6 +169,11 @@ docs/architecture/implementation-plan.md
 docs/architecture/original-proposal.txt
 docs/architecture/overview.md
 docs/architecture/peripheral-roadmap.md
+docs/architecture/ra04-can-boundary-review.md
+docs/architecture/ra04-can-implementation.md
+docs/architecture/ra04-rs485-boundary-review.md
+docs/architecture/ra04-rs485-implementation.md
+docs/architecture/ra04-shared-contract.md
 docs/architecture/roadmap.md
 docs/architecture/system_core.md
 docs/architecture/timer-resource-audit.md
@@ -231,6 +246,7 @@ platform/stm32f407/firmware/stm32f407_adc.c
 platform/stm32f407/firmware/stm32f407_board_io.c
 platform/stm32f407/firmware/stm32f407_board_io.h
 platform/stm32f407/firmware/stm32f407_can.c
+platform/stm32f407/firmware/stm32f407_can_backend.h
 platform/stm32f407/firmware/stm32f407_diagnostics.c
 platform/stm32f407/firmware/stm32f407_diagnostics.h
 platform/stm32f407/firmware/stm32f407_i2c.c
@@ -256,6 +272,7 @@ platform/stm32h7/firmware/rtos/integration.cmake
 platform/stm32h7/firmware/rtos/main.c
 platform/stm32h7/firmware/stm32h7_adc.c
 platform/stm32h7/firmware/stm32h7_can.c
+platform/stm32h7/firmware/stm32h7_can_backend.h
 platform/stm32h7/firmware/stm32h7_gpio.c
 platform/stm32h7/firmware/stm32h7_gpio.h
 platform/stm32h7/firmware/stm32h7_i2c.c
@@ -263,7 +280,9 @@ platform/stm32h7/firmware/stm32h7_i2c.h
 platform/stm32h7/firmware/stm32h7_pwm_timing.h
 platform/stm32h7/firmware/stm32h7_pwm.c
 platform/stm32h7/firmware/stm32h7_pwm.h
+platform/stm32h7/firmware/stm32h7_rs485.async.c
 platform/stm32h7/firmware/stm32h7_rs485.c
+platform/stm32h7/firmware/stm32h7_rs485.h
 platform/stm32h7/firmware/stm32h7_spi.c
 platform/stm32h7/firmware/stm32h7_spi.h
 platform/stm32h7/firmware/stm32h7_uart.c
@@ -324,6 +343,20 @@ tests/unit/dmmc02_mock/FreeRTOS.h
 tests/unit/dmmc02_mock/stm32h7xx_hal.h
 tests/unit/dmmc02_mock/task.h
 tests/unit/dmmc02_uart_mock/stm32h7xx_hal.h
+tests/unit/ra04_can/CMakeLists.txt
+tests/unit/ra04_can/backend_test.c
+tests/unit/ra04_can/check.h
+tests/unit/ra04_can/instance_test.c
+tests/unit/ra04_can/mock/can_hal_mock.h
+tests/unit/ra04_can/mock/stm32f4xx_hal.h
+tests/unit/ra04_can/mock/stm32f4xx_hal_can.h
+tests/unit/ra04_can/mock/stm32h7xx_hal.h
+tests/unit/ra04_can/mock/stm32h7xx_hal_fdcan.h
+tests/unit/ra04_rs485/CMakeLists.txt
+tests/unit/ra04_rs485/async_test.c
+tests/unit/ra04_rs485/check.h
+tests/unit/ra04_rs485/h7_test.c
+tests/unit/ra04_rs485/mock/stm32h7xx_hal.h
 tests/unit/rmec_bmi088_test.c
 tests/unit/rmec_build_smoke.c
 tests/unit/rmec_can_bench_test.c

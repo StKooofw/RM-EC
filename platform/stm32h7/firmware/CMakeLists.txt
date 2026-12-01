@@ -238,6 +238,7 @@ if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT)
     target_compile_definitions(${target} PRIVATE HAL_FDCAN_MODULE_ENABLED)
     target_sources(${target} PRIVATE stm32h7_can.c "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_can.c"
         "${hal}/Src/stm32h7xx_hal_fdcan.c")
+    include("${PROJECT_SOURCE_DIR}/components/can/firmware.cmake" OPTIONAL)
     if(RMEC_WHEELED_ROBOT)
         set(robot_target ${target})
         include("${PROJECT_SOURCE_DIR}/robots/wheeled/firmware.cmake")
@@ -269,4 +270,5 @@ if(RMEC_RS485_BENCH)
         "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_rs485.c"
         "${PROJECT_SOURCE_DIR}/middleware/rmec_rs485_rx.c"
         "${PROJECT_SOURCE_DIR}/tests/hardware/dmmc02_rs485_observe.c")
+    include("${PROJECT_SOURCE_DIR}/components/rs485/firmware.cmake" OPTIONAL)
 endif()
