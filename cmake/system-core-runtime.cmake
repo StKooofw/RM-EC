@@ -88,20 +88,15 @@ function(rmec_core_configure_image image source board objcopy)
     if(NOT runtime_sources STREQUAL "${source}")
         message(FATAL_ERROR "Isolated runtime must contain exactly ${source}, got=${runtime_sources}")
     endif()
-    # Like portable Core, check the final link properties after deferred assembly.
-    foreach(link_property IN ITEMS LINK_LIBRARIES INTERFACE_LINK_LIBRARIES INTERFACE_LINK_LIBRARIES_DIRECT)
-        set(links "$<TARGET_PROPERTY:${runtime_target},${link_property}>")
-        set(violation "${runtime_target} must not declare ${link_property} (found '${links}')")
-        file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${runtime_target}-${link_property}-$<CONFIG>.stamp"
+    # Check the final properties after deferred assembly.
+    foreach(property IN ITEMS LINK_LIBRARIES INTERFACE_LINK_LIBRARIES INTERFACE_LINK_LIBRARIES_DIRECT
+            INTERFACE_LINK_OPTIONS INTERFACE_LINK_DEPENDS INTERFACE_SOURCES
+            LINK_OPTIONS LINK_FLAGS LINK_DEPENDS)
+        set(value "$<TARGET_PROPERTY:${runtime_target},${property}>")
+        set(violation "${runtime_target} must not declare ${property} (found '${value}')")
+        file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${runtime_target}-${property}-$<CONFIG>.stamp"
             CONTENT ""
-            CONDITION "$<IF:$<STREQUAL:${links},>,0,${violation}>")
-    endforeach()
-    foreach(property IN ITEMS INTERFACE_LINK_OPTIONS INTERFACE_LINK_DEPENDS
-            INTERFACE_SOURCES LINK_OPTIONS LINK_FLAGS LINK_DEPENDS)
-        get_target_property(value ${runtime_target} "${property}")
-        if(value)
-            message(FATAL_ERROR "Isolated runtime publishes forbidden ${property}: ${value}")
-        endif()
+            CONDITION "$<IF:$<STREQUAL:${value},>,0,${violation}>")
     endforeach()
     get_target_property(profile ${image} RMEC_SYSTEM_CORE_PROFILE)
     file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/system-core-runtime-$<CONFIG>.tsv"
