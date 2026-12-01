@@ -76,7 +76,7 @@ def raw_reads(board):
     board["snapshot_size"] = 108
     for row in board["windows"]:
         ranges = row["snapshot_reads"] = {}
-        for name in ("before", "after_restart", "after"):
+        for name in ("after_restart", "before", "after"):
             if name in row:
                 data = observation_bytes(row[name])
                 ranges[name] = [len(raw), len(raw) + len(data)]
@@ -198,6 +198,68 @@ class P4AuditTest(unittest.TestCase):
         self.assertEqual(audit(board, peer, raw)["status"], "MISMATCH")
         row["snapshot_reads"]["after"] = [first, first]
         self.assertEqual(audit(board, peer, raw)["status"], "MISMATCH")
+
+    def test_raw_reads_must_follow_trial_and_checkpoint_order(self):
+        first = window(checkpoint(), 1, "echo")
+        second = window(first[0]["after"], 2, "echo", 0x72)
+        board, peer = documents(first, second)
+        board["windows"].reverse()
+        raw = raw_reads(board)
+        board["windows"].reverse()
+        self.assertEqual(audit(board, peer, raw)["status"], "MISMATCH")
+
+        board, peer = documents(first)
+        pair_size = 216
+        raw = raw_reads(board)
+        row = board["windows"][0]
+        row["snapshot_reads"] = {"before": [216, 324], "after": [0, 108]}
+        reversed_raw = raw[pair_size:] + raw[:pair_size]
+        self.assertEqual(audit(board, peer, reversed_raw)["status"], "MISMATCH")
+
+    def test_impossible_terminal_even_with_matching_binary_reads(self):
+        board, peer = documents(window(checkpoint(), 1, "echo"))
+        board["windows"][0]["after"]["terminal"]["isolation_confirmed"] = True
+        result = audit_captured(board, peer)
+        self.assertEqual(result["status"], "MISMATCH")
+        self.assertTrue(any("isolation" in reason for reason in result["trials"][0]["reasons"]))
+        board, peer = documents(window(checkpoint(), 1, "cancel"))
+        board["windows"][0]["after"]["terminal"]["isolation_confirmed"] = True
+        self.assertEqual(audit_captured(board, peer)["status"], "MISMATCH")
+
+    def test_recovery_can_match_with_a_previous_unconfirmed_tc_tail(self):
+        fault = window(checkpoint(), 1, "timeout", probe=None)
+        previous = fault[0]["after"]
+        previous.update(tx_armed=False, run_status=7, gap_flags=8, rx_gaps=4)
+        previous["terminal"].update(tc_prefix=0, outcome="FAULT", rx_turnaround_observed=False,
+                                    isolation_confirmed=True, link=dict(de=1, usart_rx_enabled=False))
+        fault[1]["rx_hex"] = None
+        restart = dict(previous, commands=previous["commands"] + 1, rx_generation=3,
+                       rx_gaps=5, gap_flags=1, tx_armed=False, run_status=0)
+        before = dict(restart, commands=restart["commands"] + 1, rx_generation=4,
+                      rx_gaps=6, tx_armed=True)
+        recovered = window(before, 2, "recovery_echo", 0x72)
+        recovered[0]["after_restart"] = restart
+        board, peer = documents(fault, recovered)
+        result = audit_captured(board, peer)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual([row["status"] for row in result["trials"]], ["UNKNOWN", "MATCH"])
+        self.assertEqual(result["trials"][0]["terminal"]["unconfirmed_loaded"], 1)
+
+        raw = raw_reads(board)
+        reads = recovered[0]["snapshot_reads"]
+        restart_offset = reads["after_restart"][0]
+        before_offset = reads["before"][0]
+        after_offset = reads["after"][0]
+        raw = (raw[:restart_offset] + raw[before_offset:after_offset]
+               + raw[restart_offset:before_offset] + raw[after_offset:])
+        reads["before"], reads["after_restart"] = reads["after_restart"], reads["before"]
+        self.assertEqual(audit(board, peer, raw)["trials"][-1]["status"], "MISMATCH")
+
+        previous["rx_gaps"] -= 1
+        self.assertNotEqual(audit_captured(board, peer)["trials"][-1]["status"], "MATCH")
+        previous["rx_gaps"] += 1
+        del fault[0]["after"]["first_rx"]
+        self.assertEqual(audit_captured(board, peer)["trials"][-1]["status"], "UNKNOWN")
 
     def test_cli_preserves_original_hashes(self):
         with tempfile.TemporaryDirectory() as directory:

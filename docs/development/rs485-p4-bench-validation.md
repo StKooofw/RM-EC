@@ -104,13 +104,15 @@ dump binary memory trial1-before-a.bin (char *)&rmec_rs485_bench_observation (ch
 dump binary memory trial1-before-b.bin (char *)&rmec_rs485_bench_observation (char *)(&rmec_rs485_bench_observation + 1)
 ```
 
-按采集顺序拼接各个原始二进制转储，板端 JSON 顶层填写 `"snapshot_size": 108`。每项 `snapshot_reads` 以检查点名为键，值为两份转储在拼接文件中的字节起点，例如 `"before": [0, 108]`。工具检查两次读数的字节一致性、位置独立性，以及解析字段与 JSON 的一致性。转储文件和会话日志提供两次独立采集的出处。两份相同字节只能证明观察到一致读数，无法建立原子快照。
+按试次编号和实际采集顺序拼接各个原始二进制转储。普通试次依次为 `before`、`after`，恢复试次依次为 `after_restart`、`before`、`after`。每个检查点的两份转储均须早于下一检查点的第一份转储。板端 JSON 顶层填写 `"snapshot_size": 108`。每项 `snapshot_reads` 以检查点名为键，值为两份转储在拼接文件中的字节起点，例如 `"before": [0, 108]`。工具检查窗内和跨窗顺序、复读字节一致性，以及解析字段与 JSON 的一致性。原始转储和会话日志提供独立采集的出处。两份相同字节只能证明观察到一致读数，无法建立原子快照。
 
 ```powershell
 python tools/team/rs485_p4_audit.py board-windows.json peer-windows.json --board-raw gdb-observation-reads.bin --peer-raw peer-capture.log > audit.json
 ```
 
-输出记录两个输入窗和原始输入的 SHA-256。省略 `--board-raw` 时，缺少复读的试次保留为 `UNKNOWN`。当对端采集器直接生成 JSON 窗时可省略 `--peer-raw`。整理时标注的窗边界和对端字节由现场记录者对照原件核实。退出码 `0` 表示全部记录一致，`1` 表示 `MISMATCH` 或 `UNKNOWN`，`2` 表示输入错误。未获 TC 确认的装载尾部、缺窗和无法关联的首字节保留为未知。恢复回显只有在前一试次已匹配且恢复检查点完整时才能匹配。工具只比较 MCU 的同域毫秒时序，DE、TC 和 A/B 释放的物理时序在报告中标为 `NOT_ASSESSED`。
+输出记录两个输入窗和原始输入的 SHA-256。省略 `--board-raw` 时，缺少复读的试次保留为 `UNKNOWN`。当对端采集器直接生成 JSON 窗时可省略 `--peer-raw`。整理时标注的窗边界和对端字节由现场记录者对照原件核实。退出码 `0` 表示全部记录一致，`1` 表示 `MISMATCH` 或 `UNKNOWN`，`2` 表示输入错误。
+
+`isolation_confirmed` 只可由强制隔离的 `FAULT` 终态置位。未获 TC 确认的装载尾部、缺窗和无法关联的首字节保留为未知。如果前一笔尚未确认的内容只涉及旧尾部和对端接收，且有完整的板端票据、已确认的强制隔离、TX/FAULT GAP 和连续的恢复检查点，可以单独得到新回显的 `MATCH`。旧试次和会话汇总仍为 `UNKNOWN`。缺少复读、票据或恢复记录时，恢复试次也保留为未知。工具只比较 MCU 的同域毫秒时序，DE、TC 和 A/B 释放的物理时序在报告中标为 `NOT_ASSESSED`。
 
 ### 归档字段
 

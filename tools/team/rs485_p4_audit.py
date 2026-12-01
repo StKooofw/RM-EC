@@ -15,6 +15,9 @@ GAP_TX = 4
 GAP_FAULT = 8
 COUNTERS = ("commands", "tx_accepted", "terminals", "rx_bytes", "rx_gaps")
 OBSERVATION_SIZE = 108  # Current P4 ARM GCC layout. See the bench acceptance guide.
+PEER_RX_MISSING = "peer receive window missing"
+PREFIX_NOT_DRAINED = "prefix trial did not demonstrate one drained byte"
+TC_TAIL_UNKNOWN = "loaded tail has no TC confirmation"
 
 
 def uint(value, maximum=U32):
@@ -133,11 +136,11 @@ def matching_fields(expected, observed):
     return type(expected) is type(observed) and expected == observed
 
 
-def check_snapshot_reads(board, raw, used, mismatch, unknown):
+def check_snapshot_reads(board, raw, capture_end, mismatch, unknown):
     reads = board.get("snapshot_reads", {})
     names = ["before", "after"]
     if board["kind"] == "recovery_echo":
-        names.append("after_restart")
+        names.insert(0, "after_restart")
     for name in names:
         pair = reads.get(name)
         if raw is None or pair is None or board.get(name) is None:
@@ -149,11 +152,9 @@ def check_snapshot_reads(board, raw, used, mismatch, unknown):
         if repeat < first + size or repeat + size > len(raw):
             mismatch.append(f"{name} has overlapping or truncated original reads")
             continue
-        intervals = ((first, first + size), (repeat, repeat + size))
-        if any(start < used_end and used_start < end for start, end in intervals
-               for used_start, used_end in used):
-            mismatch.append(f"{name} reuses an original observation read")
-        used.extend(intervals)
+        if first < capture_end:
+            mismatch.append(f"{name} original observation reads are out of capture order or reused")
+        capture_end = max(capture_end, repeat + size)
         data = raw[first:first + size]
         if data != raw[repeat:repeat + size]:
             mismatch.append(f"{name} changed between original observation reads")
@@ -165,6 +166,7 @@ def check_snapshot_reads(board, raw, used, mismatch, unknown):
                                         for field in ("seen", "gap_flags")}
             if not matching_fields(expected, decoded):
                 mismatch.append(f"{name} JSON disagrees with the original observation reads")
+    return capture_end
 
 
 def ticket(terminal):
@@ -201,10 +203,14 @@ def terminal_info(after):
 
 def check_recovery(board, previous, before, mismatch, unknown):
     restart = board.get("after_restart")
-    if previous is None or restart is None:
+    if previous is None or previous.get("terminal") is None or restart is None:
         unknown.append("missing preceding terminal or RX-only recovery checkpoint")
         return
     restart = snapshot(restart)
+    if restart.get("terminal") is None:
+        unknown.append("RX-only recovery checkpoint lacks the preceding terminal ticket")
+    elif ticket(restart["terminal"]) != ticket(previous["terminal"]):
+        mismatch.append("terminal ticket changed at the RX-only recovery checkpoint")
     for point, earlier, armed in ((restart, previous, False), (before, restart, True)):
         if (delta(point["commands"], earlier["commands"]) != 1
                 or point["run_status"] != 0 or point["command_status"] != 0
@@ -308,7 +314,7 @@ def audit_window(board, peer, previous, seen_tickets, seen_sequences):
     if own_request is None:
         unknown.append("peer stimulus window missing")
     if received is None:
-        unknown.append("peer receive window missing")
+        unknown.append(PEER_RX_MISSING)
 
     loaded, confirmed = info["loaded"], info["tc_prefix"]
     outcome = info["outcome"]
@@ -330,20 +336,27 @@ def audit_window(board, peer, previous, seen_tickets, seen_sequences):
         if info["size"] != 3 or loaded > 1 or info["end_requested"] != kind.upper() or outcome not in ("INTERRUPTED", "FAULT"):
             mismatch.append("terminal disagrees with the P4 prefix command")
         if not loaded or outcome == "FAULT":
-            unknown.append("prefix trial did not demonstrate one drained byte")
+            unknown.append(PREFIX_NOT_DRAINED)
 
     if expected is not None and received is not None:
         if not expected[:loaded].startswith(received) or len(received) < confirmed:
             mismatch.append("peer bytes disagree with loaded request or TC-confirmed prefix")
-    if 0 < loaded and outcome in ("COMPLETE", "INTERRUPTED"):
-        if (confirmed != loaded or not info["mcu_rx_turnaround_observed"]
-                or info["mcu_de_sample"] != 1 or not info["mcu_usart_rx_enabled"]
+    if outcome in ("COMPLETE", "INTERRUPTED"):
+        if info["isolation_confirmed"]:
+            mismatch.append("only the forced FAULT path can confirm isolation")
+        if (confirmed != loaded or info["mcu_rx_turnaround_observed"] != (loaded > 0)
+                or (loaded > 0 and (info["mcu_de_sample"] != 1 or not info["mcu_usart_rx_enabled"]))
                 or not after["tx_armed"] or after["run_status"] != 0):
-            mismatch.append("terminal lacks the expected MCU direction and TC observations")
-    if outcome == "FAULT" and (after["tx_armed"] or after["run_status"] == 0):
-        mismatch.append("fault did not disable bench TX")
+            mismatch.append("terminal disagrees with the MCU direction, TC or bench state")
+    elif outcome == "FAULT":
+        if not loaded or info["mcu_rx_turnaround_observed"] or info["end_requested"] == "NONE":
+            mismatch.append("FAULT requires a loaded request with an abort reason and no completed turnaround")
+        if info["isolation_confirmed"] and info["mcu_usart_rx_enabled"]:
+            mismatch.append("confirmed H7 isolation requires the USART receiver to be disabled")
+        if after["tx_armed"] or after["run_status"] != 7:  # RMEC_ERROR_HARDWARE
+            mismatch.append("FAULT requires disarmed TX and a hardware error status")
     if loaded != confirmed:
-        unknown.append("loaded tail has no TC confirmation")
+        unknown.append(TC_TAIL_UNKNOWN)
 
     first = check_first_rx(after, probe, info, mismatch, unknown)
     info.update(
@@ -359,8 +372,8 @@ def audit_window(board, peer, previous, seen_tickets, seen_sequences):
         if delta(after["rx_gaps"], before["rx_gaps"]) != expected_gaps or (
                 expected_gaps and after["gap_flags"] != GAP_TX):
             unknown.append("GAP count or flags cannot establish an uninterrupted trial")
-    elif after["gap_flags"] & ~(GAP_TX | GAP_FAULT):
-        unknown.append("additional receiver GAP flags in fault window")
+    elif (info["rx_gap_delta"], after["gap_flags"]) not in ((2, GAP_FAULT), (1, GAP_TX | GAP_FAULT)):
+        unknown.append("fault window lacks the expected TX and FAULT GAP evidence")
     if (own_request is not None and probe is not None and not (first and first["seen"] and not probe)
             and delta(after["rx_bytes"], before["rx_bytes"]) != len(own_request) + len(probe)):
         mismatch.append("board RX byte count disagrees with the peer window")
@@ -377,7 +390,7 @@ def audit(board_document, peer_document, board_raw=None):
     peer = index_windows(peer_document, count)
     if board_raw is not None and board_document.get("snapshot_size") != OBSERVATION_SIZE:
         raise ValueError(f"snapshot_size must be {OBSERVATION_SIZE} for this MC02 layout")
-    used_reads = []
+    capture_end = 0
     overlapping_peer = peer_range_conflicts(peer)
     seen_tickets = Counter(ticket(window["after"]["terminal"]) for window in board.values()
                            if window["after"].get("terminal") is not None)
@@ -386,7 +399,7 @@ def audit(board_document, peer_document, board_raw=None):
                              if request is not None and len(request) == 4 and request[:3] == b"\xa5\x5a\x52")
     trials = []
     previous = None
-    previous_status = None
+    previous_recovery_anchor = False
     # A missing range is recorded by its IDs present in neither input. Bound
     # iteration to captured IDs, even when the declared trial count is large.
     last = 0
@@ -397,25 +410,31 @@ def audit(board_document, peer_document, board_raw=None):
         if number not in board:
             trials.append({"trial": number, "status": "UNKNOWN", "reasons": ["board window missing"]})
             previous = None
-            previous_status = "UNKNOWN"
+            previous_recovery_anchor = False
         else:
             info, first, mismatch, unknown = audit_window(
                 board[number], peer.get(number), previous if number == last + 1 else None,
                 seen_tickets, seen_sequences)
-            check_snapshot_reads(board[number], board_raw, used_reads, mismatch, unknown)
+            capture_end = check_snapshot_reads(board[number], board_raw, capture_end, mismatch, unknown)
             if number in overlapping_peer:
                 mismatch.append("peer capture records overlap or are out of trial order")
             if number > 1 and (number != last + 1 or previous is None):
                 unknown.append("preceding trial window missing")
             if number > 1 and number - 1 not in peer:
                 unknown.append("preceding peer window missing")
-            if board[number]["kind"] == "recovery_echo" and previous_status != "MATCH":
-                unknown.append("preceding trial is not fully matched")
+            if board[number]["kind"] == "recovery_echo" and not previous_recovery_anchor:
+                unknown.append("preceding terminal lacks independent recovery evidence")
             status = "MISMATCH" if mismatch else "UNKNOWN" if unknown else "MATCH"
             trials.append({"trial": number, "kind": board[number]["kind"], "terminal": info,
                            "first_rx": first, "status": status, "reasons": mismatch + unknown})
             previous = board[number]["after"]
-            previous_status = status
+            # A verified force-isolation path can anchor restart, even when
+            # the old loaded byte's TC and peer reception remain unknown.
+            previous_recovery_anchor = status == "MATCH" or bool(
+                not mismatch and info and info["outcome"] == "FAULT"
+                and info["unconfirmed_loaded"] and info["isolation_confirmed"]
+                and info["mcu_de_sample"] == 1
+                and set(unknown) <= {TC_TAIL_UNKNOWN, PREFIX_NOT_DRAINED, PEER_RX_MISSING})
         last = number
     if last < count:
         trials.append({"trial_range": [last + 1, count], "status": "UNKNOWN",
