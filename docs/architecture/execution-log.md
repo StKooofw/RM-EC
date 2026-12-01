@@ -96,3 +96,10 @@
 | [#35](https://github.com/StKooofw/RM-EC/pull/35) | `d2c8e5b90c0e23c971017ad41e35d59766d5f684` | 合并 SHA Host 127/127。同树离线候选通过源码包与检出测试名对账及八套 MC02 RS485 工装构建和对象符号检查 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46596895974) |
 
 #33 独立复审覆盖实际 Ninja 与编译数据库的 GCC 参数顺序负控、Topic 任务启动顺序和创建失败处理。#35 独立复审覆盖 P4 的 V1/异步互斥、TC 超时清理及 UART5/PD2 保全。对应 head、日志和产物校验索引见团队外置 `2026-12-01-target-integration` 证据目录。
+
+
+### 源码包与线侧验收候选
+
+正式 `develop` `67e0e6be260584c5f05c047dbb40dc14f0712ebd` 的源码包已从空目录解包复建。Host 127/127。使用上一轮核对的 Board C 参考仓与 MC02 SDK、FreeRTOS 依赖，从解包源码构建发布 ARM 预设 10/10，生成 30 个 ELF/MAP/HEX，十份 HEX 均与对应 ELF 重导出逐字节相同。源码包 `develop-67e0e6b-source.zip` 的 SHA-256 为 `e004d093f00cb56d8f5f7a455d2acb7a2e2a1e46426e5fef7aaf185934896220`。 [同 SHA Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46598745073)
+
+同基线另生成七个 Debug 候选用于 #14–#16，已归档符号、Flash 扇区和产物摘要。实板 **NOT TESTED**，#18 **BLOCKED**。 [集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-01-验收候选)

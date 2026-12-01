@@ -4,14 +4,24 @@
 
 | Issue / 工作流 | 当前状态与前置条件 | 执行步骤与判定 |
 | --- | --- | --- |
-| [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | 2026-11-30 **NOT TESTED**。主机枚举仍见 ST-LINK 和 Horco COM5。现场待核实 Board C ST-LINK 到目标的线束及供电、执行器隔离，以及两板的真实 DBUS、裁判对端与采样链路。MC02 新镜像写入受 #18 门禁约束，保持 **BLOCKED**。 | 锁定通过独立复审的 #4/#9 组合候选。Board C Sector 0/1 各两份历史全量读回和恢复文件已离线逐字节复核，组合候选覆盖两个扇区且整扇区预期已生成。现场核实身份和隔离后，按双板流程新采两份写前读回，覆盖两个扇区。真实输入验收记录发送与接收、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
-| [#15 CAN](https://github.com/StKooofw/RM-EC/issues/15) | **NOT TESTED**。两板需隔离总线、端接、真实活动对端和抓帧设备。锁定包含 #5 已审修复的集成候选及 #10 工装。 | 对端核验帧和 ACK。分别记录发送终态、定序接收、接受和拒绝的过滤帧、FIFO 溢出以及硬件报告的 Bus-Off。恢复后重新验证新帧和 ACK。 |
-| [#16 RS485](https://github.com/StKooofw/RM-EC/issues/16) | **NOT TESTED**。MC02 P4 新候选受 #18 约束。确认真实对端、终端、差分采样和 P4 模式。使用包含 #6 实现的集成候选及 #11 工装。 | 先同步采集 DE/RE 与 A/B，测外部末位、线路释放和半双工周转。精确 USART2 内部 TC 到 A/B 释放的延迟需经同步校验的观测链路，保持待验，见 [RS485 工装判据](https://github.com/StKooofw/RM-EC/blob/004925a4b1bd24b05ae6bc5658e94319c49691ad/docs/development/rs485-p4-bench-validation.md)。用真实对端验证应答、部分发送、中止和超时，恢复后对账一条独立的新应答。 |
-| [#18 MC02 Flash 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | 独立路径 **NOT TESTED / BLOCKED**，写入 **BLOCKED**。独立有线探针、实际线束和供电待确认。 | 按 [PR #3 安全附录](https://github.com/StKooofw/RM-EC/blob/f900229b65a995851b1d40431f4eac456299187c/docs/development/ra02-independent-probe-readiness.md)核对 MCU 身份、两次完整只读备份、哈希及恢复载荷。现场准入与写入门禁分别记录。 |
+| [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | 2026-11-30 **NOT TESTED**。主机枚举仍见 ST-LINK 和 Horco COM5。现场待核实 Board C ST-LINK 到目标的线束及供电、执行器隔离，以及两板的真实 DBUS、裁判对端与采样链路。MC02 新镜像写入受 #18 门禁约束，保持 **BLOCKED**。 | 锁定下文登记的 UART RX 专用候选。Board C Sector 0/1 各两份历史全量读回和恢复文件已离线逐字节复核，历史组合候选曾生成整扇区预期。当前候选须以新读回和实际 HEX 重算预期。现场核实身份和隔离后，按双板流程新采两份写前读回，覆盖两个扇区。真实输入验收记录发送与接收、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
+| [#15 CAN](https://github.com/StKooofw/RM-EC/issues/15) | **NOT TESTED**。两板需隔离总线、端接、真实活动对端和抓帧设备。锁定下文登记的 CAN 实例候选。 | 对端核验帧和 ACK。分别记录发送终态、定序接收、接受和拒绝的过滤帧、FIFO 溢出以及硬件报告的 Bus-Off。恢复后重新验证新帧和 ACK。 |
+| [#16 RS485](https://github.com/StKooofw/RM-EC/issues/16) | **NOT TESTED**。MC02 P4 新候选受 #18 约束。确认真实对端、终端、差分采样和 P4 模式。使用下文登记的异步 P4 候选，基线已含 #35 的 V1/异步所有权收敛。 | 先同步采集 DE/RE 与 A/B，测外部末位、线路释放和半双工周转。精确 USART2 内部 TC 到 A/B 释放的延迟需经同步校验的观测链路，保持待验，见 [RS485 工装判据](rs485-p4-bench-validation.md)。用真实对端验证应答、部分发送、中止和超时，恢复后对账一条独立的新应答。 |
+| [#18 MC02 Flash 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | 独立路径 **NOT TESTED / BLOCKED**，写入 **BLOCKED**。独立有线探针、实际线束和供电待确认。 | 按双板验收流程核对 MCU 身份、两次完整只读备份、哈希及恢复载荷。RA-02 取证附录由专项负责人受控提供。现场准入与写入门禁分别记录。 [双板验收流程](dual-board-validation.md#身份备份下载与恢复) |
 | MC02 SPI2 DMA / BMI088 | **NOT TESTED**，当前新镜像受 #18 约束。锁定 DMA 候选、缓存配置及轮询对照。 | 对比同一传感器轮询与 DMA 的有效样本、超时、缓冲区内容和恢复后样本。负载窗口应记录缓存配置、可复现数据来源及错误计数。 |
 
 双板 Topic 工装见 [PR #21](https://github.com/StKooofw/RM-EC/pull/21)。独立 RTOS 镜像中核对双订阅者的合并通知、过期和新消息恢复，保存两路调试结果和导出的 timeout、recover 日志。双板 **NOT TESTED**，MC02 受 #18 门禁。
 
-组合树 `64700005ced110951940f0c8290bc1964a66336d` 已在仓库外生成七个带哈希的 Debug 候选。对应 #14 三个 RX 诊断、#15 两板实例台架、#16 MC02 异步 RX-only 与 Echo。索引 `wire-acceptance-64700005/candidates.csv` 记录构建参数和 ELF/MAP/HEX。Board C 两个候选覆盖 Sector 0 和 1，MC02 五个候选覆盖 Sector 0。所有候选 **NOT TESTED**，MC02 写入 **BLOCKED**。
+## 2026-12-01 验收候选
+
+候选源码基线为 `67e0e6be260584c5f05c047dbb40dc14f0712ebd`。原组合树 `64700005ced110951940f0c8290bc1964a66336d` 的构建记录保留为历史证据。
+
+| Issue | 现场候选 | 离线核验 | 实板 |
+| --- | --- | --- | --- |
+| #14 | Board C RX 诊断、MC02 默认与 921600 RX 诊断 | 3 个 Debug 构建、诊断符号、IRQ 向量、环形缓冲区布局 | **NOT TESTED** |
+| #15 | Board C 与 MC02 CAN 实例专用台架 | 2 个 Debug 构建、实例台架报告符号 | **NOT TESTED** |
+| #16 | MC02 P4 异步 RX-only 与 Echo | 2 个 Debug 构建、异步驱动入口符号 | **NOT TESTED** |
+
+团队外置证据目录 `2026-12-01-target-integration/wire-acceptance-67e0e6b/` 的 `candidates.csv` 记录了完整源码 SHA、构建参数、ELF/MAP/HEX SHA-256 及镜像扇区。7 份 HEX 均与对应 ELF 独立重导出逐字节一致。Board C 的两个候选涉及 Sector 0 和 1，MC02 的五个候选涉及 Sector 0。现场仍须独立确认 Board C 的既有扇区数据与恢复预期。MC02 的独立读回和写入仍按 #18 保持 **BLOCKED**。
 
 每次运行记录板卡版本、固件完整 SHA、构建参数、探针、接线、对端或仪器、输入参数、通过判据和原始日志或波形。Board C 共用窗口先 UART 后 CAN，切换前核对安全状态和备份。保持 Board C Sector 1 原始全量备份。软件结果按 PR 单独追踪。
