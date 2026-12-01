@@ -192,3 +192,15 @@ PR #33 在 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 上的审查快�
 #47 的准确头 `d2f409c665d202e7fb404775e95f9ba7e50da89c` 经独立审查 APPROVE 后合并为 `66bb62826a278f6a67619cd0e3c91ff55e0560d3`。PR/push Actions `46622709691`、`46622657478` 和目标 Actions `46623860246` 均 12/12。Host 重跑 139/139。源码包复建记录与实际离线证据见[执行日志](../architecture/execution-log.md#develop-源码包复建)。
 
 `main` 未变，发布门禁保持。双板新通信和应用行为仍未完成实板验收。#17 下个执行包检查两板可复用 RTOS 运行时目标，不重做 #43/#46。#13–#18 仍开放。
+
+## 2026-12-01 最新合并
+
+`develop` `8a2677f4cc0e151066ec8ec8ba629683877a9520` 已包含以下经过独立审查的提交。
+
+| PR | 已审 head | `develop` merge SHA | 合并验证 |
+| --- | --- | --- | --- |
+| [#55](https://github.com/StKooofw/RM-EC/pull/55) | `ebdecac5a5f7a49672772f836700166a1c43c80c` | `ddf41942cf68692e235a1f532a579340e1cea423` | NDEBUG 默认与 921600 Release 装配正向及变异测试通过，Actions 27/27 |
+| [#56](https://github.com/StKooofw/RM-EC/pull/56) | `de970c0f410202f9250162dec180503663243a98` | `3a59d151455eef480512d1583f2ed184ff787362` | 静默 RX 计数和过滤类别审计通过反例，Actions 27/27 |
+| [#57](https://github.com/StKooofw/RM-EC/pull/57) | `c4eb8ead791c0dbd40bd71b97a668c6d48da1ff8` | `8a2677f4cc0e151066ec8ec8ba629683877a9520` | P4 原始快照顺序、终态一致性及恢复边界复审通过，Actions 27/27 |
+
+#55–#57 仅提供离线软件或采证核对。对应 CAN 与 RS485 真实对端、物理总线状态、P4 DE/TC/A/B 时序继续按硬件台账验收。Issue #18 Flash BLOCKED。

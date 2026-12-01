@@ -115,3 +115,11 @@ Board C 已通过 COM11 对应 Horco 的只读链路核验。Sector 0/1 新读�
 ### `develop` 源码包复建
 
 固定 `develop` `21abaafb2a1ace936274269024b3389577b04457` 的干净检出生成 `develop-21abaaf.zip`。SHA-256 为 `b1a4dd424e4ea80d586116c542c8f689dadd035774d36bcad3f760e2c7ed8805`。归档 484 项（483 份源码文件及清单），核对了全部成员及摘要。空目录解包 Host 139/139。使用固定版本依赖和 CMake 3.21.4，十个发布 ARM 预设通过，另有八个双板 Topic、INFRA、Board C Sensor、MC02 裸机和 RTOS UART 及 RS485 诊断配置通过。十八份 HEX 均与对应 ELF 重导出逐字节一致。团队外置 `2026-12-01-target-integration/release-21abaaf/` 保存归档、Host 日志和 54 个产物的哈希索引。该快照用于软件交付验证，双板线侧 **NOT TESTED**，MC02 #18 **BLOCKED**。 [同 SHA Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46620780297)
+
+### 2026-12-01 CAN 与 RS485 离线证据工具
+
+[#55](https://github.com/StKooofw/RM-EC/pull/55) 的已审提交 `ebdecac5a5f7a49672772f836700166a1c43c80c` 合入 `ddf41942cf68692e235a1f532a579340e1cea423`，Release NDEBUG 装配通过正向及错误波特率负控。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46651826016)
+
+[#56](https://github.com/StKooofw/RM-EC/pull/56) 的已审提交 `de970c0f410202f9250162dec180503663243a98` 合入 `3a59d151455eef480512d1583f2ed184ff787362`。静默过滤对账修复序号和类别判定，CAN ACK 与 Bus-Off 仍须物理采证。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46652274309)
+
+[#57](https://github.com/StKooofw/RM-EC/pull/57) 的已审提交 `c4eb8ead791c0dbd40bd71b97a668c6d48da1ff8` 合入 `8a2677f4cc0e151066ec8ec8ba629683877a9520`。P4 软件审计严格关联原始数据顺序、票据与恢复检查点。物理方向、电气释放和现场应答仍为 **NOT_ASSESSED / NOT TESTED**。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46677397114)
