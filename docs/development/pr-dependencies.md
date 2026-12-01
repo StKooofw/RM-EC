@@ -184,3 +184,11 @@ PR #33 在 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 上的审查快�
 | [#3](https://github.com/StKooofw/RM-EC/pull/3) | #34 已承接通用验收指南。原分支在该指南与 develop 有冲突，原始附录保留受控。#18 仍 **BLOCKED**。 |
 | [#5](https://github.com/StKooofw/RM-EC/pull/5)、[#6](https://github.com/StKooofw/RM-EC/pull/6) | 两个原 head 均经 #7 纳入 develop，原 PR 保持历史跟踪。 |
 | [#12](https://github.com/StKooofw/RM-EC/pull/12) | Board C 启动修复的等价补丁 `bff55f2` 随 #4 已集成，原 PR 保持历史跟踪。 |
+
+### 最新 `develop` 集成状态
+
+当前 `develop` `66bb62826a278f6a67619cd0e3c91ff55e0560d3`。#46 的独立审查针对准确头 `037ed1a93534abc5b6b1371c28a330ad1b1ace3d` 为 APPROVE。该检查以 CMake 生成阶段捕获延迟链接声明。PR/push Actions `46622708127`、`46622699789` 均 12/12。合并提交 `cc9409fa491188634084114d06b7484edf357602` 保留 `21abaaf` 和修订 head 祖先关系。合并 Actions `46623600423` 为 12/12，Host 139/139、双板 Robot ARM Debug/Release 4/4。
+
+#47 的准确头 `d2f409c665d202e7fb404775e95f9ba7e50da89c` 经独立审查 APPROVE 后合并为 `66bb62826a278f6a67619cd0e3c91ff55e0560d3`。PR/push Actions `46622709691`、`46622657478` 和目标 Actions `46623860246` 均 12/12。Host 重跑 139/139。源码包复建记录与实际离线证据见[执行日志](../architecture/execution-log.md#develop-源码包复建)。
+
+`main` 未变，发布门禁保持。双板新通信和应用行为仍未完成实板验收。#17 下个执行包检查两板可复用 RTOS 运行时目标，不重做 #43/#46。#13–#18 仍开放。
