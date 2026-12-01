@@ -602,10 +602,21 @@ def reject_reverse_symbol_dependencies(caller, provider, imports, exports):
         )
 
 
+def is_platform_peripheral_backend(source):
+    parts = PurePosixPath(str(source).replace("\\", "/")).parts
+    return (
+        len(parts) == 4
+        and parts[0] == "platform"
+        and parts[1].startswith("stm32")
+        and parts[2] == "firmware"
+        and parts[3].startswith("stm32")
+        and parts[3].endswith(".c")
+    )
+
+
 def verify_layer_objects(args, objects, l6_exports):
     core_root = args.source / "components/system"
     bsp_root = args.source / "bsp" / args.board
-    platform_root = args.source / "platform"
     core = [
         obj for obj, source in objects.items() if (args.source / source).is_relative_to(core_root)
     ]
@@ -613,11 +624,7 @@ def verify_layer_objects(args, objects, l6_exports):
         obj for obj, source in objects.items() if (args.source / source).is_relative_to(bsp_root)
     ]
     platform_backends = [
-        obj
-        for obj, source in objects.items()
-        if (args.source / source).is_relative_to(platform_root)
-        and Path(source).parts[1] in {"stm32f407", "stm32h7"}
-        and Path(source).name.startswith("stm32")
+        obj for obj, source in objects.items() if is_platform_peripheral_backend(source)
     ]
     if not core or not bsp or not l6_exports:
         raise ContractError("Robot layer check requires built Core, BSP and L6 objects")

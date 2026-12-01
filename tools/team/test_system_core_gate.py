@@ -1,13 +1,38 @@
+from contextlib import redirect_stdout
+import io
+import os
+from pathlib import Path
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from system_core_gate import (
     ContractError,
+    is_platform_peripheral_backend,
     reject_reverse_symbol_dependencies,
     verify_diagnostic_entry_relocations,
+    verify_layer_objects,
 )
 
 
 class LayerDependencyTests(unittest.TestCase):
+    def test_platform_backend_filter_excludes_runtime_and_non_c_files(self):
+        self.assertTrue(
+            is_platform_peripheral_backend(
+                "platform/stm32h7/firmware/stm32h7_uart_async.c"
+            )
+        )
+        self.assertFalse(
+            is_platform_peripheral_backend(
+                "platform/stm32h7/firmware/rtos/stm32h7_clock_config.c"
+            )
+        )
+        self.assertFalse(
+            is_platform_peripheral_backend(
+                "platform/stm32h7/firmware/stm32h7_vector.s"
+            )
+        )
+
     def test_rejects_platform_backend_reference_to_board_binding(self):
         with self.assertRaisesRegex(
             ContractError, "Platform backend object .* references BSP exports"
@@ -18,6 +43,63 @@ class LayerDependencyTests(unittest.TestCase):
                 {"dmmc02_rs485_pins", "HAL_UART_Transmit"},
                 {"dmmc02_rs485_pins"},
             )
+
+    def test_layer_gate_allows_runtime_binding_and_rejects_backend_binding(self):
+        source = Path.cwd()
+        build = source / "out" / "system-core-gate-test"
+        objects = {
+            build / "core.obj": "components/system/rmec_time.c",
+            build / "bsp.obj": "bsp/dmmc02/dmmc02_gpio.c",
+            build / "runtime.obj": "platform/stm32h7/firmware/rtos/dmmc02_rtos.c",
+            build / "entry.obj": "platform/stm32h7/firmware/rtos/main.c",
+            build / "backend.obj": "platform/stm32h7/firmware/stm32h7_uart_async.c",
+            build / "nested_backend.obj": (
+                "platform/stm32h7/firmware/rtos/stm32h7_clock_config.c"
+            ),
+            build / "vector.obj": "platform/stm32h7/firmware/stm32h7_vector.s",
+        }
+        backend_imports = set()
+
+        def symbols(_nm, obj, kind):
+            if kind == "defined":
+                return {"bsp_binding"} if obj.name == "bsp.obj" else set()
+            if obj.name in {"runtime.obj", "entry.obj", "nested_backend.obj", "vector.obj"}:
+                return {"bsp_binding"}
+            if obj.name == "backend.obj":
+                return backend_imports
+            return set()
+
+        def dependencies(_command, **_kwargs):
+            obj = build / _command[-1]
+            source_file = (source / objects[obj]).resolve()
+            source_from_build = Path(os.path.relpath(source_file, build)).as_posix()
+            return f"{obj}: #deps 1, deps mtime 1 (VALID)\n    {source_from_build}\n"
+
+        args = SimpleNamespace(
+            source=source,
+            build=build,
+            board="dmmc02",
+            nm="arm-none-eabi-nm",
+            ninja="ninja",
+            arm_bin=source / "toolchain" / "bin",
+        )
+        with (
+            patch("system_core_gate.nm_symbols", side_effect=symbols),
+            patch("system_core_gate.subprocess.check_output", side_effect=dependencies),
+            redirect_stdout(io.StringIO()) as output,
+        ):
+            verify_layer_objects(args, objects, {"robot_application"})
+        self.assertIn("1 Platform backend objects", output.getvalue())
+
+        backend_imports.add("bsp_binding")
+        with (
+            patch("system_core_gate.nm_symbols", side_effect=symbols),
+            patch("system_core_gate.subprocess.check_output", side_effect=dependencies),
+        ):
+            with self.assertRaisesRegex(
+                ContractError, "Platform backend object .* references BSP exports"
+            ):
+                verify_layer_objects(args, objects, {"robot_application"})
 
     def test_allows_platform_backend_symbols_without_board_binding(self):
         reject_reverse_symbol_dependencies(
