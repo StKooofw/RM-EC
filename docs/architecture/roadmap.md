@@ -17,7 +17,7 @@
 |---|---|---|---|---|---|---|---|---|
 | Phase 1 · 工程基础 | 1、6 | PARTIAL。F407/H723 工程和工作流已建立，G431 板级接入未开始 | PASS for Board C / DM-MC02 Host 与 ARM presets | PASS。CI、构建和提交流程有实际审查 | PASS 到 `develop` | PARTIAL。Board C 有历史调试与恢复证据，当前换手验收未做 | NO | Board C 与 DM-MC02 从同一源码包完成队员换手、调试与回退演练。原阶段另要求选定 G431 板卡后完成干净构建。版本发布按既有门禁选 Tag。 |
 | Phase 2 · 基础设施 | 1、2、4 | PARTIAL。System Core、两板 RTOS、UART/CAN/SPI/I2C/PWM/ADC/RS485 已实现，通用 Timer 和完整日志出口仍有余项 | PASS for registered Host/ARM profiles and dependency gates | PASS。#17 由 PR #60 收敛并合入 | PASS 到 `develop` | PARTIAL。部分 Board C 外设有历史实测。当前通信线侧仍 NOT TESTED，MC02 新镜像写入 BLOCKED | NO | 完成两板当前候选的真实通信、外设与故障恢复采证。 |
-| Phase 3 · 核心模块 | 3、4 | PARTIAL。当前选定 Motor、算法、IMU、DBUS、裁判、Message Center 与监督服务已实现。Robot DJI 组适配在 `feature/robot-dji-group-adapter` 独立候选中，尚未进入 `develop` | PASS for integrated baseline。DJI adapter candidate Host 155/155 and dual-board Robot Debug/Release 4/4 plus MC02 921600 Release; PR Actions pending | PASS for integrated baseline。候选接口和实现仍待独立复审 | PASS 到 `develop`。当前 Robot 使用遥控/裁判、Topic/Daemon、DJI CAN 与反馈监督。候选组适配未集成 | PARTIAL。C620/M3508、BMI088 等有历史证据，当前全链路未完成复测 | NO | 完成 DJI 组适配的独立复审与集成，再以实际设备核验协议、量纲、失联、恢复和状态输出。 |
+| Phase 3 · 核心模块 | 3、4 | PARTIAL。当前选定 Motor、算法、IMU、DBUS、裁判、Message Center 与监督服务已实现。Robot DJI 组适配在 `feature/robot-dji-group-adapter` 独立 PR 中，尚未进入 `develop` | PASS for implementation commit `24f75c2`。Host 155/155 and dual-board Robot Debug/Release 4/4 plus MC02 921600 Release. Push and PR Actions 29/29 | PASS for implementation commit `24f75c2`。PR 文档状态增量待复核 | PASS 到 `develop`。当前 Robot 使用遥控/裁判、Topic/Daemon、DJI CAN 与反馈监督。候选组适配未集成 | PARTIAL。C620/M3508、BMI088 等有历史证据，当前全链路未完成复测 | NO | 完成 PR #69 当前 head 复核与集成，再以实际设备核验协议、量纲、失联、恢复和状态输出。 |
 | Phase 4 · 机器人应用 | 1、5 | PARTIAL。当前为双板轮式 Robot 示例，完整车型应用待接入 | PASS。当前轮式 Robot Debug/Release、周期、输入恢复与输出安全回归通过 | PASS。相关启动、UART 和监督变更已独立审查 | PASS 到 `develop`。两板使用同一轮式业务与装配入口 | NOT TESTED。真实遥控、裁判、CAN 电机及整车运动未按当前固件完成联验 | NO | 交付项 5 验收轮式实车的反馈、输出、断线停车、恢复和重新使能。原阶段的云台、发射机构、电容、Robot Command、视觉通信及功率管理由工作包 7 跟踪，按实际车型物料与配置分别验收接口、故障恢复及整机行为。 |
 | Phase 5 · 工程化提升 | 2–6 | PARTIAL。Host/CI、源码清单、台架、诊断和构建门禁已建设 | PASS。对应 SHA 的 CI 与干净源码复建已归档 | PASS。PR #60 已获独立 APPROVE | PASS 到 `develop` | PARTIAL。2026-11-28 的 Board C 台架覆盖静默内环回、ADC 采样和 I2C 地址 NACK 恢复。当前通信候选尚未实测 | NO | 基于最终候选 `develop` 重建发布源码包，归档候选哈希、限制和恢复件，完成真实台架与团队交接。 |
 
@@ -27,7 +27,7 @@
 |---|---|---|
 | 1 双板应用入口 | 软件 PASS，已集成 | 两板 Robot Debug/Release、入口、默认静默与启动门禁通过。正式实板行为仍需按 #14–#16 证据验收。 |
 | 2 两板启动与通信 | 软件 PASS，实板 PARTIAL | CAN、异步 UART、V1 兼容和 MC02 RS485 候选均已集成。真实对端、持续通信、错误及恢复仍 NOT TESTED。 |
-| 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。Robot DJI 组适配的独立候选完成本地软件验证，尚未推送、独立复审或集成。其余外设按真实消费者继续验证。 |
+| 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。Robot DJI 组适配实现提交已推送、Actions 通过并独立审查 APPROVE，PR #69 仍开放且未集成。其余外设按真实消费者继续验证。 |
 | 4 外设剩余覆盖 | 部分软件 PASS | SPI2 DMA、I2C、ADC、PWM 等有实现和专项回归。具体物理信号、DMA 线侧数据与定时资源仍分项验收。 |
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
 | 6 交付 | 进行中 | `dc47030` 源码包已在空目录复建，产物哈希已外置归档。正式发布候选需重新锁定版本，完成实板验收和团队换手。见[复建记录](execution-log.md)。 |

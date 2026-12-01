@@ -12,7 +12,7 @@
 | PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。此前对 `dc47030` 的试合并在双板验收指南发生冲突。#18 **OPEN**。 | MC02 独立探针与新镜像写入均 **BLOCKED**。 |
 | PR #5、#6 | 两个草稿 PR 仍 OPEN，分别基于 `codex/ra-04-shared-contract`。 | 实现 head 已经由 #7 集成至 `develop`，不应重复合并。对应线侧 CAN、RS485 仍 NOT TESTED。 |
 | PR #12 | 仍 OPEN 且与旧 UART 功能分支冲突。 | 等价 Board C 启动修复已随 PR #4 合并，不应再次集成。 |
-| Issue #13 / PR #64 | #13 **OPEN**。通用 Middleware 与 DJI 兼容服务已解耦并合入 `develop`。 | Topic、Daemon 和诊断使用通用 `rmec_middleware`。Robot 显式链接 L4 `rmec_dji_motor`，旧 DJI 服务使用 `rmec_middleware_dji`。候选实板 **NOT TESTED**。[PR #64](https://github.com/StKooofw/RM-EC/pull/64) |
+| Issue #13 / PR #64、#69 | #13 **OPEN**。PR #64 的通用 Middleware 解耦已合入 `develop`。PR #69 Robot DJI 组适配仍 OPEN，关联 implementation commit `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad`。 | #64 后 Topic、Daemon 和诊断使用通用 `rmec_middleware`，Robot 显式链接 L4 `rmec_dji_motor`。#69 将轮式 Robot 的 DJI ID、C610/C620 组帧及安全帧映射转交 L4 适配。该实现提交的 Push/PR Actions 均为 29/29，独立复审 APPROVE；实板 **NOT TESTED**。[PR #64](https://github.com/StKooofw/RM-EC/pull/64) · [PR #69](https://github.com/StKooofw/RM-EC/pull/69) |
 | Issue #14、#15、#16 | 均 **OPEN**。 | UART、CAN、RS485 的真实对端与当前固件线侧验收 **NOT TESTED**。 |
 | 干净源码包 | `ec2c37f` 源码包由总控独立空目录复建。 | Host 155/155，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。源码包 SHA-256 `51d35bea4afae4a47a8f56fdaae9a07c7adb85a52f893d06e9674f74a0b62ac0`，产物清单在外置证据 `2026-12-02-system-convergence/sha256-ec2c37f.csv`。 |
 
@@ -36,7 +36,9 @@ Board C 和 DM-MC02 的软件开发可以继续。MC02 Flash 准入、通信实�
 
 ### 2026-12-02 Robot DJI 组适配收敛
 
-基于 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 的独立工作分支 `feature/robot-dji-group-adapter` 正在把 DJI 反馈 ID、C610/C620 槽位、组命令及安全帧编码集中到 L4 `components/dji_motor`。Robot 控制与 TX 调度改用逻辑轮键和已编码安全帧。候选 Host CTest 155/155，工程 Python 32/32，UART 证据回归 8/8，Board C 与 DM-MC02 Robot Debug/Release 及 MC02 921600 Release 构建 5/5。ELF/MAP/HEX 已生成，五份 HEX 与 ELF 重导出一致。当前候选仍待推送、PR Actions 和独立复审。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。
+基线为 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。该包把 DJI 反馈 ID、C610/C620 槽位、组命令及安全帧编码集中到 L4 `components/dji_motor`，Robot 控制与 TX 调度改用逻辑轮键和已编码安全帧。Host CTest 155/155，工程 Python 32/32，UART 证据回归 8/8，Board C 与 DM-MC02 Robot Debug/Release 及 MC02 921600 Release 构建 5/5。五份 ELF/MAP/HEX 已生成，HEX 与对应 ELF 独立重导出匹配。
+
+实施提交 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad` 已推送并进入 [PR #69](https://github.com/StKooofw/RM-EC/pull/69)。该准确提交的 Push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760080092) 与 PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760203087) 通过。PR #69 的独立实现审查结论为 **APPROVE**。远端分支和 PR 当前处于 OPEN，未合并。实施源码归档 `RM-EC-develop-24f75c2.zip` SHA-256 为 `1bb4907c62da491047832d8b65c62190d7f0561c2b0f996178b660fdc00a0869`，空目录复建 Host 155/155、ARM 10/10。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。
 
 2026-11-29，北京时间。总控维护。项目目标为单仓库、多 MCU、多机器人，当前优先 Board C、DM-MC02，后续支持 G431。以[原始方案](../architecture/original-proposal.txt)、[六层职责](../architecture/overview.md)及[路线图](../architecture/roadmap.md)为准。L2 System Core 与 L5 Control & Algorithm 各有独立职责。消息、诊断和安全为横切能力。首版 A 是历史里程碑。
 
