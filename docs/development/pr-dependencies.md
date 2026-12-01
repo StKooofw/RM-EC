@@ -1,5 +1,19 @@
 # RM-EC PR 依赖与合并顺序
 
+## 2026-12-02 当前远端状态
+
+核验对象为 GitHub `StKooofw/RM-EC`。`develop=08f95631f59f723bf907ef20c90ca60fadc518c9`，其 Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46701547066) 通过。`main=93ec76f6d7b449d34475d98623d6636725d0ed80`，仍是独立发布基线。
+
+| PR | 当前 base / head | 状态与精确 SHA 证据 | 依赖与集成处理 |
+|---|---|---|---|
+| [#60 System Core 外设后端依赖门禁](https://github.com/StKooofw/RM-EC/pull/60) | `develop` / `codex/system-core-convergence-20261202` | 已合并。审查 head `ba6648d78dc486f72bcb4dd580eae5bf0dec6987`，merge commit `08f95631f59f723bf907ef20c90ca60fadc518c9`。审查结论 APPROVE，head push/PR Actions 各 27/27，合并后 develop Actions 27/27。 | #17 软件边界收敛的最后直接 BSP 符号检查已集成。实板新验收另列，#18 不受此合并影响。 |
+| [#3 MC02 Flash 离线复核](https://github.com/StKooofw/RM-EC/pull/3) | `develop` / `codex/ra-02-flash-offline` | OPEN，head `965255fd1853d9d69ba136159526e4f98423a31c`。Push/PR Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297508931) / [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297514411)。 | GitHub 尚未给出稳定 mergeable 结论，内容可供 #18 现场准备参考。不得据此解除独立探针或 Flash 写入门禁。 |
+| [#5 Classic CAN 实现](https://github.com/StKooofw/RM-EC/pull/5) | `codex/ra-04-shared-contract` / `codex/ra-04c-can-impl` | OPEN 草稿，head `27b705ab4902544fb8e9d290ac9f90e89edd97c4`。 | 此 head 已包含在合并的 #7 祖先链。不可再次集成。 |
+| [#6 MC02 P4 RS485 实现](https://github.com/StKooofw/RM-EC/pull/6) | `codex/ra-04-shared-contract` / `codex/ra-04d-rs485-impl` | OPEN 草稿，head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8`。 | 此 head 已包含在合并的 #7 祖先链。不可再次集成。 |
+| [#12 Board C 启动修复](https://github.com/StKooofw/RM-EC/pull/12) | `feature/ra03-uart-review` / `feature/board-c-uart-startup-fix` | OPEN、CONFLICTING，head `ec3eb0fddecf99d550c210ebc7e44682d95e3767`。 | 等价启动修复已随合并 #4 集成。不得再次合并旧分支。 |
+
+Issue #17 已在 PR #60 通过独立审查并合入后关闭。Issue #13–#16 与 #18 仍开放。PR #3/#5/#6/#12 是历史未关闭 PR，保留其现有远端状态；不得把 OPEN 或 CI 通过描述为重新待合并或硬件完成。
+
 2026-11-29，北京时间。GitHub API、远端引用及本地提交图已逐项核对。PR #1 已合并。#3、#4、#8 已切到 `develop`，堆叠草稿保留依赖分支。#8 行记录本表发布前的已验证提交，本表发布提交的 CI 见 [PR #8](https://github.com/StKooofw/RM-EC/pull/8)。
 
 | PR | Base 分支与 GitHub 记录 SHA | Head 分支与盘点 SHA | 状态与 CI | 依赖和合入顺序 |
