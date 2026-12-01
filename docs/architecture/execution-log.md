@@ -103,3 +103,9 @@
 正式 `develop` `67e0e6be260584c5f05c047dbb40dc14f0712ebd` 的源码包已从空目录解包复建。Host 127/127。使用上一轮核对的 Board C 参考仓与 MC02 SDK、FreeRTOS 依赖，从解包源码构建发布 ARM 预设 10/10，生成 30 个 ELF/MAP/HEX，十份 HEX 均与对应 ELF 重导出逐字节相同。源码包 `develop-67e0e6b-source.zip` 的 SHA-256 为 `e004d093f00cb56d8f5f7a455d2acb7a2e2a1e46426e5fef7aaf185934896220`。 [同 SHA Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46598745073)
 
 同基线另生成七个 Debug 候选用于 #14–#16，已归档符号、Flash 扇区和产物摘要。实板 **NOT TESTED**，#18 **BLOCKED**。 [集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-01-验收候选)
+
+### Board C Horco 与当前验收基线
+
+[#44](https://github.com/StKooofw/RM-EC/pull/44) 在独立复审 `e41e07096ac8173561a2bfff390fcc4b9487cf53` 后合入 `develop`。合并 SHA `97845a44687864395ee0101ae9c9d7f06b13ed2c`，实际合并树与预演一致。本地 Host 139/139，双板 Robot ARM Debug/Release 4/4，ELF/MAP/HEX 齐备。[目标 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46616889111)
+
+Board C 已通过 COM11 对应 Horco 的只读链路核验。Sector 0/1 新读回匹配原始归档，Sector 2 两份新读回匹配归档的官方 Board C 二进制 `0x8000` 起 16384 字节。Sector 2 的字节交叉比对记录在外置 `2026-12-01-target-integration/board-c-robot-sector2/`，同目录 `expectations.json` 登记两份 Robot 候选的六组写后和恢复预期。板端 UART、CAN、RS485 与 Robot 线侧均为 **NOT TESTED**。#18 独立只读和写入均为 **BLOCKED**。
