@@ -387,8 +387,10 @@ function(add_robot_serial_test profile board platform)
     add_test(NAME rmec_robot_serial_${profile} COMMAND ${target})
 endfunction()
 add_robot_serial_test(board_c board_c stm32f407)
-add_robot_serial_test(dmmc02_default dmmc02 stm32h7 EXPECTED_REFEREE_BRR=556)
-add_robot_serial_test(dmmc02_921600 dmmc02 stm32h7 RMEC_DMMC02_REFEREE_921600 EXPECTED_REFEREE_BRR=69)
+add_robot_serial_test(dmmc02_default dmmc02 stm32h7
+    EXPECTED_REFEREE_BAUD=115200U EXPECTED_REFEREE_BRR=556)
+add_robot_serial_test(dmmc02_921600 dmmc02 stm32h7 RMEC_DMMC02_REFEREE_921600
+    EXPECTED_REFEREE_BAUD=921600U EXPECTED_REFEREE_BRR=69)
 add_subdirectory(uart_board_c)
 add_subdirectory(uart_dmmc02)
 add_subdirectory(topic_startup)
