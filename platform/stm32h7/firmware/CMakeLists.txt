@@ -224,13 +224,6 @@ set_target_properties(${target} PROPERTIES
 
 get_filename_component(gnu_bin "${CMAKE_C_COMPILER}" DIRECTORY)
 find_program(arm_objcopy NAMES arm-none-eabi-objcopy PATHS "${gnu_bin}" NO_DEFAULT_PATH REQUIRED)
-add_custom_target(${target}_hex ALL
-    COMMAND "${arm_objcopy}" -O ihex "$<TARGET_FILE:${target}>" "${PROJECT_BINARY_DIR}/${target}.hex"
-    BYPRODUCTS "${PROJECT_BINARY_DIR}/${target}.hex"
-    DEPENDS ${target}
-    VERBATIM)
-set_property(TARGET ${target} APPEND PROPERTY ADDITIONAL_CLEAN_FILES "${PROJECT_BINARY_DIR}/${target}.map")
-
 if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT)
     if(NOT RMEC_DMMC02_RTOS)
         message(FATAL_ERROR "The CAN application requires DM-MC02 FreeRTOS")
@@ -278,6 +271,6 @@ endif()
 include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")
 rmec_core_resolve_profile(${target} ${RMEC_TARGET})
 include("${PROJECT_SOURCE_DIR}/cmake/system-core-runtime.cmake")
-if(RMEC_DMMC02_RTOS)
-    rmec_core_isolate_runtime(${target} "rtos/dmmc02_rtos.c" dmmc02)
-endif()
+rmec_core_configure_image(${target} "rtos/dmmc02_rtos.c" dmmc02 "${arm_objcopy}")
+# Keep the existing convenience target for callers that request it explicitly.
+add_custom_target(${target}_hex DEPENDS "${PROJECT_BINARY_DIR}/${target}.hex")

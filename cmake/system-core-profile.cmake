@@ -32,7 +32,10 @@ endfunction()
 
 function(rmec_core_resolve_profile image board)
     get_cmake_property(cache_variables CACHE_VARIABLES)
-    set(metadata RMEC_TARGET RMEC_IS_TOP_LEVEL RMEC_SOURCE_DIR RMEC_BINARY_DIR RMEC_MATRIX_SCOPE_SKIP RMEC_SYSTEM_CORE_PROFILE_ID)
+    set(metadata
+        RMEC_TARGET RMEC_IS_TOP_LEVEL RMEC_SOURCE_DIR RMEC_BINARY_DIR RMEC_MATRIX_SCOPE_SKIP
+        RMEC_SYSTEM_CORE_EXPECTED_PROFILE_ID RMEC_SYSTEM_CORE_PROFILE_ID
+        RMEC_SYSTEM_CORE_RESOLVED_PROFILE_ID)
     foreach(variable IN LISTS cache_variables)
         if(variable MATCHES "^RMEC_" AND NOT variable MATCHES "-STRINGS$" AND
            NOT variable IN_LIST rmec_core_known_options AND NOT variable IN_LIST rmec_core_dm_parameters AND
@@ -146,11 +149,14 @@ function(rmec_core_resolve_profile image board)
     if(NOT matches EQUAL 1 OR NOT match)
         message(FATAL_ERROR "Expected exactly one accepted profile for ${board}/${CMAKE_BUILD_TYPE}/${image}; matches=${matches}; effective=${effective}")
     endif()
-    if(DEFINED RMEC_SYSTEM_CORE_PROFILE_ID AND NOT RMEC_SYSTEM_CORE_PROFILE_ID STREQUAL "" AND
-       NOT RMEC_SYSTEM_CORE_PROFILE_ID STREQUAL match)
-        message(FATAL_ERROR "CI profile ${RMEC_SYSTEM_CORE_PROFILE_ID} mismatches actual profile ${match}")
+    if(DEFINED RMEC_SYSTEM_CORE_EXPECTED_PROFILE_ID AND
+       NOT RMEC_SYSTEM_CORE_EXPECTED_PROFILE_ID STREQUAL "" AND
+       NOT RMEC_SYSTEM_CORE_EXPECTED_PROFILE_ID STREQUAL match)
+        message(FATAL_ERROR
+            "CI profile ${RMEC_SYSTEM_CORE_EXPECTED_PROFILE_ID} mismatches actual profile ${match}")
     endif()
-    set(RMEC_SYSTEM_CORE_PROFILE_ID "${match}" CACHE STRING "Resolved System Core profile" FORCE)
+    set(RMEC_SYSTEM_CORE_PROFILE_ID "${match}")
+    set(RMEC_SYSTEM_CORE_RESOLVED_PROFILE_ID "${match}" CACHE INTERNAL "Resolved profile ID" FORCE)
     set_property(TARGET "${image}" PROPERTY RMEC_SYSTEM_CORE_PROFILE "${match}")
     set_property(TARGET "${image}" PROPERTY RMEC_SYSTEM_CORE_MODE "${mode}")
     set_property(GLOBAL PROPERTY RMEC_SYSTEM_CORE_PROFILE "${match}")

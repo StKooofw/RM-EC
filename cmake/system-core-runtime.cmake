@@ -1,11 +1,21 @@
 include_guard(GLOBAL)
 
-function(rmec_core_isolate_runtime image source board)
+function(rmec_core_configure_image image source board objcopy)
     get_property(mode GLOBAL PROPERTY RMEC_SYSTEM_CORE_MODE)
     if(NOT mode)
         message(FATAL_ERROR "System Core profile must be resolved before runtime integration")
     endif()
+    get_target_property(image_dir ${image} RUNTIME_OUTPUT_DIRECTORY)
+    if(NOT image_dir)
+        set(image_dir "${CMAKE_CURRENT_BINARY_DIR}")
+    endif()
+    set(map "${image_dir}/${image}.map")
+    set(hex "${image_dir}/${image}.hex")
     if(NOT mode STREQUAL "isolated")
+        add_custom_command(TARGET ${image} POST_BUILD
+            COMMAND "${objcopy}" -O ihex "$<TARGET_FILE:${image}>" "${hex}"
+            BYPRODUCTS "${hex}" "${map}"
+            VERBATIM)
         return()
     endif()
     get_target_property(sources "${image}" SOURCES)
@@ -95,35 +105,38 @@ function(rmec_core_isolate_runtime image source board)
             message(FATAL_ERROR "Isolated runtime publishes forbidden ${property}: ${value}")
         endif()
     endforeach()
+    get_target_property(profile ${image} RMEC_SYSTEM_CORE_PROFILE)
     file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/system-core-runtime-$<CONFIG>.tsv"
-        CONTENT "target\t${runtime_target}\nsource\t${source}\nlinks\t${runtime_links}\nboard\t${board}\nconfig\t${CMAKE_BUILD_TYPE}\nimage\t${image}\nprofile\t${RMEC_SYSTEM_CORE_PROFILE_ID}\n")
+        CONTENT "target\t${runtime_target}\nsource\t${source}\nlinks\t${runtime_links}\nboard\t${board}\nconfig\t${CMAKE_BUILD_TYPE}\nimage\t${image}\nprofile\t${profile}\n")
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     if(NOT CMAKE_GENERATOR MATCHES "Ninja")
         message(FATAL_ERROR "System Core contract gate requires Ninja depfile inspection")
     endif()
     get_filename_component(arm_bin "${CMAKE_C_COMPILER}" DIRECTORY)
     find_program(arm_nm NAMES arm-none-eabi-nm PATHS "${arm_bin}" NO_DEFAULT_PATH REQUIRED)
+    find_program(arm_ar NAMES arm-none-eabi-ar PATHS "${arm_bin}" NO_DEFAULT_PATH REQUIRED)
+    set(gate_script "${PROJECT_SOURCE_DIR}/tools/team/system_core_gate.py")
+    set(policy "${PROJECT_SOURCE_DIR}/tools/team/system-core-providers.json")
+    set(audit_dir "${PROJECT_BINARY_DIR}/system-core-gate")
+    set_property(TARGET ${image} APPEND PROPERTY LINK_DEPENDS
+        "${gate_script}" "${PROJECT_SOURCE_DIR}/tools/team/system_core_gate_support.py"
+        "${RMEC_SYSTEM_CORE_MANIFEST}" "${policy}")
     set(gate_args --source "${PROJECT_SOURCE_DIR}" --build "${PROJECT_BINARY_DIR}"
         --board "${board}" --config "${CMAKE_BUILD_TYPE}" --target "${image}"
         --runtime-target "${runtime_target}" --runtime-source "${source}"
-        --profile "${RMEC_SYSTEM_CORE_PROFILE_ID}" --manifest "${RMEC_SYSTEM_CORE_MANIFEST}"
-        --policy "${PROJECT_SOURCE_DIR}/tools/team/system-core-providers.json"
-        --arm-bin "${arm_bin}" --nm "${arm_nm}" --ninja "${CMAKE_MAKE_PROGRAM}"
-        --workdir "${PROJECT_BINARY_DIR}/system-core-gate")
+        --profile "${profile}" --manifest "${RMEC_SYSTEM_CORE_MANIFEST}" --policy "${policy}"
+        --arm-bin "${arm_bin}" --nm "${arm_nm}" --ar "${arm_ar}" --ninja "${CMAKE_MAKE_PROGRAM}"
+        --workdir "${audit_dir}")
     add_custom_command(TARGET ${image} PRE_LINK
-        COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/team/system_core_gate.py"
-            --stage prelink ${gate_args}
+        COMMAND "${CMAKE_COMMAND}" -E rm -f "$<TARGET_FILE:${image}>" "${map}" "${hex}"
+            "${audit_dir}/${profile}-prelink.json" "${audit_dir}/${profile}-postlink.json"
+            "${audit_dir}/providers.json" "${audit_dir}/provider-imports.log"
+        COMMAND "${Python3_EXECUTABLE}" "${gate_script}" --stage prelink ${gate_args}
         VERBATIM)
-    if(TARGET ${image}_hex)
-        add_custom_target(${image}_system_core_audit ALL
-            COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/team/system_core_gate.py"
-                --stage postlink ${gate_args}
-            DEPENDS ${image}_hex VERBATIM)
-    else()
-        add_custom_target(${image}_system_core_audit ALL
-            COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/team/system_core_gate.py"
-                --stage postlink ${gate_args}
-            DEPENDS ${image} VERBATIM)
-    endif()
+    add_custom_command(TARGET ${image} POST_BUILD
+        COMMAND "${Python3_EXECUTABLE}" "${gate_script}" --stage postlink ${gate_args}
+            --objcopy "${objcopy}"
+        BYPRODUCTS "${hex}" "${map}"
+        VERBATIM)
     target_sources(${image} PRIVATE $<TARGET_OBJECTS:${runtime_target}>)
 endfunction()

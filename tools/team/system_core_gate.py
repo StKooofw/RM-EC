@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from system_core_gate_support import (
     SOURCE,
@@ -58,13 +59,47 @@ def runtime_sources(db, build):
     }
 
 
-def verify_providers(build, folder, db, runtime, elf, arm, board):
-    nm = arm / "arm-none-eabi-nm.exe"
+def verify_archive_member(args, archive, item, symbol, policy, sources):
+    source = policy["source"]
+    compiled = exactly_one(
+        [obj for obj, path in sources.items() if path == source],
+        f"compile object for archive provider source {source}",
+    )
+    if compiled.name != item or not compiled.is_relative_to(args.build):
+        raise ContractError(
+            f"Archive provider {archive.name}({item}) has invalid object {compiled}"
+        )
+    members = subprocess.check_output([args.ar, "t", archive], text=True).splitlines()
+    if members.count(item) != 1:
+        raise ContractError(f"Expected exactly one archive member {archive.name}({item})")
+    with TemporaryDirectory(dir=args.workdir) as temporary:
+        subprocess.run([args.ar, "x", archive, item], cwd=temporary, check=True)
+        extracted = Path(temporary) / item
+        member_bytes = extracted.read_bytes()
+        if member_bytes != compiled.read_bytes():
+            raise ContractError(
+                f"Archive member provenance mismatch for {archive.name}({item}): "
+                f"contents differ from the same-build object for {source}"
+            )
+        exports = nm_symbols(args.nm, extracted, "defined")
+        if symbol not in policy["symbols"] or symbol not in exports:
+            raise ContractError(
+                f"Archive provider {archive.name}({item}) does not provide approved symbol {symbol}"
+            )
+    return {
+        "source": source,
+        "object": str(compiled),
+        "sha256": hashlib.sha256(member_bytes).hexdigest(),
+    }
+
+
+def verify_providers(args, db, runtime, elf):
+    build, folder = args.build, args.workdir
     obj = get_object(build, runtime)
-    raw = call([nm, "-u", "--format=posix", obj], folder / "provider-imports.log")
+    raw = call([args.nm, "-u", "--format=posix", obj], folder / "provider-imports.log")
     imports = {line.split()[0] for line in raw.splitlines() if line.strip()}
     text = elf.with_suffix(".map").read_text(encoding="utf-8")
-    head, marker, cross = text.partition("\nCross Reference Table\n")
+    _, marker, cross = text.partition("\nCross Reference Table\n")
     if not marker or "\nSymbol " not in cross:
         raise ContractError("Missing GNU ld cross-reference table")
     suppliers = {}
@@ -78,9 +113,10 @@ def verify_providers(build, folder, db, runtime, elf, arm, board):
     if imports != suppliers.keys():
         raise ContractError(f"Missing resolved providers: {sorted(imports - suppliers.keys())}")
     by_object = runtime_sources(db, build)
-    allowed_obj = POLICY["runtime_object_exports"].get(board, {})
+    allowed_obj = POLICY["runtime_object_exports"].get(args.board, {})
     allowed_archives = POLICY["runtime_archives"]
     evidence = {}
+    verified_members = {}
     for name, provider in sorted(suppliers.items()):
         member = re.fullmatch(r"(.+\.a)\(([^()]+)\)", provider)
         if member:
@@ -91,9 +127,12 @@ def verify_providers(build, folder, db, runtime, elf, arm, board):
                 if archive.is_relative_to(build)
                 else str(archive)
             )
-            archive_policy = allowed_archives.get(identity, {})
-            members = archive_policy.get("members", {})
-            eligible = name in members.get(item, {}).get("symbols", ())
+            member_policy = allowed_archives.get(identity, {}).get("members", {}).get(item)
+            eligible = member_policy is not None and name in member_policy["symbols"]
+            if eligible and provider not in verified_members:
+                verified_members[provider] = verify_archive_member(
+                    args, archive, item, name, member_policy, by_object
+                )
         else:
             source = by_object.get((build / provider).resolve())
             eligible = name in allowed_obj.get(source, ())
@@ -101,13 +140,12 @@ def verify_providers(build, folder, db, runtime, elf, arm, board):
             raise ContractError(f"Unclassified runtime link provider for {name}: {provider}")
         evidence[name] = provider
     (folder / "providers.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
-    return imports, evidence
+    return imports, evidence, verified_members
 
 
 def verify_prelink_imports(args, runtime_record):
     runtime_object = get_object(args.build, runtime_record)
-    nm = args.arm_bin / "arm-none-eabi-nm.exe"
-    imports = nm_symbols(nm, runtime_object, "undefined")
+    imports = nm_symbols(args.nm, runtime_object, "undefined")
 
     allowed = {
         symbol
@@ -218,6 +256,13 @@ def actual_runtime(args):
     return db, runtime, entry
 
 
+def firmware_artifacts(args):
+    directory = args.build
+    if args.board == "board_c":
+        directory /= "platform/stm32f407/firmware"
+    return tuple(directory / f"{args.target}.{suffix}" for suffix in ("elf", "map", "hex"))
+
+
 def actual_target(args, runtime_record):
     registration_file = args.build / f"system-core-runtime-{args.config}.tsv"
     try:
@@ -253,25 +298,28 @@ def actual_target(args, runtime_record):
             f"Isolated runtime target has unclassified link dependencies: {registration['links']}"
         )
 
-    platform = "stm32f407" if args.board == "board_c" else "stm32h7"
-    image_output = (
-        Path("platform") / platform / "firmware" / f"{args.target}.elf"
-        if args.board == "board_c"
-        else Path(f"{args.target}.elf")
-    )
+    image_output = firmware_artifacts(args)[0].relative_to(args.build).as_posix()
     runtime_object = get_object(args.build, runtime_record).relative_to(args.build).as_posix()
     query = subprocess.run(
-        [str(args.ninja), "-C", str(args.build), "-t", "query", image_output.as_posix()],
+        [str(args.ninja), "-C", str(args.build), "-t", "query", image_output],
         check=True,
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
     )
-    if runtime_object not in query.stdout.replace("\\", "/"):
+    inputs, separator, _ = query.stdout.replace("\\", "/").partition("\n  outputs:")
+    lines = inputs.splitlines()
+    if (
+        not separator
+        or len(lines) < 3
+        or lines[0] != f"{image_output}:"
+        or not lines[1].startswith(f"  input: C_EXECUTABLE_LINKER__{args.target}_")
+        or f"    {runtime_object}" not in lines[2:]
+    ):
         raise ContractError(
             f"Ninja image graph does not link the registered runtime object "
-            f"{runtime_object} into {image_output.as_posix()}"
+            f"{runtime_object} into {image_output}"
         )
     return registration, query.stdout
 
@@ -284,15 +332,66 @@ def actual_definitions(record):
     return set(flags)
 
 
-def post_link(args, profile, db, runtime_record, entry_record, provider_reports):
-    nm = args.arm_bin / "arm-none-eabi-nm.exe"
+def runtime_compile_options(record):
+    # CMake's Ninja compile commands use double quotes and native path separators.
+    tokens = re.findall(r'(?:[^\s"]+|"[^"]*")+', record["command"])
+    arguments = iter(token.replace('"', "") for token in tokens[1:])
+    includes, flags = [], []
+    for argument in arguments:
+        if argument in {"-c", "-o", "-MF", "-MT", "-MQ", "-D"}:
+            next(arguments)
+        elif argument in {"-MD", "-MMD", "-MP", "-MG"} or argument.startswith("-D"):
+            continue
+        elif argument in {"-I", "-isystem", "-iquote", "-idirafter"}:
+            directory = next(arguments)
+            includes.append((argument, (Path(record["directory"]) / directory).resolve()))
+        elif argument.startswith("-isystem"):
+            directory = argument[len("-isystem") :]
+            includes.append(("-isystem", (Path(record["directory"]) / directory).resolve()))
+        elif argument.startswith("-iquote"):
+            directory = argument[len("-iquote") :]
+            includes.append(("-iquote", (Path(record["directory"]) / directory).resolve()))
+        elif argument.startswith("-idirafter"):
+            directory = argument[len("-idirafter") :]
+            includes.append(("-idirafter", (Path(record["directory"]) / directory).resolve()))
+        elif argument.startswith("-I"):
+            directory = argument[2:]
+            includes.append(("-I", (Path(record["directory"]) / directory).resolve()))
+        else:
+            flags.append(argument)
+    return includes, flags
+
+
+def verify_runtime_options(args, record, effective):
+    actual_includes, flags = runtime_compile_options(record)
+    allowed_roots = list(POLICY["runtime_includes"][args.board])
+    if {"RMEC_CAN_BENCH", "RMEC_WHEELED_ROBOT"} & effective:
+        allowed_roots.extend(POLICY["runtime_can_includes"].get(args.board, []))
+    expected_includes = [("-I", (args.source / path).resolve()) for path in allowed_roots]
+    if actual_includes != expected_includes:
+        raise ContractError(
+            f"Runtime include roots differ expected={expected_includes} actual={actual_includes}"
+        )
+
+    expected = ["-g"] if args.config == "Debug" else ["-O3"]
+    expected += POLICY["runtime_flags"][args.board]
+    if args.board == "board_c":
+        expected += ["-Og" if args.config == "Debug" else "-Os", "-std=c11"]
+    else:
+        expected += ["-Og", "-g3"] if args.config == "Debug" else ["-Os"]
+        expected += ["-Wall", "-Wextra", "-Werror", "-std=c11", "-Wall", "-Wextra", "-Werror"]
+    actual_counts = Counter(flags)
+    expected_counts = Counter(expected)
+    if actual_counts != expected_counts:
+        missing = sorted((expected_counts - actual_counts).elements())
+        extra = sorted((actual_counts - expected_counts).elements())
+        raise ContractError(f"Runtime flags differ missing={missing} extra={extra}")
+
+
+def post_link(args, profile, runtime_record, entry_record, provider_reports, verified_members):
+    nm = args.nm
     objdump = args.arm_bin / "arm-none-eabi-objdump.exe"
-    elfs = list((args.build).rglob(profile["target"] + ".elf"))
-    maps = list((args.build).rglob(profile["target"] + ".map"))
-    hexes = list((args.build).rglob(profile["target"] + ".hex"))
-    if len(elfs) != 1 or len(maps) != 1 or len(hexes) != 1:
-        raise ContractError("Expected exactly one ELF/MAP/HEX image triplet")
-    elf, mapfile, hex_file = elfs[0], maps[0], hexes[0]
+    elf, mapfile, hex_file = firmware_artifacts(args)
     undefined = nm_symbols(nm, elf, "undefined")
     if undefined:
         raise ContractError(f"Final ELF has unresolved symbols {sorted(undefined)}")
@@ -325,6 +424,8 @@ def post_link(args, profile, db, runtime_record, entry_record, provider_reports)
     )
     if "elf32-littlearm" not in symbols:
         raise ContractError("Final ELF has the wrong architecture")
+    if args.objcopy:
+        subprocess.run([args.objcopy, "-O", "ihex", elf, hex_file], check=True)
     audit = {
         extension: hashlib.sha256(path.read_bytes()).hexdigest()
         for extension, path in ((".elf", elf), (".map", mapfile), (".hex", hex_file))
@@ -338,6 +439,7 @@ def post_link(args, profile, db, runtime_record, entry_record, provider_reports)
         hex=str(hex_file),
         sha256=audit,
         runtime_imports=provider_reports,
+        archive_members=verified_members,
     )
     output = args.workdir / f"{profile['id']}-postlink.json"
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -347,6 +449,7 @@ def post_link(args, profile, db, runtime_record, entry_record, provider_reports)
 
 def gate(args):
     profile = selected_profile(args)
+    effective = set(profile["effective"])
     db, runtime_record, entry_record = actual_runtime(args)
     registration, graph = actual_target(args, runtime_record)
     expected_definitions = set(POLICY["runtime_base"][args.board])
@@ -382,27 +485,7 @@ def gate(args):
             f"Image-selector definitions mismatch missing={sorted(expected_image - entry_definitions)} "
             f"extra={sorted(entry_definitions - expected_image)}"
         )
-    flags = re.findall(r'(?<!\S)-[A-Za-z0-9][^\s"]*', runtime_record["command"])
-    flags = [
-        x
-        for x in flags
-        if not x.startswith(("-I", "-isystem", "-D", "-o", "-c", "-MF", "-MT"))
-        and x not in {"-MD", "-MMD", "-MP", "-MG"}
-    ]
-    cpu = POLICY["runtime_flags"][args.board]
-    expected = ["-g"] if args.config == "Debug" else ["-O3"]
-    expected += cpu
-    if args.board == "board_c":
-        expected += ["-Og" if args.config == "Debug" else "-Os", "-std=c11"]
-    else:
-        expected += ["-Og", "-g3"] if args.config == "Debug" else ["-Os"]
-        expected += ["-Wall", "-Wextra", "-Werror", "-std=c11", "-Wall", "-Wextra", "-Werror"]
-    actual_counts = Counter(flags)
-    expected_counts = Counter(expected)
-    if actual_counts != expected_counts:
-        missing = sorted((expected_counts - actual_counts).elements())
-        extra = sorted((actual_counts - expected_counts).elements())
-        raise ContractError(f"Runtime flags differ missing={missing} extra={extra}")
+    verify_runtime_options(args, runtime_record, effective)
     depfile = subprocess.check_output(
         [
             str(args.ninja),
@@ -422,43 +505,27 @@ def gate(args):
         raise ContractError("Runtime depfile imports application headers")
     l6 = l6_inputs(db)
     imports = nm_symbols(
-        args.arm_bin / "arm-none-eabi-nm.exe",
+        args.nm,
         get_object(args.build, runtime_record),
         "undefined",
     )
     exports = set()
     for item in l6:
-        exports |= nm_symbols(
-            args.arm_bin / "arm-none-eabi-nm.exe", get_object(args.build, item), "defined"
-        )
+        exports |= nm_symbols(args.nm, get_object(args.build, item), "defined")
     l6_imports = imports & exports
     if l6_imports:
         raise ContractError(f"Runtime references L6 exports {sorted(l6_imports)}")
     if args.stage == "prelink":
         verify_prelink_imports(args, runtime_record)
-        approved = {}
-    else:
-        elf = exactly_one(
-            list(args.build.rglob(profile["target"] + ".elf")),
-            f"linked ELF for {profile['target']}",
-        )
-        imports, approved = verify_providers(
-            args.build, args.workdir, db, runtime_record, elf, args.arm_bin, args.board
-        )
-    if args.stage == "prelink":
-        elf_candidates = list(args.build.rglob(profile["target"] + ".elf"))
-        # A stale image from a prior build must never make a gate pass against another build's obj graph.
-        if elf_candidates:
-            raise ContractError(
-                "Pre-link gate expects a clean build directory before final ELF creation"
-            )
+        if firmware_artifacts(args)[0].exists():
+            raise ContractError("Pre-link gate found a stale ELF at the registered link output")
         report = dict(
             profile=profile["id"],
             stage="prelink",
             target=args.target,
             runtime=str(get_object(args.build, runtime_record)),
             imports=sorted(imports),
-            approved={k: v for k, v in approved.items()},
+            approved={},
             l6_sources=[x["file"].replace("\\", "/") for x in l6],
             depfile_count=len(dep_lines),
             cmake_runtime_registration=registration,
@@ -470,7 +537,9 @@ def gate(args):
         )
         print(f"PASS prelink {profile['id']} {args.target}: {len(imports)} imports", flush=True)
     else:
-        post_link(args, profile, db, runtime_record, entry_record, approved)
+        elf, _, _ = firmware_artifacts(args)
+        _, providers, verified_members = verify_providers(args, db, runtime_record, elf)
+        post_link(args, profile, runtime_record, entry_record, providers, verified_members)
 
 
 def main():
@@ -498,17 +567,23 @@ def main():
             else str,
         )
     parser.add_argument("--nm", required=True, type=Path)
+    parser.add_argument("--ar", type=Path)
+    parser.add_argument("--objcopy", type=Path)
     parser.add_argument("--arm-bin", required=True, type=Path)
     args = parser.parse_args()
+    if not re.fullmatch(r"[A-Za-z0-9_]+", args.target):
+        parser.error("invalid firmware target name")
     args.source = real(args.source)
     args.build = real(args.build)
     args.workdir = real(args.workdir)
     args.arm_bin = real(args.arm_bin)
+    if args.ar is None:
+        args.ar = args.arm_bin / "arm-none-eabi-ar.exe"
     global POLICY, SOURCE
     SOURCE = args.source
-    POLICY = read(args.policy)
-    args.workdir.mkdir(parents=True, exist_ok=True)
     try:
+        POLICY = read(args.policy)
+        args.workdir.mkdir(parents=True, exist_ok=True)
         gate(args)
     except (
         ContractError,
@@ -519,6 +594,15 @@ def main():
         subprocess.SubprocessError,
         StopIteration,
     ) as error:
+        if args.stage == "postlink" and args.objcopy:
+            for artifact in firmware_artifacts(args):
+                try:
+                    artifact.unlink(missing_ok=True)
+                except OSError as cleanup_error:
+                    print(
+                        f"Cannot remove unaudited image artifact {artifact}: {cleanup_error}",
+                        file=sys.stderr,
+                    )
         print(f"System Core gate rejected {args.stage}: {error}", file=sys.stderr)
         raise SystemExit(2)
 
