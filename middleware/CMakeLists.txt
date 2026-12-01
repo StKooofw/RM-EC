@@ -1,4 +1,5 @@
 add_library(rmec_middleware STATIC rmec_services.c rmec_diagnostics.c rmec_isr_diagnostics.c rmec_task_registry.c)
+include(motor_supervision.cmake)
 target_include_directories(rmec_middleware PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(rmec_middleware PUBLIC rmec_dji_motor)
 if(MSVC)

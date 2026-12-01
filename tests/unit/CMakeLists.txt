@@ -307,6 +307,15 @@ add_executable(rmec_imu_test rmec_imu_test.c)
 target_link_libraries(rmec_imu_test PRIVATE rmec_bmi088)
 add_test(NAME rmec_imu_mount_freshness COMMAND rmec_imu_test)
 
+add_executable(rmec_motor_supervision_test rmec_motor_supervision_test.c
+    "${custom_motor_example_dir}/custom_motor.c")
+target_include_directories(rmec_motor_supervision_test PRIVATE "${custom_motor_example_dir}")
+target_link_libraries(rmec_motor_supervision_test PRIVATE rmec_motor_supervision rmec_motor rmec_dm_motor)
+foreach(suite IN ITEMS states time_boundaries damiao encoder_pwm)
+    add_test(NAME rmec_motor_supervision_${suite} COMMAND rmec_motor_supervision_test ${suite})
+    set_tests_properties(rmec_motor_supervision_${suite} PROPERTIES TIMEOUT 5)
+endforeach()
+
 add_executable(rmec_m3508_bench_test rmec_m3508_bench_test.c)
 target_include_directories(rmec_m3508_bench_test PRIVATE "${PROJECT_SOURCE_DIR}/tests/hardware")
 target_link_libraries(rmec_m3508_bench_test PRIVATE rmec_motor rmec_dji_motor)
