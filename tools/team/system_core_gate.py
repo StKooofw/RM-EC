@@ -363,15 +363,10 @@ def runtime_compile_options(record):
 
 
 def verify_runtime_options(args, record, effective):
-    actual_includes, flags = runtime_compile_options(record)
     allowed_roots = list(POLICY["runtime_includes"][args.board])
     if {"RMEC_CAN_BENCH", "RMEC_WHEELED_ROBOT"} & effective:
         allowed_roots.extend(POLICY["runtime_can_includes"].get(args.board, []))
     expected_includes = [("-I", (args.source / path).resolve()) for path in allowed_roots]
-    if actual_includes != expected_includes:
-        raise ContractError(
-            f"Runtime include roots differ expected={expected_includes} actual={actual_includes}"
-        )
 
     expected = ["-g"] if args.config == "Debug" else ["-O3"]
     expected += POLICY["runtime_flags"][args.board]
@@ -380,12 +375,39 @@ def verify_runtime_options(args, record, effective):
     else:
         expected += ["-Og", "-g3"] if args.config == "Debug" else ["-Os"]
         expected += ["-Wall", "-Wextra", "-Werror", "-std=c11", "-Wall", "-Wextra", "-Werror"]
-    actual_counts = Counter(flags)
     expected_counts = Counter(expected)
-    if actual_counts != expected_counts:
-        missing = sorted((expected_counts - actual_counts).elements())
-        extra = sorted((actual_counts - expected_counts).elements())
-        raise ContractError(f"Runtime flags differ missing={missing} extra={extra}")
+    for origin, command in runtime_commands(args, record):
+        actual_includes, flags = runtime_compile_options({**record, "command": command})
+        if actual_includes != expected_includes:
+            raise ContractError(
+                f"Runtime include roots differ in {origin}: "
+                f"expected={expected_includes} actual={actual_includes}"
+            )
+        actual_counts = Counter(flags)
+        if actual_counts != expected_counts:
+            missing = sorted((expected_counts - actual_counts).elements())
+            extra = sorted((actual_counts - expected_counts).elements())
+            raise ContractError(
+                f"Runtime flags differ in {origin}: missing={missing} extra={extra}"
+            )
+        # GCC uses the last -O option. The -g and -g3 ordering likewise selects the debug level.
+        for prefix in ("-O", "-g"):
+            required = [flag for flag in expected if flag.startswith(prefix)]
+            observed = [flag for flag in flags if flag.startswith(prefix)]
+            if observed != required:
+                raise ContractError(
+                    f"Runtime {prefix} precedence differs in {origin}: "
+                    f"expected={required} actual={observed}"
+                )
+
+
+def runtime_commands(args, record):
+    yield "compile_commands.json", record["command"]
+    obj = get_object(args.build, record).relative_to(args.build).as_posix()
+    command = subprocess.check_output(
+        [args.ninja, "-C", args.build, "-t", "commands", "-s", obj], text=True
+    )
+    yield "Ninja", exactly_one(command.splitlines(), f"Ninja compiler command for {obj}")
 
 
 def post_link(args, profile, runtime_record, entry_record, provider_reports, verified_members):
