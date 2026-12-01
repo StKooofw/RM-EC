@@ -594,21 +594,40 @@ def linked_robot_objects(args, graph, objects):
     return {obj: objects[obj] for obj in sorted(selected)}
 
 
+def reject_reverse_symbol_dependencies(caller, provider, imports, exports):
+    forbidden = imports & exports
+    if forbidden:
+        raise ContractError(
+            f"{caller} references {provider} exports {sorted(forbidden)}"
+        )
+
+
 def verify_layer_objects(args, objects, l6_exports):
     core_root = args.source / "components/system"
     bsp_root = args.source / "bsp" / args.board
+    platform_root = args.source / "platform"
     core = [
         obj for obj, source in objects.items() if (args.source / source).is_relative_to(core_root)
     ]
     bsp = [
         obj for obj, source in objects.items() if (args.source / source).is_relative_to(bsp_root)
     ]
+    platform_backends = [
+        obj
+        for obj, source in objects.items()
+        if (args.source / source).is_relative_to(platform_root)
+        and Path(source).parts[1] in {"stm32f407", "stm32h7"}
+        and Path(source).name.startswith("stm32")
+    ]
     if not core or not bsp or not l6_exports:
         raise ContractError("Robot layer check requires built Core, BSP and L6 objects")
 
     core_exports = {"rmec_error_lock_enter", "rmec_error_lock_leave"}
+    bsp_exports = set()
     for obj in core:
         core_exports.update(nm_symbols(args.nm, obj, "defined"))
+    for obj in bsp:
+        bsp_exports.update(nm_symbols(args.nm, obj, "defined"))
     for obj in core + bsp:
         relative = obj.relative_to(args.build).as_posix()
         output = subprocess.check_output(
@@ -655,7 +674,18 @@ def verify_layer_objects(args, objects, l6_exports):
                 raise ContractError(
                     f"BSP object {objects[obj]} references L6 exports {sorted(imports & l6_exports)}"
                 )
-    print(f"PASS Robot layer dependencies: {len(core)} Core and {len(bsp)} BSP objects", flush=True)
+    for obj in platform_backends:
+        reject_reverse_symbol_dependencies(
+            f"Platform backend object {objects[obj]}",
+            "BSP",
+            nm_symbols(args.nm, obj, "undefined"),
+            bsp_exports,
+        )
+    print(
+        f"PASS Robot layer dependencies: {len(core)} Core, {len(bsp)} BSP and "
+        f"{len(platform_backends)} Platform backend objects",
+        flush=True,
+    )
 
 
 def verify_diagnostic_binding(nm, elf, effective, main_refs):

@@ -1,6 +1,31 @@
 import unittest
 
-from system_core_gate import ContractError, verify_diagnostic_entry_relocations
+from system_core_gate import (
+    ContractError,
+    reject_reverse_symbol_dependencies,
+    verify_diagnostic_entry_relocations,
+)
+
+
+class LayerDependencyTests(unittest.TestCase):
+    def test_rejects_platform_backend_reference_to_board_binding(self):
+        with self.assertRaisesRegex(
+            ContractError, "Platform backend object .* references BSP exports"
+        ):
+            reject_reverse_symbol_dependencies(
+                "Platform backend object stm32h7_rs485.c",
+                "BSP",
+                {"dmmc02_rs485_pins", "HAL_UART_Transmit"},
+                {"dmmc02_rs485_pins"},
+            )
+
+    def test_allows_platform_backend_symbols_without_board_binding(self):
+        reject_reverse_symbol_dependencies(
+            "Platform backend object stm32h7_rs485.c",
+            "BSP",
+            {"HAL_UART_Transmit", "rmec_rs485_hardware_apply"},
+            {"dmmc02_rs485_pins"},
+        )
 
 
 class DiagnosticEntryTests(unittest.TestCase):
