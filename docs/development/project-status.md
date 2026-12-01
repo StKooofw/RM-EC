@@ -6,14 +6,15 @@
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
-| `develop` | `b02fd4fc86b085a1ba01f6319df3839c27bd4465` | PR #63 合并提交，包含 #62。对应 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46720838179)。 |
+| `develop` | `fd242b6967e8de701afca7e24c35f9e43a7cff68` | PR #64 合并提交。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46725233521) |
 | `main` | `93ec76f6d7b449d34475d98623d6636725d0ed80` | 发布分支未推进。该 SHA 的最近 Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46260443299) 通过。 |
 | PR #60 / Issue #17 | PR #60 已独立复审 APPROVE，合入 `develop` 的 `08f95631f59f723bf907ef20c90ca60fadc518c9`。[Issue #17](https://github.com/StKooofw/RM-EC/issues/17) 现为 **OPEN**，待 `main` 发布核验。 | System Core 软件验收及 `develop` 集成已通过。板端新验证仍按硬件 Issue 单独追踪。 |
-| PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。对本节 `develop` 提交试合并在双板验收指南发生冲突。#18 OPEN。 | MC02 独立探针与新镜像写入均 BLOCKED。 |
+| PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。此前对 `dc47030` 的试合并在双板验收指南发生冲突。#18 **OPEN**。 | MC02 独立探针与新镜像写入均 **BLOCKED**。 |
 | PR #5、#6 | 两个草稿 PR 仍 OPEN，分别基于 `codex/ra-04-shared-contract`。 | 实现 head 已经由 #7 集成至 `develop`，不应重复合并。对应线侧 CAN、RS485 仍 NOT TESTED。 |
 | PR #12 | 仍 OPEN 且与旧 UART 功能分支冲突。 | 等价 Board C 启动修复已随 PR #4 合并，不应再次集成。 |
-| Issue #13–#16 | 均 OPEN。 | #14 UART、#15 CAN、#16 RS485 的真实对端与当前固件线侧验收仍 NOT TESTED。 |
-| 干净源码包 | `b02fd4f` 合并后由总控独立空目录复建。 | Host 151/151，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。见下方集成记录。 |
+| Issue #13 / PR #64 | #13 **OPEN**。通用 Middleware 与 DJI 兼容服务已解耦并合入 `develop`。 | Topic、Daemon 和诊断使用通用 `rmec_middleware`。Robot 显式链接 L4 `rmec_dji_motor`，旧 DJI 服务使用 `rmec_middleware_dji`。候选实板 **NOT TESTED**。[PR #64](https://github.com/StKooofw/RM-EC/pull/64) |
+| Issue #14、#15、#16 | 均 **OPEN**。 | UART、CAN、RS485 的真实对端与当前固件线侧验收 **NOT TESTED**。 |
+| 干净源码包 | `b02fd4f` 源码包由总控独立空目录复建。 | Host 151/151，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。见下方 #63 集成记录。 |
 
 ### #62 与 #63 集成记录
 
@@ -25,7 +26,7 @@ Board C 和 DM-MC02 的软件开发可以继续。MC02 Flash 准入、通信实�
 
 2026-11-29，北京时间。总控维护。项目目标为单仓库、多 MCU、多机器人，当前优先 Board C、DM-MC02，后续支持 G431。以[原始方案](../architecture/original-proposal.txt)、[六层职责](../architecture/overview.md)及[路线图](../architecture/roadmap.md)为准。L2 System Core 与 L5 Control & Algorithm 各有独立职责。消息、诊断和安全为横切能力。首版 A 是历史里程碑。
 
-## 2026-11-29 执行与交接快照
+## 2026-11-29 执行与交接历史快照
 
 软件基线处于双板启动与通信整合阶段。已有正式入口及编译证据。实板结果、原始证据和先决条件见[集中硬件验收](HARDWARE_ACCEPTANCE.md)及[阻塞记录](BLOCKERS.md)。在通信分支独立复审和实物准备期间，按[研发工作包](../architecture/implementation-plan.md)推进可独立回归的设备链路，保持 Components、Middleware 和车型联验依赖。
 
