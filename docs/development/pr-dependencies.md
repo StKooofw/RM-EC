@@ -92,7 +92,7 @@ Findings require corrections for same-directory incremental rebuilds, same-build
 
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md) 将 `develop` 定义为常规集成目标，`main` 接收已验收发布或紧急修复。停滞发生在开发分支到 `develop` 的归集环节。多个完整工作包留在草稿或堆叠 base 上，上游 #4 未合入，#7、#9 和后续总线工装因此长期排队。`.github/workflows/build.yml` 的 push/PR 工作流提供验证，权限为 `contents: read`，合入由总控按审查结论执行。
 
-下表保留本批开始时的 25 个开放 PR 及其完整 head。六项已合并，改目标及仍开放条目单列。CI 栏引用该 head 的 PR Actions，Host 与 ARM Debug/Release 是该运行的作业结果。硬件栏限定本批，历史实测见能力矩阵。
+下表保留主线盘点开始时的 25 个开放 PR 及完整 head。后续已合并 11 项，其余 14 项仍开放，当前状态另有补录。CI 栏引用该 head 的 PR Actions，Host 与 ARM Debug/Release 是该运行的作业结果。硬件栏限定本批，历史实测见能力矩阵。
 
 | PR | 盘点 base → head | 模块和依赖 | 代码与独立审查 | Host / ARM Debug、Release | 本批实板 | 进入 develop |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ Findings require corrections for same-directory incremental rebuilds, same-build
 | [#28 docs(architecture): 审查通用 Motor Service 与设备协议边界](https://github.com/StKooofw/RM-EC/pull/28) | `develop` → `5b17e4954b57a592394686fc8d2f1a50f2c47346` | 通用 Motor Supervision 设计。依赖 无 | 合同和清单有独立复审 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/28/checks) | 仅文档/CI | 设计归集后复核 #29 |
 | [#29 feat(middleware): 实现独立 Motor Supervision 首包](https://github.com/StKooofw/RM-EC/pull/29) | `feature/generic-motor-service-design` → `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 独立 Motor Supervision 和协议隔离测试。依赖 #28 | 最新监督夹具增量有独立复审，未迁移 Robot | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/29/checks) | NOT TESTED | 等 #28，并核对共享 CMake/发布清单 |
 | [#30 ci(release): 从源码包复建并运行 Host 测试](https://github.com/StKooofw/RM-EC/pull/30) | `develop` → `89a6d1f7385f6d4131a779381076e9fd2fcfebd4` | 源码包 Host 与 checkout 测试清单对账。依赖 无；与 #20、#24 同工作流文件 | 历史独立复审通过；集成需保存全部专项 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/30/checks) | 仅文档/CI | 组合工作流验证后归集 |
-| [#31 docs(team): reconcile governance and supervision review status](https://github.com/StKooofw/RM-EC/pull/31) | `feature/collaboration-governance` → `50cc0360dd0b0f7028ff7b0292e30f9b3e93d417` | PR 台账和验收记录。依赖 #8 | **REQUEST CHANGES (P3)**；修正 PR #7 状态、PR #8 ARM 计数、PR #33 ZIP 计数和当前审查状态 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/31/checks) | 仅文档/CI | 等待复审与依赖 #8 合入 |
+| [#31 docs(team): reconcile governance and supervision review status](https://github.com/StKooofw/RM-EC/pull/31) | `feature/collaboration-governance` → `a2f477920e6c4a64c1051bea88fe08ced3cf791f` | PR 台账和验收记录。依赖 #8 | 前一 head 收到 REQUEST CHANGES (P3)，本 head 已修正四项台账事实，等待独立复审 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/31/checks) | 仅文档/CI | #8 已合并；待复审与 #31 合入 |
 | [#32 docs(uart): 补录 11 月 30 日台架准备复核](https://github.com/StKooofw/RM-EC/pull/32) | `feature/uart-bench-validation` → `f1c2a63f840437bb0a21c59ef748fb3df46ffcb8` | UART 现场准备补录。依赖 #9 | 独立 APPROVE，远端 head 与目标合并树已核验 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/32/checks) | 仅文档/CI | 已合入 develop `b62c7d666d0d1aa0d1b5e439ffb3dfd84b5435fa` |
 | [#33 feat(system): isolate RTOS runtime by verified profile](https://github.com/StKooofw/RM-EC/pull/33) | `feature/ra04-bus-review` → `6747e2aece033c60f522e1cf48c391f451e96491` | System Core 启动、运行时依赖和构建门禁。依赖 #7，设计参考 #19 | 盘点 head REQUEST CHANGES，架构与工程工作流修订中 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/33/checks) | NOT TESTED | #7 已合并，待修订 head 和独立复审 |
 
