@@ -181,6 +181,7 @@ docs/architecture/ra03a-uart-system-design.md
 docs/coding_standard/c11.md
 docs/development/dmmc02_debug_workflow.md
 docs/development/dmmc02_rtos_build.md
+docs/development/uart-bench-validation.md
 docs/development/dmmc02_rtos_scheduler.md
 docs/development/evidence-index.md
 docs/development/dual-board-validation.md
