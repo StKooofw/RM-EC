@@ -195,3 +195,7 @@ PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd0
 #39 恢复 DM-MC02 裸机 UART V1 的 Debug/Release 配置，保留同步与异步端口所有权互斥。合并至 `3fe3ac2f4a6c57c1de550130a2a2e017febb2af3`，源码包 Host 127/127，发布 ARM 10/10，六种 UART V1 兼容镜像通过。 [合并 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46605049712)
 
 #38 的轮式 Robot 监督已合入 `a96b02bfa56fde6a9368afc029ee9c48231c81ab`。独立复审确认最终输出阶段超预算时正确记录故障，下一健康周期才恢复。源码包与检出 Host 各 139/139，双板 Robot Debug/Release 4/4。现场观测项目见[集中验收](HARDWARE_ACCEPTANCE.md#轮式-robot-电机监督)。 [合并 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46606929996)
+
+### System Core RTOS 运行时链接边界
+
+PR #49 的 `1bf6513d83e91690e4a098df15f6a136440fca3d` 经独立技术复审批准，合入 `develop` 的 `b8ac763579e152a4d3767ef1c7264d67a318005e`。该基线 Host 139/139，两板 Robot Debug/Release 4/4。链接边界检查覆盖已有独立运行时目标的配置，其他诊断保留分阶段迁移。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46629216397)

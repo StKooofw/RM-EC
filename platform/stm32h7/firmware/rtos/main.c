@@ -16,15 +16,19 @@ static const rmec_system_application_t robot_application = {
 };
 #elif defined(RMEC_CAN_BENCH)
 #include "assembly.h"
+#elif defined(RMEC_TOPIC_BOARD_BENCH)
+bool rmec_topic_board_create(void);
 #endif
 
 int main(void)
 {
 #ifdef RMEC_WHEELED_ROBOT
-    dmmc02_rtos_start(&robot_application);
+    dmmc02_rtos_start(&robot_application, NULL);
 #elif defined(RMEC_CAN_BENCH)
-    dmmc02_rtos_start(&rmec_can_bench_application);
+    dmmc02_rtos_start(&rmec_can_bench_application, NULL);
+#elif defined(RMEC_TOPIC_BOARD_BENCH)
+    dmmc02_rtos_start(NULL, rmec_topic_board_create);
 #else
-    dmmc02_rtos_start(NULL);
+    dmmc02_rtos_start(NULL, NULL);
 #endif
 }

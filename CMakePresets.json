@@ -70,6 +70,26 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "f407-topic-debug",
+      "inherits": "f407-rtos-debug",
+      "cacheVariables": { "RMEC_TOPIC_BOARD_BENCH": true }
+    },
+    {
+      "name": "f407-topic-release",
+      "inherits": "f407-rtos-release",
+      "cacheVariables": { "RMEC_TOPIC_BOARD_BENCH": true }
+    },
+    {
+      "name": "dmmc02-topic-debug",
+      "inherits": "dmmc02-rtos-debug",
+      "cacheVariables": { "RMEC_TOPIC_BOARD_BENCH": true }
+    },
+    {
+      "name": "dmmc02-topic-release",
+      "inherits": "dmmc02-rtos-release",
+      "cacheVariables": { "RMEC_TOPIC_BOARD_BENCH": true }
+    },
+    {
       "name": "f407-can-bench-debug",
       "inherits": "f407-debug",
       "cacheVariables": { "RMEC_BOARD_C_RTOS": true, "RMEC_CAN_BENCH": true }
@@ -145,6 +165,10 @@
     { "name": "host-debug", "configurePreset": "host-debug" },
     { "name": "f407-debug", "configurePreset": "f407-debug" },
     { "name": "f407-release", "configurePreset": "f407-release" },
+    { "name": "f407-topic-debug", "configurePreset": "f407-topic-debug" },
+    { "name": "f407-topic-release", "configurePreset": "f407-topic-release" },
+    { "name": "dmmc02-topic-debug", "configurePreset": "dmmc02-topic-debug" },
+    { "name": "dmmc02-topic-release", "configurePreset": "dmmc02-topic-release" },
     { "name": "f407-rtos-debug", "configurePreset": "f407-rtos-debug" },
     { "name": "f407-rtos-release", "configurePreset": "f407-rtos-release" },
     { "name": "dmmc02-debug", "configurePreset": "dmmc02-debug" },

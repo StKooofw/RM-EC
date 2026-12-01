@@ -94,6 +94,14 @@ jobs:
           - preset: dmmc02-robot-release
             deps: dmmc02-deps
             middleware_board: dmmc02
+          - preset: f407-topic-debug
+            deps: board-c-deps
+          - preset: f407-topic-release
+            deps: board-c-deps
+          - preset: dmmc02-topic-debug
+            deps: dmmc02-deps
+          - preset: dmmc02-topic-release
+            deps: dmmc02-deps
           - preset: f407-rtos-release
             deps: board-c-deps
           - preset: dmmc02-rtos-release

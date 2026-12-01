@@ -153,7 +153,8 @@ static void run(void *argument)
 }
 
 _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
-                                  const rmec_system_application_t *application)
+                                  const rmec_system_application_t *application,
+                                  bool (*create_diagnostic_task)(void))
 {
     if (status != RMEC_OK || rmec_system_get_state(system) != RMEC_SYSTEM_READY) {
         board_c_rtos_fail(6U);
@@ -184,10 +185,9 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());
 #endif
-#ifdef RMEC_TOPIC_BOARD_BENCH
-    extern bool rmec_topic_board_create(void);
-    configASSERT(rmec_topic_board_create());
-#endif
+    if (create_diagnostic_task != NULL && !create_diagnostic_task()) {
+        board_c_rtos_fail(1U);
+    }
 #if defined(RMEC_CAN_INTERNAL_TEST) || defined(RMEC_CAN_CAPTURE) || defined(RMEC_M3508_ONCE)
     extern bool rmec_can_internal_create(void);
     configASSERT(rmec_can_internal_create());
