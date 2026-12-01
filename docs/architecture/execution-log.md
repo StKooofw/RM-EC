@@ -111,3 +111,7 @@
 Board C 已通过 COM11 对应 Horco 的只读链路核验。Sector 0/1 新读回匹配原始归档，Sector 2 两份新读回匹配归档的官方 Board C 二进制 `0x8000` 起 16384 字节。外置 `2026-12-01-target-integration/board-c-robot-sector2/expectations.json` 登记 Sector 2 归档交叉比对结论及两份 Robot 候选的六组写后和恢复预期。同目录 `sector2-comparison.json` 保留初次采集时的记录，`HistoricalReference=UNVERIFIED` 对应归档对比前的状态。板端 UART、CAN、RS485 与 Robot 线侧均为 **NOT TESTED**。#18 独立只读和写入均为 **BLOCKED**。
 
 [#43](https://github.com/StKooofw/RM-EC/pull/43) 的独立复审覆盖未参与链接的 BSP 库、实际链接的违规归档及缺失 Ninja 依赖记录。合入 `de334f55b7c876bb49aa26f984ffece9d3644b91`，Host 139/139，双板 Robot Debug/Release 4/4，实际链接前后检查均通过，[目标 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46618153821)。#17 继续核对旧配置及不产生符号引用的 CMake 依赖边。
+
+### `develop` 源码包复建
+
+固定 `develop` `21abaafb2a1ace936274269024b3389577b04457` 的干净检出生成 `develop-21abaaf.zip`。SHA-256 为 `b1a4dd424e4ea80d586116c542c8f689dadd035774d36bcad3f760e2c7ed8805`。归档 484 项（483 份源码文件及清单），核对了全部成员及摘要。空目录解包 Host 139/139。使用固定版本依赖和 CMake 3.21.4，十个发布 ARM 预设通过，另有八个双板 Topic、INFRA、Board C Sensor、MC02 裸机和 RTOS UART 及 RS485 诊断配置通过。十八份 HEX 均与对应 ELF 重导出逐字节一致。团队外置 `2026-12-01-target-integration/release-21abaaf/` 保存归档、Host 日志和 54 个产物的哈希索引。该快照用于软件交付验证，双板线侧 **NOT TESTED**，MC02 #18 **BLOCKED**。 [同 SHA Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46620780297)
