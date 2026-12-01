@@ -10,6 +10,7 @@ static bool selected[2];
 static uint32_t ticks;
 static unsigned int reads[2], writes[2];
 static rmec_status_t failure;
+static bool fail_gyro_payload;
 static bool ignore_config;
 static unsigned int gyro_polls, gyro_ready_after;
 static bool advance_clock;
@@ -31,6 +32,10 @@ static rmec_status_t transfer(void *context, const uint8_t *tx, uint8_t *rx,
     const unsigned int chip = selected[0] ? 0U : 1U;
     const uint8_t reg = tx[0] & 0x7fU;
     if (failure != RMEC_OK) { return failure; }
+    if (fail_gyro_payload && chip == 1U && reg == 0x02U && rx != NULL) {
+        fail_gyro_payload = false;
+        return RMEC_ERROR_TIMEOUT;
+    }
     if (rx != NULL) {
         const size_t offset = chip == 0U ? 2U : 1U;
         CHECK((tx[0] & 0x80U) && length > offset && reg + length - offset <= 128);
@@ -106,6 +111,19 @@ int main(int argc, char **argv)
         failure = RMEC_ERROR_TIMEOUT;
         CHECK(rmec_bmi088_read(&sensor, &sample) == failure && !selected[0] && !selected[1]);
         failure = RMEC_OK;
+        registers[1][0x0a] = 0x80;
+        registers[0][0x12] = 0x01;
+        registers[0][0x13] = 0;
+        registers[1][0x02] = 0x02;
+        registers[1][0x03] = 0;
+        uint8_t previous[sizeof sample];
+        memcpy(previous, &sample, sizeof previous);
+        fail_gyro_payload = true;
+        CHECK(rmec_bmi088_read(&sensor, &sample) == RMEC_ERROR_TIMEOUT);
+        CHECK(!fail_gyro_payload && !selected[0] && !selected[1]);
+        CHECK(memcmp(&sample, previous, sizeof previous) == 0);
+        CHECK(rmec_bmi088_read(&sensor, &sample) == RMEC_OK);
+        CHECK(!selected[0] && !selected[1] && sample.accel_raw[0] == 1 && sample.gyro_raw[0] == 2);
     }
     CHECK(rmec_bmi088_deinit(&sensor) == RMEC_OK && !selected[0] && !selected[1]);
     CHECK(registers[0][0x7d] == 0 && registers[1][0x11] == 0x80);

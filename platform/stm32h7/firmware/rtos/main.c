@@ -1,9 +1,9 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
-#if defined(RMEC_WHEELED_ROBOT)
-#include "wheeled/assembly.h"
-#elif defined(RMEC_CAN_BENCH)
+#include <stddef.h>
+
+#if defined(RMEC_CAN_BENCH)
 #include <stdbool.h>
 bool rmec_can_bench_create_task(void);
 #endif
@@ -11,6 +11,20 @@ bool rmec_can_bench_create_task(void);
 #include "dmmc02_gpio.h"
 #include "dmmc02_platform.h"
 #include "rmec_system.h"
+
+#ifdef RMEC_WHEELED_ROBOT
+#include "wheeled/assembly.h"
+
+static rmec_status_t create_wheeled_robot_task(void *context)
+{
+    (void)context;
+    return rmec_wheeled_robot_create_task() ? RMEC_OK : RMEC_ERROR_INTERNAL;
+}
+
+static const rmec_system_application_t application = {
+    .create_task = create_wheeled_robot_task,
+};
+#endif
 
 #ifdef RMEC_DMMC02_VL53L0X_DIAGNOSTIC
 bool dmmc02_vl53l0x_create_task(void);
@@ -197,6 +211,10 @@ static void bootstrap_run(void *argument)
 
 int main(void)
 {
+    const rmec_system_application_t *application_entry = NULL;
+#ifdef RMEC_WHEELED_ROBOT
+    application_entry = &application;
+#endif
     rmec_rtos_diagnostics.stage = RTOS_INITIALIZING;
     rmec_status_t status = rmec_system_init(&rmec_system, &config);
     if (status != RMEC_OK) {
@@ -238,11 +256,13 @@ int main(void)
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
 #endif
-#if defined(RMEC_WHEELED_ROBOT)
-    if (!rmec_wheeled_robot_create_task()) {
-        startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
+    if (application_entry != NULL) {
+        status = rmec_system_create_application_task(&rmec_system, application_entry);
+        if (status != RMEC_OK) {
+            startup_failure(RTOS_FAILURE_TASK_CREATE, status);
+        }
     }
-#elif defined(RMEC_CAN_BENCH)
+#if defined(RMEC_CAN_BENCH)
     if (!rmec_can_bench_create_task()) {
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }

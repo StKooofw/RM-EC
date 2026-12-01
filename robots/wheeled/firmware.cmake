@@ -15,11 +15,11 @@ if(RMEC_CAN_BENCH_ACTIVE)
 endif()
 target_sources(${robot_target} PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/assembly.c"
-    "${PROJECT_SOURCE_DIR}/platform/robot_serial.c"
     "${PROJECT_SOURCE_DIR}/bsp/${RMEC_TARGET}/robot_inputs.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_input.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c")
 foreach(module IN ITEMS components/algorithms components/dbus components/referee components/dji_motor components/motor middleware)
     add_subdirectory("${PROJECT_SOURCE_DIR}/${module}" "${PROJECT_BINARY_DIR}/${module}")

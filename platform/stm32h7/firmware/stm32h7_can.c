@@ -1,12 +1,18 @@
+#include <stddef.h>
+
 #include "rmec_can.h"
 #include "stm32h7xx_hal.h"
 #include "stm32h7xx_hal_fdcan.h"
 
+#ifdef RMEC_CAN_INSTANCE_ENABLED
+#include "stm32h7_can_backend.h"
+#endif
+
 static FDCAN_HandleTypeDef controller = {.Instance = FDCAN1};
 static bool silent_mode;
 
-rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent,
-                                 uint16_t id, uint16_t mask)
+static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent, bool loopback,
+                                 uint16_t id, uint16_t mask, bool *clocked)
 {
     /* Keep HSI as SYSCLK. Feed only the FDCAN kernel from the board's 24 MHz crystal. */
     RCC->CR |= RCC_CR_HSEON;
@@ -16,12 +22,18 @@ rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
     }
     RCC->D2CCIP1R &= ~RCC_D2CCIP1R_FDCANSEL;
     __HAL_RCC_FDCAN_CLK_ENABLE();
+    if (clocked != NULL) { *clocked = true; }
     controller.Init = (FDCAN_InitTypeDef){.FrameFormat = FDCAN_FRAME_CLASSIC,
         .Mode = silent ? FDCAN_MODE_BUS_MONITORING : FDCAN_MODE_NORMAL,
         .NominalPrescaler = 1, .NominalSyncJumpWidth = 1, .NominalTimeSeg1 = 17, .NominalTimeSeg2 = 6,
         .DataPrescaler = 1, .DataSyncJumpWidth = 1, .DataTimeSeg1 = 1, .DataTimeSeg2 = 1,
         .StdFiltersNbr = 1, .RxFifo0ElmtsNbr = 8, .RxFifo0ElmtSize = FDCAN_DATA_BYTES_8,
         .TxFifoQueueElmtsNbr = 1, .TxFifoQueueMode = FDCAN_TX_FIFO_OPERATION, .TxElmtSize = FDCAN_DATA_BYTES_8};
+#ifdef RMEC_CAN_INSTANCE_ENABLED
+    if (loopback) { controller.Init.Mode = FDCAN_MODE_INTERNAL_LOOPBACK; }
+#else
+    (void)loopback;
+#endif
     FDCAN_FilterTypeDef filter = {.IdType = FDCAN_STANDARD_ID, .FilterType = FDCAN_FILTER_MASK,
         .FilterConfig = FDCAN_FILTER_TO_RXFIFO0, .FilterID1 = id, .FilterID2 = mask};
     if (HAL_FDCAN_Init(&controller) != HAL_OK || HAL_FDCAN_ConfigFilter(&controller, &filter) != HAL_OK ||
@@ -29,10 +41,21 @@ rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
                                     FDCAN_REJECT_REMOTE) != HAL_OK) {
         return RMEC_ERROR_HARDWARE;
     }
+#ifdef RMEC_CAN_INSTANCE_ENABLED
+    if (clocked != NULL && HAL_FDCAN_ConfigRxFifoOverwrite(&controller, FDCAN_RX_FIFO0, FDCAN_RX_FIFO_BLOCKING) != HAL_OK) {
+        return RMEC_ERROR_HARDWARE;
+    }
+#endif
     GPIO_InitTypeDef settings = {.Pin = pins, .Mode = GPIO_MODE_AF_PP, .Speed = GPIO_SPEED_FREQ_VERY_HIGH, .Alternate = af};
     HAL_GPIO_Init(gpio, &settings);
     silent_mode = silent;
     return HAL_FDCAN_Start(&controller) == HAL_OK ? RMEC_OK : RMEC_ERROR_HARDWARE;
+}
+
+rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent,
+                                 uint16_t id, uint16_t mask)
+{
+    return start_controller(gpio, pins, af, silent, false, id, mask, NULL);
 }
 
 static bool rx_fault(void)
@@ -45,16 +68,16 @@ static bool rx_fault(void)
     return (FDCAN1->PSR & FDCAN_PSR_BO) != 0U;
 }
 
-rmec_status_t stm32h7_fdcan1_receive(rmec_can_frame_t *frame)
+static rmec_status_t read_fifo0(rmec_can_frame_t *frame, bool legacy)
 {
-    if (rx_fault()) { return RMEC_ERROR_HARDWARE; }
+    if (legacy && rx_fault()) { return RMEC_ERROR_HARDWARE; }
     if (HAL_FDCAN_GetRxFifoFillLevel(&controller, FDCAN_RX_FIFO0) == 0U) {
-        return rx_fault() ? RMEC_ERROR_HARDWARE : RMEC_ERROR_BUSY;
+        return legacy && rx_fault() ? RMEC_ERROR_HARDWARE : RMEC_ERROR_BUSY;
     }
     FDCAN_RxHeaderTypeDef header;
     /* HAL decodes the hardware DLC before the application checks Classical format. */
     uint8_t data[64];
-    if (HAL_FDCAN_GetRxMessage(&controller, FDCAN_RX_FIFO0, &header, data) != HAL_OK || rx_fault() ||
+    if (HAL_FDCAN_GetRxMessage(&controller, FDCAN_RX_FIFO0, &header, data) != HAL_OK || (legacy && rx_fault()) ||
         header.IdType != FDCAN_STANDARD_ID || header.RxFrameType != FDCAN_DATA_FRAME ||
         header.FDFormat != FDCAN_CLASSIC_CAN || header.DataLength > FDCAN_DLC_BYTES_8) {
         return RMEC_ERROR_HARDWARE;
@@ -63,6 +86,11 @@ rmec_status_t stm32h7_fdcan1_receive(rmec_can_frame_t *frame)
     frame->length = (uint8_t)(header.DataLength >> 16);
     for (unsigned int i = 0; i < frame->length; ++i) { frame->data[i] = data[i]; }
     return RMEC_OK;
+}
+
+rmec_status_t stm32h7_fdcan1_receive(rmec_can_frame_t *frame)
+{
+    return read_fifo0(frame, true);
 }
 
 rmec_status_t stm32h7_fdcan1_send(const rmec_can_frame_t *frame)
@@ -84,3 +112,114 @@ void stm32h7_fdcan1_cancel(void)
 {
     (void)HAL_FDCAN_AbortTxRequest(&controller, FDCAN_TX_BUFFER0);
 }
+
+#ifdef RMEC_CAN_INSTANCE_ENABLED
+static rmec_status_t start_instance(void *context, const rmec_can_config_t *config)
+{
+    stm32h7_fdcan1_context_t *can = context;
+#ifdef RMEC_DM_LISTEN
+    if (config->mode == RMEC_CAN_ACTIVE) { return RMEC_ERROR_NOT_SUPPORTED; }
+#endif
+    __HAL_RCC_GPIOD_CLK_ENABLE();
+    const uint32_t pins = config->mode == RMEC_CAN_ACTIVE ? GPIO_PIN_0 | GPIO_PIN_1 : GPIO_PIN_0;
+    const rmec_status_t started = start_controller(can->gpio, pins, can->af, config->mode == RMEC_CAN_SILENT,
+                                                  config->mode == RMEC_CAN_INTERNAL_LOOPBACK, config->filter_id,
+                                                  config->filter_mask, &can->clocked);
+    if (started != RMEC_OK) { return started; }
+    /* HAL_Start only requests the transition. Clearing INIT also initiates
+     * hardware bus-off recovery. Do not start a generation until both finish. */
+    for (uint32_t polls = 0U; polls < 200000U; ++polls) {
+        if ((FDCAN1->CCCR & FDCAN_CCCR_INIT) == 0U && (FDCAN1->PSR & FDCAN_PSR_BO) == 0U) {
+            WRITE_REG(FDCAN1->IR, FDCAN_IR_BO);
+            return RMEC_OK;
+        }
+    }
+    return RMEC_ERROR_TIMEOUT;
+}
+
+static uint32_t fifo0_get_index(void)
+{
+    return (FDCAN1->RXF0S & FDCAN_RXF0S_F0GI) >> FDCAN_RXF0S_F0GI_Pos;
+}
+
+static bool quiesce_instance(void *context)
+{
+    const stm32h7_fdcan1_context_t *can = context;
+    if (!can->clocked) { return true; }
+    FDCAN1->IE = 0U;
+    FDCAN1->ILE = 0U;
+    WRITE_REG(FDCAN1->TXBCR, FDCAN_TX_BUFFER0);
+    SET_BIT(FDCAN1->CCCR, FDCAN_CCCR_INIT);
+    GPIO_InitTypeDef safe_tx = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
+    HAL_GPIO_Init(can->gpio, &safe_tx);
+    for (uint32_t polls = 0U; polls < 200000U; ++polls) {
+        if ((FDCAN1->CCCR & FDCAN_CCCR_INIT) != 0U && (FDCAN1->TXBRP & FDCAN_TX_BUFFER0) == 0U) {
+            for (unsigned int i = 0U; i < 8U && (FDCAN1->RXF0S & FDCAN_RXF0S_F0FL) != 0U; ++i) {
+                WRITE_REG(FDCAN1->RXF0A, fifo0_get_index());
+            }
+            WRITE_REG(FDCAN1->IR, FDCAN_IR_RF0L | FDCAN_IR_BO);
+            HAL_GPIO_DeInit(can->gpio, GPIO_PIN_0);
+            return (FDCAN1->RXF0S & FDCAN_RXF0S_F0FL) == 0U;
+        }
+    }
+    return false;
+}
+
+static unsigned int instance_events(void *context)
+{
+    (void)context;
+    const uint32_t ir = FDCAN1->IR;
+    unsigned int events = ((ir & FDCAN_IR_BO) != 0U || (FDCAN1->PSR & FDCAN_PSR_BO) != 0U)
+                              ? RMEC_CAN_HW_BUS_OFF : 0U;
+    if ((ir & FDCAN_IR_RF0L) != 0U) {
+        WRITE_REG(FDCAN1->IR, FDCAN_IR_RF0L);
+        events |= RMEC_CAN_HW_RX_OVERRUN;
+    }
+    return events;
+}
+
+static rmec_status_t instance_receive(void *context, rmec_can_frame_t *frame)
+{
+    (void)context;
+    if ((FDCAN1->RXF0S & FDCAN_RXF0S_F0FL) == 0U) { return RMEC_ERROR_BUSY; }
+    /* The blocking FIFO keeps this head until we acknowledge it. Each element
+     * holds two header words and eight data bytes. Reject an oversized DLC
+     * before HAL decodes it to a longer copy. */
+    const uint32_t index = fifo0_get_index();
+    const volatile uint32_t *fifo = (const volatile uint32_t *)(uintptr_t)controller.msgRam.RxFIFO0SA;
+    if (((fifo[index * 4U + 1U] >> 16U) & 0xfU) > 8U) {
+        WRITE_REG(FDCAN1->RXF0A, index);
+        return RMEC_ERROR_HARDWARE;
+    }
+    return read_fifo0(frame, false);
+}
+
+static rmec_status_t instance_enqueue(void *context, const rmec_can_frame_t *frame)
+{
+    (void)context;
+    return stm32h7_fdcan1_send(frame);
+}
+
+static rmec_can_hw_tx_t instance_tx_state(void *context)
+{
+    (void)context;
+    if ((FDCAN1->TXBRP & FDCAN_TX_BUFFER0) != 0U) { return RMEC_CAN_HW_PENDING; }
+    if ((FDCAN1->TXBTO & FDCAN_TX_BUFFER0) != 0U) { return RMEC_CAN_HW_SENT; }
+    /* DAR can set TXBCF on a failed attempt, even without software cancellation. */
+    if ((FDCAN1->TXBCF & FDCAN_TX_BUFFER0) != 0U) {
+        return (FDCAN1->TXBTO & FDCAN_TX_BUFFER0) != 0U ? RMEC_CAN_HW_SENT : RMEC_CAN_HW_UNCONFIRMED;
+    }
+    return RMEC_CAN_HW_PENDING;
+}
+
+static void instance_abort(void *context)
+{
+    (void)context;
+    WRITE_REG(FDCAN1->TXBCR, FDCAN_TX_BUFFER0);
+}
+
+const rmec_can_backend_t stm32h7_fdcan1_backend = {
+    .start = start_instance, .quiesce = quiesce_instance, .events = instance_events, .receive = instance_receive,
+    .enqueue = instance_enqueue, .tx_state = instance_tx_state, .abort = instance_abort,
+};
+#endif

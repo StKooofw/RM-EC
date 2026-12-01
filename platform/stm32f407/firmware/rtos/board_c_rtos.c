@@ -1,9 +1,9 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
-#if defined(RMEC_WHEELED_ROBOT)
-#include "wheeled/assembly.h"
-#elif defined(RMEC_CAN_BENCH)
+#include <stddef.h>
+
+#if defined(RMEC_CAN_BENCH)
 #include <stdbool.h>
 bool rmec_can_bench_create_task(void);
 #endif
@@ -109,6 +109,11 @@ static void runtime_contract(void)
         observed.code == record.code && observed.timestamp_ms == record.timestamp_ms &&
         rmec_error_clear(&runtime_system->errors) == RMEC_OK;
 
+    /* The application can begin using the HAL timebase at Bootstrap's first yield. */
+    if (runtime_system->application_task_created) {
+        return;
+    }
+
     HAL_SuspendTick();
     uint32_t hal = HAL_GetTick();
     TickType_t sched = xTaskGetTickCount();
@@ -151,7 +156,8 @@ static void run(void *argument)
     }
 }
 
-_Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status)
+_Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
+                                  const rmec_system_application_t *application)
 {
     if (status != RMEC_OK || rmec_system_get_state(system) != RMEC_SYSTEM_READY) {
         board_c_rtos_fail(6U);
@@ -174,11 +180,11 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status)
         board_c_rtos_fail(7U);
     }
 #endif
-#if defined(RMEC_WHEELED_ROBOT)
-    if (!rmec_wheeled_robot_create_task()) {
+    if (application != NULL &&
+        rmec_system_create_application_task(system, application) != RMEC_OK) {
         board_c_rtos_fail(7U);
     }
-#elif defined(RMEC_CAN_BENCH)
+#if defined(RMEC_CAN_BENCH)
     if (!rmec_can_bench_create_task()) {
         board_c_rtos_fail(7U);
     }
