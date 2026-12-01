@@ -15,6 +15,9 @@ jobs:
       - name: Generated configuration
         shell: pwsh
         run: python tools/team/engineering.py config robots/wheeled/bench.json robots/wheeled/bench.inc --check
+      - name: Generated System Core profiles
+        shell: pwsh
+        run: python tools/team/system_core_profiles.py --check
       - name: Python engineering tests
         shell: pwsh
         run: python -m unittest discover -s tools/team -p "test_*.py"
