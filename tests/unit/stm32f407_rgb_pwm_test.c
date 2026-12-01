@@ -1,4 +1,6 @@
 #include "board_c_io.h"
+#include "board_c_rgb_observe.h"
+#include "rmec_time.h"
 #include "stm32f407_board_io.h"
 #include "stm32f4xx_hal.h"
 #include <stdio.h>
@@ -16,6 +18,8 @@ static const rmec_pwm_config_t blue = {1000U, 1000U};
 static const rmec_pwm_config_t green = {1000U, 2500U};
 static const rmec_pwm_config_t red = {1000U, 7500U};
 static const rmec_pwm_config_t other_rate = {2000U, 5000U};
+static unsigned int observer_waits;
+static bool blue_held;
 
 void test_gpio_h_clock_enable(void) { ++gpio_claims; }
 void test_tim5_reset(void) { ++timer_resets; test_tim5 = (TIM_TypeDef){0}; }
@@ -43,6 +47,18 @@ static unsigned int pin_mode(unsigned int pin)
     return (GPIOH->MODER >> (2U * pin)) & 3U;
 }
 
+static void observe_delay(uint32_t duration)
+{
+    CHECK(duration == 100U && TIM5->CCER == 0x111U && (TIM5->CR1 & TIM_CR1_CEN));
+    CHECK(TIM5->PSC == 0U && TIM5->ARR == 83999U);
+    CHECK(TIM5->CCR1 == (blue_held ? 33600U : 8400U));
+    CHECK(TIM5->CCR2 == 16800U && TIM5->CCR3 == 25200U);
+    CHECK(pin_mode(10) == 2U && pin_mode(11) == 2U && pin_mode(12) == 2U);
+    ++observer_waits;
+}
+
+const rmec_time_source_t board_c_platform_time = {.delay_ms = observe_delay};
+
 static void foreign_tim5(void)
 {
     /* External timebase lease, independent of Board C's USART6/TIM7. */
@@ -60,6 +76,11 @@ static void foreign_tim5(void)
     CHECK(rmec_pwm_init(&board_c_green_led_pwm, &green, &rate) == RMEC_ERROR_BUSY);
     CHECK(rmec_pwm_init(&board_c_red_led_pwm, &red, &rate) == RMEC_ERROR_BUSY);
     CHECK(rmec_pwm_init(&board_c_blue_led_pwm, &blue, &rate) == RMEC_ERROR_BUSY);
+    board_c_rgb_observe();
+    CHECK(board_c_blue_led_status == RMEC_ERROR_BUSY && observer_waits == 0U);
+    for (unsigned int i = 0U; i < 3U; ++i) {
+        CHECK(board_c_rgb_status[i] == RMEC_ERROR_BUSY);
+    }
     CHECK(rate.numerator_hz == 4U && rate.denominator == 5U);
     CHECK(memcmp(&test_tim5, &foreign, sizeof foreign) == 0);
     CHECK(memcmp(GPIOH, &pins, sizeof pins) == 0);
@@ -133,9 +154,40 @@ static void rgb(void)
     CHECK(rmec_pwm_deinit(&board_c_green_led_pwm) == RMEC_OK);
 }
 
+static void observer(void)
+{
+    const unsigned int resets_before = timer_resets;
+    const TIM_TypeDef tick = test_tim7;
+    const USART_TypeDef uart = test_usart6;
+    board_c_rgb_observe();
+    CHECK(observer_waits == 1U && timer_resets == resets_before + 1U);
+    CHECK(board_c_blue_led_status == RMEC_OK);
+    for (unsigned int i = 0U; i < 3U; ++i) {
+        CHECK(board_c_rgb_status[i] == RMEC_OK && pin_mode(10U + i) == 1U);
+    }
+    CHECK(TIM5->CCER == 0U && (RCC->APB1ENR & RCC_APB1ENR_TIM5EN) == 0U);
+
+    rmec_pwm_t alias = {.backend = board_c_blue_led_pwm.backend, .binding = board_c_blue_led_pwm.binding};
+    const rmec_pwm_config_t shared_rate = {1000U, 4000U};
+    rmec_pwm_rate_t rate;
+    CHECK(rmec_pwm_init(&alias, &shared_rate, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_set_enabled(&alias, true) == RMEC_OK);
+    blue_held = true;
+    board_c_rgb_observe();
+    CHECK(observer_waits == 2U && timer_resets == resets_before + 2U);
+    CHECK(board_c_blue_led_status == RMEC_ERROR_BUSY && board_c_rgb_status[0] == RMEC_ERROR_BUSY);
+    CHECK(board_c_rgb_status[1] == RMEC_OK && board_c_rgb_status[2] == RMEC_OK);
+    CHECK(TIM5->CCER == 1U && TIM5->CCR1 == 33600U && pin_mode(10) == 2U);
+    CHECK(pin_mode(11) == 1U && pin_mode(12) == 1U);
+    CHECK(rmec_pwm_deinit(&alias) == RMEC_OK);
+    CHECK((RCC->APB1ENR & RCC_APB1ENR_TIM5EN) == 0U);
+    CHECK(memcmp(TIM7, &tick, sizeof tick) == 0 && memcmp(USART6, &uart, sizeof uart) == 0);
+}
+
 int main(void)
 {
     foreign_tim5();
     rgb();
+    observer();
     return EXIT_SUCCESS;
 }

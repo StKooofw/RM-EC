@@ -34,6 +34,16 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "f407-rgb-debug",
+      "inherits": "f407-debug",
+      "cacheVariables": { "RMEC_BOARD_C_RGB_DIAGNOSTIC": true }
+    },
+    {
+      "name": "f407-rgb-release",
+      "inherits": "f407-release",
+      "cacheVariables": { "RMEC_BOARD_C_RGB_DIAGNOSTIC": true }
+    },
+    {
       "name": "f407-rtos-debug",
       "displayName": "Board C FreeRTOS Debug",
       "inherits": "f407-debug",
@@ -228,6 +238,8 @@
     { "name": "f407-topic-release", "configurePreset": "f407-topic-release" },
     { "name": "dmmc02-topic-debug", "configurePreset": "dmmc02-topic-debug" },
     { "name": "dmmc02-topic-release", "configurePreset": "dmmc02-topic-release" },
+    { "name": "f407-rgb-debug", "configurePreset": "f407-rgb-debug" },
+    { "name": "f407-rgb-release", "configurePreset": "f407-rgb-release" },
     { "name": "f407-rtos-debug", "configurePreset": "f407-rtos-debug" },
     { "name": "f407-rtos-release", "configurePreset": "f407-rtos-release" },
     { "name": "dmmc02-debug", "configurePreset": "dmmc02-debug" },

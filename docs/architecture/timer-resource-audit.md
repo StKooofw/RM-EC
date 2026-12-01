@@ -7,6 +7,8 @@ Phase 10.0。本页区分芯片能力、板级连线及当前项目所有者。`
 
 ## 时钟与系统所有权
 
+在 `develop` 基线 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 上，Board C RTOS 的 TIM7 由 HAL Tick 持有。UART V1 检查 TIM7 中断和计数器开启后读取 HAL 毫秒值。RGB PWM 独占 TIM5 计数器，三路共享 PSC/ARR，按通道释放。H723 UART V1 独占 TIM5，在 APB1 `/1` 下用 1 MHz 计数器轮询，释放时关闭门控。H723 TIM12 PWM 按板载蜂鸣器配置独占，HAL TIM23 按启动时基配置，RTOS SysTick 由 FreeRTOS 管理。一个共享申请与释放合同会把借读系统时基、独占轮询和通道共享混在一起。后续以同一计数器上的两个实际消费者为验证条件，分别证明重配、停用及中断时序对另一方安全。
+
 H723 常规定时器从所属 APB 定时器内核取时钟，读取 D2 APB1/APB2 分频与 `TIMPRE`。`TIMPRE=0` 时，APB `/1` 或 `/2` 取 HCLK，余下取 `2 × PCLKx`。`TIMPRE=1` 时，APB `/1`、`/2` 或 `/4` 取 HCLK，余下取 `4 × PCLKx`。TIM23/24 属 APB1 timer kernel，门控在 APB1H。LPTIM 的独立内核 mux 可选相应 PCLK、PLL2/3、LSE、LSI、`per_ck`，LPTIM3–5 共用选择。RM-EC 当前设计以 HSI/div1 及复位分频运行，名义 HSI 为 64 MHz，候选需读实际 RCC 并验证模型。官方 ALL 480 MHz 是另一套时钟配置，HSE 24 MHz、HCLK 240 MHz、PCLK1/2 120 MHz，定时器为 240 MHz。 [RM-EC 启动](../../platform/stm32h7/firmware/dmmc02_platform.c) · [TIM23 频率算法](../../platform/stm32h7/firmware/rtos/dmmc02_hal_timebase_tim23.c)
 
 F407 参考使用 HSE 12 MHz、HCLK 168 MHz，APB1 `/4` 至 42 MHz、APB2 `/2` 至 84 MHz，timer kernel 分别 84/168 MHz。该参考下 APB `/1` 时 timer=PCLK，否则 `2 × PCLK`，应按目标器件和配置确认。 [Board C PWM CubeMX](../../reference/board_c/4.PWM_light/pwm_light.ioc)

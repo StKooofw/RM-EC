@@ -7,6 +7,9 @@
 #ifdef RMEC_BOARD_C_RTOS
 #include "board_c_rtos.h"
 #endif
+#ifdef RMEC_BOARD_C_RGB_DIAGNOSTIC
+#include "board_c_rgb_observe.h"
+#endif
 
 #ifdef RMEC_WHEELED_ROBOT
 #include "wheeled/assembly.h"
@@ -162,6 +165,9 @@ int main(void)
     }
 #ifdef RMEC_BOARD_C_IST8310_DIAGNOSTIC
     board_c_ist8310_diagnostic();
+#endif
+#ifdef RMEC_BOARD_C_RGB_DIAGNOSTIC
+    board_c_rgb_observe();
 #endif
 #ifdef RMEC_ADC_BENCH
     extern void rmec_adc_observe(void);

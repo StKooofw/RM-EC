@@ -151,10 +151,11 @@ foreach(suite lifecycle limits timing recovery)
 endforeach()
 
 add_executable(rmec_board_c_rgb_pwm_test stm32f407_rgb_pwm_test.c
-    "${f407_firmware}/stm32f407_board_io.c" "${board_c_bsp}/board_c_io.c")
+    "${f407_firmware}/stm32f407_board_io.c" "${board_c_bsp}/board_c_io.c"
+    "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_rgb_observe.c")
 target_include_directories(rmec_board_c_rgb_pwm_test PRIVATE board_c_io_mock
-    "${f407_firmware}" "${board_c_bsp}")
-target_link_libraries(rmec_board_c_rgb_pwm_test PRIVATE rmec_pwm rmec_uart rmec_gpio)
+    "${f407_firmware}" "${board_c_bsp}" "${PROJECT_SOURCE_DIR}/tests/hardware")
+target_link_libraries(rmec_board_c_rgb_pwm_test PRIVATE rmec_pwm rmec_uart rmec_gpio rmec_system_core)
 add_test(NAME rmec_board_c_rgb_pwm_ownership COMMAND rmec_board_c_rgb_pwm_test)
 set_tests_properties(rmec_board_c_rgb_pwm_ownership PROPERTIES TIMEOUT 5)
 
