@@ -26,6 +26,51 @@ set variable rmec_can_validation_command = 2
 
 `rx_probe` 和 `rx_peer` 按匹配 ID 计数，匹配 ID 的坏载荷另计入 `rx_bad_payload`。每条命令用第一条有效载荷帧建立序号起点和 `rx_first_ms`，后续有效帧才检查序号是否连续。确认该命令已有有效帧可检查 `rx_probe + rx_peer - rx_bad_payload`，RTOS tick 回绕时 `rx_first_ms` 可以为 0。
 
+### 命令 1 静默过滤离线对账
+
+`tools/team/can_silent_audit.py` 将对端记录的 Classic CAN 帧与同一观察窗内命令 1 的板端报告计数对账。它只接受 UTF-8 CSV，列名及顺序固定为 `elapsed_us,origin,id_format,frame_type,can_id,dlc,data_hex`。每行代表对端实际发出的一帧，`origin` 必须与 `--peer` 相同，`id_format` 为 `standard` 或 `extended`，`frame_type` 为 `data` 或 `remote`，CAN ID 用十六进制，数据字段用连续十六进制字节。时间为单调微秒。不要删帧或重排原始文件。
+
+在整个对账窗开始和结束各保存一份稳定板端报告，并用以下 JSON 封装两份快照。快照保留调试器导出的报告字段，至少包含示例中的键。`before` 和 `after` 必须是同一已完成的命令 1，`snapshot` 为不同的偶数值。`before` 的 `rx_probe + rx_peer - rx_bad_payload` 必须为 0，表明本命令尚无有效 RX 序号起点，窗口内首条有效帧可独立建立序号基准。命令期间不应在采集窗口外发送匹配帧。报告窗和 CSV 都使用采集设备的单调微秒时钟，且观察窗必须为正时长并包含至少一条对端帧记录。
+
+```json
+{
+  "schema": "rmec-can-silent-report-window/v1",
+  "window": {"start_us": 0, "end_us": 1000000},
+  "before": {
+    "snapshot": 2, "command_number": 1, "command": 1, "running": false,
+    "command_status": 0, "mode": 0, "rx_probe": 0, "rx_peer": 0,
+    "rx_unexpected": 0, "rx_bad_payload": 0, "rx_out_of_order": 0,
+    "rx_hardware_errors": 0, "rx_resync_steps": 0, "rx_budget_hits": 0,
+    "tx_accepted": 0, "rx_last_sequence": 0,
+    "can": {"state": 2, "generation": 3, "rx_epoch": 4, "rx_overrun_events": 0}
+  },
+  "after": {
+    "snapshot": 4, "command_number": 1, "command": 1, "running": false,
+    "command_status": 0, "mode": 0, "rx_probe": 2, "rx_peer": 1,
+    "rx_unexpected": 0, "rx_bad_payload": 0, "rx_out_of_order": 0,
+    "rx_hardware_errors": 0, "rx_resync_steps": 0, "rx_budget_hits": 0,
+    "tx_accepted": 0, "rx_last_sequence": 2,
+    "can": {"state": 2, "generation": 3, "rx_epoch": 4, "rx_overrun_events": 0}
+  }
+}
+```
+
+运行时保留原始采集文件、规范 CSV 和报告 JSON。`--source-declaration` 描述对端设备、记录工具及导出过程。结果 JSON 记录这三份输入文件的 SHA-256、来源声明、预期计数、板端计数差值和差异。示例命令如下。
+
+```powershell
+python tools/team/can_silent_audit.py `
+  --original evidence/peer-original.log `
+  --capture evidence/peer.csv `
+  --report evidence/command-1-window.json `
+  --source-declaration "peer model/revision; capture tool/version; exported without row edits" `
+  --peer peer-a `
+  --output evidence/command-1-audit.json
+```
+
+判定按实际工装 `record_rx` 行为执行。标准数据帧中 ID `0x6a0` 和 `0x6a1` 分别对应 `rx_probe` 和 `rx_peer`，即使载荷无效也先计 ID；无效载荷另计 `rx_bad_payload`。有效载荷要求 DLC 8、前缀 `52 4d ec 04` 及小端序号。其他 ID、扩展帧和远程帧属于硬件过滤样本，期望不进入软件接收计数。报告分别给出 `aggregate_counters_match` 与 `complete_filter_coverage`。完整过滤覆盖要求采集到 `0x6a0/0x6a1` 标准数据接受样本、非匹配标准数据、相同 ID 扩展数据帧和相同 ID 标准远程帧。相同 ID 的扩展远程帧单独分类，不能代替扩展数据或标准远程样本。只有窗口内计数与末序号对账成功、无错误诊断，且各必要接受/拒收类别均有样本时，整体 `passed` 才为真。命令 1 的软件发送受理增量必须为 0。低速观察窗中不应有 overrun、硬件错误、读 FIFO 重同步或 RX budget hit，RX epoch 与实例代次须保持不变。工具只核对聚合软件计数和有效序号诊断，不证明逐帧控制器接收身份。
+
+该离线结果不能证明 ACK 槽、总线错误、执行器或对端业务行为，也不能证明 Bus-Off 或其恢复。ACK 和物理状态仍需独立监听设备及控制器状态证据。工具的完整正向、过滤类别缺项、计数差异、坏载荷、窗口/来源不匹配、有效帧起点与不稳定报告样本由 `python -m unittest tools.team.test_can_silent_audit -v` 覆盖。
+
 | 场景与命令 | 操作与判据 |
 | --- | --- |
 | 静默与过滤，`1`，开机默认 | 先用单发对端和监听器确认匹配帧的 ACK 槽保持隐性。再增加独立 ACK 节点，混发 `0x6a0/0x6a1` 合法标准数据帧、`0x6a2` 标准数据帧、同基 ID 扩展帧及远程帧。以对端实际发出的帧数对照 `rx_probe`/`rx_peer` 精确计数。预期 `rx_unexpected`、`rx_bad_payload`、`rx_out_of_order` 和板端 `tx_accepted` 均为 0。 |

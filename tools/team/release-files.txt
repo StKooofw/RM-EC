@@ -485,6 +485,8 @@ tools/team/system_core_gate.py
 tools/team/system_core_gate_support.py
 tools/team/system_core_profiles.py
 tools/team/test_engineering.py
+tools/team/can_silent_audit.py
+tools/team/test_can_silent_audit.py
 tools/team/test_system_core_gate.py
 tools/team/test_firmware_evidence.py
 tools/team/toolchain.json
