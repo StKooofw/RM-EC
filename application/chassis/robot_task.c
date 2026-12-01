@@ -79,19 +79,10 @@ static void run(void *argument) {
       (void)rmec_fault_write(&rmec_robot_can_rx_fault.record,
                              rmec_robot_record_line, NULL);
     }
-    const uint32_t decision_ms = rmec_time_now_ms(io->time);
-    const bool deadline_missed = decision_ms - now > contract.budget_ms;
-    if (deadline_missed) {
-      if (rmec_fault_report(&rmec_robot_deadline_fault, 3, RMEC_ERROR_TIMEOUT,
-                            RMEC_DIAG_ERROR, decision_ms, 1000)) {
-        (void)rmec_diag_event_write(RMEC_EVENT_TIMEOUT, decision_ms,
-                                    rmec_robot_deadline_fault.record.count,
-                                    rmec_robot_record_line, NULL);
-      }
-      rmec_robot_poll(&robot, decision_ms, true);
+    const uint32_t rx_decision_ms = rmec_time_now_ms(io->time);
+    if (rx_decision_ms - now > contract.budget_ms) {
+      rmec_robot_poll(&robot, rx_decision_ms, true);
       rx.empty_seen = false;
-    } else if (!gap) {
-      record_recovery(&rmec_robot_deadline_fault, decision_ms);
     }
     rmec_can_frame_t command[2];
     const uint32_t input_decision_ms = rmec_time_now_ms(io->time);
@@ -107,7 +98,8 @@ static void run(void *argument) {
         &robot, input_decision_ms, elapsed,
         !silent && rmec_robot_tx_arm_allowed(&tx, rmec_robot_arm), command);
     const uint32_t output_ms = rmec_time_now_ms(io->time);
-    if (output_ms - now > contract.budget_ms) {
+    const bool output_deadline_missed = output_ms - now > contract.budget_ms;
+    if (output_deadline_missed) {
       rx.empty_seen = false;
     }
     const bool feedback_ready = rmec_robot_supervision_check(
@@ -156,8 +148,22 @@ static void run(void *argument) {
       gap_report_ms = now;
     }
     rmec_robot_recover_input(&input, io, &rmec_robot_input_stats);
-    (void)rmec_task_finish(&rmec_robot_tasks, 0, rmec_time_now_ms(io->time),
+    const uint32_t finish_ms = rmec_time_now_ms(io->time);
+    (void)rmec_task_finish(&rmec_robot_tasks, 0, finish_ms,
                            uxTaskGetStackHighWaterMark(NULL));
+    /* Classify the cycle once. Preserve the output timestamp when it was
+     * already late. */
+    if (output_deadline_missed || finish_ms - now > contract.budget_ms) {
+      const uint32_t fault_ms = output_deadline_missed ? output_ms : finish_ms;
+      if (rmec_fault_report(&rmec_robot_deadline_fault, 3, RMEC_ERROR_TIMEOUT,
+                            RMEC_DIAG_ERROR, fault_ms, 1000)) {
+        (void)rmec_diag_event_write(RMEC_EVENT_TIMEOUT, fault_ms,
+                                    rmec_robot_deadline_fault.record.count,
+                                    rmec_robot_record_line, NULL);
+      }
+    } else if (!gap) {
+      record_recovery(&rmec_robot_deadline_fault, finish_ms);
+    }
     rmec_delay_ms(io->time, 2U);
   }
   for (;;) {

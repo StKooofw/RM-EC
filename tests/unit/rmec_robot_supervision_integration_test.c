@@ -1,4 +1,5 @@
 #include "FreeRTOS.h"
+#include "rmec_diagnostics.h"
 #include "robot_ports.h"
 #include "task.h"
 #include <setjmp.h>
@@ -32,6 +33,27 @@ static rmec_robot_control_t reference;
 static rmec_can_frame_t sent[CYCLE_COUNT];
 static unsigned int sent_cycles[CYCLE_COUNT], cancel_cycle;
 extern volatile uint32_t rmec_robot_arm;
+extern rmec_fault_slot_t rmec_robot_can_rx_fault, rmec_robot_can_tx_fault,
+    rmec_robot_deadline_fault;
+
+typedef enum {
+  NO_OVERRUN,
+  OUTPUT_OVERRUN,
+  ACTIVE_OVERRUN,
+  EARLY_OVERRUN,
+  WRAP_OVERRUN,
+  FINISH_OVERRUN
+} overrun_case_t;
+static overrun_case_t overrun_case;
+static unsigned int timeout_events, deadline_recoveries;
+
+static bool output_overrun(void) {
+  return overrun_case != NO_OVERRUN && overrun_case != FINISH_OVERRUN;
+}
+
+static bool inhibits_at_boundary(void) {
+  return expires || hardware_error || output_overrun();
+}
 
 static bool zero_frame(const rmec_can_frame_t *frame) {
   static const uint8_t zero[8] = {0};
@@ -87,7 +109,7 @@ static rmec_status_t send(const rmec_can_frame_t *frame) {
   CHECK(!silent && sent_count < CYCLE_COUNT);
   sent[sent_count] = *frame;
   sent_cycles[sent_count++] = cycle;
-  if ((expires || hardware_error) && cycle == boundary) {
+  if (inhibits_at_boundary() && cycle == boundary) {
     CHECK(cancel_count == 1 && !pending_nonzero && zero_frame(frame));
     return RMEC_ERROR_BUSY;
   }
@@ -105,15 +127,53 @@ static void cancel(void) {
 static uint32_t now(void) {
   /* Start reads the clock once. Each cycle then reads start, RX decision,
    * input commit, final output decision and finish in that order. */
-  if (++clock_reads == (cycle == 0U ? 5U : 4U) && expires &&
-      cycle == boundary) {
-    return offset + cycle_ms[cycle] + 1U;
+  ++clock_reads;
+  uint32_t stamp = offset + cycle_ms[cycle];
+  if (cycle == boundary) {
+    if ((output_overrun() && clock_reads >= 4U) ||
+        (overrun_case == EARLY_OVERRUN && clock_reads >= 2U) ||
+        (overrun_case == FINISH_OVERRUN && clock_reads == 5U)) {
+      stamp += clock_reads == 5U ? 4U : 3U;
+    } else if (expires && clock_reads == 4U) {
+      stamp += 1U;
+    }
+  } else if (overrun_case != NO_OVERRUN && cycle == boundary + 1U &&
+             clock_reads >= 4U) {
+    stamp += 2U;
   }
-  return offset + cycle_ms[cycle];
+  return stamp;
+}
+
+static void check_deadline(void) {
+  const rmec_fault_slot_t *fault = &rmec_robot_deadline_fault;
+  const bool seeded = overrun_case == ACTIVE_OVERRUN;
+  if (overrun_case == NO_OVERRUN) {
+    CHECK(!fault->active && fault->record.count == 0);
+    return;
+  }
+  if (cycle == boundary) {
+    const uint32_t stamp = offset + cycle_ms[boundary] +
+                           (overrun_case == FINISH_OVERRUN ? 4U : 3U);
+    CHECK(fault->active && fault->record.count == (seeded ? 2U : 1U));
+    CHECK(fault->record.source == 3 &&
+          fault->record.code == RMEC_ERROR_TIMEOUT);
+    CHECK(fault->record.first_ms ==
+          (seeded ? offset + cycle_ms[boundary - 1U] : stamp));
+    CHECK(fault->record.last_ms == stamp);
+    CHECK(fault->recovered_ms == (seeded ? offset + 135U : 0U));
+    CHECK(timeout_events == (seeded ? 0U : 1U) && deadline_recoveries == 0);
+    CHECK(!rmec_robot_can_rx_fault.active && !rmec_robot_can_tx_fault.active);
+  }
+  if (cycle > boundary) {
+    CHECK(!fault->active && fault->record.count == (seeded ? 2U : 1U));
+    CHECK(fault->recovered_ms == offset + cycle_ms[boundary + 1U] + 2U);
+    CHECK(deadline_recoveries == 1);
+  }
 }
 
 static void delay(uint32_t ms) {
   CHECK(ms == 2U && clock_reads == (cycle == 0U ? 6U : 5U));
+  check_deadline();
   if (cycle == 2U) {
     for (unsigned int wheel = 0; wheel < 4; ++wheel) {
       CHECK(observed_robot->wheel_motor[wheel].online);
@@ -121,7 +181,7 @@ static void delay(uint32_t ms) {
       CHECK(observed_robot->wheel_motor[wheel].speed_rpm == (int)(wheel + 10U));
     }
   }
-  if ((expires || hardware_error) && cycle == boundary) {
+  if (inhibits_at_boundary() && cycle == boundary) {
     CHECK(rmec_robot_arm == 0);
     for (unsigned int wheel = 0; wheel < 4; ++wheel) {
       CHECK(!observed_robot->wheel_motor[wheel].online);
@@ -133,13 +193,19 @@ static void delay(uint32_t ms) {
   if (hardware_error && (cycle == 11U || cycle == 12U)) {
     CHECK(!observed_robot->wheel_motor[0].online);
   }
-  CHECK((expires || hardware_error) || cycle != boundary || silent ||
+  CHECK(inhibits_at_boundary() || cycle != boundary || silent ||
         rmec_robot_arm == 1U);
   if (++cycle == CYCLE_COUNT) {
     longjmp(finished, 1);
   }
   if (cycle == 3 || cycle == 11 || cycle == 17) {
     rmec_robot_arm = 1;
+  }
+  if (overrun_case == ACTIVE_OVERRUN && cycle == boundary) {
+    CHECK(rmec_fault_report(&rmec_robot_deadline_fault, 3, RMEC_ERROR_TIMEOUT,
+                            RMEC_DIAG_ERROR, offset + cycle_ms[boundary - 1U],
+                            1000));
+    rmec_robot_deadline_fault.recovered_ms = offset + 135U;
   }
   clock_reads = 0;
   rx_cursor = 0;
@@ -167,8 +233,13 @@ UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task) {
 
 bool rmec_robot_record_line(void *context, const char *data, uint32_t length) {
   (void)context;
-  (void)data;
-  (void)length;
+  if (length >= 8U && memcmp(data, "timeout ", 8U) == 0) {
+    ++timeout_events;
+  }
+  if (length >= 11U && memcmp(data, "recover ", 8U) == 0 &&
+      memcmp(data + length - 4U, " 3\r\n", 4U) == 0) {
+    ++deadline_recoveries;
+  }
   return true;
 }
 
@@ -216,9 +287,14 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot,
   (void)input;
   (void)ports;
   (void)stats;
-  CHECK(!deadline);
+  CHECK(deadline == (overrun_case == EARLY_OVERRUN && cycle == boundary));
+  if (overrun_case == ACTIVE_OVERRUN && cycle == boundary) {
+    CHECK(rmec_robot_deadline_fault.active);
+    CHECK(rmec_robot_deadline_fault.recovered_ms == offset + 135U);
+  }
   observed_robot = robot;
-  if (cycle == 0U || (hardware_error && cycle == 11U)) {
+  if (cycle == 0U || ((hardware_error || overrun_case == EARLY_OVERRUN) &&
+                      cycle == boundary + 1U)) {
     publish_input(robot, stamp);
   }
 }
@@ -238,8 +314,8 @@ static void compare_healthy_frames(void) {
     const rmec_can_frame_t frame = feedback(wheel, (uint8_t)(wheel + 10U));
     CHECK(rmec_robot_motor_receive(&reference, &frame, offset + 100U));
   }
-  for (unsigned int i = 3;
-       i < boundary + (unsigned int)(!expires && !hardware_error); ++i) {
+  for (unsigned int i = 3; i < boundary + (unsigned int)!inhibits_at_boundary();
+       ++i) {
     const uint32_t stamp = offset + cycle_ms[i];
     rmec_can_frame_t legacy[2];
     rmec_robot_poll(&reference, stamp, false);
@@ -257,6 +333,18 @@ int main(int argc, char **argv) {
   silent = strcmp(argv[1], "silent") == 0;
   expires = strcmp(argv[1], "deadline") == 0 || strcmp(argv[1], "wrap") == 0;
   hardware_error = strcmp(argv[1], "rx-fault") == 0;
+  if (strcmp(argv[1], "output-overrun") == 0) {
+    overrun_case = OUTPUT_OVERRUN;
+  } else if (strcmp(argv[1], "active-overrun") == 0) {
+    overrun_case = ACTIVE_OVERRUN;
+  } else if (strcmp(argv[1], "early-overrun") == 0) {
+    overrun_case = EARLY_OVERRUN;
+  } else if (strcmp(argv[1], "wrap-overrun") == 0) {
+    overrun_case = WRAP_OVERRUN;
+    offset = UINT32_MAX - 150U;
+  } else if (strcmp(argv[1], "finish-overrun") == 0) {
+    overrun_case = FINISH_OVERRUN;
+  }
   if (strcmp(argv[1], "wrap") == 0 || strcmp(argv[1], "wrap-fresh") == 0) {
     offset = UINT32_MAX - 120U;
   }
@@ -278,7 +366,7 @@ int main(int argc, char **argv) {
   }
   CHECK(sent_count == CYCLE_COUNT);
   compare_healthy_frames();
-  if (expires || hardware_error) {
+  if (inhibits_at_boundary()) {
     CHECK(cancel_count == 1 && cancel_cycle == boundary);
     CHECK(sent[boundary].id != sent[boundary + 1U].id &&
           sent[boundary].id == sent[boundary + 2U].id);
