@@ -123,3 +123,7 @@ Board C 已通过 COM11 对应 Horco 的只读链路核验。Sector 0/1 新读�
 [#56](https://github.com/StKooofw/RM-EC/pull/56) 的已审提交 `de970c0f410202f9250162dec180503663243a98` 合入 `3a59d151455eef480512d1583f2ed184ff787362`。静默过滤对账修复序号和类别判定，CAN ACK 与 Bus-Off 仍须物理采证。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46652274309)
 
 [#57](https://github.com/StKooofw/RM-EC/pull/57) 的已审提交 `c4eb8ead791c0dbd40bd71b97a668c6d48da1ff8` 合入 `8a2677f4cc0e151066ec8ec8ba629683877a9520`。P4 软件审计严格关联原始数据顺序、票据与恢复检查点。物理方向、电气释放和现场应答仍为 **NOT_ASSESSED / NOT TESTED**。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46677397114)
+
+### 2026-12-01 P4 证据与集成台账
+
+PR #57 通过独立审查后合入 `8a2677f4cc0e151066ec8ec8ba629683877a9520`，完整审查、原始双读顺序、终态及恢复约束详见前项。本地合并后 Host 150/150、工程 Python 28/28、P4 专项 10/10。#58 将 #55–#57 的审查和合并关系更新到权威台账，head `3b2b6794a71040c61027432ab350adf77923b33e`，合并 `5860a01ae68a778dd6cffb2ab535bfc17667de88`。目标 Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46682650485)。现场 P4 电气方向、TC 同步和对端仍为 **NOT TESTED / NOT ASSESSED**。#18 **BLOCKED**。
