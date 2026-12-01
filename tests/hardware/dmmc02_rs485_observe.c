@@ -1,3 +1,4 @@
+#ifndef RMEC_RS485_ASYNC_BENCH
 #include "rmec_rs485.h"
 #include "rmec_rs485_rx.h"
 
@@ -80,3 +81,4 @@ void dmmc02_rs485_observe_poll(void)
 #endif
     }
 }
+#endif

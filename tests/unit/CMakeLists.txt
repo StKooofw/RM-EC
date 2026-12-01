@@ -82,6 +82,18 @@ foreach(mode IN ITEMS bare rtos)
     set_tests_properties(rmec_uart_${mode}_adapter PROPERTIES TIMEOUT 5)
 endforeach()
 
+add_executable(rmec_uart_async_test rmec_uart_async_test.c)
+target_link_libraries(rmec_uart_async_test PRIVATE rmec_uart_async)
+if(MSVC)
+    target_compile_options(rmec_uart_async_test PRIVATE /W4 /WX)
+else()
+    target_compile_options(rmec_uart_async_test PRIVATE -Wall -Wextra -Werror)
+endif()
+foreach(suite IN ITEMS lifecycle claims stream overflow interleave recovery)
+    add_test(NAME rmec_uart_async_${suite} COMMAND rmec_uart_async_test ${suite})
+    set_tests_properties(rmec_uart_async_${suite} PROPERTIES TIMEOUT 5)
+endforeach()
+
 add_subdirectory("${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_BINARY_DIR}/components/gpio")
 set(dmmc02_bsp "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
 add_executable(rmec_gpio_test stm32h7_gpio_test.c
@@ -138,6 +150,14 @@ foreach(suite lifecycle limits timing recovery)
     add_test(NAME rmec_pwm_${suite} COMMAND rmec_pwm_test ${suite})
 endforeach()
 
+add_executable(rmec_board_c_rgb_pwm_test stm32f407_rgb_pwm_test.c
+    "${f407_firmware}/stm32f407_board_io.c" "${board_c_bsp}/board_c_io.c")
+target_include_directories(rmec_board_c_rgb_pwm_test PRIVATE board_c_io_mock
+    "${f407_firmware}" "${board_c_bsp}")
+target_link_libraries(rmec_board_c_rgb_pwm_test PRIVATE rmec_pwm rmec_uart rmec_gpio)
+add_test(NAME rmec_board_c_rgb_pwm_ownership COMMAND rmec_board_c_rgb_pwm_test)
+set_tests_properties(rmec_board_c_rgb_pwm_ownership PROPERTIES TIMEOUT 5)
+
 add_subdirectory("${PROJECT_SOURCE_DIR}/components/i2c" "${PROJECT_BINARY_DIR}/components/i2c")
 add_executable(rmec_i2c_test rmec_i2c_test.c)
 target_link_libraries(rmec_i2c_test PRIVATE rmec_i2c)
@@ -179,7 +199,7 @@ foreach(mode IN ITEMS bare rtos)
     else()
         target_compile_options(${test_target} PRIVATE -Wall -Wextra -Werror)
     endif()
-    foreach(suite IN ITEMS lifecycle transactions errors deadline context)
+    foreach(suite IN ITEMS lifecycle transactions errors deadline context combined_recovery)
         add_test(NAME rmec_h723_i2c_${mode}_${suite} COMMAND ${test_target} ${suite})
         set_tests_properties(rmec_h723_i2c_${mode}_${suite} PROPERTIES TIMEOUT 5)
     endforeach()
@@ -313,22 +333,36 @@ add_executable(rmec_dm_motor_test rmec_dm_motor_test.c)
 target_link_libraries(rmec_dm_motor_test PRIVATE rmec_dm_motor)
 add_test(NAME rmec_dm_motor_yuelu_profile COMMAND rmec_dm_motor_test)
 
-function(add_robot_serial_test profile board)
+function(add_robot_serial_test profile board platform)
     set(target rmec_robot_serial_${profile}_test)
     add_executable(${target} rmec_robot_serial_test.c
-        "${PROJECT_SOURCE_DIR}/platform/robot_serial.c" "${PROJECT_SOURCE_DIR}/bsp/${board}/robot_inputs.c"
+        "${PROJECT_SOURCE_DIR}/bsp/${board}/robot_inputs.c"
+        "${PROJECT_SOURCE_DIR}/bsp/${board}/rmec_uart_async.c"
+        "${PROJECT_SOURCE_DIR}/platform/${platform}/firmware/${platform}_uart_async.c"
+        "${PROJECT_SOURCE_DIR}/application/chassis/robot_input.c"
         "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
         "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c" "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c")
-    target_include_directories(${target} PRIVATE robot_serial_mock
-        "${PROJECT_SOURCE_DIR}/platform" "${PROJECT_SOURCE_DIR}/application/chassis"
+    if(board STREQUAL "board_c")
+        target_sources(${target} PRIVATE uart_board_c/uart_board_c_test.c)
+        target_include_directories(${target} PRIVATE uart_board_c)
+        target_compile_definitions(${target} PRIVATE STM32F407xx)
+    else()
+        target_sources(${target} PRIVATE uart_dmmc02/adapter_backend_mock.c)
+        target_include_directories(${target} PRIVATE uart_dmmc02/mock uart_board_c)
+        target_compile_definitions(${target} PRIVATE RMEC_DMMC02_RTOS)
+    endif()
+    target_include_directories(${target} PRIVATE
+        "${PROJECT_SOURCE_DIR}/platform/${platform}/firmware" "${PROJECT_SOURCE_DIR}/application/chassis"
         "${PROJECT_SOURCE_DIR}/middleware/message_center")
-    target_link_libraries(${target} PRIVATE rmec_middleware rmec_referee rmec_motor rmec_dbus)
-    target_compile_definitions(${target} PRIVATE RMEC_ASSEMBLY_HOST ${ARGN})
+    target_link_libraries(${target} PRIVATE rmec_middleware rmec_referee rmec_motor rmec_dbus rmec_uart_async)
+    target_compile_definitions(${target} PRIVATE RMEC_ROBOT_SERIAL_HOST ${ARGN})
     add_test(NAME rmec_robot_serial_${profile} COMMAND ${target})
 endfunction()
-add_robot_serial_test(board_c board_c RMEC_CAN_BENCH_BOARD_C)
-add_robot_serial_test(dmmc02_default dmmc02 EXPECTED_REFEREE_BRR=556)
-add_robot_serial_test(dmmc02_921600 dmmc02 RMEC_DMMC02_REFEREE_921600 EXPECTED_REFEREE_BRR=69)
+add_robot_serial_test(board_c board_c stm32f407)
+add_robot_serial_test(dmmc02_default dmmc02 stm32h7 EXPECTED_REFEREE_BRR=556)
+add_robot_serial_test(dmmc02_921600 dmmc02 stm32h7 RMEC_DMMC02_REFEREE_921600 EXPECTED_REFEREE_BRR=69)
+add_subdirectory(uart_board_c)
+add_subdirectory(uart_dmmc02)
 
 function(add_can_filter_test board platform profile)
     set(target rmec_can_filter_${board}_${profile})
@@ -345,3 +379,9 @@ add_can_filter_test(board_c stm32f407 dji RMEC_CAN_BENCH_BOARD_C)
 add_can_filter_test(board_c stm32f407 dm RMEC_CAN_BENCH_BOARD_C RMEC_DM_LISTEN)
 add_can_filter_test(dmmc02 stm32h7 dji)
 add_can_filter_test(dmmc02 stm32h7 dm RMEC_DM_LISTEN)
+
+foreach(ra04_suite IN ITEMS ra04_can ra04_rs485)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${ra04_suite}/CMakeLists.txt")
+        add_subdirectory(${ra04_suite})
+    endif()
+endforeach()
