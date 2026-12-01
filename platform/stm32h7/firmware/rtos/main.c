@@ -22,6 +22,8 @@ bool rmec_topic_board_create(void);
 bool rmec_infra_create_task(void);
 #elif defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
 bool rmec_bmi088_example_create_task(void);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_UART_V1)
+#include "dmmc02_uart_validation.h"
 #endif
 
 int main(void)
@@ -36,6 +38,8 @@ int main(void)
     dmmc02_rtos_start(NULL, rmec_infra_create_task);
 #elif defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
     dmmc02_rtos_start(NULL, rmec_bmi088_example_create_task);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_UART_V1)
+    dmmc02_rtos_start(NULL, dmmc02_uart_validation_create_task);
 #else
     dmmc02_rtos_start(NULL, NULL);
 #endif

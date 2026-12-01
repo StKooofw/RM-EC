@@ -40,3 +40,6 @@ foreach(board IN ITEMS board_c dmmc02)
     add_diagnostic_entry_test(${board} bmi088 RMEC_BMI088_EXAMPLE RMEC_SYSTEM_CORE_ISOLATED_BMI088)
     add_diagnostic_entry_test(${board} plain)
 endforeach()
+
+add_diagnostic_entry_test(dmmc02 uart_v1 RMEC_DMMC02_UART_DIAGNOSTIC RMEC_SYSTEM_CORE_ISOLATED_UART_V1)
+target_include_directories(rmec_uart_v1_entry_dmmc02 PRIVATE "${PROJECT_SOURCE_DIR}/tests/hardware")

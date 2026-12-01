@@ -125,6 +125,10 @@ jobs:
             deps: board-c-deps
           - preset: dmmc02-rtos-release
             deps: dmmc02-deps
+          - preset: dmmc02-rtos-uart-debug
+            deps: dmmc02-deps
+          - preset: dmmc02-rtos-uart-release
+            deps: dmmc02-deps
           - preset: dmmc02-debug
             deps: dmmc02-deps
             rs485: true

@@ -203,3 +203,5 @@ PR #49 的 `1bf6513d83e91690e4a098df15f6a136440fca3d` 经独立技术复审批�
 PR #50 的 `34a46e5762f6579aef7fe3606be88373d83c27cf` 经独立技术复审批准，合入 `develop` 的 `a83c3386989d243076fc24eea2e52023edaf335d`。合并基线 Host 143/143，两板 Robot 和 Topic Debug/Release 8/8，八份 HEX 与 ELF 重导出一致。两板 Topic 进入独立运行时门禁，Host 编译真实固件入口验证 Topic 回调交接。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 16/16](https://github.com/StKooofw/RM-EC/actions/runs/46635441278)
 
 PR #51 经独立技术复审批准，合入 `develop` 的 `8b16d2a7e3275546617c8e0e64e8bb92147d19a0`。合并基线 Host 147/147，两板 Robot 和 INFRA Debug/Release 8/8。独立 INFRA 纳入运行时门禁，H7 混合诊断保留原启动路径。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 20/20](https://github.com/StKooofw/RM-EC/actions/runs/46639440473)
+
+PR #53 经独立技术复审批准，合入 `develop` 的 `0aed109ba196a5b60788fb05abca3b873b78fd55`。合并基线 Host 149/149、#52 对账回归 8/8，双板 Robot 和六个 BMI088 ARM 构建共 10/10。两板独立 BMI088 示例及 DM-MC02 专用 SPI2 DMA 示例已纳入运行时门禁。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 24/24](https://github.com/StKooofw/RM-EC/actions/runs/46643389099)
