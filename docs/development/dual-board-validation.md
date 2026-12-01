@@ -18,7 +18,11 @@ python tools/debug/firmware_evidence.py inspect dmmc02 <candidate.hex>
 
 ## 身份、备份、下载与恢复
 
-用支持相应 ST-LINK 或 CMSIS-DAP 驱动的 xPack OpenOCD。对同一目标仅接一只探针。ST-LINK 从 Board C 移到 MC02 前关闭调试会话，按板卡针脚表确认线序和实际连接，再运行只读入口。以下例子从仓库根执行，路径换成实际环境。
+用支持相应 ST-LINK 或 CMSIS-DAP 驱动的 xPack OpenOCD。对同一目标仅接一只探针。Board C 使用现有 ST-LINK。擦除、写入或恢复 Board C Sector 1 前，须确认完整原始扇区归档和已核对的恢复预期，保全扇区内的既有数据。
+
+**DM-MC02 独立只读复核和新镜像写入均为 BLOCKED。** 只读窗口须先确认独立有线探针、板卡与 MCU 身份、实际 SWD 线束和供电。Board C 的 ST-LINK 专用于 Board C。只读获准后，在两次独立会话中分别采集完整扇区，核对可信现有镜像和已验证的扇区尾部，保存完整日志并确认恢复载荷。历次读回出现身份、保护状态、链路或内容差异时停止并保留证据。只读结果须按 Issue #18 单独审查，写入须取得明确放行。两份历史取证附录和原始记录由专项负责人受控保管，经 Issue #18 的工作流申请查阅。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
+以下命令示例用于已满足只读前置条件且已获现场准入的目标。DM-MC02 的 ST-LINK 示例仅适用于已核实的独立有线探针。从仓库根执行，路径换成实际环境。
 
 ```powershell
 New-Item -ItemType Directory -Force -Path out/board-run | Out-Null
@@ -30,7 +34,7 @@ New-Item -ItemType Directory -Force -Path out/board-run | Out-Null
 
 MC02 的 Horco 基线将 `PROBE` 改为 `horco`。每次使用新的日志和输出文件。脚本只建立 MEM-AP 目标并读取 DAP、MCU、容量、保护与核心状态，检查成功后转储完整扇区。默认读取 Sector 0，采集 Sector 1 时在 `-f` 前加 `-c 'set SECTOR 1'`。用 `python tools/debug/firmware_evidence.py compare-sector <board> <trusted.bin> <capture1.bin> <capture2.bin> --sector <n>` 记录每份 SHA-256 和逐字节差异。保存退出码和 `READ_COMPLETE`。文件匹配用于核对内容，物理独立性由探针、接线和会话记录确认。
 
-写入沿用 [Flash 读回流程](../../.agents/skills/rmec-flash-readback/SKILL.md)。在已确认的 Cortex 目标配置下，暂停并显式擦除已备份的扇区，执行 `flash write_image <HEX> 0 ihex` 和 `verify_image <HEX> 0 ihex`。在另一次会话读取完整扇区并与由候选及已核定擦除尾部得到的预期逐字节比对，随后复位运行。恢复归档普通镜像时按同样步骤执行。只有确认恢复载荷和每个扇区的原始内容后，才执行对应写入。MC02 当前继续执行历史异常复核门禁。原始归档及结论见[执行日志](../architecture/execution-log.md)。
+以下写入及恢复流程仅适用于已获明确放行的目标。DM-MC02 新镜像写入仍为 **BLOCKED**。只有确认恢复载荷和每个扇区的原始内容后，才执行对应写入。在已确认的 Cortex 目标配置下，暂停并显式擦除已备份的扇区，执行 `flash write_image <HEX> 0 ihex` 和 `verify_image <HEX> 0 ihex`。在另一次会话读取完整扇区并与由候选及已核定擦除尾部得到的预期逐字节比对，随后复位运行。恢复归档普通镜像时按同样步骤执行。 [Flash 读回流程](../../.agents/skills/rmec-flash-readback/SKILL.md) · [历史验收结论](../architecture/execution-log.md)
 
 ## 正常启动与外设证据
 
