@@ -253,6 +253,24 @@ target_compile_definitions(rmec_robot_control_test PRIVATE RMEC_ASSEMBLY_HOST)
 target_link_libraries(rmec_robot_control_test PRIVATE rmec_middleware rmec_dbus rmec_referee rmec_motor)
 add_test(NAME rmec_robot_control_chain COMMAND rmec_robot_control_test)
 
+add_executable(rmec_robot_supervision_integration_test rmec_robot_supervision_integration_test.c
+    "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_supervision.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c")
+target_include_directories(rmec_robot_supervision_integration_test PRIVATE uart_board_c
+    "${PROJECT_SOURCE_DIR}/application/chassis" "${PROJECT_SOURCE_DIR}/middleware/message_center"
+    "${PROJECT_SOURCE_DIR}/components/uart")
+target_compile_definitions(rmec_robot_supervision_integration_test PRIVATE RMEC_ASSEMBLY_HOST)
+target_link_libraries(rmec_robot_supervision_integration_test PRIVATE rmec_motor_supervision
+    rmec_middleware rmec_dbus rmec_referee rmec_motor rmec_system_core)
+foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent)
+    add_test(NAME rmec_robot_supervision_cycle_${scenario}
+        COMMAND rmec_robot_supervision_integration_test ${scenario})
+    set_tests_properties(rmec_robot_supervision_cycle_${scenario} PROPERTIES TIMEOUT 5)
+endforeach()
+
 add_executable(rmec_diagnostics_test rmec_diagnostics_test.c)
 target_link_libraries(rmec_diagnostics_test PRIVATE rmec_middleware)
 add_test(NAME rmec_diagnostics_fault_budget COMMAND rmec_diagnostics_test)
