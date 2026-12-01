@@ -2,12 +2,13 @@
 
 ## 2026-12-02 当前远端状态
 
-核验对象为 GitHub `StKooofw/RM-EC`。`develop=08f95631f59f723bf907ef20c90ca60fadc518c9`，其 Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46701547066) 通过。`main=93ec76f6d7b449d34475d98623d6636725d0ed80`，仍是独立发布基线。
+核验对象为 GitHub `StKooofw/RM-EC`。`develop` 快照 `dc4703067b30e30a527b8a4fa23f8556b974f2eb` 的 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46708955546) 通过。`main=93ec76f6d7b449d34475d98623d6636725d0ed80`。
 
 | PR | 当前 base / head | 状态与精确 SHA 证据 | 依赖与集成处理 |
 |---|---|---|---|
 | [#60 System Core 外设后端依赖门禁](https://github.com/StKooofw/RM-EC/pull/60) | `develop` / `codex/system-core-convergence-20261202` | 已合并。审查 head `ba6648d78dc486f72bcb4dd580eae5bf0dec6987`，merge commit `08f95631f59f723bf907ef20c90ca60fadc518c9`。审查结论 APPROVE，head push/PR Actions 各 27/27，合并后 develop Actions 27/27。 | #17 软件边界收敛的最后直接 BSP 符号检查已集成。实板新验收另列，#18 不受此合并影响。 |
-| [#3 MC02 Flash 离线复核](https://github.com/StKooofw/RM-EC/pull/3) | `develop` / `codex/ra-02-flash-offline` | OPEN，head `965255fd1853d9d69ba136159526e4f98423a31c`。Push/PR Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297508931) / [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297514411)。 | GitHub 尚未给出稳定 mergeable 结论，内容可供 #18 现场准备参考。不得据此解除独立探针或 Flash 写入门禁。 |
+| [#61 路线和台账](https://github.com/StKooofw/RM-EC/pull/61) | `develop` / `codex/release-bundle-20261202` | 已合并。Head `523d6e7cccc883d68e32f93bd973f6e3a249a76d`，合并 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。Push、PR 和合并 Actions 各 27/27。 | 以 #60 合并提交为基线。合并后独立审查提出三项文档修正。 |
+| [#3 MC02 Flash 离线复核](https://github.com/StKooofw/RM-EC/pull/3) | `develop` / `codex/ra-02-flash-offline` | OPEN，head `965255fd1853d9d69ba136159526e4f98423a31c`。Push/PR Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297508931) / [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297514411)。 | 对 `dc47030` 的 `git merge-tree` 在 `docs/development/dual-board-validation.md` 报冲突。#18 现场准入和写入继续 BLOCKED。 |
 | [#5 Classic CAN 实现](https://github.com/StKooofw/RM-EC/pull/5) | `codex/ra-04-shared-contract` / `codex/ra-04c-can-impl` | OPEN 草稿，head `27b705ab4902544fb8e9d290ac9f90e89edd97c4`。 | 此 head 已包含在合并的 #7 祖先链。不可再次集成。 |
 | [#6 MC02 P4 RS485 实现](https://github.com/StKooofw/RM-EC/pull/6) | `codex/ra-04-shared-contract` / `codex/ra-04d-rs485-impl` | OPEN 草稿，head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8`。 | 此 head 已包含在合并的 #7 祖先链。不可再次集成。 |
 | [#12 Board C 启动修复](https://github.com/StKooofw/RM-EC/pull/12) | `feature/ra03-uart-review` / `feature/board-c-uart-startup-fix` | OPEN、CONFLICTING，head `ec3eb0fddecf99d550c210ebc7e44682d95e3767`。 | 等价启动修复已随合并 #4 集成。不得再次合并旧分支。 |
@@ -160,14 +161,14 @@ Findings require corrections for same-directory incremental rebuilds, same-build
 
 [#26](https://github.com/StKooofw/RM-EC/pull/26) 将 `develop` 的 `c08597a` 普通合并到原 ADC 分支，唯一冲突位于发布清单。修订 head `bedd441b042c7a489065b4a351a7af08a2452640` 的差集保留原 ADC 实现、回归及两条清单路径，本地 Host 119/119、双板 Robot Debug/Release 4/4。待同 SHA CI 和独立复审。
 
-[#33](https://github.com/StKooofw/RM-EC/pull/33) 初次同步 `develop` 时的合成 head 为 `4204c729e6c0f40ac7b4019a5cc44557cf1928c6`，其冲突在 `application/can_bench/firmware.cmake` 和 `tools/team/release-files.txt`，已在原分支解决。当前 head 和复核结果见下方“最新核验状态”。
+[#33](https://github.com/StKooofw/RM-EC/pull/33) 初次同步 `develop` 时的合成 head 为 `4204c729e6c0f40ac7b4019a5cc44557cf1928c6`，其冲突在 `application/can_bench/firmware.cmake` 和 `tools/team/release-files.txt`，已在原分支解决。当时的 head 和复核结果见下方 `bbc3d91` 核验快照。
 
 PR #8 新 head `a3885873e0b6f264fb279173d1da80db2c507ba7` 将已核验的 `develop` `6f2c151ae718802095268b0be07afec02ecfd6fc` 纳入祖先，PR 有效差集仍限治理文件和源码清单新增路径。旧冲突仅为双方源码路径新增，合并清单含 458 个唯一存在路径，并保留两侧原有顺序。Host 119/119；源码包 SHA-256 `6d8df8bd9194c802ce75decec6fd357c7ab3d97e2b3630f1e15eabc29f7c6563`，包内清单与检出清单一致，解包复建 Host 119/119，名称逐项相同。两板 BMI088、Robot Debug/Release、RTOS Release ARM 8/8。同 SHA push/PR Actions `46578267798` / `46578269653` 均 10/10，独立复审 APPROVE，随后以 merge commit `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 纳入 develop。
 
 PR #33 在 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 上的审查快照为 `4852ba89552ad10f03f979628ca925eda5e43659`。PR/push Actions `46580264523` / `46580257852` 均 10/10。组合 Host 121/121、九个配置通过、四个直接 Robot/CAN bench 目标执行 post-link。源码清单含 470 条路径，ZIP 共 471 个文件成员。该 head 独立复审结论为 **REQUEST CHANGES**。
 
 
-### 最新核验状态
+### 2026-12-01 `bbc3d91` 核验快照
 
 - `main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，发布策略没有触发。`develop` 为 `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`。其增量已合入 #8 的治理文件。
 - #8 head `a3885873e0b6f264fb279173d1da80db2c507ba7` 独立复审 APPROVE，merge commit `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`，同 SHA push/PR Actions `46578267798` / `46578269653` 各 10/10。软件包清单 458 个唯一且存在路径，源码 ZIP SHA-256 `6d8df8bd9194c802ce75decec6fd357c7ab3d97e2b3630f1e15eabc29f7c6563`，解包 Host 119/119，名称与 checkout 一致。两板 BMI088、Robot Debug/Release 和 RTOS Release ARM 8/8。
@@ -199,7 +200,7 @@ PR #33 在 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 上的审查快�
 | [#5](https://github.com/StKooofw/RM-EC/pull/5)、[#6](https://github.com/StKooofw/RM-EC/pull/6) | 两个原 head 均经 #7 纳入 develop，原 PR 保持历史跟踪。 |
 | [#12](https://github.com/StKooofw/RM-EC/pull/12) | Board C 启动修复的等价补丁 `bff55f2` 随 #4 已集成，原 PR 保持历史跟踪。 |
 
-### 最新 `develop` 集成状态
+### 2026-12-01 `66bb628` 集成快照
 
 当前 `develop` `66bb62826a278f6a67619cd0e3c91ff55e0560d3`。#46 的独立审查针对准确头 `037ed1a93534abc5b6b1371c28a330ad1b1ace3d` 为 APPROVE。该检查以 CMake 生成阶段捕获延迟链接声明。PR/push Actions `46622708127`、`46622699789` 均 12/12。合并提交 `cc9409fa491188634084114d06b7484edf357602` 保留 `21abaaf` 和修订 head 祖先关系。合并 Actions `46623600423` 为 12/12，Host 139/139、双板 Robot ARM Debug/Release 4/4。
 
@@ -220,6 +221,6 @@ PR #33 在 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 上的审查快�
 #55–#57 仅提供离线软件或采证核对。对应 CAN 与 RS485 真实对端、物理总线状态、P4 DE/TC/A/B 时序继续按硬件台账验收。Issue #18 Flash BLOCKED。
 
 
-### 当前截点与台账合并
+### 2026-12-01 `5860a01` 台账合并快照
 
 截至 `5860a01ae68a778dd6cffb2ab535bfc17667de88`，#58 文档 PR 已通过独立复审并合入。其 head 为 `3b2b6794a71040c61027432ab350adf77923b33e`，合并树 `5918fff2488f6a3c4356c5cdc423ee76193a7463`。精确 SHA 的 push 和 PR Actions `46681020131`、`46681136982` 均 27/27。合并后 Host 150/150、工程 Python 28/28、P4 专项 10/10。本地检出与远端一致。`main` 保持发布基线 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
