@@ -11,11 +11,14 @@
 } } while (0)
 
 extern const rmec_adc_port_t stm32h7_adc1;
+void rmec_adc_observe(void);
 mock_rcc_t mock_rcc = {.AHB1ENR = 1U, .AHB1RSTR = 1U};
 mock_adc_common_t mock_adc_common;
+GPIO_TypeDef mock_gpioa, mock_gpioc;
 static ADC_TypeDef adc;
 static bool stall_calibration, stall_ready;
-static unsigned int clock_acquires, clock_releases, resets, register_accesses;
+static bool fail_first_start;
+static unsigned int clock_acquires, clock_releases, resets, register_accesses, conversions;
 
 ADC_TypeDef *mock_adc1(void)
 {
@@ -30,6 +33,14 @@ ADC_TypeDef *mock_adc1(void)
     } else if (!stall_ready) {
         adc.ISR |= ADC_ISR_ADRDY;
     }
+    if ((adc.CR & ADC_CR_ADSTART) != 0U) {
+        const unsigned int channel = adc.SQR1 >> ADC_SQR1_SQ1_Pos;
+        CHECK(channel == (conversions % 2U == 0U ? 4U : 19U));
+        ++conversions;
+        adc.DR = channel;
+        adc.ISR |= ADC_ISR_EOC;
+        adc.CR &= ~ADC_CR_ADSTART;
+    }
     return &adc;
 }
 
@@ -38,6 +49,7 @@ void mock_adc_clock_enable(void)
     CHECK((RCC->AHB1ENR & RCC_AHB1ENR_ADC12EN) == 0U);
     RCC->AHB1ENR |= RCC_AHB1ENR_ADC12EN;
     ++clock_acquires;
+    if (fail_first_start) { stall_calibration = clock_acquires == 1U; }
 }
 
 void mock_adc_force_reset(void)
@@ -67,6 +79,31 @@ void mock_adc_clock_disable(void)
 void HAL_Delay(uint32_t ms)
 {
     CHECK(ms == 1U && adc.CR == ADC_CR_ADVREGEN && ADC12_COMMON->CCR == ADC_CCR_CKMODE);
+}
+
+void HAL_GPIO_Init(GPIO_TypeDef *port, const GPIO_InitTypeDef *pins)
+{
+    CHECK(adc.CR == (ADC_CR_ADVREGEN | ADC_CR_ADEN) && (adc.ISR & ADC_ISR_ADRDY) != 0U);
+    CHECK(pins->Mode == GPIO_MODE_ANALOG && pins->Pull == GPIO_NOPULL);
+    port->configured |= pins->Pin;
+}
+
+static void check_observe(const char *scenario)
+{
+    fail_first_start = strcmp(scenario, "observe_retry") == 0;
+    stall_ready = strcmp(scenario, "observe_timeout") == 0;
+    if (!fail_first_start && !stall_ready) { RCC->AHB1ENR |= RCC_AHB1ENR_ADC12EN; }
+
+    rmec_adc_observe();
+
+    CHECK(clock_acquires == (fail_first_start || stall_ready ? 2U : 0U));
+    CHECK(clock_releases == (fail_first_start ? 1U : stall_ready ? 2U : 0U));
+    CHECK(resets == clock_releases && RCC->AHB1RSTR == 1U);
+    CHECK(mock_gpioa.configured == (fail_first_start ? GPIO_PIN_5 : 0U));
+    CHECK(mock_gpioc.configured == (fail_first_start ? GPIO_PIN_4 : 0U));
+    CHECK(conversions == (fail_first_start ? 64U : 0U));
+    CHECK(RCC->AHB1ENR == (1U | (stall_ready ? 0U : RCC_AHB1ENR_ADC12EN)));
+    if (!fail_first_start && !stall_ready) { CHECK(register_accesses == 0U); }
 }
 
 static void check_success(void)
@@ -125,6 +162,9 @@ int main(int argc, char **argv)
         check_timeout(false);
         check_timeout(true);
         check_success();
+    } else if (strcmp(argv[1], "observe_retry") == 0 || strcmp(argv[1], "observe_timeout") == 0 ||
+               strcmp(argv[1], "observe_busy") == 0) {
+        check_observe(argv[1]);
     } else {
         return EXIT_FAILURE;
     }

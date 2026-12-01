@@ -301,10 +301,15 @@ target_include_directories(rmec_peripheral_test PRIVATE rs485_mock "${PROJECT_SO
 add_test(NAME rmec_peripheral_adc_rs485 COMMAND rmec_peripheral_test)
 
 add_executable(rmec_h723_adc_test stm32h7_adc_test.c
-    "${dmmc02_firmware}/stm32h7_adc.c")
+    "${dmmc02_firmware}/stm32h7_adc.c"
+    "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_adc.c"
+    "${PROJECT_SOURCE_DIR}/components/adc/rmec_adc.c"
+    "${PROJECT_SOURCE_DIR}/tests/hardware/adc_observe.c")
+target_compile_definitions(rmec_h723_adc_test PRIVATE STM32H723xx)
 target_include_directories(rmec_h723_adc_test PRIVATE dmmc02_adc_mock
     "${PROJECT_SOURCE_DIR}/components/adc" "${PROJECT_SOURCE_DIR}/components/system")
-foreach(suite IN ITEMS success calibration_timeout ready_timeout external_owner repeated_failures)
+foreach(suite IN ITEMS success calibration_timeout ready_timeout external_owner repeated_failures
+    observe_retry observe_timeout observe_busy)
     add_test(NAME rmec_h723_adc_${suite} COMMAND rmec_h723_adc_test ${suite})
     set_tests_properties(rmec_h723_adc_${suite} PROPERTIES TIMEOUT 5)
 endforeach()

@@ -6,7 +6,7 @@
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
-| `develop` | `fd242b6967e8de701afca7e24c35f9e43a7cff68` | PR #64 合并提交。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46725233521) |
+| `develop` | `2d6ebf94898d92a7de7d58ff24061ae8c92515dc` | PR #66 合并提交。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544) |
 | `main` | `93ec76f6d7b449d34475d98623d6636725d0ed80` | 发布分支未推进。该 SHA 的最近 Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46260443299) 通过。 |
 | PR #60 / Issue #17 | PR #60 已独立复审 APPROVE，合入 `develop` 的 `08f95631f59f723bf907ef20c90ca60fadc518c9`。[Issue #17](https://github.com/StKooofw/RM-EC/issues/17) 现为 **OPEN**，待 `main` 发布核验。 | System Core 软件验收及 `develop` 集成已通过。板端新验证仍按硬件 Issue 单独追踪。 |
 | PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。此前对 `dc47030` 的试合并在双板验收指南发生冲突。#18 **OPEN**。 | MC02 独立探针与新镜像写入均 **BLOCKED**。 |
@@ -22,7 +22,9 @@
 
 #64 已将双板 Topic 和 INFRA 的通用服务接入 `rmec_middleware`。仓库内 `rmec_middleware_dji` 的直接消费者是 Host 旧服务测试和独立 ARM 验证，Board C CAN capture/drop 仍使用旧服务源码。旧 C 接口保留。
 
-双板共用的 INFRA 台架重试行缓冲拒收的故障记录。诊断任务每周期最多消费两条 ISR 事件。完成积压处理并确认静默窗口后，任务在故障记录成功入队后提交恢复行。恢复行等待期间，新的 ISR 事件保留在固定容量队列，队列满时计数丢弃。Host 覆盖满队列积压、拒收重试、毫秒回绕、恢复顺序和下一故障。实板 **NOT TESTED**，#18 Flash **BLOCKED**。
+PR #66 首轮独立审查的历史结论为 **REQUEST CHANGES**，P2 指出队列尚有积压时可能提前恢复。修订 `16e855fefec38c210429ebcd8ea2243e8f15073e` 修复后获独立复审 **APPROVE**，并合入 `develop` 的 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544)
+
+双板 INFRA 诊断任务每周期最多消费两条 ISR 事件。任务确认积压清空且最后故障已静默满 100 ms 后才确认恢复。行缓冲拒收故障记录时持续重试，故障记录成功入队后才提交恢复行。恢复行等待期间，新事件保留在固定容量队列，队列满时计数丢弃。Host 覆盖满队列积压、拒收重试、毫秒回绕、恢复顺序和下一故障。实板 **NOT TESTED**，#18 Flash **BLOCKED**。
 
 ### #62 与 #63 集成记录
 

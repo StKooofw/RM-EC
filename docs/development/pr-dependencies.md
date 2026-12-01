@@ -2,10 +2,11 @@
 
 ## 2026-12-02 当前远端状态
 
-GitHub `StKooofw/RM-EC` 的 `develop` 为 PR #64 合并提交 `fd242b6967e8de701afca7e24c35f9e43a7cff68`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。[#64 合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46725233521) · [#62 和 #63 集成证据](project-status.md#62-与-63-集成记录)
+GitHub `StKooofw/RM-EC` 的 `develop` 为 PR #66 合并提交 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。[#66 合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544) · [#62 和 #63 集成证据](project-status.md#62-与-63-集成记录)
 
 | PR | 当前 base / head | 状态与精确 SHA 证据 | 依赖与集成处理 |
 |---|---|---|---|
+| [#66 INFRA 故障输出](https://github.com/StKooofw/RM-EC/pull/66) | `develop` / `codex/middleware-consumer-boundary` | 已合并。首轮 **REQUEST CHANGES** 为历史结论，P2 修订 `16e855fefec38c210429ebcd8ea2243e8f15073e` 获独立复审 **APPROVE**。合并 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544) | 双板每周期最多消费两条 ISR 事件，积压清空且静默满 100 ms 后确认恢复，故障行先于恢复行入队。实板 **NOT TESTED**。 |
 | [#64 通用 Middleware 与 DJI 兼容服务](https://github.com/StKooofw/RM-EC/pull/64) | `develop` / `codex/middleware-protocol-boundary` | 已合并。Head `78dd2389de64b40a60d72003a4f598e746a79970`，合并 `fd242b6967e8de701afca7e24c35f9e43a7cff68`。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46725233521) | 通用服务脱离 DJI 依赖。Robot 显式链接 L4 DJI，旧服务通过兼容目标提供。候选实板 **NOT TESTED**。 |
 | [#60 System Core 外设后端依赖门禁](https://github.com/StKooofw/RM-EC/pull/60) | `develop` / `codex/system-core-convergence-20261202` | 已合并。审查 head `ba6648d78dc486f72bcb4dd580eae5bf0dec6987`，merge commit `08f95631f59f723bf907ef20c90ca60fadc518c9`。审查结论 APPROVE，head push/PR Actions 各 27/27，合并后 develop Actions 27/27。 | #17 软件边界收敛的最后直接 BSP 符号检查已集成。实板新验收另列，#18 不受此合并影响。 |
 | [#61 路线和台账](https://github.com/StKooofw/RM-EC/pull/61) | `develop` / `codex/release-bundle-20261202` | 已合并。Head `523d6e7cccc883d68e32f93bd973f6e3a249a76d`，合并 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。Push、PR 和合并 Actions 各 27/27。 | 以 #60 合并提交为基线。合并后独立审查提出三项文档修正。 |
