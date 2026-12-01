@@ -455,8 +455,11 @@ tests/unit/topic_rtos_mock/task.h
 tests/diagnostics/ra03g/board_c_images.py
 tests/diagnostics/ra03g/build.ps1
 tests/diagnostics/ra03g/overlay.cmake
+tests/diagnostics/ra03g/README.md
+tests/diagnostics/ra03g/reconcile.py
 tests/diagnostics/ra03g/replay.py
 tests/diagnostics/ra03g/rx_probe.c
+tests/diagnostics/ra03g/test_reconcile.py
 tools/debug/board-c-tcp.cfg
 tools/debug/firmware_evidence.py
 tools/debug/read-sector.cfg

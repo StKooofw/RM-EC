@@ -26,8 +26,7 @@ def referee(sequence):
     return body + crc(body, 0xFFFF, 0x8408).to_bytes(2, "little")
 
 
-def byte_hash(data):
-    value = 2166136261
+def byte_hash(data, value=2166136261):
     for byte in data:
         value = ((value ^ byte) * 16777619) & 0xFFFFFFFF
     return f"0x{value:08x}"

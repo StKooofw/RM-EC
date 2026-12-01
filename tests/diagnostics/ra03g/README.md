@@ -1,0 +1,48 @@
+# RA-03g UART 离线对账
+
+`replay.py` 生成合成回放字节。`reconcile.py` 对账一次稳定接收窗口，读取线端解码出的原始字节和窗口前后两份 `ra03g_capture` JSON 摘录，输出输入路径及 SHA-256、期望值、实测差值和差异字段。
+
+开始前先排空旧数据。裁判窗口应从完整帧边界开始和结束，并保证解析器起始对齐。结束发送并排空后再取结束快照。同一窗口的两份快照使用唯一且相同的 `window` 标识，并保留原始调试器读数。按顺序读取 `ra03g_capture_sequence`、`ra03g_capture`、`ra03g_capture_sequence`，逐值抄录。如两次序号不同或为奇数，重取该快照。确保两份快照来自同一板卡、同次启动和同一 UART 运行代次。
+
+下面是 DBUS 起始快照的格式示例。字段值均为 JSON 十进制整数。裁判将 `capture.dbus` 换为 `capture.referee`，并在 `capture` 下增加 `referee_state_frames` 和 `referee_power_frames`。
+
+```json
+{
+  "window": "board-c-run-01-window-01",
+  "sequence_before": 20,
+  "sequence_after": 20,
+  "capture": {
+    "polls": 10,
+    "sampled_ms": 30,
+    "dbus": {
+      "data_bytes": 0,
+      "byte_hash": 2166136261,
+      "gap_events": 0,
+      "status": {
+        "state": 2,
+        "run_generation": 1,
+        "rx_generation": 1,
+        "rx_gaps": 0,
+        "rx_known_dropped": 0,
+        "rx_unknown_loss_events": 0
+      }
+    }
+  }
+}
+```
+
+```powershell
+python tests/diagnostics/ra03g/reconcile.py dbus out/wire.bin out/start.json out/end.json --source line-capture > out/result.json
+python tests/diagnostics/ra03g/replay.py referee 100 out/referee.bin
+python tests/diagnostics/ra03g/reconcile.py referee out/referee.bin out/start.json out/end.json --source synthetic-replay > out/replay-result.json
+```
+
+`line-capture` 用于从真实 UART 采样导出的字节，原始采样、导出范围、板卡与镜像身份仍随试验归档。生成器输出用 `synthetic-replay`。如果把合成数据实际送上线，分别保留生成文件和线端采样，用线端导出的字节做 `line-capture` 对账。`--source` 由操作员声明。
+
+- `0`（`PASS`）表示两个快照均为 `RUNNING`，序号与轮次一致且有新轮次，DATA 字节数和从起始哈希续算的 FNV-1a 32 一致，GAP、已知丢弃字节和未知损失事件增量均为零。未知损失事件数按事件报告，其字节数未知。计数按 32 位回绕计算，窗口轮次差需小于 `2^31`。
+- 裁判严格检查完整帧与 CRC，分别核对固件接受的 `0x0201` 状态帧和 `0x0202` 功率帧计数。其他合法完整帧计入字节和哈希。DBUS 对账覆盖字节流，逐帧验收仍采用单帧发出后等待一致快照的工装判据。
+- `1`（`FAIL`）表示有效输入间存在差异。`2`（`INVALID`）表示输入格式错误、裁判帧截断／CRC 无效、快照不稳定或未推进，或窗口跨 UART 重启导致丢弃计数不可比。`sampled_ms` 随报告保留，快照推进由发布序号和轮次判定。
+
+稳定窗口对账只覆盖导出的字节和对应快照。线速、持续时长、物理线误差、恢复过程及实板验收仍按 [Issue #14 验收矩阵](../../../docs/development/uart-bench-validation.md#issue-14-验收矩阵) 记录。离线回归入口为 `python -m unittest discover -s tests/diagnostics/ra03g -v`。
+
+总控的 `release-a83c338` 外置证据中，`ra03g-delivery-20261201/sha256.json` 绑定源码提交 `a83c3386989d243076fc24eea2e52023edaf335d` 及三份候选镜像，`board-c-uart-offline/images.json` 记录 Board C Sector 0／1 的离线写后和恢复预期。双板实测为 **NOT TESTED**，MC02 新镜像写入仍受 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 门禁约束。
