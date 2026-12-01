@@ -25,7 +25,7 @@ bool board_c_fpu_check(unsigned int task);
 #ifdef RMEC_BOARD_C_SENSOR_DIAGNOSTIC
 bool board_c_create_sensor_task(void);
 #endif
-#ifdef RMEC_BMI088_EXAMPLE
+#if defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
 bool rmec_bmi088_example_create_task(void);
 #endif
 
@@ -172,7 +172,11 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
         board_c_rtos_fail(7U);
     }
 #endif
-#ifdef RMEC_BMI088_EXAMPLE
+#ifdef RMEC_SYSTEM_CORE_ISOLATED_BMI088
+    if (create_diagnostic_task == NULL || !create_diagnostic_task()) {
+        board_c_rtos_fail(7U);
+    }
+#elif defined(RMEC_BMI088_EXAMPLE)
     if (!rmec_bmi088_example_create_task()) {
         board_c_rtos_fail(7U);
     }
@@ -183,7 +187,7 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
     }
 #ifdef RMEC_SYSTEM_CORE_ISOLATED_INFRA
     configASSERT(create_diagnostic_task != NULL && create_diagnostic_task());
-#else
+#elif !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
 #ifdef RMEC_INFRA_BENCH
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());

@@ -20,6 +20,8 @@ static const rmec_system_application_t robot_application = {
 bool rmec_topic_board_create(void);
 #elif defined(RMEC_SYSTEM_CORE_ISOLATED_INFRA)
 bool rmec_infra_create_task(void);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
+bool rmec_bmi088_example_create_task(void);
 #endif
 
 int main(void)
@@ -32,6 +34,8 @@ int main(void)
     dmmc02_rtos_start(NULL, rmec_topic_board_create);
 #elif defined(RMEC_SYSTEM_CORE_ISOLATED_INFRA)
     dmmc02_rtos_start(NULL, rmec_infra_create_task);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
+    dmmc02_rtos_start(NULL, rmec_bmi088_example_create_task);
 #else
     dmmc02_rtos_start(NULL, NULL);
 #endif

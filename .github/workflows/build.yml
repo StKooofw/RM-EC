@@ -84,6 +84,14 @@ jobs:
             deps: board-c-deps
           - preset: dmmc02-bmi088-debug
             deps: dmmc02-deps
+          - preset: f407-bmi088-release
+            deps: board-c-deps
+          - preset: dmmc02-bmi088-release
+            deps: dmmc02-deps
+          - preset: dmmc02-bmi088-dma-debug
+            deps: dmmc02-deps
+          - preset: dmmc02-bmi088-dma-release
+            deps: dmmc02-deps
           - preset: f407-robot-debug
             deps: board-c-deps
           - preset: dmmc02-robot-debug

@@ -236,7 +236,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_SPI2_DMA_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -1465,7 +1465,7 @@
         "RMEC_BOARD_C_RTOS",
         "RMEC_CPU_PROFILE"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -1908,7 +1908,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_SPI2_DMA_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -2800,7 +2800,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_DMMC02_RTOS"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -5051,7 +5051,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_DMMC02_RTOS"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -5370,7 +5370,7 @@
         "RMEC_BOARD_C_RTOS",
         "RMEC_CPU_PROFILE"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
