@@ -1,6 +1,15 @@
 target_include_directories(${bench_target} PRIVATE
     "${PROJECT_SOURCE_DIR}/components/can" "${PROJECT_SOURCE_DIR}/components/dji_motor")
 target_compile_definitions(${bench_target} PRIVATE RMEC_CAN_BENCH)
+option(RMEC_CAN_INSTANCE_VALIDATION "Build the isolated Classic CAN instance fixture" OFF)
+if(RMEC_CAN_INSTANCE_VALIDATION)
+    if(RMEC_DM_LISTEN OR RMEC_CHASSIS_EXAMPLE OR RMEC_CAN_BENCH_ACTIVE OR RMEC_WHEELED_ROBOT)
+        message(FATAL_ERROR "CAN instance validation requires the dedicated CAN bench image")
+    endif()
+    target_sources(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/can_instance_validation.c")
+    return()
+endif()
+
 if(RMEC_DM_LISTEN)
     if(RMEC_CHASSIS_EXAMPLE OR RMEC_CAN_BENCH_ACTIVE)
         message(FATAL_ERROR "DM listen requires a dedicated receive-only image")

@@ -13,6 +13,7 @@ application/bmi088_example/bmi088_example.c
 application/can_bench/bench_control.c
 application/can_bench/bench_control.h
 application/can_bench/can_bench.c
+application/can_bench/can_instance_validation.c
 application/can_bench/dm_listen_task.c
 application/can_bench/dm_listen.c
 application/can_bench/dm_listen.h
@@ -168,6 +169,7 @@ docs/architecture/i2c-v1-design.md
 docs/architecture/implementation-plan.md
 docs/architecture/original-proposal.txt
 docs/architecture/overview.md
+docs/architecture/ra04-can-bench-validation.md
 docs/architecture/peripheral-roadmap.md
 docs/architecture/ra04-can-boundary-review.md
 docs/architecture/ra04-can-implementation.md
@@ -336,6 +338,8 @@ tests/unit/can_filter_mock/stm32f4xx_hal.h
 tests/unit/can_filter_mock/stm32h7xx_hal_fdcan.h
 tests/unit/can_filter_mock/stm32h7xx_hal.h
 tests/unit/CMakeLists.txt
+tests/unit/ra04_can/task_mock/FreeRTOS.h
+tests/unit/ra04_can/task_mock/task.h
 tests/unit/dmmc02_context_test.c
 tests/unit/dmmc02_gpio_mock/stm32h723xx.h
 tests/unit/dmmc02_gpio_mock/stm32h7xx_hal.h
@@ -389,6 +393,7 @@ tests/unit/rmec_robot_tx_test.c
 tests/unit/rmec_spi_test.c
 tests/unit/rmec_system_core_test.c
 tests/unit/rmec_task_services_test.c
+tests/unit/ra04_can/validation_task_test.c
 tests/unit/rmec_uart_test.c
 tests/unit/rmec_vl53l0x_test.c
 tests/unit/robot_serial_mock/robot_serial_mock.h
