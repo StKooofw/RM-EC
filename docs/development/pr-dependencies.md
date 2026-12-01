@@ -92,7 +92,7 @@ Findings require corrections for same-directory incremental rebuilds, same-build
 
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md) 将 `develop` 定义为常规集成目标，`main` 接收已验收发布或紧急修复。停滞发生在开发分支到 `develop` 的归集环节。多个完整工作包留在草稿或堆叠 base 上，上游 #4 未合入，#7、#9 和后续总线工装因此长期排队。`.github/workflows/build.yml` 的 push/PR 工作流提供验证，权限为 `contents: read`，合入由总控按审查结论执行。
 
-下表保留主线盘点开始时的 25 个开放 PR 及完整 head。后续已合并 11 项，其余 14 项仍开放，当前状态另有补录。CI 栏引用该 head 的 PR Actions，Host 与 ARM Debug/Release 是该运行的作业结果。硬件栏限定本批，历史实测见能力矩阵。
+下表保留主线盘点开始时的 25 个开放 PR 及完整 head。详见后续合并与审查记录。CI 栏引用该 head 的 PR Actions，Host 与 ARM Debug/Release 是该运行的作业结果。硬件栏限定本批，历史实测见能力矩阵。
 
 | PR | 盘点 base → head | 模块和依赖 | 代码与独立审查 | Host / ARM Debug、Release | 本批实板 | 进入 develop |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ Findings require corrections for same-directory incremental rebuilds, same-build
 | [#28 docs(architecture): 审查通用 Motor Service 与设备协议边界](https://github.com/StKooofw/RM-EC/pull/28) | `develop` → `5b17e4954b57a592394686fc8d2f1a50f2c47346` | 通用 Motor Supervision 设计。依赖 无 | 合同和清单有独立复审 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/28/checks) | 仅文档/CI | 设计归集后复核 #29 |
 | [#29 feat(middleware): 实现独立 Motor Supervision 首包](https://github.com/StKooofw/RM-EC/pull/29) | `feature/generic-motor-service-design` → `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 独立 Motor Supervision 和协议隔离测试。依赖 #28 | 最新监督夹具增量有独立复审，未迁移 Robot | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/29/checks) | NOT TESTED | 等 #28，并核对共享 CMake/发布清单 |
 | [#30 ci(release): 从源码包复建并运行 Host 测试](https://github.com/StKooofw/RM-EC/pull/30) | `develop` → `89a6d1f7385f6d4131a779381076e9fd2fcfebd4` | 源码包 Host 与 checkout 测试清单对账。依赖 无；与 #20、#24 同工作流文件 | 历史独立复审通过；集成需保存全部专项 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/30/checks) | 仅文档/CI | 组合工作流验证后归集 |
-| [#31 docs(team): reconcile governance and supervision review status](https://github.com/StKooofw/RM-EC/pull/31) | `feature/collaboration-governance` → `a2f477920e6c4a64c1051bea88fe08ced3cf791f` | PR 台账和验收记录。依赖 #8 | 前一 head 收到 REQUEST CHANGES (P3)，本 head 已修正四项台账事实，等待独立复审 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/31/checks) | 仅文档/CI | #8 已合并；待复审与 #31 合入 |
+| [#31 docs(team): reconcile governance and supervision review status](https://github.com/StKooofw/RM-EC/pull/31) | `feature/collaboration-governance` → `162ab89250e6e6c31966a963cc5943bf76cf5e94` | PR 台账和验收记录。依赖 #8 | 盘点时为开放状态，后续审查见下文 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/31/checks) | 仅文档/CI | #8 已合并；待复审与 #31 合入 |
 | [#32 docs(uart): 补录 11 月 30 日台架准备复核](https://github.com/StKooofw/RM-EC/pull/32) | `feature/uart-bench-validation` → `f1c2a63f840437bb0a21c59ef748fb3df46ffcb8` | UART 现场准备补录。依赖 #9 | 独立 APPROVE，远端 head 与目标合并树已核验 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/32/checks) | 仅文档/CI | 已合入 develop `b62c7d666d0d1aa0d1b5e439ffb3dfd84b5435fa` |
 | [#33 feat(system): isolate RTOS runtime by verified profile](https://github.com/StKooofw/RM-EC/pull/33) | `feature/ra04-bus-review` → `6747e2aece033c60f522e1cf48c391f451e96491` | System Core 启动、运行时依赖和构建门禁。依赖 #7，设计参考 #19 | 盘点 head REQUEST CHANGES，架构与工程工作流修订中 | PASS / PASS [检查](https://github.com/StKooofw/RM-EC/pull/33/checks) | NOT TESTED | #7 已合并，待修订 head 和独立复审 |
 
@@ -150,7 +150,7 @@ Findings require corrections for same-directory incremental rebuilds, same-build
 
 PR #8 新 head `a3885873e0b6f264fb279173d1da80db2c507ba7` 将已核验的 `develop` `6f2c151ae718802095268b0be07afec02ecfd6fc` 纳入祖先，PR 有效差集仍限治理文件和源码清单新增路径。旧冲突仅为双方源码路径新增，合并清单含 458 个唯一存在路径，并保留两侧原有顺序。Host 119/119；源码包 SHA-256 `6d8df8bd9194c802ce75decec6fd357c7ab3d97e2b3630f1e15eabc29f7c6563`，包内清单与检出清单一致，解包复建 Host 119/119，名称逐项相同。两板 BMI088、Robot Debug/Release、RTOS Release ARM 8/8。同 SHA push/PR Actions `46578267798` / `46578269653` 均 10/10，独立复审 APPROVE，随后以 merge commit `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 纳入 develop。
 
-PR #33 当前远端 head `4852ba89552ad10f03f979628ca925eda5e43659`，base 为 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`。PR/push Actions `46580264523` / `46580257852` 均 10/10。组合 Host 121/121、九个配置通过、四个直接 Robot/CAN bench 目标执行 post-link。验证包含 470 条 manifest source entries，ZIP 共 471 个文件成员，独立复审进行中。
+PR #33 当前远端 head `4852ba89552ad10f03f979628ca925eda5e43659`，base 为 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`。PR/push Actions `46580264523` / `46580257852` 均 10/10。组合 Host 121/121、九个配置通过、四个直接 Robot/CAN bench 目标执行 post-link。源码清单含 470 条路径，ZIP 共 471 个文件成员。该 head 独立复审结论为 **REQUEST CHANGES**。
 
 
 ### 最新核验状态
@@ -158,4 +158,17 @@ PR #33 当前远端 head `4852ba89552ad10f03f979628ca925eda5e43659`，base 为 `
 - `main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，发布策略没有触发。`develop` 为 `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`。其增量已合入 #8 的治理文件。
 - #8 head `a3885873e0b6f264fb279173d1da80db2c507ba7` 独立复审 APPROVE，merge commit `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`，同 SHA push/PR Actions `46578267798` / `46578269653` 各 10/10。软件包清单 458 个唯一且存在路径，源码 ZIP SHA-256 `6d8df8bd9194c802ce75decec6fd357c7ab3d97e2b3630f1e15eabc29f7c6563`，解包 Host 119/119，名称与 checkout 一致。两板 BMI088、Robot Debug/Release 和 RTOS Release ARM 8/8。
 - #26 已由 `6f2c151ae718802095268b0be07afec02ecfd6fc` 合并，目标 Actions `46576787675` 10/10，Host 119/119，两板 Robot Debug/Release 4/4。线侧 NOT TESTED。
-- #33 当前 head `4852ba89552ad10f03f979628ca925eda5e43659`，base 已改为 `develop`。PR 和 push Actions `46580264523` / `46580257852` 均 10/10。原五项门禁修订、#10 CAN fixture、#26 ADC 和 #8 治理增量组合 Host 121/121，配置九个矩阵均通过，四个 Robot/CAN bench 直接目标链接及 post-link 检查通过，ZIP manifest 有 470 条源码项，归档含 471 个文件成员且验证通过。工作树外证据 `E:/RM-EC-evidence/2026-12-01-target-integration/`。等待独立增量复审，软件尚未合入。Issue #17 和所有硬件 Issue 保持开放。实板 NOT TESTED，Issue #18 写入 BLOCKED。
+- #33 当前 head `4852ba89552ad10f03f979628ca925eda5e43659`，base 已改为 `develop`。PR 和 push Actions `46580264523` / `46580257852` 均 10/10。原五项门禁修订、#10 CAN fixture、#26 ADC 和 #8 治理增量组合 Host 121/121，配置九个矩阵均通过，四个 Robot/CAN bench 直接目标链接及 post-link 检查通过，ZIP manifest 有 470 条源码项，归档含 471 个文件成员且验证通过。工作树外证据 `E:/RM-EC-evidence/2026-12-01-target-integration/`。独立复审 **REQUEST CHANGES**。Release 编译选项 `-O3` 和 `-Os` 顺序互换后门禁仍通过，镜像发生变化。执行工作流正在修复。Issue #17 和所有硬件 Issue 保持开放。实板 NOT TESTED，Issue #18 写入 BLOCKED。
+
+
+### Middleware 与 CI 后续归集
+
+| PR | `develop` 合并 SHA | 纳入范围 | 同 SHA Actions |
+| --- | --- | --- | --- |
+| [#22](https://github.com/StKooofw/RM-EC/pull/22) | `f434136d38c8cde5dc22f964289b982a6a284214` | Motor Service 跨配置失联隔离回归 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46588729589) |
+| [#23](https://github.com/StKooofw/RM-EC/pull/23) | `61dc7c5590acc624fb8778772809d21c19b60900` | ISR 队列饱和故障证据留存回归 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46588959226) |
+| [#24](https://github.com/StKooofw/RM-EC/pull/24) | `d9cdae3d21ec6f35a97b8921431f92b27b42922b` | 双板 Middleware 独立 ARM 链接门禁 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46589365716) |
+| [#30](https://github.com/StKooofw/RM-EC/pull/30) | `bee13baef257bdebdd9c8dfa69701622d084a2c3` | 源码 ZIP 解包 Host 复建和测试清单对账 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46589566140) |
+| [#21](https://github.com/StKooofw/RM-EC/pull/21) | `4ddfafe07d3c882a7bc858d47be5eab9a3befd27` | 双板 Topic 诊断工装 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46589755475) |
+
+#31 历史审查针对 `ba9a95bdf6a83c95d03425315a0ff388ef61944d`。本次修订恢复盘点时的 #31 head、更新 #33 的独立审查结论，并补录上述合并证据。#33 后续同步须保留 #21 的 H7 Topic 独立启动和创建失败处理。双板新增实板项目 **NOT TESTED**，Issue #18 写入 **BLOCKED**。
