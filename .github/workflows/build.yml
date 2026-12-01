@@ -68,8 +68,10 @@ jobs:
             deps: dmmc02-deps
           - preset: f407-robot-release
             deps: board-c-deps
+            middleware_board: board_c
           - preset: dmmc02-robot-release
             deps: dmmc02-deps
+            middleware_board: dmmc02
           - preset: f407-rtos-release
             deps: board-c-deps
           - preset: dmmc02-rtos-release
@@ -101,3 +103,17 @@ jobs:
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2
+      - name: Link standalone middleware verification
+        if: ${{ matrix.middleware_board }}
+        shell: pwsh
+        env:
+          RMEC_VERIFY_BOARD: ${{ matrix.middleware_board }}
+        run: |
+          $toolchain = (Resolve-Path -LiteralPath 'cmake/toolchains/arm-none-eabi.cmake').Path
+          foreach ($config in 'Debug', 'Release') {
+            $build = "out/build/middleware-verify-$env:RMEC_VERIFY_BOARD-$config"
+            cmake -S middleware/verify -B $build -G Ninja "-DRMEC_BOARD=$env:RMEC_VERIFY_BOARD" "-DCMAKE_BUILD_TYPE=$config" "-DCMAKE_TOOLCHAIN_FILE=$toolchain"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $build --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
