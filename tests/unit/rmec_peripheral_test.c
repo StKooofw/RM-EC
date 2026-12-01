@@ -1,6 +1,7 @@
 #include "rmec_adc.h"
 #include "rmec_rs485.h"
 #include "rmec_rs485_rx.h"
+#include "../../platform/stm32h7/firmware/stm32h7_rs485.h"
 #include "stm32h7xx_hal.h"
 #define CHECK(x) do { if (!(x)) { return __LINE__; } } while (0)
 mock_rcc_t mock_rcc;
@@ -9,7 +10,18 @@ static bool active, tx;
 static uint32_t ticks;
 uint32_t HAL_GetTick(void) { return ++ticks; }
 uint32_t HAL_RCC_GetPCLK1Freq(void) { return 64000000U; }
-void dmmc02_rs485_pins(bool enabled, bool transmit) { active = enabled; tx = transmit; }
+static void mock_pins(bool enabled, bool transmit) { active = enabled; tx = transmit; }
+static const stm32h7_rs485_pins_t mock_binding = {.pins = mock_pins};
+static rmec_status_t start(bool enable_tx)
+{
+    return stm32h7_rs485_v1_start(&mock_binding, enable_tx);
+}
+const rmec_rs485_port_t dmmc02_rs485 = {
+    .start = start,
+    .receive = stm32h7_rs485_v1_receive,
+    .send = stm32h7_rs485_v1_send,
+    .stop = stm32h7_rs485_v1_stop,
+};
 
 typedef struct {
     uint8_t bytes[2];

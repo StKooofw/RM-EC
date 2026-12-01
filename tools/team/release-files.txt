@@ -387,6 +387,7 @@ tests/unit/ra04_can/mock/stm32h7xx_hal_fdcan.h
 tests/unit/ra04_rs485/CMakeLists.txt
 tests/unit/ra04_rs485/async_test.c
 tests/unit/ra04_rs485/check.h
+tests/unit/ra04_rs485/check_h7_objects.cmake
 tests/unit/ra04_rs485/h7_test.c
 tests/unit/ra04_rs485/mock/stm32h7xx_hal.h
 tests/unit/uart_board_c/CMakeLists.txt

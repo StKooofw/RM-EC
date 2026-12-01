@@ -2,7 +2,7 @@
 #include "stm32h7_rs485.h"
 #include "stm32h7xx_hal.h"
 
-void dmmc02_rs485_pins(bool active, bool tx)
+static void dmmc02_rs485_pins(bool active, bool tx)
 {
 #if defined(STM32H723xx)
     /* HAL updates GPIOD pin fields with read-modify-write. UART5 uses PD2. */
@@ -47,6 +47,18 @@ static const stm32h7_rs485_pins_t p4_pins = {
     .pins = dmmc02_rs485_pins,
     .sample_de = sample_de,
     .pins_isolated = pins_isolated,
+};
+
+static rmec_status_t v1_start(bool enable_tx)
+{
+    return stm32h7_rs485_v1_start(&p4_pins, enable_tx);
+}
+
+const rmec_rs485_port_t dmmc02_rs485 = {
+    .start = v1_start,
+    .receive = stm32h7_rs485_v1_receive,
+    .send = stm32h7_rs485_v1_send,
+    .stop = stm32h7_rs485_v1_stop,
 };
 
 static const rmec_rs485_binding_t p4 = {

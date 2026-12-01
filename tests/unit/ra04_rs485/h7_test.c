@@ -20,6 +20,10 @@ static const USART_TypeDef uart5_config = {.BRR = 640U, .CR1 = 0x1725U, .CR3 = 0
 static USART_TypeDef uart5;
 static uint32_t pclk1;
 static uint32_t tick;
+static bool freeze_tick;
+static uint32_t frozen_tick_reads, frozen_usart_accesses;
+static unsigned int v1_complete_after;
+static bool v1_supply_second;
 static unsigned int resets, pin_edits, flushes;
 static bool block_teack, block_ack_off, hold_auto_de, stuck_gpio_de;
 static uint8_t transmitted[16];
@@ -32,6 +36,7 @@ static uint32_t mode(unsigned int pin)
 
 USART_TypeDef *mock_usart2(void)
 {
+    if (freeze_tick) { CHECK(++frozen_usart_accesses <= 100003U); }
     CHECK((RCC->APB1LENR & RCC_APB1LENR_USART2EN) != 0U);
     if (usart2.CR1 & USART_CR1_UE) {
         if (usart2.CR1 & USART_CR1_RE) { usart2.ISR |= USART_ISR_REACK; }
@@ -66,7 +71,21 @@ void mock_usart2_reset(void)
     hold_auto_de = false;
 }
 
-uint32_t HAL_GetTick(void) { return tick++; }
+uint32_t HAL_GetTick(void)
+{
+    if (freeze_tick) {
+        CHECK(++frozen_tick_reads <= 100002U);
+        return tick;
+    }
+    if (v1_complete_after && loaded >= v1_complete_after) {
+        usart2.ISR |= USART_ISR_TC;
+        hold_auto_de = false;
+    }
+    if (v1_supply_second && loaded == 1U) {
+        usart2.ISR |= USART_ISR_TXE_TXFNF;
+    }
+    return tick++;
+}
 uint32_t HAL_RCC_GetPCLK1Freq(void) { return pclk1; }
 
 void HAL_GPIO_WritePin(GPIO_TypeDef *gpio, uint16_t pin, GPIO_PinState level)
@@ -123,6 +142,118 @@ static void setup(void)
     resets = pin_edits = flushes = 0U;
     block_teack = block_ack_off = hold_auto_de = stuck_gpio_de = false;
     loaded = 0U;
+    v1_complete_after = 0U;
+    v1_supply_second = false;
+}
+
+static void v1_binding(void)
+{
+    setup();
+    rmec_rs485_async_t port = {0};
+    const uint8_t data[] = {0x45U, 0x62U};
+    uint8_t byte;
+    RCC->D2CCIP2R = OTHER_MUX | 5U;
+    CHECK(dmmc02_rs485.start(true) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(pin_edits == 0U && resets == 0U);
+    uart5_unchanged(OTHER_MUX | 5U);
+    RCC->D2CCIP2R = OTHER_MUX;
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    CHECK(dmmc02_rs485.start(true) == RMEC_ERROR_BUSY);
+    CHECK(pin_edits == 0U && resets == 0U);
+    dmmc02_rs485.stop();
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    CHECK(dmmc02_rs485.start(false) == RMEC_OK);
+    CHECK(HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
+    CHECK(usart2.BRR == 556U && dmmc02_rs485.send(data, 1U) == RMEC_ERROR_NOT_SUPPORTED);
+    const unsigned int edits = pin_edits, started = resets;
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_ERROR_BUSY);
+    CHECK(dmmc02_rs485.start(true) == RMEC_ERROR_BUSY);
+    CHECK(pin_edits == edits && resets == started);
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    usart2.RDR = 0x93U;
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_OK && byte == 0x93U);
+    dmmc02_rs485.stop();
+    dmmc02_rs485.stop();
+
+    for (unsigned int scenario = 0; scenario < 3U; ++scenario) {
+        CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+        CHECK(mode(4U) == GPIO_MODE_AF_PP && usart2.CR3 == USART_CR3_DEM);
+        loaded = 0U;
+        tick = UINT32_MAX - 5U;
+        if (scenario == 0U) { usart2.ISR &= ~USART_ISR_TXE_TXFNF; }
+        v1_supply_second = scenario == 2U;
+        CHECK(dmmc02_rs485.send(data, sizeof data) == RMEC_ERROR_TIMEOUT);
+        CHECK(loaded == scenario);
+        if (scenario > 0U) { CHECK(transmitted[0] == data[0]); }
+        if (scenario > 1U) { CHECK(transmitted[1] == data[1]); }
+        CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT &&
+              mode(6U) == GPIO_MODE_INPUT && HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
+        CHECK(usart2.CR1 == 0U && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
+        CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_NOT_INITIALIZED);
+        CHECK(dmmc02_rs485.send(data, 1U) == RMEC_ERROR_NOT_INITIALIZED);
+        CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+        CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+        uart5_unchanged(OTHER_MUX);
+    }
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    loaded = 0U;
+    v1_supply_second = true;
+    v1_complete_after = 2U;
+    CHECK(dmmc02_rs485.send(data, sizeof data) == RMEC_OK);
+    CHECK(loaded == 2U && transmitted[0] == data[0] && transmitted[1] == data[1]);
+    CHECK(RCC->APB1LENR & RCC_APB1LENR_USART2EN);
+    dmmc02_rs485.stop();
+    uart5_unchanged(OTHER_MUX);
+}
+
+static void v1_frozen_tick(void)
+{
+    setup();
+    const uint8_t data[] = {0x45U, 0x62U};
+    const struct {
+        const char *name;
+        size_t size;
+        size_t expected_loaded;
+    } cases[] = {
+        {"TXE before first TDR", 1U, 0U},
+        {"TXE after first TDR", 2U, 1U},
+        {"TC after final TDR", 1U, 1U},
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
+        rmec_rs485_async_t port = {0};
+        CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+        CHECK(mode(4U) == GPIO_MODE_AF_PP && usart2.CR3 == USART_CR3_DEM);
+        loaded = 0U;
+        if (i == 0U) { usart2.ISR &= ~USART_ISR_TXE_TXFNF; }
+        tick = 0x76543210U;
+        frozen_tick_reads = frozen_usart_accesses = 0U;
+        freeze_tick = true;
+        const rmec_status_t status = dmmc02_rs485.send(data, cases[i].size);
+        freeze_tick = false;
+
+        /* Each loaded byte adds one successful TXE poll and one TDR access.
+         * Teardown adds one CR1 access. The first tick read sets the start. */
+        const uint32_t isr_polls = frozen_usart_accesses - (uint32_t)loaded - 1U;
+        CHECK(status == RMEC_ERROR_TIMEOUT && tick == 0x76543210U);
+        CHECK(loaded == cases[i].expected_loaded);
+        if (loaded) { CHECK(transmitted[0] == data[0]); }
+        CHECK(isr_polls == 100000U + loaded);
+        CHECK(frozen_tick_reads == 1U + isr_polls);
+        CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT &&
+              mode(6U) == GPIO_MODE_INPUT && HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
+        CHECK(usart2.CR1 == 0U && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
+        CHECK(dmmc02_rs485.send(data, 1U) == RMEC_ERROR_NOT_INITIALIZED);
+        CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+        CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+        CHECK(dmmc02_rs485.start(false) == RMEC_OK);
+        CHECK(HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
+        CHECK(dmmc02_rs485.send(data, 1U) == RMEC_ERROR_NOT_SUPPORTED);
+        dmmc02_rs485.stop();
+        uart5_unchanged(OTHER_MUX);
+        printf("%s: tick=0x76543210 HAL_calls=%lu USART_accesses=%lu ISR_polls=%lu loaded=%lu\n",
+               cases[i].name, (unsigned long)frozen_tick_reads, (unsigned long)frozen_usart_accesses,
+               (unsigned long)isr_polls, (unsigned long)loaded);
+    }
 }
 
 static void gap(rmec_rs485_async_t *port, uint32_t expected)
@@ -504,6 +635,14 @@ static void bench_validation(void)
 
 int main(int argc, char *argv[])
 {
+    if (argc == 2 && strcmp(argv[1], "v1_frozen_tick") == 0) {
+        v1_frozen_tick();
+        return EXIT_SUCCESS;
+    }
+    if (argc == 2 && strcmp(argv[1], "v1_binding") == 0) {
+        v1_binding();
+        return EXIT_SUCCESS;
+    }
 #ifdef RMEC_RS485_ECHO_BENCH
     if (argc == 2 && strcmp(argv[1], "frame_timeout") == 0) {
         bench_frame_timeout();
