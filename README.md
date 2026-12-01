@@ -111,6 +111,8 @@ python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/te
 
 Use `python tools/team/engineering.py timeline capture.txt` for the six hexadecimal columns emitted by the diagnostic UART. The result keeps capture order and raw board millisecond values. The optional `drop`, `recover` and `timeout` lines carry externally observed counters or events, followed by decimal milliseconds and the observed value. UART fault lines alone cannot establish those events. Set `ARM_GNU_TOOLCHAIN_BIN` before rebuilding. The source archive includes a version manifest and file digests. Review the manifest before sharing a working-tree candidate.
 
+For a fast source-archive check from an empty directory, use `python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/team/unpacked-host --host-only`. This configures and builds `host-debug` and requires CTest to run at least one test. Use the full rebuild above to verify both boards before release.
+
 ## 服务与诊断工具
 
 任务登记表为固定八槽，支持周期、事件、后台三类。正常机器人入口登记控制周期并采集运行时间、栈余量及超预算数。跨任务消息包装用 FreeRTOS 临界区保护拷贝，通知位仅提示读取最新值。每个消费者保留自己的游标，通知可能合并。

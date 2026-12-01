@@ -29,9 +29,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!$vs) { throw 'Visual Studio C++ build tools are required' }
           & (Join-Path $vs 'Common7/Tools/Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          Write-Host 'Build and test Host from the source archive'
+          $archive = Join-Path $env:RUNNER_TEMP 'rmec-source-check.zip'
+          $unpacked = Join-Path $env:RUNNER_TEMP 'rmec-source-check'
+          python tools/team/release.py pack $archive --version ci-source-check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/team/release.py verify $archive --rebuild $unpacked --host-only
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Write-Host 'Configure host-debug'
           cmake --preset host-debug
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $checkoutInventory = ctest --preset host-debug --show-only=json-v1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $archiveInventory = ctest --test-dir (Join-Path $unpacked 'out/build/host-debug') --show-only=json-v1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $checkoutTests = @(($checkoutInventory | ConvertFrom-Json).tests.name)
+          $archiveTests = @(($archiveInventory | ConvertFrom-Json).tests.name)
+          $testDifferences = Compare-Object $checkoutTests $archiveTests -CaseSensitive
+          if ($testDifferences) {
+            $testDifferences | Format-Table -AutoSize
+            throw 'The source archive and checkout register different Host tests (<= checkout, => archive)'
+          }
+          Write-Host "Archive and checkout register the same $($checkoutTests.Count) Host tests"
           Write-Host 'Build host-debug'
           cmake --build --preset host-debug --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,5 +1,6 @@
 .agents/skills/rmec-development/SKILL.md
 .agents/skills/rmec-flash-readback/SKILL.md
+.clang-format
 .github/ISSUE_TEMPLATE/task.md
 .github/pull_request_template.md
 .github/workflows/build.yml
