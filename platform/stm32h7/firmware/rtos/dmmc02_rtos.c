@@ -17,9 +17,6 @@ bool dmmc02_bmi088_create_task(void);
 #ifdef RMEC_BMI088_EXAMPLE
 bool rmec_bmi088_example_create_task(void);
 #endif
-#ifdef RMEC_TOPIC_BOARD_BENCH
-bool rmec_topic_board_create(void);
-#endif
 
 #ifdef RMEC_DMMC02_UART_DIAGNOSTIC
 #include "dmmc02_uart_validation.h"
@@ -194,7 +191,8 @@ static void bootstrap_run(void *argument)
     }
 }
 
-_Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application)
+_Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
+                                bool (*create_diagnostic_task)(void))
 {
     rmec_rtos_diagnostics.stage = RTOS_INITIALIZING;
     rmec_status_t status = rmec_system_init(&rmec_system, &config);
@@ -248,11 +246,9 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application)
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());
 #endif
-#ifdef RMEC_TOPIC_BOARD_BENCH
-    if (!rmec_topic_board_create()) {
+    if (create_diagnostic_task != NULL && !create_diagnostic_task()) {
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
-#endif
     vTaskStartScheduler();
     startup_failure(RTOS_FAILURE_SCHEDULER_RETURN, RMEC_ERROR_INTERNAL);
 }

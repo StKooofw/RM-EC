@@ -430,8 +430,13 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
     elif "RMEC_CAN_BENCH" in effective:
         if "rmec_can_bench_application" not in nm_symbols(nm, elf, "defined"):
             raise ContractError("CAN application creator missing from linked image")
+    elif "RMEC_TOPIC_BOARD_BENCH" in effective:
+        creator = "rmec_topic_board_create"
+        if creator not in main_refs or creator not in nm_symbols(nm, elf, "defined"):
+            raise ContractError(f"Assembly entry does not bind Topic diagnostic {creator}")
     else:
         concrete = {
+            "rmec_topic_board_create",
             "rmec_wheeled_robot_create_task",
             "create_wheeled_robot_task",
             "rmec_can_bench_create_task",
@@ -669,6 +674,8 @@ def gate(args):
     exports = set()
     for item in l6:
         exports |= nm_symbols(args.nm, get_object(args.build, item), "defined")
+    if "rmec_topic_board_create" in imports:
+        raise ContractError("Runtime directly imports the Topic diagnostic rmec_topic_board_create")
     l6_imports = imports & exports
     if l6_imports:
         raise ContractError(f"Runtime references L6 exports {sorted(l6_imports)}")

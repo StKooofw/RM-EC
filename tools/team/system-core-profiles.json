@@ -1447,7 +1447,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_TOPIC_BOARD_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -1926,7 +1926,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_TOPIC_BOARD_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -2930,7 +2930,7 @@
         "RMEC_BOARD_C_RTOS",
         "RMEC_TOPIC_BOARD_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -3661,7 +3661,7 @@
         "RMEC_BOARD_C_RTOS",
         "RMEC_TOPIC_BOARD_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -3869,7 +3869,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_TOPIC_BOARD_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4672,7 +4672,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_TOPIC_BOARD_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -5863,7 +5863,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_TOPIC_BOARD_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -5953,7 +5953,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_TOPIC_BOARD_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [

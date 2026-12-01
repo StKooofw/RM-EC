@@ -16,6 +16,7 @@ extern uint32_t uart_board_c_mock_tick;
 
 static rmec_system_t system_state;
 static bool robot, can_bench, can_creation_failure, can_dispatched;
+static bool topic, topic_creation_failure, topic_created;
 static unsigned int tasks_created, applications_created, delays;
 static TickType_t scheduler_tick;
 static void (*bootstrap)(void *), (*can_task)(void *);
@@ -33,8 +34,14 @@ void HAL_ResumeTick(void) { TIM7->DIER = TIM_DIER_UIE; }
 void HAL_Delay(uint32_t ms) { (void)ms; abort(); }
 void __NOP(void)
 {
-    assert(can_creation_failure && tasks_created == 2U && applications_created == 0U);
-    assert(system_state.state == RMEC_SYSTEM_ERROR && !system_state.application_task_created);
+    assert(tasks_created == 2U && applications_created == 0U);
+    assert(!system_state.application_task_created);
+    if (topic_creation_failure) {
+        assert(topic_created && system_state.state == RMEC_SYSTEM_READY);
+        assert(!system_state.application_task_creation_attempted);
+    } else {
+        assert(can_creation_failure && system_state.state == RMEC_SYSTEM_ERROR);
+    }
     assert(delays == 0U && !can_dispatched);
     longjmp(scheduler_exit, 1);
 }
@@ -69,10 +76,20 @@ static rmec_status_t create_application(void *context)
     return RMEC_OK;
 }
 
+static bool create_topic(void)
+{
+    assert(topic && !topic_created && tasks_created == 2U);
+    assert(system_state.state == RMEC_SYSTEM_READY);
+    assert(!system_state.application_task_creation_attempted);
+    topic_created = true;
+    return !topic_creation_failure;
+}
+
 void vTaskStartScheduler(void)
 {
     assert(tasks_created == 2U && applications_created == (robot ? 1U : 0U));
-    assert(!can_creation_failure && system_state.state == RMEC_SYSTEM_READY);
+    assert(!can_creation_failure && !topic_creation_failure);
+    assert(topic_created == topic && system_state.state == RMEC_SYSTEM_READY);
     assert(system_state.application_task_created == (robot || can_bench));
     if (can_bench) {
         assert(can_task != NULL);
@@ -180,7 +197,9 @@ int main(int argc, char **argv)
     robot = strcmp(argv[1], "robot") == 0;
     can_creation_failure = strcmp(argv[1], "can-failure") == 0;
     can_bench = can_creation_failure || strcmp(argv[1], "can") == 0;
-    assert(robot || can_bench || strcmp(argv[1], "plain") == 0);
+    topic_creation_failure = strcmp(argv[1], "topic-failure") == 0;
+    topic = topic_creation_failure || strcmp(argv[1], "topic") == 0;
+    assert(robot || can_bench || topic || strcmp(argv[1], "plain") == 0);
     const rmec_system_application_t application = {
         .create_task = create_application,
         .context = &system_state,
@@ -196,7 +215,8 @@ int main(int argc, char **argv)
         selected_application = &application;
     }
     if (setjmp(scheduler_exit) == 0) {
-        board_c_rtos_start(&system_state, RMEC_OK, selected_application);
+        board_c_rtos_start(&system_state, RMEC_OK, selected_application, topic ? create_topic : NULL);
     }
+    assert(topic_created == topic);
     return 0;
 }

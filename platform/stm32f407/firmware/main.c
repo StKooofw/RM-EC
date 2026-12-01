@@ -22,6 +22,8 @@ static const rmec_system_application_t application = {
 };
 #elif defined(RMEC_CAN_BENCH)
 #include "assembly.h"
+#elif defined(RMEC_TOPIC_BOARD_BENCH)
+bool rmec_topic_board_create(void);
 #endif
 
 #ifdef RMEC_BOARD_C_IST8310_DIAGNOSTIC
@@ -129,15 +131,15 @@ int main(void)
 {
     rmec_status_t status = rmec_system_init(&system_state, &system_config);
 #ifdef RMEC_BOARD_C_RTOS
-    board_c_rtos_start(&system_state, status,
-#ifdef RMEC_WHEELED_ROBOT
-                       &application
+#if defined(RMEC_WHEELED_ROBOT)
+    board_c_rtos_start(&system_state, status, &application, NULL);
 #elif defined(RMEC_CAN_BENCH)
-                       &rmec_can_bench_application
+    board_c_rtos_start(&system_state, status, &rmec_can_bench_application, NULL);
+#elif defined(RMEC_TOPIC_BOARD_BENCH)
+    board_c_rtos_start(&system_state, status, NULL, rmec_topic_board_create);
 #else
-                       NULL
+    board_c_rtos_start(&system_state, status, NULL, NULL);
 #endif
-    );
 #else
     if (status == RMEC_OK) {
         status = rmec_system_start(&system_state);
