@@ -995,7 +995,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_DMMC02_UART_DIAGNOSTIC"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4249,7 +4249,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_DMMC02_UART_DIAGNOSTIC"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [

@@ -29,6 +29,14 @@ bool rmec_bmi088_example_create_task(void)
     return true;
 }
 
+#ifdef RMEC_SYSTEM_CORE_ISOLATED_UART_V1
+bool dmmc02_uart_validation_create_task(void)
+{
+    ++diagnostic_creations;
+    return true;
+}
+#endif
+
 static _Noreturn void check_startup(const rmec_system_application_t *application,
                                    bool (*create_diagnostic_task)(void))
 {
@@ -43,6 +51,8 @@ static _Noreturn void check_startup(const rmec_system_application_t *application
     expected_diagnostic = rmec_infra_create_task;
 #elif defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
     expected_diagnostic = rmec_bmi088_example_create_task;
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_UART_V1)
+    expected_diagnostic = dmmc02_uart_validation_create_task;
 #endif
     if (application != NULL || create_diagnostic_task != expected_diagnostic) {
         fprintf(stderr, "RTOS startup received an unexpected application or diagnostic callback\n");

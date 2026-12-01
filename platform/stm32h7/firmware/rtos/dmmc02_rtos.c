@@ -18,7 +18,7 @@ bool dmmc02_bmi088_create_task(void);
 bool rmec_bmi088_example_create_task(void);
 #endif
 
-#ifdef RMEC_DMMC02_UART_DIAGNOSTIC
+#if defined(RMEC_DMMC02_UART_DIAGNOSTIC) && !defined(RMEC_SYSTEM_CORE_ISOLATED_UART_V1)
 #include "dmmc02_uart_validation.h"
 #endif
 #ifdef RMEC_DMMC02_SPI_DIAGNOSTIC
@@ -214,7 +214,11 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
 #endif
-#ifdef RMEC_DMMC02_UART_DIAGNOSTIC
+#ifdef RMEC_SYSTEM_CORE_ISOLATED_UART_V1
+    if (create_diagnostic_task == NULL || !create_diagnostic_task()) {
+        startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
+    }
+#elif defined(RMEC_DMMC02_UART_DIAGNOSTIC)
     if (!dmmc02_uart_validation_create_task()) {
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
@@ -248,7 +252,7 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
     rmec_rtos_diagnostics.stage = RTOS_STARTING_SCHEDULER;
 #ifdef RMEC_SYSTEM_CORE_ISOLATED_INFRA
     configASSERT(create_diagnostic_task != NULL && create_diagnostic_task());
-#elif !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
+#elif !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088) && !defined(RMEC_SYSTEM_CORE_ISOLATED_UART_V1)
 #ifdef RMEC_INFRA_BENCH
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());

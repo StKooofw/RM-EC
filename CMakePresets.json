@@ -195,6 +195,16 @@
       "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
     },
     {
+      "name": "dmmc02-rtos-uart-debug",
+      "inherits": "dmmc02-rtos-debug",
+      "cacheVariables": { "RMEC_DMMC02_UART_DIAGNOSTIC": true }
+    },
+    {
+      "name": "dmmc02-rtos-uart-release",
+      "inherits": "dmmc02-rtos-release",
+      "cacheVariables": { "RMEC_DMMC02_UART_DIAGNOSTIC": true }
+    },
+    {
       "name": "dmmc02-rtos-fpu-debug",
       "displayName": "DMMC02 FreeRTOS FPU Diagnostic Debug",
       "inherits": "dmmc02-rtos-debug",
@@ -236,6 +246,8 @@
     { "name": "dmmc02-bmi088-release", "configurePreset": "dmmc02-bmi088-release" },
     { "name": "dmmc02-bmi088-dma-debug", "configurePreset": "dmmc02-bmi088-dma-debug" },
     { "name": "dmmc02-bmi088-dma-release", "configurePreset": "dmmc02-bmi088-dma-release" },
+    { "name": "dmmc02-rtos-uart-debug", "configurePreset": "dmmc02-rtos-uart-debug" },
+    { "name": "dmmc02-rtos-uart-release", "configurePreset": "dmmc02-rtos-uart-release" },
     { "name": "dmmc02-rtos-fpu-debug", "configurePreset": "dmmc02-rtos-fpu-debug" }
   ],
   "testPresets": [
