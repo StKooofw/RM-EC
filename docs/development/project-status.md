@@ -165,4 +165,10 @@ Codex 在归档时清理了九个托管检出。已按原路径、原分支和�
 
 候选提交没有推送，没有 PR，也没有合并。它只证明当前通信栈差集可以组合与构建，不代表独立审查门禁、线上集成或实板通过。实板状态继续 NOT TESTED，Issue #18 写入 BLOCKED。逐 PR 文件差集和 merge-base 记录、完整原始日志及 30 个产物 SHA-256 索引见主控外置证据目录 `E:/RM-EC-evidence/2026-11-30-pr-stack-retarget/`。
 
-PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd013201d28a54220a46f4e84c3d70b629ae78`。Push 与 PR Actions 均 10/10。独立审查 **REQUEST CHANGES**，待修复增量重链、归档成员同构建来源校验、直接目标构建 post-link 覆盖、缓存 profile 切换和 runtime include 对账五项。PR 保持开放并依赖 #7，未合并。该实现是受限 profile 切片，不代表完整 626 候选矩阵或旧诊断路径全覆盖。双板硬件 NOT TESTED，Issue #18 写入 BLOCKED。源码包复建证据见外置 `E:/RM-EC-evidence/2026-12-01-system-core-python-readability/` 和 `E:/RM-EC-evidence/2026-12-01-system-core-release-ndebug/`。 |
+PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd013201d28a54220a46f4e84c3d70b629ae78`。Push 与 PR Actions 均 10/10。独立审查 **REQUEST CHANGES**，待修复增量重链、归档成员同构建来源校验、直接目标构建 post-link 覆盖、缓存 profile 切换和 runtime include 对账五项。该审查快照中 PR 保持开放，基线为 #7。该实现是受限 profile 切片，不代表完整 626 候选矩阵或旧诊断路径全覆盖。双板硬件 NOT TESTED，Issue #18 写入 BLOCKED。源码包复建证据见外置 `E:/RM-EC-evidence/2026-12-01-system-core-python-readability/` 和 `E:/RM-EC-evidence/2026-12-01-system-core-release-ndebug/`。
+
+## 2026-12-01 develop 集成批次
+
+`develop` 从 `93ec76f6d7b449d34475d98623d6636725d0ed80` 前进到 `edb64797afef529c65ed5db61185a53d0e083590`。依次合入 #27 Board C RGB PWM、#4 双板 UART、#25 MC02 I2C 回归、#7 CAN/RS485、#20 MC02 SPI DMA 修复和 #9 UART 工装。每次以非作者独立技术 APPROVE、远端原始 head、实际差集和本地组合回归为合入依据。独立结论保存在项目审查对话。六个 GitHub 合并 SHA 均复跑 Host、两板 ARM Debug/Release 和同 SHA Actions。[完整盘点与证据](pr-dependencies.md#已核验的目标分支批次)
+
+`main` 的发布基线仍是 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#10/#11/#32 已转向 `develop` 并进入独立审查。#33 的 #7 基线已归集，仍待修订复审。Board C 的 PWM 波形、两板 UART 与 CAN 线侧、MC02 RS485 均为 **NOT TESTED**。Issue #18 的写入准入为 **BLOCKED**。相关硬件 Issue 仍开放。

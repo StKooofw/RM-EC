@@ -64,3 +64,13 @@
 本轮在新目录重新运行 Host，CTest **89/89 PASS**。C 板额外构建内环回、ADC 和联合传感器三个 Release 候选，均通过。`host.log` 和对应的 `*-build.log` 保留原始输出。
 
 目前没有第二只可用于 MC02 的探针、独立 CAN/RS485 对端或实际遥控和裁判设备。MC02 的方向控制和协议、两板实际 CAN 及异常恢复、整车应用验收仍 **BLOCKED**。本轮新增板端证据和限制已回填[路线图](roadmap.md)、[能力矩阵](capability-matrix.md)及[正式验收流程](../development/dual-board-validation.md)。
+
+## 2026-12-01 develop 软件集成
+
+- #27 合并 `660f2b7109e86f55532991589e6959d0d52dcb2a`，Host 90/90。两板 Robot Debug/Release 及 Board C Sensor PWM Debug/Release 6/6，18 个 ELF/MAP/HEX。[develop Actions 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46561671945)
+- #4 合并 `5fcde1a2458792ccc25e1834d24b95a308238214`，Host 103/103。两板 Robot Debug/Release 及 MC02 裁判 921600 Debug 5/5，15 个 ELF/MAP/HEX。Board C 的 TIM7 启动修复随 UART 合入。[develop Actions 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46561953594)
+- #25 合并 `34ffb2c1c67189138d4698ad633c761414988dba`，Host 105/105。两板 Robot Debug/Release 4/4，12 个 ELF/MAP/HEX。Host 列表包含 MC02 裸机与 RTOS 的 I2C1 组合读超时恢复回归。[develop Actions 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46562207113)
+- #7 合并 `af8d0573a7f63b2e821c633c9fcc49482a89c056`，Host 110/110，两板 Robot Debug/Release 和 CAN Debug 6/6，18 个 ELF/MAP/HEX。保留 #5/#6 原始祖先。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46562822113)
+- #20 合并 `b6386d680e035b9098827121c873a87d563a47b7`，Host 110/110、ClangCL DMA 1/1，两板 Robot Debug/Release 和 MC02 BMI088 DMA 5/5，15 个 ELF/MAP/HEX。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46563126517)
+- #9 合并 `edb64797afef529c65ed5db61185a53d0e083590`，Host 110/110，两板 Robot Debug/Release 和三份 UART RX 工装 7/7。RX 工装核验 ISR 向量、缓冲区布局和 ELF 重导 HEX。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46563483985)
+- Board C PWM 波形和 UART 输入、MC02 UART 921600 及 I2C 线侧本批 **NOT TESTED**。MC02 Flash 写入 **BLOCKED**。[PR 依赖与现场前置](../development/pr-dependencies.md)
