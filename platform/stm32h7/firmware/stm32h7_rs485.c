@@ -1,10 +1,9 @@
-#include "rmec_rs485.h"
 #include "stm32h7_rs485.h"
 #include "stm32h7xx_hal.h"
 
-static bool ready, tx_enabled;
+static const stm32h7_rs485_pins_t *v1_pins;
+static bool tx_enabled;
 static bool usart2_claimed;
-void dmmc02_rs485_pins(bool active, bool tx);
 
 static uint32_t lock_resources(void)
 {
@@ -72,8 +71,9 @@ void stm32h7_rs485_usart2_clock_stop(void)
     unlock_resources(mask);
 }
 
-static rmec_status_t start(bool enable_tx)
+rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enable_tx)
 {
+    if (!pins || !pins->pins) { return RMEC_ERROR_INVALID_PARAM; }
     rmec_status_t status = stm32h7_rs485_usart2_claim();
     if (status != RMEC_OK) { return status; }
     uint32_t brr;
@@ -86,26 +86,26 @@ static rmec_status_t start(bool enable_tx)
     USART2->BRR = brr;
     USART2->CR3 = enable_tx ? USART_CR3_DEM : 0U;
     USART2->CR1 = USART_CR1_UE | USART_CR1_RE | (enable_tx ? USART_CR1_TE : 0U);
-    dmmc02_rs485_pins(true, enable_tx);
+    pins->pins(true, enable_tx);
     tx_enabled = enable_tx;
-    ready = true;
+    v1_pins = pins;
     return RMEC_OK;
 }
 
-static void stop(void)
+void stm32h7_rs485_v1_stop(void)
 {
-    if (!ready) { return; }
-    dmmc02_rs485_pins(false, false);
+    if (!v1_pins) { return; }
+    v1_pins->pins(false, false);
     USART2->CR1 = 0;
     stm32h7_rs485_usart2_clock_stop();
-    ready = false;
+    v1_pins = NULL;
     stm32h7_rs485_usart2_release();
 }
 
-static rmec_status_t receive(uint8_t *byte)
+rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte)
 {
     if (!byte) { return RMEC_ERROR_INVALID_PARAM; }
-    if (!ready) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (!v1_pins) { return RMEC_ERROR_NOT_INITIALIZED; }
     const uint32_t status = USART2->ISR;
     if (status & (USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE | USART_ISR_PE)) {
         (void)USART2->RDR;
@@ -125,17 +125,16 @@ static bool wait_flag(uint32_t mask, uint32_t begin)
     return false;
 }
 
-static rmec_status_t send(const uint8_t *data, size_t size)
+rmec_status_t stm32h7_rs485_v1_send(const uint8_t *data, size_t size)
 {
     if (!data || size == 0U || size > 256U) { return RMEC_ERROR_INVALID_PARAM; }
-    if (!ready) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (!v1_pins) { return RMEC_ERROR_NOT_INITIALIZED; }
     if (!tx_enabled) { return RMEC_ERROR_NOT_SUPPORTED; }
     const uint32_t begin = HAL_GetTick();
     for (size_t i = 0; i < size; ++i) {
-        if (!wait_flag(USART_ISR_TXE_TXFNF, begin)) { stop(); return RMEC_ERROR_TIMEOUT; }
+        if (!wait_flag(USART_ISR_TXE_TXFNF, begin)) { stm32h7_rs485_v1_stop(); return RMEC_ERROR_TIMEOUT; }
         USART2->TDR = data[i];
     }
-    if (!wait_flag(USART_ISR_TC, begin)) { stop(); return RMEC_ERROR_TIMEOUT; }
+    if (!wait_flag(USART_ISR_TC, begin)) { stm32h7_rs485_v1_stop(); return RMEC_ERROR_TIMEOUT; }
     return RMEC_OK;
 }
-const rmec_rs485_port_t dmmc02_rs485 = {start, receive, send, stop};
