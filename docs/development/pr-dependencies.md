@@ -150,7 +150,7 @@ Findings require corrections for same-directory incremental rebuilds, same-build
 
 PR #8 新 head `a3885873e0b6f264fb279173d1da80db2c507ba7` 将已核验的 `develop` `6f2c151ae718802095268b0be07afec02ecfd6fc` 纳入祖先，PR 有效差集仍限治理文件和源码清单新增路径。旧冲突仅为双方源码路径新增，合并清单含 458 个唯一存在路径，并保留两侧原有顺序。Host 119/119；源码包 SHA-256 `6d8df8bd9194c802ce75decec6fd357c7ab3d97e2b3630f1e15eabc29f7c6563`，包内清单与检出清单一致，解包复建 Host 119/119，名称逐项相同。两板 BMI088、Robot Debug/Release、RTOS Release ARM 8/8。同 SHA push/PR Actions `46578267798` / `46578269653` 均 10/10，独立复审 APPROVE，随后以 merge commit `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 纳入 develop。
 
-PR #33 当前远端 head `4852ba89552ad10f03f979628ca925eda5e43659`，base 为 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`。PR/push Actions `46580264523` / `46580257852` 均 10/10。组合 Host 121/121、九个配置通过、四个直接 Robot/CAN bench 目标执行 post-link。源码清单含 470 条路径，ZIP 共 471 个文件成员。该 head 独立复审结论为 **REQUEST CHANGES**。
+PR #33 在 `develop` `bbc3d91ebba5bd0b42679aaa3300230e20aae41c` 上的审查快照为 `4852ba89552ad10f03f979628ca925eda5e43659`。PR/push Actions `46580264523` / `46580257852` 均 10/10。组合 Host 121/121、九个配置通过、四个直接 Robot/CAN bench 目标执行 post-link。源码清单含 470 条路径，ZIP 共 471 个文件成员。该 head 独立复审结论为 **REQUEST CHANGES**。
 
 
 ### 最新核验状态
@@ -158,7 +158,7 @@ PR #33 当前远端 head `4852ba89552ad10f03f979628ca925eda5e43659`，base 为 `
 - `main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，发布策略没有触发。`develop` 为 `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`。其增量已合入 #8 的治理文件。
 - #8 head `a3885873e0b6f264fb279173d1da80db2c507ba7` 独立复审 APPROVE，merge commit `bbc3d91ebba5bd0b42679aaa3300230e20aae41c`，同 SHA push/PR Actions `46578267798` / `46578269653` 各 10/10。软件包清单 458 个唯一且存在路径，源码 ZIP SHA-256 `6d8df8bd9194c802ce75decec6fd357c7ab3d97e2b3630f1e15eabc29f7c6563`，解包 Host 119/119，名称与 checkout 一致。两板 BMI088、Robot Debug/Release 和 RTOS Release ARM 8/8。
 - #26 已由 `6f2c151ae718802095268b0be07afec02ecfd6fc` 合并，目标 Actions `46576787675` 10/10，Host 119/119，两板 Robot Debug/Release 4/4。线侧 NOT TESTED。
-- #33 当前 head `4852ba89552ad10f03f979628ca925eda5e43659`，base 已改为 `develop`。PR 和 push Actions `46580264523` / `46580257852` 均 10/10。原五项门禁修订、#10 CAN fixture、#26 ADC 和 #8 治理增量组合 Host 121/121，配置九个矩阵均通过，四个 Robot/CAN bench 直接目标链接及 post-link 检查通过，ZIP manifest 有 470 条源码项，归档含 471 个文件成员且验证通过。工作树外证据 `E:/RM-EC-evidence/2026-12-01-target-integration/`。独立复审 **REQUEST CHANGES**。Release 编译选项 `-O3` 和 `-Os` 顺序互换后门禁仍通过，镜像发生变化。执行工作流正在修复。Issue #17 和所有硬件 Issue 保持开放。实板 NOT TESTED，Issue #18 写入 BLOCKED。
+- #33 的历史审查提交 `4852ba89552ad10f03f979628ca925eda5e43659` 以 `develop` 为 base。PR 和 push Actions `46580264523` / `46580257852` 均 10/10。原五项门禁修订、#10 CAN fixture、#26 ADC 和 #8 治理增量组合 Host 121/121，配置九个矩阵均通过，四个 Robot/CAN bench 直接目标链接及 post-link 检查通过，ZIP manifest 有 470 条源码项，归档含 471 个文件成员且验证通过。工作树外证据 `E:/RM-EC-evidence/2026-12-01-target-integration/`。独立复审 **REQUEST CHANGES**。Release 编译选项 `-O3` 和 `-Os` 顺序互换后门禁仍通过，镜像发生变化。执行工作流正在修复。Issue #17 和所有硬件 Issue 保持开放。实板 NOT TESTED，Issue #18 写入 BLOCKED。
 
 
 ### Middleware 与 CI 后续归集
