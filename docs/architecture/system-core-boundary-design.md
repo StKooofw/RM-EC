@@ -85,7 +85,7 @@ flowchart LR
 
 | 检查 | 通过判据 |
 | --- | --- |
-| 架构检查 | 在 `tools/team` 放置定向依赖检查并纳入已有 Python 测试发现。解析目标源清单和实际编译输入，拒绝 `components/system` 的 FreeRTOS、HAL、板级和应用 include，拒绝两板可复用 RTOS 运行时及 BSP 对 `application/`、`robots/`、`robot_ports.h` 的依赖。按下文检查两板运行时的具名未定义符号及链接依赖。用 ARM 对象符号表检查 H7 RS485 后端无 BSP 具名未定义符号，同时检查最终镜像的公开符号和向量归属。 |
+| 架构检查 | 在 `tools/team` 放置定向依赖检查并纳入已有 Python 测试发现。解析目标源清单和实际编译输入，拒绝 `components/system` 的 FreeRTOS、HAL、板级和应用 include，拒绝两板可复用 RTOS 运行时及 BSP 对 `application/`、`robots/`、`robot_ports.h` 的依赖。按下文检查两板运行时的具名未定义符号及链接依赖。从 Ninja Robot 链接命令提取对象和链接静态库成员，对其中位于 `platform/stm32*/firmware/` 根目录的 `stm32*.c` 外设后端，将未定义符号与同镜像 BSP 导出集合比较，拒绝外设后端对 BSP 符号的直接引用，同时保留 RTOS 子目录和入口对 BSP 的合法配置依赖。该检查验证链接符号边界，不负责拒绝 BSP 头文件包含。用 ARM 对象符号表检查 H7 RS485 后端无 BSP 具名未定义符号，同时检查最终镜像的公开符号和向量归属。 |
 | 启动 Host | 回归 Core 一次性 Platform/Board 初始化、`READY` 时仅一次创建及 `RUNNING` 前禁止启动端口。用板端启动替身验证任务顺序、失败时不启动调度器、普通镜像跳过应用创建、两板与 CAN bench 选择正确。复用 #12 的 Robot 首次派发 TIM7 与普通 RTOS 对照，并覆盖 H7 的 Bootstrap 上下文及 HAL/RTOS 双时基。 |
 | 端口与应用 Host | 跑全部 CTest。保留双板 Robot UART 和各档裁判波特率测试。执行 V1 RS485、Echo 工装和异步 USART2 寄存器替身，验证 V1 超时回滚、V1/异步双向 claim 冲突无副作用、DE 隔离、UART5 和共享 mux 不变以及重新领取。核对默认静默和失败后的输出门控。 |
 | 双板 ARM 与 CI | 干净目录执行两板 Robot Debug/Release、普通 RTOS Debug/Release 和裸机 Debug/Release。追加 Board C 的 Sensor V1、独立裸机诊断、两板 CAN bench、H7 UART V1 与 Robot 921600，以及 MC02 RS485 RX-only/Echo Debug/Release。校验同一 USART 多所有者构建拒绝、ELF 启动和强向量、MAP 静态任务及 RAM、HEX 地址和扇区。记录 CI 的完整 SHA、事件及结果，专项组合补充独立构建日志。 |
