@@ -114,8 +114,8 @@ set_source_files_properties(${entry} dmmc02_platform.c dmmc02_context.c
 if(RMEC_DMMC02_RTOS)
     include(rtos/integration.cmake)
 endif()
+add_subdirectory("${PROJECT_SOURCE_DIR}/components/uart" "${PROJECT_BINARY_DIR}/components/uart" EXCLUDE_FROM_ALL)
 if(RMEC_DMMC02_UART_DIAGNOSTIC)
-    add_subdirectory("${PROJECT_SOURCE_DIR}/components/uart" "${PROJECT_BINARY_DIR}/components/uart")
     target_compile_options(rmec_uart PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections -fstack-usage
         $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)
     set(uart_sources stm32h7_uart.c
@@ -127,6 +127,14 @@ if(RMEC_DMMC02_UART_DIAGNOSTIC)
     target_sources(${target} PRIVATE ${uart_sources})
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/tests/hardware")
     target_link_libraries(${target} PRIVATE rmec_uart)
+elseif(RMEC_WHEELED_ROBOT)
+    target_compile_options(rmec_uart_async PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
+        -fstack-usage $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)
+    set(uart_async_sources stm32h7_uart_async.c "${PROJECT_SOURCE_DIR}/bsp/dmmc02/rmec_uart_async.c")
+    set_source_files_properties(${uart_async_sources} PROPERTIES
+        COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-fstack-usage;$<$<CONFIG:Release>:-Os>")
+    target_sources(${target} PRIVATE ${uart_async_sources})
+    target_link_libraries(${target} PRIVATE rmec_uart_async)
 endif()
 if(RMEC_DMMC02_GPIO_V1)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_BINARY_DIR}/components/gpio")

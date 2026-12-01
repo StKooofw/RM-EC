@@ -18,13 +18,18 @@ typedef struct {
     rmec_wheel_config_t wheels[4]; /* left front, right front, left rear, right rear */
 } rmec_robot_config_t;
 extern const rmec_robot_config_t rmec_robot_bench_config, rmec_robot_fixture_config;
+enum { RMEC_ROBOT_REFEREE_TIMEOUT_MS = 500 };
 typedef struct {
     const rmec_robot_config_t *config;
     rmec_robot_command_t storage, command;
     rmec_topic_t topic;
     rmec_subscription_t cursor;
     rmec_daemon_t remote, referee_status, referee_power;
-    rmec_referee_t referee;
+    struct {
+        uint16_t limit_w, buffer_j;
+        float power_w;
+        bool enabled;
+    } referee;
     rmec_event_log_t log;
     rmec_motor_service_t motors;
     rmec_motor_t wheel_motor[4];
@@ -38,7 +43,10 @@ bool rmec_robot_motor_receive(rmec_robot_control_t *robot, const rmec_can_frame_
 rmec_status_t rmec_robot_read_can(rmec_robot_control_t *robot, const rmec_can_port_t *can,
                                   rmec_can_rx_t *rx, uint32_t now);
 bool rmec_robot_remote(rmec_robot_control_t *robot, const uint8_t packet[18], uint32_t stamp);
-void rmec_robot_referee(rmec_robot_control_t *robot, uint8_t byte, uint32_t now);
+void rmec_robot_publish_referee(rmec_robot_control_t *robot, const rmec_referee_t *sample,
+                                unsigned int accepted, uint32_t now);
+void rmec_robot_invalidate_remote(rmec_robot_control_t *robot, uint32_t now);
+void rmec_robot_invalidate_referee(rmec_robot_control_t *robot, uint32_t now);
 bool rmec_robot_step(rmec_robot_control_t *robot, uint32_t now, uint32_t elapsed,
                      bool armed, rmec_can_frame_t frames[2]);
 #endif

@@ -1,8 +1,8 @@
-#include "robot_ports.h"
+#include "robot_control.h"
 #include "rmec_dbus.h"
 #include "rmec_motor_dji.h"
 
-enum { REMOTE = 0, REFEREE_STATUS = 9, REFEREE_POWER = 10, REFEREE_TIMEOUT = 500, MOTOR_TIMEOUT = 50 };
+enum { REMOTE = 0, REFEREE_STATUS = 9, REFEREE_POWER = 10, MOTOR_TIMEOUT = 50 };
 
 bool rmec_robot_init(rmec_robot_control_t *robot, const rmec_robot_config_t *config)
 {
@@ -32,8 +32,8 @@ bool rmec_robot_init(rmec_robot_control_t *robot, const rmec_robot_config_t *con
 void rmec_robot_poll(rmec_robot_control_t *robot, uint32_t now, bool gap)
 {
     rmec_daemon_poll(&robot->remote, now, RMEC_REMOTE_TIMEOUT_MS, gap, REMOTE, &robot->log);
-    rmec_daemon_poll(&robot->referee_status, now, REFEREE_TIMEOUT, gap, REFEREE_STATUS, &robot->log);
-    rmec_daemon_poll(&robot->referee_power, now, REFEREE_TIMEOUT, gap, REFEREE_POWER, &robot->log);
+    rmec_daemon_poll(&robot->referee_status, now, RMEC_ROBOT_REFEREE_TIMEOUT_MS, gap, REFEREE_STATUS, &robot->log);
+    rmec_daemon_poll(&robot->referee_power, now, RMEC_ROBOT_REFEREE_TIMEOUT_MS, gap, REFEREE_POWER, &robot->log);
     rmec_motor_poll(&robot->motors, now, MOTOR_TIMEOUT, gap, &robot->log);
     robot->inhibit = robot->remote.state != RMEC_LINK_ONLINE || robot->referee_status.state != RMEC_LINK_ONLINE ||
                      robot->referee_power.state != RMEC_LINK_ONLINE;
@@ -90,64 +90,34 @@ bool rmec_robot_remote(rmec_robot_control_t *robot, const uint8_t packet[18], ui
     return true;
 }
 
-static void referee_at(rmec_robot_control_t *robot, uint8_t byte, uint32_t stamp, uint32_t now)
+void rmec_robot_publish_referee(rmec_robot_control_t *robot, const rmec_referee_t *sample,
+                                unsigned int accepted, uint32_t now)
 {
-    rmec_referee_t *rx = &robot->referee;
-    const unsigned int accepted = rmec_referee_feed(rx, byte, stamp);
-    if ((accepted & RMEC_REFEREE_STATE) && now - rx->state_ms < REFEREE_TIMEOUT) {
-        rmec_daemon_feed(&robot->referee_status, rx->state_ms, REFEREE_STATUS, &robot->log);
-        robot->inhibit |= !rx->enabled || rx->limit_w == 0U;
+    if ((accepted & RMEC_REFEREE_STATE) && now - sample->state_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS) {
+        robot->referee.enabled = sample->enabled;
+        robot->referee.limit_w = sample->limit_w;
+        rmec_daemon_feed(&robot->referee_status, sample->state_ms, REFEREE_STATUS, &robot->log);
+        robot->inhibit |= !sample->enabled || sample->limit_w == 0U;
     }
-    if ((accepted & RMEC_REFEREE_POWER) && now - rx->power_ms < REFEREE_TIMEOUT) {
-        rmec_daemon_feed(&robot->referee_power, rx->power_ms, REFEREE_POWER, &robot->log);
-        robot->inhibit |= rx->buffer_j == 0U;
+    if ((accepted & RMEC_REFEREE_POWER) && now - sample->power_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS) {
+        robot->referee.power_w = sample->power_w;
+        robot->referee.buffer_j = sample->buffer_j;
+        rmec_daemon_feed(&robot->referee_power, sample->power_ms, REFEREE_POWER, &robot->log);
+        robot->inhibit |= sample->buffer_j == 0U;
     }
 }
 
-void rmec_robot_referee(rmec_robot_control_t *robot, uint8_t byte, uint32_t now)
+void rmec_robot_invalidate_remote(rmec_robot_control_t *robot, uint32_t now)
 {
-    referee_at(robot, byte, now, now);
-}
-
-static void referee_gap(rmec_robot_control_t *robot, uint32_t now)
-{
-    robot->referee.used = 0;
-    rmec_daemon_poll(&robot->referee_status, now, REFEREE_TIMEOUT, true, REFEREE_STATUS, &robot->log);
-    rmec_daemon_poll(&robot->referee_power, now, REFEREE_TIMEOUT, true, REFEREE_POWER, &robot->log);
+    rmec_daemon_poll(&robot->remote, now, RMEC_REMOTE_TIMEOUT_MS, true, REMOTE, &robot->log);
     robot->inhibit = true;
 }
 
-void rmec_robot_read_input(rmec_robot_control_t *robot, const rmec_robot_ports_t *ports,
-                           bool scheduler_gap, rmec_robot_input_stats_t *stats)
+void rmec_robot_invalidate_referee(rmec_robot_control_t *robot, uint32_t now)
 {
-    uint8_t dbus[18];
-    uint32_t stamp;
-    if (ports->dbus_read(dbus, &stamp) && !scheduler_gap &&
-        rmec_time_now_ms(ports->time) - stamp < RMEC_REMOTE_TIMEOUT_MS) {
-        (void)rmec_robot_remote(robot, dbus, stamp);
-    }
-    if (scheduler_gap) { referee_gap(robot, rmec_time_now_ms(ports->time)); }
-    for (unsigned int i = 0; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT; ++i) {
-        uint8_t byte;
-        bool gap;
-        const bool ready = ports->referee_read(&byte, &stamp, &gap);
-        if (!ready && !gap) { return; }
-        const uint32_t now = rmec_time_now_ms(ports->time);
-        if (gap) {
-            ++stats->stream_gaps;
-            referee_gap(robot, now);
-        }
-        if (!ready) { return; }
-        const uint32_t age = now - stamp;
-        if (age > stats->max_age_ms) { stats->max_age_ms = age; }
-        if (scheduler_gap || age >= REFEREE_TIMEOUT) {
-            ++stats->stale_bytes;
-            robot->referee.used = 0;
-        } else {
-            referee_at(robot, byte, stamp, now);
-        }
-    }
-    ++stats->drain_limit_hits;
+    rmec_daemon_poll(&robot->referee_status, now, RMEC_ROBOT_REFEREE_TIMEOUT_MS, true, REFEREE_STATUS, &robot->log);
+    rmec_daemon_poll(&robot->referee_power, now, RMEC_ROBOT_REFEREE_TIMEOUT_MS, true, REFEREE_POWER, &robot->log);
+    robot->inhibit = true;
 }
 
 bool rmec_robot_step(rmec_robot_control_t *robot, uint32_t now, uint32_t elapsed,
@@ -155,15 +125,16 @@ bool rmec_robot_step(rmec_robot_control_t *robot, uint32_t now, uint32_t elapsed
 {
     const rmec_topic_result_t result = rmec_topic_read(&robot->topic, &robot->cursor, &robot->command,
                                                        now, RMEC_REMOTE_TIMEOUT_MS);
-    const bool command_valid = (result == RMEC_TOPIC_NEW || result == RMEC_TOPIC_SAME) && robot->command.enabled;
-    const rmec_referee_t *rx = &robot->referee;
+    const bool command_valid = robot->remote.state == RMEC_LINK_ONLINE &&
+        (result == RMEC_TOPIC_NEW || result == RMEC_TOPIC_SAME) && robot->command.enabled;
     robot->scale = 0;
     if (robot->referee_status.state == RMEC_LINK_ONLINE && robot->referee_power.state == RMEC_LINK_ONLINE &&
-        now - robot->referee_status.last_ms < REFEREE_TIMEOUT &&
-        now - robot->referee_power.last_ms < REFEREE_TIMEOUT && rx->enabled && rx->limit_w != 0U) {
-        const float budget = 0.9f * rx->limit_w;
-        robot->scale = rx->power_w > budget ? budget / rx->power_w : 1.0f;
-        if (rx->buffer_j < 20U) { robot->scale *= rx->buffer_j / 20.0f; }
+        now - robot->referee_status.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS &&
+        now - robot->referee_power.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS &&
+        robot->referee.enabled && robot->referee.limit_w != 0U) {
+        const float budget = 0.9f * robot->referee.limit_w;
+        robot->scale = robot->referee.power_w > budget ? budget / robot->referee.power_w : 1.0f;
+        if (robot->referee.buffer_j < 20U) { robot->scale *= robot->referee.buffer_j / 20.0f; }
     }
     armed = armed && !robot->inhibit && command_valid && robot->scale > 0 && elapsed > 0 && elapsed < MOTOR_TIMEOUT;
     for (unsigned int i = 0; i < 4; ++i) {

@@ -32,6 +32,7 @@ rmec_status_t rmec_system_init(rmec_system_t *system, const rmec_system_config_t
         config->time == NULL || config->time->now_ms == NULL || config->time->delay_ms == NULL) {
         return rmec_system_fail(system, RMEC_ERROR_INVALID_PARAM, RMEC_MODULE_SYSTEM, NULL);
     }
+    system->time = config->time;
 
     rmec_status_t status = config->platform_init();
     if (status != RMEC_OK) {
@@ -45,6 +46,34 @@ rmec_status_t rmec_system_init(rmec_system_t *system, const rmec_system_config_t
     }
     system->state = RMEC_SYSTEM_BOARD_READY;
     system->state = RMEC_SYSTEM_READY;
+    return RMEC_OK;
+}
+
+rmec_status_t rmec_system_create_application_task(
+    rmec_system_t *system, const rmec_system_application_t *application)
+{
+    if (system == NULL) {
+        return RMEC_ERROR_INVALID_PARAM;
+    }
+    if (system->state != RMEC_SYSTEM_READY) {
+        return RMEC_ERROR_NOT_INITIALIZED;
+    }
+    if (system->application_task_creation_attempted) {
+        return rmec_system_fail(system, RMEC_ERROR_BUSY, RMEC_MODULE_SYSTEM, system->time);
+    }
+
+    system->application_task_creation_attempted = true;
+    if (application == NULL || application->create_task == NULL) {
+        return rmec_system_fail(system, RMEC_ERROR_NOT_INITIALIZED, RMEC_MODULE_SYSTEM,
+                                system->time);
+    }
+
+    const rmec_status_t status = application->create_task(application->context);
+    if (status != RMEC_OK) {
+        return rmec_system_fail(system, status, RMEC_MODULE_SYSTEM, system->time);
+    }
+
+    system->application_task_created = true;
     return RMEC_OK;
 }
 

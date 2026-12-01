@@ -23,6 +23,14 @@ static bool motors(rmec_robot_control_t *robot, uint32_t now)
     }
     return true;
 }
+static void referee(rmec_robot_control_t *robot, uint32_t now)
+{
+    rmec_referee_t parser = {0};
+    unsigned int accepted = 0;
+    for (size_t i = 0; i < sizeof status; ++i) { accepted |= rmec_referee_feed(&parser, status[i], now); }
+    for (size_t i = 0; i < sizeof power; ++i) { accepted |= rmec_referee_feed(&parser, power[i], now); }
+    rmec_robot_publish_referee(robot, &parser, accepted, now);
+}
 int main(void)
 {
     rmec_robot_control_t robot;
@@ -35,8 +43,7 @@ int main(void)
     uint8_t invalid_remote[18] = {0, 0xa4, 0x34, 0, 1, 0x58, [12] = 2};
     CHECK(!rmec_robot_remote(&robot, invalid_remote, initial + 1U));
     CHECK(robot.remote.last_ms == initial && robot.topic.sequence == 1U);
-    for (size_t i = 0; i < sizeof status; ++i) { rmec_robot_referee(&robot, status[i], initial); }
-    for (size_t i = 0; i < sizeof power; ++i) { rmec_robot_referee(&robot, power[i], initial); }
+    referee(&robot, initial);
     rmec_robot_poll(&robot, 1, false);
     CHECK(rmec_robot_step(&robot, 1, 3, true, tx) && tx[0].id == 0x200 && tx[0].data[0] != 0);
     printf("normal rpm=%d scale=%.3f can=%03x\n", robot.target_rpm[0], robot.scale, (unsigned int)tx[0].id);
@@ -60,8 +67,7 @@ int main(void)
     CHECK(robot.wheel_motor[0].capabilities.effort_limit == 10000);
     CHECK(robot.wheel_motor[1].capabilities.effort_limit == 16384);
     CHECK(rmec_robot_remote(&robot, dbus, 10));
-    for (size_t i = 0; i < sizeof status; ++i) { rmec_robot_referee(&robot, status[i], 10); }
-    for (size_t i = 0; i < sizeof power; ++i) { rmec_robot_referee(&robot, power[i], 10); }
+    referee(&robot, 10);
     const uint8_t ids[] = {7, 2, 5, 4};
     for (size_t i = 0; i < 4; ++i) {
         const rmec_can_frame_t feedback = {.id = (uint16_t)(0x200U + ids[i]), .length = 8,
