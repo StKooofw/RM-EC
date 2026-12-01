@@ -21,6 +21,9 @@ jobs:
       - name: Python engineering tests
         shell: pwsh
         run: python -m unittest discover -s tools/team -p "test_*.py"
+      - name: RA-03g UART evidence tests
+        shell: pwsh
+        run: python -m unittest discover -s tests/diagnostics/ra03g -p "test_*.py" -v
       - name: LLVM format and static analysis
         shell: pwsh
         run: ./tools/team/check-increment.ps1
