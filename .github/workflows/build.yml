@@ -142,6 +142,12 @@ jobs:
             deps: dmmc02-deps
           - preset: dmmc02-rtos-uart-release
             deps: dmmc02-deps
+          - preset: f407-debug
+            deps: board-c-deps
+            adc: true
+          - preset: dmmc02-debug
+            deps: dmmc02-deps
+            adc: true
           - preset: dmmc02-debug
             deps: dmmc02-deps
             rs485: true
@@ -173,6 +179,7 @@ jobs:
           $boardOptions = @()
           if ('${{ matrix.rs485 }}' -eq 'true') { $boardOptions += '-DRMEC_RS485_BENCH=ON' }
           if ('${{ matrix.uart_v1 }}' -eq 'true') { $boardOptions += '-DRMEC_DMMC02_UART_DIAGNOSTIC=ON' }
+          if ('${{ matrix.adc }}' -eq 'true') { $boardOptions += '-DRMEC_ADC_BENCH=ON' }
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2

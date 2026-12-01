@@ -1,5 +1,4 @@
 #include "rmec_adc.h"
-#include <stdbool.h>
 
 extern const rmec_adc_port_t rmec_board_adc;
 volatile struct {
@@ -7,12 +6,19 @@ volatile struct {
     rmec_status_t init, status[3];
     uint32_t pin_mv[3];
     uint16_t raw[3];
+    rmec_status_t first_init;
 } rmec_adc_observation;
 
 void rmec_adc_observe(void)
 {
-    rmec_adc_observation.init = rmec_board_adc.start();
-    if (rmec_adc_observation.init != RMEC_OK) { return; }
+    rmec_status_t status = rmec_board_adc.start();
+    rmec_adc_observation.first_init = status;
+#ifdef STM32H723xx
+    /* The H723 backend releases ADC12 on startup timeout. Retry once. */
+    if (status == RMEC_ERROR_TIMEOUT) { status = rmec_board_adc.start(); }
+#endif
+    rmec_adc_observation.init = status;
+    if (status != RMEC_OK) { return; }
     for (unsigned int pass = 0; pass < 32U; ++pass) {
         for (unsigned int i = 0; i < rmec_board_adc.input_count; ++i) {
             uint16_t raw;
