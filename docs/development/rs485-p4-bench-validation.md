@@ -86,7 +86,35 @@ cmake --build out/build/rs485-validation-async-tx-debug
 
 对端侧响应超时按外部记录的等待窗判定，命令 `4` 验证的是 USART 发送请求期限。部分发送试次另记对端实际收到的完整字节、损坏或不可判定的尾部、对端有无业务确认以及恢复后新序号的结果。业务协议及设备未确认时，设备事务状态保留 **UNKNOWN**。
 
-### 现场记录字段
+### 离线事务核对
+
+`tools/team/rs485_p4_audit.py` 接收板端快照窗和对端日志窗。每个会话使用同一次 MCU 启动和预先编号的 `1..expected_trials` 试次。两个 JSON 文件都包含 `session`、`expected_trials` 和 `windows`。每个窗只对应一个提交和终态，回显序号在会话内唯一。缺失试次保留原编号。记录文件可乱序，工具按试次号核对。另存原始调试器读数和对端采集，再将所需字段整理为两个 JSON。
+
+| 文件 | `windows` 每项字段 |
+| --- | --- |
+| 板端 | `trial`、`kind`（`echo`、`cancel`、`timeout` 或 `recovery_echo`）、`before`、`after` 和 `snapshot_reads`。恢复回显还需 `after_restart`，它是命令 `1` 成功且新代 START GAP 已消费的 RX-only 快照。`before` 是接着执行命令 `2` 并消费下一代 START GAP 后的快照。恢复检查点之间保持总线静默。 |
+| 对端 | `trial`、`begin_record`、`end_record`、`tx_hex`（触发回显的请求）、`rx_hex`（对端收到的全部字节）和 `probe_tx_hex`（可选的单字节回送刺激）。边界使用同一原始记录中的编号，包含开始项、排除结束项。用采集开始和结束标记记录零字节窗。试次窗须按记录顺序排列且互不重叠。用连续十六进制表示字节，`""` 表示观察窗完整且零字节，`null` 表示该方向未采到。命令 `3`、`4` 的 `tx_hex` 在完整的对端窗中为 `""`。 |
+
+快照保留观测结构中的字段名和整数值，布尔字段用 JSON `true` 或 `false`。每个检查点保留 `commands`、`tx_accepted`、`terminals`、`rx_bytes`、`rx_gaps`、`rx_generation`、`gap_flags`、`tx_armed`、`run_status` 和 `command_status`。`after` 还需完整的 `terminal`、`tx_started_ms`、`tx_terminal_ms` 和 `first_rx`。`terminal.outcome` 和 `terminal.end_requested` 用去掉 C 枚举前缀的名称，例如 `COMPLETE`、`INTERRUPTED`、`FAULT`、`NONE`、`CANCEL`、`TIMEOUT`。`terminal.link.de` 用枚举整数 `0`（未知）、`1`（低）、`2`（高）。起始无终态用 `null`，其余 `before.terminal` 保留上一次票据。`after.first_rx.seen` 为假时，工具输出空的字节、代次和时标。为真的记录需要同一窗的对端回送字节。对端先观察本次板端发送结束，送单字节刺激并抓取 `first_rx` 后再开始下一笔。
+
+观测结构由前台逐字段更新，没有 seqlock。在已批准的调试会话中，于刺激之间留出静默区间，为每个检查点分别执行两次完整的 GDB 内存转储，并保留原始命令和各自的文件。当前 MC02 ARM GCC 镜像使用 108 字节的小端布局。用同一镜像的 ELF 检查 `ptype /o rmec_rs485_bench_observation_t` 与 `p sizeof(rmec_rs485_bench_observation_t)` 后再采集。
+
+```gdb
+dump binary memory trial1-before-a.bin (char *)&rmec_rs485_bench_observation (char *)(&rmec_rs485_bench_observation + 1)
+dump binary memory trial1-before-b.bin (char *)&rmec_rs485_bench_observation (char *)(&rmec_rs485_bench_observation + 1)
+```
+
+按试次编号和实际采集顺序拼接各个原始二进制转储。普通试次依次为 `before`、`after`，恢复试次依次为 `after_restart`、`before`、`after`。每个检查点的两份转储均须早于下一检查点的第一份转储。板端 JSON 顶层填写 `"snapshot_size": 108`。每项 `snapshot_reads` 以检查点名为键，值为两份转储在拼接文件中的字节起点，例如 `"before": [0, 108]`。工具检查窗内和跨窗顺序、复读字节一致性，以及解析字段与 JSON 的一致性。原始转储和会话日志提供独立采集的出处。两份相同字节只能证明观察到一致读数，无法建立原子快照。
+
+```powershell
+python tools/team/rs485_p4_audit.py board-windows.json peer-windows.json --board-raw gdb-observation-reads.bin --peer-raw peer-capture.log > audit.json
+```
+
+输出记录两个输入窗和原始输入的 SHA-256。省略 `--board-raw` 时，缺少复读的试次保留为 `UNKNOWN`。当对端采集器直接生成 JSON 窗时可省略 `--peer-raw`。整理时标注的窗边界和对端字节由现场记录者对照原件核实。退出码 `0` 表示全部记录一致，`1` 表示 `MISMATCH` 或 `UNKNOWN`，`2` 表示输入错误。
+
+`isolation_confirmed` 只可由强制隔离的 `FAULT` 终态置位。未获 TC 确认的装载尾部、缺窗和无法关联的首字节保留为未知。如果前一笔尚未确认的内容只涉及旧尾部和对端接收，且有完整的板端票据、已确认的强制隔离、TX/FAULT GAP 和连续的恢复检查点，可以单独得到新回显的 `MATCH`。旧试次和会话汇总仍为 `UNKNOWN`。缺少复读、票据或恢复记录时，恢复试次也保留为未知。工具只比较 MCU 的同域毫秒时序，DE、TC 和 A/B 释放的物理时序在报告中标为 `NOT_ASSESSED`。
+
+### 归档字段
 
 原始采样、接线照片、串口日志、ELF/MAP/HEX 和 RAM 快照放在仓库外的同一试次目录。将下列字段填入记录，两个时钟域分别保存原始时间。
 
