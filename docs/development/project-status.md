@@ -187,4 +187,11 @@ PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd0
 
 `develop` 软件基线推进到 `d2c8e5b90c0e23c971017ad41e35d59766d5f684`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#33 将受审配置的 System Core 回调与运行时门禁接入两板。#35 让 BSP 持有公开 RS485 V1 端口，V1 和异步路径共用 P4 描述和 USART2 所有权。#34 承接 #3 的通用指南增量，原取证附录由专项负责人受控管理。
 
-最新合并基线 Host 127/127，Actions 10/10。Issue #17 继续追踪诊断配置覆盖、双板实际运行和架构验收。Issue #13 的正式 Robot 对 Motor Supervision 的消费设计已发往架构与工程工作流。Board C / DM-MC02 的 UART、CAN 及 MC02 RS485 实板新增项目为 **NOT TESTED**，Issue #18 的 MC02 独立只读和写入为 **BLOCKED**。 [准确合并 SHA 和软件证据](../architecture/execution-log.md)
+当时合并基线 Host 127/127，Actions 10/10。Issue #17 继续追踪诊断配置覆盖、双板实际运行和架构验收。Board C / DM-MC02 的 UART、CAN 及 MC02 RS485 实板新增项目为 **NOT TESTED**，Issue #18 的 MC02 独立只读和写入为 **BLOCKED**。 [准确合并 SHA 和软件证据](../architecture/execution-log.md)
+
+
+### 轮式 Robot 监督及 UART V1 回归修复
+
+#39 恢复 DM-MC02 裸机 UART V1 的 Debug/Release 配置，保留同步与异步端口所有权互斥。合并至 `3fe3ac2f4a6c57c1de550130a2a2e017febb2af3`，源码包 Host 127/127，发布 ARM 10/10，六种 UART V1 兼容镜像通过。 [合并 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46605049712)
+
+#38 的轮式 Robot 监督已合入 `a96b02bfa56fde6a9368afc029ee9c48231c81ab`。独立复审确认最终输出阶段超预算时正确记录故障，下一健康周期才恢复。源码包与检出 Host 各 139/139，双板 Robot Debug/Release 4/4。现场观测项目见[集中验收](HARDWARE_ACCEPTANCE.md#轮式-robot-电机监督)。 [合并 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46606929996)
