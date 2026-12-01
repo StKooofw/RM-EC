@@ -379,10 +379,13 @@ def verify_runtime_options(args, record, effective):
     if args.board == "board_c":
         expected += ["-Og" if args.config == "Debug" else "-Os", "-std=c11"]
     else:
-        expected += ["-Og", "-g3"] if args.config == "Debug" else ["-Os"]
+        if args.config == "Debug":
+            expected += ["-Og", "-g3"]
+        elif "RMEC_DMMC02_REFEREE_921600" not in effective:
+            expected.append("-Os")
         expected += ["-Wall", "-Wextra", "-Werror", "-std=c11", "-Wall", "-Wextra", "-Werror"]
     expected_counts = Counter(expected)
-    for origin, command in runtime_commands(args, record):
+    for origin, command in object_compile_commands(args, record):
         actual_includes, flags = runtime_compile_options({**record, "command": command})
         if actual_includes != expected_includes:
             raise ContractError(
@@ -407,13 +410,30 @@ def verify_runtime_options(args, record, effective):
                 )
 
 
-def runtime_commands(args, record):
+def object_compile_commands(args, record):
     yield "compile_commands.json", record["command"]
     obj = get_object(args.build, record).relative_to(args.build).as_posix()
     command = subprocess.check_output(
         [args.ninja, "-C", args.build, "-t", "commands", "-s", obj], text=True
     )
     yield "Ninja", exactly_one(command.splitlines(), f"Ninja compiler command for {obj}")
+
+
+def verify_referee_921600_assembly(args, db, linked_objects):
+    macro = "RMEC_DMMC02_REFEREE_921600"
+    source = args.source / "robots/wheeled/assembly.c"
+    assembly = exactly_one(
+        [
+            row for row in db
+            if Path(row["file"]).resolve() == source
+            and get_object(args.build, row) in linked_objects
+        ],
+        f"linked compile record for {source}",
+    )
+    for origin, command in object_compile_commands(args, assembly):
+        definitions = actual_definitions({**assembly, "command": command})
+        if macro not in definitions or re.search(rf'(?:^|\s)-U\s*"?{macro}(?=["\s]|$)', command):
+            raise ContractError(f"Robot assembly is missing an active {macro} in {origin}")
 
 
 def verify_diagnostic_entry_relocations(output, startup, creator):
@@ -753,6 +773,8 @@ def gate(args):
                 relocations, f"{args.board}_rtos_start", DIAGNOSTIC_CREATORS[option]
             )
         if robot_objects is not None:
+            if args.config == "Release" and "RMEC_DMMC02_REFEREE_921600" in effective:
+                verify_referee_921600_assembly(args, db, robot_objects)
             verify_layer_objects(args, robot_objects, exports)
         if firmware_artifacts(args)[0].exists():
             raise ContractError("Pre-link gate found a stale ELF at the registered link output")
