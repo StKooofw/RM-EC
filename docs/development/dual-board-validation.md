@@ -14,7 +14,7 @@ python tools/debug/firmware_evidence.py inspect board_c <candidate.hex>
 python tools/debug/firmware_evidence.py inspect dmmc02 <candidate.hex>
 ```
 
-2026-11-28 的 Board C Robot 两种构建均涉及 Sector 0 和 1，MC02 两种构建均在 Sector 0 内。Board C 正式 Robot 下载须为 Sector 0 和 1 分别建立两份读回及恢复预期。本轮在 C 板实际验证了 Debug／Release 下载、整扇区读回、静默运行和普通固件恢复。Sector 1 含大量既有数据，恢复使用交叉复核的完整快照。 [板端验收记录](../architecture/execution-log.md#c-板链路恢复与当前固件验收--2026-11-28)
+2026-11-28 的 Board C Robot 两种构建均涉及 Sector 0 和 1，MC02 两种构建均在 Sector 0 内。该批次的写前读回和恢复预期覆盖 Sector 0 和 1。后续 Board C 镜像须以当前 HEX 确定覆盖范围，在两个独立会话中完整读取每个涉写扇区，分别核对写后预期与恢复预期。本轮在 C 板实际验证了 Debug／Release 下载、整扇区读回、静默运行和普通固件恢复。Sector 1 含大量既有数据，恢复使用交叉复核的完整快照。 [板端验收记录](../architecture/execution-log.md#c-板链路恢复与当前固件验收--2026-11-28)
 
 ## 身份、备份、下载与恢复
 
