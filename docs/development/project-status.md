@@ -207,3 +207,13 @@ PR #51 经独立技术复审批准，合入 `develop` 的 `8b16d2a7e3275546617c8
 PR #53 经独立技术复审批准，合入 `develop` 的 `0aed109ba196a5b60788fb05abca3b873b78fd55`。合并基线 Host 149/149、#52 对账回归 8/8，双板 Robot 和六个 BMI088 ARM 构建共 10/10。两板独立 BMI088 示例及 DM-MC02 专用 SPI2 DMA 示例已纳入运行时门禁。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 24/24](https://github.com/StKooofw/RM-EC/actions/runs/46643389099)
 
 PR #54 经独立技术复审批准，合入 `develop` 的 `f91654bcdba400487e6d213a0622e2d0c07e5a79`。合并基线 Host 150/150、UART 专项 8/8、ARM 10/10。DM-MC02 独立 RTOS UART V1 Debug/Release 已纳入运行时门禁。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 26/26](https://github.com/StKooofw/RM-EC/actions/runs/46645903401)
+
+## 最新集成状态
+
+`develop` 当前为 `8a2677f4cc0e151066ec8ec8ba629683877a9520`，发布分支 `main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
+
+- #55 的已审 head `ebdecac5a5f7a49672772f836700166a1c43c80c` 合入 `ddf41942cf68692e235a1f532a579340e1cea423`。MC02 921600 Robot Release 保留 `-O3`，通过 NDEBUG 装配回归和错误波特率负控。合并 Actions 27/27。
+- #56 的已审 head `de970c0f410202f9250162dec180503663243a98` 合入 `3a59d151455eef480512d1583f2ed184ff787362`。CAN 静默过滤对账覆盖末序号和过滤类别缺失，聚合工具不判定 ACK、Bus-Off 或物理错误。合并 Actions 27/27。
+- #57 的已审 head `c4eb8ead791c0dbd40bd71b97a668c6d48da1ff8` 合入 `8a2677f4cc0e151066ec8ec8ba629683877a9520`。P4 离线对账核对终态票据、TC 前缀、接收周转和双份原始快照。末尾未确认的发送字节及物理 DE/TC/A/B 时序均不会由软件计数宣称通过。合并 Actions 27/27，Host 150/150、Python 28/28、专项 10/10。
+
+线侧状态仍按[集中硬件验收](HARDWARE_ACCEPTANCE.md)单项登记。双板新增通信实测 **NOT TESTED**，MC02 Flash 写入 **BLOCKED**。Issue #13–#18 均开放。既有 CAN、RS485 离线核对工作包见[依赖台账](pr-dependencies.md)和后续 PR。
