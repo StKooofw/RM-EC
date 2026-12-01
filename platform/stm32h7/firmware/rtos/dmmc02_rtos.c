@@ -242,6 +242,9 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
         }
     }
     rmec_rtos_diagnostics.stage = RTOS_STARTING_SCHEDULER;
+#ifdef RMEC_SYSTEM_CORE_ISOLATED_INFRA
+    configASSERT(create_diagnostic_task != NULL && create_diagnostic_task());
+#else
 #ifdef RMEC_INFRA_BENCH
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());
@@ -249,6 +252,7 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
     if (create_diagnostic_task != NULL && !create_diagnostic_task()) {
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
+#endif
     vTaskStartScheduler();
     startup_failure(RTOS_FAILURE_SCHEDULER_RETURN, RMEC_ERROR_INTERNAL);
 }

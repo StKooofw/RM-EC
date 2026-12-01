@@ -199,3 +199,5 @@ PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd0
 ### System Core RTOS 运行时链接边界
 
 PR #49 的 `1bf6513d83e91690e4a098df15f6a136440fca3d` 经独立技术复审批准，合入 `develop` 的 `b8ac763579e152a4d3767ef1c7264d67a318005e`。该基线 Host 139/139，两板 Robot Debug/Release 4/4。链接边界检查覆盖已有独立运行时目标的配置，其他诊断保留分阶段迁移。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46629216397)
+
+PR #50 的 `34a46e5762f6579aef7fe3606be88373d83c27cf` 经独立技术复审批准，合入 `develop` 的 `a83c3386989d243076fc24eea2e52023edaf335d`。合并基线 Host 143/143，两板 Robot 和 Topic Debug/Release 8/8，八份 HEX 与 ELF 重导出一致。两板 Topic 进入独立运行时门禁，Host 编译真实固件入口验证 Topic 回调交接。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 16/16](https://github.com/StKooofw/RM-EC/actions/runs/46635441278)

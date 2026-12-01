@@ -1,20 +1,21 @@
 import unittest
 
-from system_core_gate import ContractError, verify_topic_entry_relocations
+from system_core_gate import ContractError, verify_diagnostic_entry_relocations
 
 
-class TopicEntryTests(unittest.TestCase):
+class DiagnosticEntryTests(unittest.TestCase):
     def test_topic_entry_uses_address_and_calls_board_runtime(self):
         for startup in ("board_c_rtos_start", "dmmc02_rtos_start"):
             for section in (".text.main", ".text.startup.main"):
                 with self.subTest(startup=startup, section=section):
-                    verify_topic_entry_relocations(
+                    verify_diagnostic_entry_relocations(
                         f"""RELOCATION RECORDS FOR [{section}]:
 OFFSET   TYPE              VALUE
 00000006 R_ARM_THM_CALL    {startup}
 0000000c R_ARM_ABS32       rmec_topic_board_create
 """,
                         startup,
+                        "rmec_topic_board_create",
                     )
 
     def test_rejects_calls_and_bindings_outside_main(self):
@@ -39,5 +40,5 @@ OFFSET   TYPE              VALUE
             ),
         ):
             with self.subTest(label=label):
-                with self.assertRaisesRegex(ContractError, "Topic diagnostic"):
-                    verify_topic_entry_relocations(output, startup)
+                with self.assertRaisesRegex(ContractError, "Diagnostic rmec_topic_board_create"):
+                    verify_diagnostic_entry_relocations(output, startup, "rmec_topic_board_create")

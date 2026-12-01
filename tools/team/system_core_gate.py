@@ -20,6 +20,10 @@ from system_core_gate_support import (
 )
 
 POLICY = {}
+DIAGNOSTIC_CREATORS = {
+    "RMEC_TOPIC_BOARD_BENCH": "rmec_topic_board_create",
+    "RMEC_INFRA_BENCH": "rmec_infra_create_task",
+}
 
 
 def read(path):
@@ -410,8 +414,7 @@ def runtime_commands(args, record):
     yield "Ninja", exactly_one(command.splitlines(), f"Ninja compiler command for {obj}")
 
 
-def verify_topic_entry_relocations(output, startup):
-    creator = "rmec_topic_board_create"
+def verify_diagnostic_entry_relocations(output, startup, creator):
     main_sections = {".text.main", ".text.startup.main"}
     section = None
     creator_refs = []
@@ -437,7 +440,7 @@ def verify_topic_entry_relocations(output, startup):
     # The firmware toolchain emits a literal address for the callback in main.
     if not any(creator_refs == [(section, "R_ARM_ABS32", creator)] for section in startup_sections):
         raise ContractError(
-            f"Topic diagnostic must have one address binding in main's section with a call to "
+            f"Diagnostic {creator} must have one address binding in main's section with a call to "
             f"{startup}; creator relocations={creator_refs}, startup calls={sorted(startup_sections)}"
         )
 
@@ -455,6 +458,7 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
         raise ContractError(f"MAP/runtime references mismatch missing={sorted(refs - set(mapped))}")
     main_refs = nm_symbols(nm, get_object(args.build, entry_record), "undefined")
     effective = set(profile["effective"])
+    verify_diagnostic_binding(nm, elf, effective, main_refs)
     if "RMEC_WHEELED_ROBOT" in effective:
         expected = "rmec_wheeled_robot_create_task"
         if expected not in main_refs:
@@ -462,13 +466,8 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
     elif "RMEC_CAN_BENCH" in effective:
         if "rmec_can_bench_application" not in nm_symbols(nm, elf, "defined"):
             raise ContractError("CAN application creator missing from linked image")
-    elif "RMEC_TOPIC_BOARD_BENCH" in effective:
-        creator = "rmec_topic_board_create"
-        if creator not in main_refs or creator not in nm_symbols(nm, elf, "defined"):
-            raise ContractError(f"Assembly entry does not bind Topic diagnostic {creator}")
     else:
         concrete = {
-            "rmec_topic_board_create",
             "rmec_wheeled_robot_create_task",
             "create_wheeled_robot_task",
             "rmec_can_bench_create_task",
@@ -637,6 +636,19 @@ def verify_layer_objects(args, objects, l6_exports):
     print(f"PASS Robot layer dependencies: {len(core)} Core and {len(bsp)} BSP objects", flush=True)
 
 
+def verify_diagnostic_binding(nm, elf, effective, main_refs):
+    required = {creator for option, creator in DIAGNOSTIC_CREATORS.items() if option in effective}
+    observed = main_refs & set(DIAGNOSTIC_CREATORS.values())
+    if observed != required:
+        raise ContractError(f"Diagnostic entry binding mismatch: expected={sorted(required)} actual={sorted(observed)}")
+    if "RMEC_INFRA_BENCH" in effective:
+        required.update(("rmec_infra_tick_irq", "rmec_infra_reset_flags"))
+    if required:
+        missing = required - nm_symbols(nm, elf, "defined")
+        if missing:
+            raise ContractError(f"Linked diagnostic symbols missing: {sorted(missing)}")
+
+
 def gate(args):
     profile = selected_profile(args)
     effective = set(profile["effective"])
@@ -654,6 +666,8 @@ def gate(args):
         expected_definitions.add(POLICY["can_hal"][args.board])
     if "RMEC_DMMC02_FPU_DIAGNOSTIC" in profile["effective"]:
         expected_definitions.add("RMEC_DMMC02_FPU_DIAGNOSTIC")
+    if "RMEC_INFRA_BENCH" in effective:
+        expected_definitions.add("RMEC_SYSTEM_CORE_ISOLATED_INFRA")
     runtime_definitions = actual_definitions(runtime_record)
     if runtime_definitions != expected_definitions:
         raise ContractError(
@@ -663,6 +677,10 @@ def gate(args):
     expected_image = set(POLICY["runtime_base"][args.board]) | set(profile["effective"])
     if args.board == "board_c":
         expected_image.add("HSE_VALUE=12000000U")
+    if "RMEC_INFRA_BENCH" in effective:
+        expected_image.add("RMEC_SYSTEM_CORE_ISOLATED_INFRA")
+        if args.board == "board_c":
+            expected_image.add("RMEC_DIAG_F407")
     if {"RMEC_CAN_BENCH", "RMEC_WHEELED_ROBOT"} & set(profile["effective"]):
         expected_image |= {"RMEC_CAN_INSTANCE_ENABLED", POLICY["can_hal"][args.board]}
         if args.board == "board_c":
@@ -706,21 +724,24 @@ def gate(args):
     exports = set()
     for item in l6:
         exports |= nm_symbols(args.nm, get_object(args.build, item), "defined")
-    if "rmec_topic_board_create" in imports:
-        raise ContractError("Runtime directly imports the Topic diagnostic rmec_topic_board_create")
+    direct_creators = imports & set(DIAGNOSTIC_CREATORS.values())
+    if direct_creators:
+        raise ContractError(f"Runtime directly imports diagnostic creators {sorted(direct_creators)}")
     l6_imports = imports & exports
     if l6_imports:
         raise ContractError(f"Runtime references L6 exports {sorted(l6_imports)}")
     if args.stage == "prelink":
         verify_prelink_imports(args, runtime_record)
-        if "RMEC_TOPIC_BOARD_BENCH" in effective:
+        for option in sorted(effective & DIAGNOSTIC_CREATORS.keys()):
             objdump = args.arm_bin / "arm-none-eabi-objdump.exe"
             relocations = subprocess.check_output(
                 [objdump, "-r", get_object(args.build, entry_record)],
                 text=True,
                 encoding="utf-8",
             )
-            verify_topic_entry_relocations(relocations, f"{args.board}_rtos_start")
+            verify_diagnostic_entry_relocations(
+                relocations, f"{args.board}_rtos_start", DIAGNOSTIC_CREATORS[option]
+            )
         if robot_objects is not None:
             verify_layer_objects(args, robot_objects, exports)
         if firmware_artifacts(args)[0].exists():

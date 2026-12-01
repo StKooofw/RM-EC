@@ -18,6 +18,8 @@ static const rmec_system_application_t robot_application = {
 #include "assembly.h"
 #elif defined(RMEC_TOPIC_BOARD_BENCH)
 bool rmec_topic_board_create(void);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_INFRA)
+bool rmec_infra_create_task(void);
 #endif
 
 int main(void)
@@ -28,6 +30,8 @@ int main(void)
     dmmc02_rtos_start(&rmec_can_bench_application, NULL);
 #elif defined(RMEC_TOPIC_BOARD_BENCH)
     dmmc02_rtos_start(NULL, rmec_topic_board_create);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_INFRA)
+    dmmc02_rtos_start(NULL, rmec_infra_create_task);
 #else
     dmmc02_rtos_start(NULL, NULL);
 #endif
