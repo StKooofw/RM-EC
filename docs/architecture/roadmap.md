@@ -19,4 +19,4 @@
 | Middleware | C 板 bxCAN 静默内环回 128/128。RS485 已提供显式应答工装 | 用隔离总线采 CAN 帧、ACK 和实际故障恢复。以 RS485 对端和示波器测 DE，再验最终设备协议 |
 | Applications | 双板正式镜像和现有遥控/裁判 Host 合同通过 | 获取并接入真实遥控、裁判、执行器及整车配置后逐项验收 |
 
-各步骤完成后更新[能力矩阵](capability-matrix.md)、[差距分析](architecture-gap-analysis.md)和[执行日志](execution-log.md)。其他板卡在获得目标和板级原始资料后按相同流程接入。
+现场证据按[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md)收集，限制及继续推进范围见[阻塞记录](../development/BLOCKERS.md)。各步骤完成后更新[能力矩阵](capability-matrix.md)、[差距分析](architecture-gap-analysis.md)和[执行日志](execution-log.md)。其他板卡在获得目标和板级原始资料后按相同流程接入。

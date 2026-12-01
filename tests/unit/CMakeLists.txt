@@ -276,6 +276,15 @@ target_include_directories(rmec_peripheral_test PRIVATE rs485_mock "${PROJECT_SO
     "${PROJECT_SOURCE_DIR}/components/system" "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
 add_test(NAME rmec_peripheral_adc_rs485 COMMAND rmec_peripheral_test)
 
+add_executable(rmec_h723_adc_test stm32h7_adc_test.c
+    "${dmmc02_firmware}/stm32h7_adc.c")
+target_include_directories(rmec_h723_adc_test PRIVATE dmmc02_adc_mock
+    "${PROJECT_SOURCE_DIR}/components/adc" "${PROJECT_SOURCE_DIR}/components/system")
+foreach(suite IN ITEMS success calibration_timeout ready_timeout external_owner repeated_failures)
+    add_test(NAME rmec_h723_adc_${suite} COMMAND rmec_h723_adc_test ${suite})
+    set_tests_properties(rmec_h723_adc_${suite} PROPERTIES TIMEOUT 5)
+endforeach()
+
 add_executable(rmec_rs485_echo_test rmec_rs485_echo_test.c
     "${PROJECT_SOURCE_DIR}/tests/hardware/dmmc02_rs485_observe.c"
     "${PROJECT_SOURCE_DIR}/middleware/rmec_rs485_rx.c")

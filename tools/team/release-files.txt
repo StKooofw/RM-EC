@@ -185,15 +185,21 @@ docs/architecture/system_core.md
 docs/architecture/timer-resource-audit.md
 docs/architecture/ra03a-uart-system-design.md
 docs/coding_standard/c11.md
+docs/development/BLOCKERS.md
+docs/development/collaboration.md
 docs/development/dmmc02_debug_workflow.md
 docs/development/dmmc02_rtos_build.md
 docs/development/uart-bench-validation.md
 docs/development/dmmc02_rtos_scheduler.md
 docs/development/evidence-index.md
 docs/development/dual-board-validation.md
+docs/development/HARDWARE_ACCEPTANCE.md
 docs/development/porting.md
 docs/development/rs485-p4-bench-validation.md
+docs/development/pr-dependencies.md
+docs/development/project-status.md
 docs/development/team_workflow.md
+docs/development/work-package-template.md
 docs/development/workflow.md
 docs/development/ra03g-uart-hardware.md
 docs/hardware/board_c_reference_analysis.md
@@ -349,6 +355,7 @@ tests/unit/can_filter_mock/stm32h7xx_hal.h
 tests/unit/CMakeLists.txt
 tests/unit/ra04_can/task_mock/FreeRTOS.h
 tests/unit/ra04_can/task_mock/task.h
+tests/unit/dmmc02_adc_mock/stm32h7xx_hal.h
 tests/unit/dmmc02_context_test.c
 tests/unit/dmmc02_gpio_mock/stm32h723xx.h
 tests/unit/dmmc02_gpio_mock/stm32h7xx_hal.h
@@ -447,6 +454,7 @@ tools/setup/board-c-deps.cmake
 tools/setup/check-tools.ps1
 tools/setup/dmmc02-deps.cmake
 tools/setup/dmmc02-freertos.cmake
+tests/unit/stm32h7_adc_test.c
 tools/team/check-increment.ps1
 tools/team/engineering.py
 tools/team/release-files.txt
