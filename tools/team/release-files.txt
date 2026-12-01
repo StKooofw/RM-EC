@@ -231,6 +231,7 @@ docs/modules/uart.md
 docs/modules/vl53l0x.md
 LICENSE
 middleware/CMakeLists.txt
+middleware/dji_compat/CMakeLists.txt
 middleware/motor_supervision.cmake
 middleware/rmec_motor_supervision.c
 middleware/rmec_motor_supervision.h
@@ -239,6 +240,8 @@ middleware/supervision_verify/link_check.c
 middleware/freertos/README.md
 middleware/message_center/rmec_message_center.h
 middleware/rmec_cpu_window.h
+middleware/rmec_common_services.c
+middleware/rmec_common_services.h
 middleware/rmec_diagnostics.c
 middleware/rmec_diagnostics.h
 middleware/rmec_isr_diagnostics.c
@@ -423,6 +426,7 @@ tests/unit/rmec_ist8310_test.c
 tests/unit/rmec_m3508_bench_test.c
 tests/unit/rmec_m3508_position_test.c
 tests/unit/rmec_middleware_test.c
+tests/unit/rmec_common_services_test.c
 tests/unit/rmec_motor_test.c
 tests/unit/rmec_motor_supervision_test.c
 tests/unit/rmec_peripheral_test.c

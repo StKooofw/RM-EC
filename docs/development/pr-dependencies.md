@@ -2,7 +2,7 @@
 
 ## 2026-12-02 当前远端状态
 
-核验对象为 GitHub `StKooofw/RM-EC`。`develop` 快照 `dc4703067b30e30a527b8a4fa23f8556b974f2eb` 的 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46708955546) 通过。`main=93ec76f6d7b449d34475d98623d6636725d0ed80`。
+核验对象为 GitHub `StKooofw/RM-EC`。`develop` 快照 `b02fd4fc86b085a1ba01f6319df3839c27bd4465` 的 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46720838179) 通过。`main=93ec76f6d7b449d34475d98623d6636725d0ed80`。[#62 和 #63 集成证据](project-status.md#62-与-63-集成记录)
 
 | PR | 当前 base / head | 状态与精确 SHA 证据 | 依赖与集成处理 |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | [#6 MC02 P4 RS485 实现](https://github.com/StKooofw/RM-EC/pull/6) | `codex/ra-04-shared-contract` / `codex/ra-04d-rs485-impl` | OPEN 草稿，head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8`。 | 此 head 已包含在合并的 #7 祖先链。不可再次集成。 |
 | [#12 Board C 启动修复](https://github.com/StKooofw/RM-EC/pull/12) | `feature/ra03-uart-review` / `feature/board-c-uart-startup-fix` | OPEN、CONFLICTING，head `ec3eb0fddecf99d550c210ebc7e44682d95e3767`。 | 等价启动修复已随合并 #4 集成。不得再次合并旧分支。 |
 
-Issue #17 已在 PR #60 通过独立审查并合入后关闭。Issue #13–#16 与 #18 仍开放。PR #3/#5/#6/#12 是历史未关闭 PR，保留其现有远端状态；不得把 OPEN 或 CI 通过描述为重新待合并或硬件完成。
+PR #60 的软件验收与 `develop` 集成已通过。[Issue #17](https://github.com/StKooofw/RM-EC/issues/17) 现为 **OPEN**，待 `main` 发布核验。Issue #13–#16 与 #18 仍开放。PR #3/#5/#6/#12 是保留历史的开放 PR。硬件验收另行跟踪，#18 Flash **BLOCKED**。
 
 2026-11-29，北京时间。GitHub API、远端引用及本地提交图已逐项核对。PR #1 已合并。#3、#4、#8 已切到 `develop`，堆叠草稿保留依赖分支。#8 行记录本表发布前的已验证提交，本表发布提交的 CI 见 [PR #8](https://github.com/StKooofw/RM-EC/pull/8)。
 

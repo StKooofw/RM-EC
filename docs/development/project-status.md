@@ -6,14 +6,20 @@
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
-| `develop` | `dc4703067b30e30a527b8a4fa23f8556b974f2eb` | PR #61 合并提交，包含 #60。对应 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46708955546)。 |
+| `develop` | `b02fd4fc86b085a1ba01f6319df3839c27bd4465` | PR #63 合并提交，包含 #62。对应 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46720838179)。 |
 | `main` | `93ec76f6d7b449d34475d98623d6636725d0ed80` | 发布分支未推进。该 SHA 的最近 Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46260443299) 通过。 |
-| PR #60 / Issue #17 | PR #60 已独立复审 APPROVE 并合并。Issue #17 按软件架构验收完成后关闭。 | System Core 启动所有权及 Core/BSP/L6 边界已有设计、Host、双板 Robot Debug/Release 和 CI 证据。板端新验证仍按硬件 Issue 单独追踪。 |
+| PR #60 / Issue #17 | PR #60 已独立复审 APPROVE，合入 `develop` 的 `08f95631f59f723bf907ef20c90ca60fadc518c9`。[Issue #17](https://github.com/StKooofw/RM-EC/issues/17) 现为 **OPEN**，待 `main` 发布核验。 | System Core 软件验收及 `develop` 集成已通过。板端新验证仍按硬件 Issue 单独追踪。 |
 | PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。对本节 `develop` 提交试合并在双板验收指南发生冲突。#18 OPEN。 | MC02 独立探针与新镜像写入均 BLOCKED。 |
 | PR #5、#6 | 两个草稿 PR 仍 OPEN，分别基于 `codex/ra-04-shared-contract`。 | 实现 head 已经由 #7 集成至 `develop`，不应重复合并。对应线侧 CAN、RS485 仍 NOT TESTED。 |
 | PR #12 | 仍 OPEN 且与旧 UART 功能分支冲突。 | 等价 Board C 启动修复已随 PR #4 合并，不应再次集成。 |
 | Issue #13–#16 | 均 OPEN。 | #14 UART、#15 CAN、#16 RS485 的真实对端与当前固件线侧验收仍 NOT TESTED。 |
-| 干净源码包 | `dc47030` 合并后空目录复建通过。 | 494 个源文件及清单验证，Host 150/150，ARM 10/10，30 份 ELF/MAP/HEX，10 份 HEX 与 ELF 重导出一致。见[复建记录](../architecture/execution-log.md#develop-dc47030-合并后复建)。 |
+| 干净源码包 | `b02fd4f` 合并后由总控独立空目录复建。 | Host 151/151，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。见下方集成记录。 |
+
+### #62 与 #63 集成记录
+
+#62 将交付条件和证据日期修订合入 `develop` 的 `33cd6c651d9dfaa1acaf6d17c020b2d988d6fe4a`，合并 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46720492729)。#63 经独立复审批准，合入 `b02fd4fc86b085a1ba01f6319df3839c27bd4465`，合并 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46720838179)。正式 Robot 由 Motor Supervision 判定反馈时效，并显式使用 L4 DJI 编码。
+
+总控对 `b02fd4f` 源码包独立空目录复建，Host 151/151、ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。源码包 SHA-256 为 `6dc4f394b7de74c3bf1cc36116c7b01c862175572581727132cbe2eaad53e5b0`，产物索引为外置 `2026-12-02-system-convergence/sha256-b02fd4f.csv`。实板 **NOT TESTED**，#18 Flash **BLOCKED**。
 
 Board C 和 DM-MC02 的软件开发可以继续。MC02 Flash 准入、通信实板证据和正式版本发布分别维护，不用 Host/ARM/CI 结果代替硬件验收。
 

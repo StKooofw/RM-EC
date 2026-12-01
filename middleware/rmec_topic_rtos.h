@@ -1,7 +1,7 @@
 #ifndef RMEC_TOPIC_RTOS_H
 #define RMEC_TOPIC_RTOS_H
 #include "FreeRTOS.h"
-#include "rmec_services.h"
+#include "rmec_common_services.h"
 #include "task.h"
 
 /* Single-core task context. A topic must use these wrappers for every access.

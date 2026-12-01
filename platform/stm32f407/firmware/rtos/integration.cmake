@@ -14,16 +14,18 @@ if(RMEC_CPU_PROFILE OR RMEC_INFRA_BENCH)
     target_include_directories(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/middleware")
     target_sources(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/platform/rmec_cpu_profile.c")
 endif()
+if(RMEC_INFRA_BENCH OR RMEC_TOPIC_BOARD_BENCH)
+    add_subdirectory("${PROJECT_SOURCE_DIR}/middleware" "${PROJECT_BINARY_DIR}/middleware")
+    target_compile_options(rmec_middleware PRIVATE $<TARGET_PROPERTY:${board_c_target},COMPILE_OPTIONS>)
+    target_link_libraries(${board_c_target} PRIVATE rmec_middleware)
+endif()
 if(RMEC_INFRA_BENCH)
     if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_BMI088_EXAMPLE OR RMEC_BOARD_C_SENSOR_DIAGNOSTIC OR
        RMEC_DMMC02_UART_DIAGNOSTIC OR RMEC_DMMC02_VL53L0X_DIAGNOSTIC OR RMEC_DMMC02_FPU_DIAGNOSTIC)
         message(FATAL_ERROR "Use a dedicated infrastructure bench build")
     endif()
     target_compile_definitions(freertos_config INTERFACE RMEC_INFRA_BENCH)
-    target_include_directories(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/middleware")
-    target_sources(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/platform/rmec_infra_bench.c"
-        "${PROJECT_SOURCE_DIR}/middleware/rmec_diagnostics.c"
-        "${PROJECT_SOURCE_DIR}/middleware/rmec_isr_diagnostics.c")
+    target_sources(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/platform/rmec_infra_bench.c")
     target_compile_definitions(${board_c_target} PRIVATE RMEC_DIAG_F407)
     target_sources(${board_c_target} PRIVATE "${board_c_hal}/Src/stm32f4xx_hal_gpio.c")
 endif()
@@ -72,12 +74,8 @@ if(RMEC_TOPIC_BOARD_BENCH)
         message(FATAL_ERROR "Use a dedicated non-actuator topic bench")
     endif()
     target_compile_definitions(${board_c_target} PRIVATE RMEC_TOPIC_BOARD_BENCH)
-    target_include_directories(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/middleware"
-        "${PROJECT_SOURCE_DIR}/application/chassis" "${PROJECT_SOURCE_DIR}/components/can"
-        "${PROJECT_SOURCE_DIR}/components/dji_motor")
+    target_include_directories(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis")
     target_sources(${board_c_target} PRIVATE
         "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_topic_validation.c"
-        "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c"
-        "${PROJECT_SOURCE_DIR}/middleware/rmec_services.c"
-        "${PROJECT_SOURCE_DIR}/middleware/rmec_diagnostics.c")
+        "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c")
 endif()

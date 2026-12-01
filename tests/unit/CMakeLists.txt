@@ -238,10 +238,15 @@ target_link_libraries(rmec_protocol_components_test PRIVATE rmec_dbus rmec_refer
 add_test(NAME rmec_protocol_components COMMAND rmec_protocol_components_test)
 
 add_subdirectory("${PROJECT_SOURCE_DIR}/middleware" "${PROJECT_BINARY_DIR}/middleware")
+add_subdirectory("${PROJECT_SOURCE_DIR}/middleware/dji_compat" "${PROJECT_BINARY_DIR}/middleware/dji_compat")
 add_executable(rmec_middleware_test rmec_middleware_test.c)
-target_link_libraries(rmec_middleware_test PRIVATE rmec_middleware)
+target_link_libraries(rmec_middleware_test PRIVATE rmec_middleware_dji)
 add_test(NAME rmec_middleware_services COMMAND rmec_middleware_test)
 set_tests_properties(rmec_middleware_services PROPERTIES TIMEOUT 5)
+add_executable(rmec_common_services_test rmec_common_services_test.c)
+target_link_libraries(rmec_common_services_test PRIVATE rmec_middleware)
+add_test(NAME rmec_middleware_common_services COMMAND rmec_common_services_test)
+set_tests_properties(rmec_middleware_common_services PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_robot_control_test rmec_robot_control_test.c
     "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c"
@@ -250,7 +255,7 @@ add_executable(rmec_robot_control_test rmec_robot_control_test.c
 target_include_directories(rmec_robot_control_test PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis"
     "${PROJECT_SOURCE_DIR}/middleware/message_center")
 target_compile_definitions(rmec_robot_control_test PRIVATE RMEC_ASSEMBLY_HOST)
-target_link_libraries(rmec_robot_control_test PRIVATE rmec_middleware rmec_dbus rmec_referee rmec_motor)
+target_link_libraries(rmec_robot_control_test PRIVATE rmec_middleware rmec_dji_motor rmec_dbus rmec_referee rmec_motor)
 add_test(NAME rmec_robot_control_chain COMMAND rmec_robot_control_test)
 
 add_executable(rmec_robot_supervision_integration_test rmec_robot_supervision_integration_test.c
@@ -264,7 +269,7 @@ target_include_directories(rmec_robot_supervision_integration_test PRIVATE uart_
     "${PROJECT_SOURCE_DIR}/components/uart")
 target_compile_definitions(rmec_robot_supervision_integration_test PRIVATE RMEC_ASSEMBLY_HOST)
 target_link_libraries(rmec_robot_supervision_integration_test PRIVATE rmec_motor_supervision
-    rmec_middleware rmec_dbus rmec_referee rmec_motor rmec_system_core)
+    rmec_middleware rmec_dji_motor rmec_dbus rmec_referee rmec_motor rmec_system_core)
 foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent observation-only
     output-overrun active-overrun early-overrun wrap-overrun finish-overrun)
     add_test(NAME rmec_robot_supervision_cycle_${scenario}
@@ -382,7 +387,7 @@ function(add_robot_serial_test profile board platform)
     target_include_directories(${target} PRIVATE
         "${PROJECT_SOURCE_DIR}/platform/${platform}/firmware" "${PROJECT_SOURCE_DIR}/application/chassis"
         "${PROJECT_SOURCE_DIR}/middleware/message_center")
-    target_link_libraries(${target} PRIVATE rmec_middleware rmec_referee rmec_motor rmec_dbus rmec_uart_async)
+    target_link_libraries(${target} PRIVATE rmec_middleware rmec_dji_motor rmec_referee rmec_motor rmec_dbus rmec_uart_async)
     target_compile_definitions(${target} PRIVATE RMEC_ROBOT_SERIAL_HOST ${ARGN})
     add_test(NAME rmec_robot_serial_${profile} COMMAND ${target})
 endfunction()
