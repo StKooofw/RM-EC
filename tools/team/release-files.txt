@@ -178,6 +178,7 @@ docs/architecture/ra04-rs485-boundary-review.md
 docs/architecture/ra04-rs485-implementation.md
 docs/architecture/ra04-shared-contract.md
 docs/architecture/roadmap.md
+docs/architecture/system-core-boundary-design.md
 docs/architecture/system_core.md
 docs/architecture/timer-resource-audit.md
 docs/architecture/ra03a-uart-system-design.md
