@@ -98,6 +98,12 @@ jobs:
           - preset: dmmc02-debug
             deps: dmmc02-deps
             rs485: true
+          - preset: dmmc02-debug
+            deps: dmmc02-deps
+            uart_v1: true
+          - preset: dmmc02-release
+            deps: dmmc02-deps
+            uart_v1: true
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install ARM GCC 13.3.1
@@ -119,6 +125,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $boardOptions = @()
           if ('${{ matrix.rs485 }}' -eq 'true') { $boardOptions += '-DRMEC_RS485_BENCH=ON' }
+          if ('${{ matrix.uart_v1 }}' -eq 'true') { $boardOptions += '-DRMEC_DMMC02_UART_DIAGNOSTIC=ON' }
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2

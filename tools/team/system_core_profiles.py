@@ -1,8 +1,9 @@
-"""Generate the compact board/config/target/effective-option lookup from the reviewed 626-row matrix."""
+"""Generate the compact board/config/target/effective-option lookup from the reviewed candidate matrix."""
 
 import argparse
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 import re
 
@@ -70,8 +71,10 @@ def main():
     args = parser.parse_args()
     data = json.loads(SRC.read_bytes())
     rows = data.get("candidates", [])
-    if data.get("schema") != 1 or len(rows) != 626 or len({x["candidate"] for x in rows}) != 626:
-        raise ValueError("Need exact unique 313 Debug + 313 Release candidate input rows")
+    configs = Counter(row["config"] for row in rows)
+    if (data.get("schema") != 1 or configs != {"Debug": 314, "Release": 314}
+            or len({row["candidate"] for row in rows}) != len(rows)):
+        raise ValueError("Need exactly 314 unique candidates per build configuration")
     opts = set(DM)
     for row in rows:
         opts.update(row["requested"])
@@ -156,7 +159,7 @@ def main():
     if args.check:
         if not OUT.exists() or OUT.read_bytes() != generated:
             raise SystemExit("Stale generated System Core lookup")
-        print("PASS 626 candidates regenerate the committed CMake lookup")
+        print(f"PASS {len(rows)} candidates regenerate the committed CMake lookup")
     else:
         OUT.write_bytes(generated)
         print(

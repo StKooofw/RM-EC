@@ -392,6 +392,22 @@
       ]
     },
     {
+      "id": "sc-138677b6d047",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal_uart",
+      "effective": [
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "314-dmmc02-debug"
+      ]
+    },
+    {
       "id": "sc-14a03579d04e",
       "board": "board_c",
       "config": "Release",
@@ -1652,6 +1668,22 @@
       "aliases": [
         "136-dmmc02-debug",
         "153-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-5360eb351fdc",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal_uart",
+      "effective": [
+        "RMEC_DMMC02_UART_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "314-dmmc02-release"
       ]
     },
     {
@@ -6004,5 +6036,5 @@
       ]
     }
   ],
-  "candidate_count": 626
+  "candidate_count": 628
 }
