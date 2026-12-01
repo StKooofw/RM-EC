@@ -127,3 +127,11 @@ Board C 已通过 COM11 对应 Horco 的只读链路核验。Sector 0/1 新读�
 ### 2026-12-01 P4 证据与集成台账
 
 PR #57 通过独立审查后合入 `8a2677f4cc0e151066ec8ec8ba629683877a9520`，完整审查、原始双读顺序、终态及恢复约束详见前项。本地合并后 Host 150/150、工程 Python 28/28、P4 专项 10/10。#58 将 #55–#57 的审查和合并关系更新到权威台账，head `3b2b6794a71040c61027432ab350adf77923b33e`，合并 `5860a01ae68a778dd6cffb2ab535bfc17667de88`。目标 Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46682650485)。现场 P4 电气方向、TC 同步和对端仍为 **NOT TESTED / NOT ASSESSED**。#18 **BLOCKED**。
+
+## 2026-12-02 System Core 外设后端依赖收敛
+
+`develop` 基线 `ea7afd6e343f742e29456325bbc92bfe609529e1` 上，#17 的 Robot 构建门禁已检查 System Core、BSP 与 L6 依赖，但未检查 MCU 外设后端是否反向引用 BSP 导出符号。PR [#60](https://github.com/StKooofw/RM-EC/pull/60) 的 head `90eff9072f06ec4edad4a869127d33ac11f8cc9a` 将 `platform/stm32*/firmware/stm32*.c` 后端对象未定义符号与同镜像 BSP 导出集合对比。L2 RTOS 运行时和组合入口仍可使用注入的 BSP 配置。
+
+Host CTest **150/150**，团队 Python 检查 **30/30**，增量 LLVM 格式和 Clang 静态分析通过。两板 Robot ARM Debug/Release **4/4**，每个镜像的 pre-link/post-link 依赖门禁均通过，并生成 ELF/MAP/HEX。Push Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46696333507)，PR Actions [27/27](https://github.com/StKooofw/RM-EC/actions/runs/46696426377)，均对应 head `90eff9072f06ec4edad4a869127d33ac11f8cc9a`。
+
+PR #60 尚未合并，#17 仍开放。此工作只完成软件依赖门禁，板端实测 **NOT TESTED**。Issue #18 的 MC02 Flash 写入门禁继续 **BLOCKED**。
