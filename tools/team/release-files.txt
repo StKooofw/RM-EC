@@ -30,6 +30,8 @@ application/chassis/robot_diagnostics.h
 application/chassis/robot_input.c
 application/chassis/robot_ports.h
 application/chassis/robot_task.c
+application/chassis/robot_supervision.c
+application/chassis/robot_supervision.h
 application/chassis/robot_tx.h
 application/custom_motor_example/custom_motor.c
 application/custom_motor_example/custom_motor.h
@@ -426,6 +428,7 @@ tests/unit/rmec_protocol_components_test.c
 tests/unit/rmec_pwm_test.c
 tests/unit/rmec_referee_test.c
 tests/unit/rmec_robot_control_test.c
+tests/unit/rmec_robot_supervision_integration_test.c
 tests/unit/rmec_robot_serial_test.c
 tests/unit/rmec_robot_tx_test.c
 tests/unit/rmec_spi_test.c
