@@ -62,6 +62,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Write-Host 'Test host-debug'
           ctest --preset host-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'Test DM-MC02 Robot serial assembly in Host Release (NDEBUG)'
+          $release = 'out/build/host-robot-serial-release'
+          cmake -S . -B $release -G Ninja -DRMEC_TARGET=host -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $release --parallel 2 --target rmec_robot_serial_dmmc02_default_test rmec_robot_serial_dmmc02_921600_test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($profile in 'default', '921600') {
+            ctest --test-dir $release -R "^rmec_robot_serial_dmmc02_${profile}$" --no-tests=error --output-on-failure
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: MC02 SPI2 DMA regression (ClangCL)
         shell: pwsh
         run: |
@@ -105,6 +116,8 @@ jobs:
           - preset: dmmc02-robot-release
             deps: dmmc02-deps
             middleware_board: dmmc02
+          - preset: dmmc02-robot-referee-921600-release
+            deps: dmmc02-deps
           - preset: f407-topic-debug
             deps: board-c-deps
           - preset: f407-topic-release
@@ -163,6 +176,18 @@ jobs:
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2
+      - name: Check MC02 921600 Release isolation evidence
+        if: ${{ matrix.preset == 'dmmc02-robot-referee-921600-release' }}
+        shell: pwsh
+        run: |
+          $gate = 'out/build/dmmc02-robot-referee-921600-release/system-core-gate'
+          foreach ($stage in 'prelink', 'postlink') {
+            $report = Get-Content -LiteralPath "$gate/sc-15082689d67b-$stage.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+            if ($report.profile -ne 'sc-15082689d67b' -or $report.stage -ne $stage -or
+                $report.target -ne 'rmec_dmmc02_rtos_robot') {
+              throw "Unexpected 921600 Release $stage report"
+            }
+          }
       - name: Check MC02 RS485 backend object dependencies
         if: ${{ matrix.rs485 == true }}
         shell: pwsh

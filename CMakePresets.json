@@ -155,6 +155,11 @@
       "cacheVariables": { "RMEC_DMMC02_REFEREE_921600": true }
     },
     {
+      "name": "dmmc02-robot-referee-921600-release",
+      "inherits": "dmmc02-robot-release",
+      "cacheVariables": { "RMEC_DMMC02_REFEREE_921600": true }
+    },
+    {
       "name": "f407-chassis-debug",
       "inherits": "f407-can-bench-debug",
       "cacheVariables": { "RMEC_CHASSIS_EXAMPLE": true }
@@ -238,6 +243,7 @@
     { "name": "f407-robot-release", "configurePreset": "f407-robot-release" },
     { "name": "dmmc02-robot-release", "configurePreset": "dmmc02-robot-release" },
     { "name": "dmmc02-robot-referee-921600-debug", "configurePreset": "dmmc02-robot-referee-921600-debug" },
+    { "name": "dmmc02-robot-referee-921600-release", "configurePreset": "dmmc02-robot-referee-921600-release" },
     { "name": "f407-chassis-debug", "configurePreset": "f407-chassis-debug" },
     { "name": "dmmc02-chassis-debug", "configurePreset": "dmmc02-chassis-debug" },
     { "name": "f407-bmi088-debug", "configurePreset": "f407-bmi088-debug" },

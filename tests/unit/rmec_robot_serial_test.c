@@ -26,6 +26,7 @@
 #define IRQ_PRIORITY uart_board_c_irq_priority
 #define SET_IRQ_PENDING uart_board_c_set_irq_pending
 #else
+#include "../../bsp/dmmc02/rmec_uart_async.h"
 #include "stm32h7xx_hal.h"
 #define DBUS UART5
 #define DBUS_GATE RCC_APB1LENR_UART5EN
@@ -148,6 +149,11 @@ static int test_profiles_and_dbus(void)
 #ifdef STM32F407xx
     uart_board_c_enable_timebase();
 #else
+    /* Check the actual assembly handoff before applying it to the UART backend. */
+    CHECK(ports->referee_profile.baud_rate == EXPECTED_REFEREE_BAUD);
+    CHECK(ports->referee == dmmc02_uart_async_referee());
+    CHECK(ports->dbus == dmmc02_uart_async_dbus());
+    CHECK(ports->dbus_profile.baud_rate == 100000U);
     RCC->APB1HENR = RCC_APB1HENR_TIM23EN;
     TIM23->CR1 = TIM_CR1_CEN;
     TIM23->DIER = TIM_DIER_UIE;

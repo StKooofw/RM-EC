@@ -78,9 +78,13 @@ function(rmec_core_configure_image image source board objcopy)
         if(RMEC_CPU_PROFILE OR RMEC_INFRA_BENCH)
             target_compile_definitions(${runtime_target} PRIVATE RMEC_CPU_PROFILE)
         endif()
+        # Preserve the previous image runtime's Release optimization for 921600.
         target_compile_options(${runtime_target} PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
-            -Werror=implicit-function-declaration $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>
-            -Wall -Wextra -Werror)
+            -Werror=implicit-function-declaration $<$<CONFIG:Debug>:-Og;-g3>)
+        if(NOT RMEC_DMMC02_REFEREE_921600)
+            target_compile_options(${runtime_target} PRIVATE $<$<CONFIG:Release>:-Os>)
+        endif()
+        target_compile_options(${runtime_target} PRIVATE -Wall -Wextra -Werror)
     else()
         message(FATAL_ERROR "Unsupported RTOS board ${board}")
     endif()
