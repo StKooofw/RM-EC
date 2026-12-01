@@ -13,6 +13,7 @@ MASK = 0xFFFFFFFF
 RUNNING = 2  # RMEC_UART_ASYNC_RUNNING
 COUNTERS = ("data_bytes", "gap_events", "rx_gaps", "rx_known_dropped", "rx_unknown_loss_events")
 FRAME_COUNTERS = ("referee_state_frames", "referee_power_frames")
+PARSER_REJECTED = "referee_parser_rejected"
 
 
 def u32(record, field):
@@ -47,7 +48,7 @@ def read_snapshot(raw, protocol):
     for field in (*COUNTERS[2:], "state", "run_generation", "rx_generation"):
         fields[field] = u32(status, field)
     if protocol == "referee":
-        for field in FRAME_COUNTERS:
+        for field in (*FRAME_COUNTERS, PARSER_REJECTED):
             fields[field] = u32(capture, field)
     return fields
 
@@ -96,6 +97,7 @@ def reconcile(protocol, data, start, end):
     expected["data_bytes"] = len(data)
     if protocol == "referee":
         expected.update(referee_counts(data))
+        expected[PARSER_REJECTED] = 0
     observed = {field: (end[field] - start[field]) & MASK for field in expected}
     expected["fnv1a32"] = byte_hash(data, start["byte_hash"])
     observed["fnv1a32"] = f"0x{end['byte_hash']:08x}"

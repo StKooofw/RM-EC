@@ -94,6 +94,25 @@ class ReconcileTest(unittest.TestCase):
             "referee_state_frames": 2, "referee_power_frames": 1,
         })
 
+    def test_referee_parser_timeout_with_matching_bytes_and_frames(self):
+        # rmec_referee_feed probe: valid untracked command 0x0001, then STATE.
+        # A 30 ms gap after byte 2 adds one rejection. Accepted counts stay 1/0.
+        data = bytes.fromhex("a5 01 00 00 68 01 00 00 ca 2f") + STATE
+        for before, after, rejected in ((0, 0, 0), (0, 1, 1), (0xFFFFFFFF, 0, 1)):
+            with self.subTest(before=before, after=after):
+                start = snapshot(10)
+                end = snapshot(11, size=32, hash_value=3060680503)
+                for record, state, count in ((start, 0, before), (end, 1, after)):
+                    capture = record["capture"]
+                    capture["referee"] = capture.pop("dbus")
+                    capture.update(referee_state_frames=state, referee_power_frames=0,
+                                   referee_parser_rejected=count)
+                report = reconcile("referee", data, decode(start, "referee"), decode(end, "referee"))
+                self.assertEqual(report["expected"]["referee_parser_rejected"], 0)
+                self.assertEqual(report["observed"]["referee_parser_rejected"], rejected)
+                self.assertEqual(report["result"], "FAIL" if rejected else "PASS")
+                self.assertEqual(report["mismatches"], ["referee_parser_rejected"] if rejected else [])
+
     def test_referee_truncation_and_crc_and_power(self):
         with self.assertRaisesRegex(ValueError, "truncated referee frame"):
             referee_counts(STATE[:-1])
@@ -114,7 +133,7 @@ class ReconcileTest(unittest.TestCase):
         for record, count in ((start, 0), (end, 1)):
             capture = record["capture"]
             capture["referee"] = capture.pop("dbus")
-            capture.update(referee_state_frames=count, referee_power_frames=count)
+            capture.update(referee_state_frames=count, referee_power_frames=count, referee_parser_rejected=0)
         with tempfile.TemporaryDirectory() as directory:
             raw, first, last = (Path(directory) / name for name in ("wire.bin", "start.json", "end.json"))
             raw.write_bytes(data)
@@ -133,6 +152,13 @@ class ReconcileTest(unittest.TestCase):
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertEqual(json.loads(result.stdout)["mismatches"], ["referee_power_frames"])
+            del end["capture"]["referee_parser_rejected"]
+            last.write_text(json.dumps(end), encoding="utf-8")
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["result"], "INVALID")
+            self.assertIn("referee_parser_rejected", report["error"])
             last.write_text("{", encoding="utf-8")
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 2, result.stderr)
