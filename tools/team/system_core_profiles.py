@@ -157,7 +157,7 @@ def main():
     )
     generated = (json.dumps(manifest, indent=2) + "\n").encode()
     if args.check:
-        if not OUT.exists() or OUT.read_bytes() != generated:
+        if not OUT.exists() or OUT.read_bytes().replace(b"\r\n", b"\n") != generated:
             raise SystemExit("Stale generated System Core lookup")
         print(f"PASS {len(rows)} candidates regenerate the committed CMake lookup")
     else:
