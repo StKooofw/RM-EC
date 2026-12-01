@@ -29,7 +29,9 @@
 
 ## 轮式 Robot 电机监督
 
-软件基线为 `a96b02bfa56fde6a9368afc029ee9c48231c81ab`，两板实物验证 **NOT TESTED**。从与 ELF 和 HEX 一致的完整提交开始。MC02 新镜像仍受 Issue #18 写入门禁约束。
+监督功能随 `a96b02bfa56fde6a9368afc029ee9c48231c81ab` 合入。两板静默和双组 Debug 候选使用源码 `17d09375497f6995a38dc027e834222628e0d416`。团队外置证据目录 `2026-12-01-target-integration/robot-acceptance-17d0937/` 的 `candidates.csv` 登记了构建选项、产物哈希和涉写扇区。四份 HEX 均与各自 ELF 重导出逐字节一致。两板实物验证 **NOT TESTED**。
+
+Board C 的这两份 Robot 候选涉及 Sector 0、1、2。部署前按实际 HEX 覆盖范围核对三个扇区的原始备份、写后预期和恢复预期，保全 Sector 1 既有数据。MC02 的两份候选涉及 Sector 0，独立读回和写入仍按 #18 保持 **BLOCKED**。
 
 | 现场阶段 | 观测与判定 |
 | --- | --- |
