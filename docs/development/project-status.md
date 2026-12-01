@@ -18,6 +18,12 @@
 
 2026-12-02 03:37:30（UTC+08:00），PowerShell `Get-PnpDevice -PresentOnly` 被动枚举到两个 Horco USB 复合设备，串口 COM5 与 COM11 均为 **OK**。本次仅采集主机 PnP 状态，未开启 OpenOCD 或 SWD 会话。板卡映射、目标供电和执行器隔离均为 **NOT VERIFIED**。#18 的 DM-MC02 独立探针访问路径为 **NOT TESTED**，Flash 写入为 **BLOCKED**。外置证据 `2026-12-02-system-convergence/current-pnp-enumeration.json` 的 SHA-256 为 `0eba528b388f3d9bf0352a2b5bbc96ed44493e8baf3c244f21b7922c198605e7`。
 
+### #13 通用诊断输出验证
+
+#64 已将双板 Topic 和 INFRA 的通用服务接入 `rmec_middleware`。仓库内 `rmec_middleware_dji` 的直接消费者是 Host 旧服务测试和独立 ARM 验证，Board C CAN capture/drop 仍使用旧服务源码。旧 C 接口保留。
+
+双板共用的 INFRA 台架现在重试忙碌行缓冲拒收的故障记录，在该记录入队后再提交同一故障的恢复行。队列仍有固定容量。恢复行等待期间，新的 ISR 事件保留在队列，队列满时沿用现有丢弃计数。Host 覆盖拒收、毫秒回绕、恢复顺序和下一故障。实板 **NOT TESTED**，#18 Flash **BLOCKED**。
+
 ### #62 与 #63 集成记录
 
 #62 将交付条件和证据日期修订合入 `develop` 的 `33cd6c651d9dfaa1acaf6d17c020b2d988d6fe4a`，合并 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46720492729)。#63 经独立复审批准，合入 `b02fd4fc86b085a1ba01f6319df3839c27bd4465`，合并 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46720838179)。正式 Robot 由 Motor Supervision 判定反馈时效，并显式使用 L4 DJI 编码。

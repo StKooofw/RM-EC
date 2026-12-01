@@ -256,6 +256,7 @@ middleware/rmec_topic_rtos.h
 middleware/verify/CMakeLists.txt
 platform/rmec_cpu_profile.c
 platform/rmec_infra_bench.c
+platform/rmec_infra_fault_output.h
 platform/robot_serial.c
 platform/robot_serial.h
 platform/stm32f407/firmware/CMakeLists.txt

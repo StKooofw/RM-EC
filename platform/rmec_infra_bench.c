@@ -1,6 +1,6 @@
 #include "FreeRTOS.h"
 #include "task.h"
-#include "rmec_isr_diagnostics.h"
+#include "rmec_infra_fault_output.h"
 #ifdef RMEC_DIAG_F407
 #include "stm32f4xx_hal.h"
 #define DIAG_UART USART6
@@ -86,8 +86,8 @@ static void run(void *argument)
     uint64_t idle_before = 0, total_before = 0;
     uint32_t previous = DWT->CYCCNT;
     bool first = true;
-    uint32_t reported_drop = 0, reported_timeout = 0, recovery_ms = 0;
-    bool recovery_pending = false;
+    uint32_t reported_drop = 0, reported_timeout = 0;
+    rmec_infra_fault_output_t fault_output = {0};
     const uint32_t cycles_per_us = SystemCoreClock / 1000000U;
     for (;;) {
         const uint32_t start = DWT->CYCCNT;
@@ -96,26 +96,10 @@ static void run(void *argument)
         const uint32_t jitter = interval_us > 4000U ? interval_us - 4000U : 4000U - interval_us;
         if (!first && jitter > rmec_infra_max_jitter_us) { rmec_infra_max_jitter_us = jitter; }
         first = false;
-        rmec_isr_event_t event;
-        for (unsigned int i = 0; i < 2U && rmec_isr_diag_pop(&queue, &event); ++i) {
-            ++rmec_infra_consumed;
-            if (rmec_fault_report(&fault, event.source, event.code, event.level, event.ms, 1000U)) {
-                (void)rmec_fault_write(&fault.record, enqueue_line, NULL);
-            }
-        }
-        if (fault.active && HAL_GetTick() - fault.record.last_ms >= 100U) {
-            if (rmec_fault_recover(&fault, HAL_GetTick())) {
-                ++rmec_infra_recovered;
-                recovery_ms = fault.recovered_ms;
-                recovery_pending = true;
-            }
-        }
+        rmec_infra_fault_output_step(&fault_output, &fault, &queue, HAL_GetTick,
+                                     enqueue_line, NULL, &rmec_infra_consumed, &rmec_infra_recovered);
         rmec_infra_dropped = atomic_load_explicit(&queue.dropped, memory_order_relaxed);
         const uint32_t now = HAL_GetTick();
-        if (recovery_pending && rmec_diag_event_write(RMEC_EVENT_RECOVER, recovery_ms, fault.record.source,
-                                                       enqueue_line, NULL)) {
-            recovery_pending = false;
-        }
         if (rmec_infra_dropped != reported_drop &&
             rmec_diag_event_write(RMEC_EVENT_DROP, now, rmec_infra_dropped, enqueue_line, NULL)) {
             reported_drop = rmec_infra_dropped;
