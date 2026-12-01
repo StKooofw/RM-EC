@@ -2,7 +2,6 @@ import argparse
 import hashlib
 import json
 import re
-import shutil
 import subprocess
 import tempfile
 import zipfile
@@ -54,7 +53,7 @@ def pack(output, version):
     output.with_suffix(output.suffix+'.sha256').write_text(sha(output.read_bytes())+'  '+output.name+'\n', encoding='ascii')
 
 
-def verify(package, rebuild):
+def verify(package, rebuild, host_only=False):
     expected = package.with_suffix(package.suffix+'.sha256').read_text().split()[0]
     if sha(package.read_bytes()) != expected:
         raise ValueError('archive SHA-256 mismatch')
@@ -71,13 +70,16 @@ def verify(package, rebuild):
             return
         rebuild.mkdir(parents=True)
         archive.extractall(rebuild)
-    for dependency in ('board-c-deps','dmmc02-deps','dmmc02-freertos'):
-        run('cmake','-P',f'tools/setup/{dependency}.cmake',cwd=rebuild)
-    for preset in ('host-debug', *ARM):
+    presets = ('host-debug',)
+    if not host_only:
+        for dependency in ('board-c-deps', 'dmmc02-deps', 'dmmc02-freertos'):
+            run('cmake', '-P', f'tools/setup/{dependency}.cmake', cwd=rebuild)
+        presets += ARM
+    for preset in presets:
         run('cmake','--preset',preset,cwd=rebuild)
         run('cmake','--build','--preset',preset,'--parallel','2',cwd=rebuild)
         if preset == 'host-debug':
-            run('ctest','--preset',preset,cwd=rebuild)
+            run('ctest', '--preset', preset, '--no-tests=error', cwd=rebuild)
 
 
 if __name__ == '__main__':
@@ -90,8 +92,11 @@ if __name__ == '__main__':
             cmd.add_argument('--version', required=True)
         else:
             cmd.add_argument('--rebuild', type=Path)
+            cmd.add_argument('--host-only', action='store_true', help='rebuild and test Host without fetching board SDKs')
     args = parser.parse_args()
     if args.action == 'pack':
         pack(args.archive, args.version)
     else:
-        verify(args.archive, args.rebuild)
+        if args.host_only and args.rebuild is None:
+            parser.error('--host-only requires --rebuild')
+        verify(args.archive, args.rebuild, args.host_only)
