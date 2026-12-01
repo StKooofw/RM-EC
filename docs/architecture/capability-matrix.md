@@ -13,7 +13,7 @@
 | Timer | `rmec_time.h` 和两板专用 Tick、UART/PWM 定时后端 | 时间回绕与上下文 | SysTick/TIM23 有 RTOS 历史证据，TIM5 用于 UART。通用定时器申请接口缺失 | SysTick/TIM7 有 RTOS 历史证据。通用定时器申请接口缺失 |
 | ADC | `rmec_adc.h` 与 `stm32{h7,f407}_adc.c`、双板绑定 | 状态与换算 | ADC1 PC4/PA5 候选链接，信号和采样待验 | PF10、温度通道、VREFINT 历史 32 轮采样，物理标定待验 |
 | Classic CAN | `rmec_can.h`、`rmec_can_rx.h` 与 `rmec_can_instance.h`，两板实例后端 | 过滤、溢出、bus-off 检测、批次时效、应用组帧和台架故障后积压丢弃 | FDCAN1 经典帧接入 Robot/台架/静默监听，三个入口共用接收时效合同。外部收发待验 | CAN1 接入相同消费者。历史静默内环回 128/128、外部 5067 帧及 C620 台架收发 |
-| RS485 | `rmec_rs485_port.h`、`rmec_rs485_rx.h`、`rmec_rs485_async.h`、MC02 USART2 后端及板级绑定 | USART2 状态替身，字节预算、断流与恢复 | USART2 V1 默认接收，异步实例独立声明。方向、周转和对端 **NOT TESTED** | 无内建端口 |
+| RS485 | `rmec_rs485_port.h`、`rmec_rs485_rx.h`、`rmec_rs485_async.h`、MC02 USART2 后端及板级绑定 | USART2 状态替身，字节预算、断流与恢复 | USART2 V1 默认接收，异步实例独立声明。异步只收／应答工装已集成，默认只收。方向、周转和对端 **NOT TESTED** | 无内建端口 |
 | Motor | `rmec_motor.h`、`rmec_dji_motor.h`、`rmec_dm_motor.h` 和自定义后端示例 | 能力、反馈和量程、控制及组帧 | DJI 接入 Robot，达妙监听独立。实机待验 | 同一组件。C620/M3508 历史 12 RPM 与遮蔽停车通过，4 RPM 和相对定位未通过 |
 | IMU、磁力计、距离 | `rmec_imu.h`、`rmec_bmi088.h`、`rmec_ist8310.h`、`rmec_vl53l0x.h` | 协议、轴向/时效、故障恢复 | BMI088 两板共用，Phase 14 实测。VL53L0X I2C2 历史 10 轮启停与近远对照 | BMI088 历史实测，后续 IMU 连续窗口。IST8310 历史实测 |
 | 输入协议与算法 | `rmec_dbus.h`、`rmec_referee.h`、PID/Filter/CRC 头文件 | CRC、断流、积压、回绕、控制计算 | Robot 消费 DBUS 和 Referee，921600 构建。真实 UART 对端待验 | 同一解析和算法。真实 UART 对端待验 |
@@ -28,3 +28,5 @@
 C 板 SWD 恢复后，当前两种 Robot 固件静默启动、BMI088 连续样本、ADC 三通道 32 轮、IST8310 地址 NACK 恢复、bxCAN 静默内环回 128/128 均有本轮实测。两扇区及普通固件均已恢复验证。MC02 普通固件获 Horco 只读核对，新增固件和物理外部通信仍待验。 [当前验收流程](../development/dual-board-validation.md) · [实测记录](execution-log.md)
 
 本轮 `develop` 批次包含 [#27](https://github.com/StKooofw/RM-EC/pull/27)、[#4](https://github.com/StKooofw/RM-EC/pull/4) 、[#25](https://github.com/StKooofw/RM-EC/pull/25)、[#7](https://github.com/StKooofw/RM-EC/pull/7)、[#20](https://github.com/StKooofw/RM-EC/pull/20) 和 [#9](https://github.com/StKooofw/RM-EC/pull/9)。每次合并的精确 SHA、测试与产物见[执行日志](execution-log.md#2026-12-01-develop-软件集成)。
+
+后续批次纳入 #10 双板 CAN 专用台架、#11 MC02 P4 异步工装和 #32 UART 现场准备记录。Board C 与 MC02 的新增线侧验收仍为 **NOT TESTED**。见[执行日志](execution-log.md#2026-12-01-develop-软件集成)。

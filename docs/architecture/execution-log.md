@@ -74,3 +74,7 @@
 - #20 合并 `b6386d680e035b9098827121c873a87d563a47b7`，Host 110/110、ClangCL DMA 1/1，两板 Robot Debug/Release 和 MC02 BMI088 DMA 5/5，15 个 ELF/MAP/HEX。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46563126517)
 - #9 合并 `edb64797afef529c65ed5db61185a53d0e083590`，Host 110/110，两板 Robot Debug/Release 和三份 UART RX 工装 7/7。RX 工装核验 ISR 向量、缓冲区布局和 ELF 重导 HEX。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46563483985)
 - Board C PWM 波形和 UART 输入、MC02 UART 921600 及 I2C 线侧本批 **NOT TESTED**。MC02 Flash 写入 **BLOCKED**。[PR 依赖与现场前置](../development/pr-dependencies.md)
+
+- #10 合并 `2613f623a3d2a0881b5d96c4df0350ac9ae6ecbc`，Host 111/111、两板 Robot Debug/Release 和 CAN Debug 6/6。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46564347540)
+- #11 合并 `c08597a8092ea1932c99d622c3ab8788ab76b2b1`，Host 114/114、两板 Robot Debug/Release 4/4。合并树等同离线候选，候选两板 CAN 和 MC02 P4 工装 Debug/Release 8/8。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46564567977)
+- #32 合并 `b62c7d666d0d1aa0d1b5e439ffb3dfd84b5435fa`，更新 UART 现场准备，Host 114/114、两板 Robot Debug/Release 4/4。[develop Actions 10/10](https://github.com/StKooofw/RM-EC/actions/runs/46564769545)

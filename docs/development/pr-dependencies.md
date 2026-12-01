@@ -133,4 +133,16 @@ Findings require corrections for same-directory incremental rebuilds, same-build
 | [#20](https://github.com/StKooofw/RM-EC/pull/20) | `b6386d680e035b9098827121c873a87d563a47b7` | MC02 SPI2 DMA 中止恢复、BMI088 样本保护及专项 CI | 110/110 + DMA 1/1 | 5/5 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46563126517) |
 | [#9](https://github.com/StKooofw/RM-EC/pull/9) | `edb64797afef529c65ed5db61185a53d0e083590` | UART 台架脚本、向量和缓冲区审计及硬件验收记录 | 110/110 | 7/7 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46563483985) |
 
-合并保留原 PR head 的祖先关系。#12 的 `ec3eb0f` 已通过等价补丁 `bff55f2` 随 #4 集成。#7 的 #5/#6 是提交图祖先。#7/#9/#10/#11/#32 转到 `develop` 前已校验三点 diff 内容相同，试合并均无冲突。#10/#11/#32 保持开放。#33 的 #7 祖先已进入目标分支，修订后重新核对差集及 CI。UART、CAN、RS485 线侧待测，Issue #18 的 MC02 写入准入 **BLOCKED**。Board C 的 RGB 波形和启停瞬态 **NOT TESTED**。
+合并保留原 PR head 的祖先关系。#12 的 `ec3eb0f` 已通过等价补丁 `bff55f2` 随 #4 集成。#7 的 #5/#6 是提交图祖先。#7/#9/#10/#11/#32 转到 `develop` 前已校验三点 diff 内容相同，试合并均无冲突。#10/#11/#32 转目标后的合并见下节。#33 的 #7 祖先已进入目标分支，修订后重新核对差集及 CI。UART、CAN、RS485 线侧待测，Issue #18 的 MC02 写入准入 **BLOCKED**。Board C 的 RGB 波形和启停瞬态 **NOT TESTED**。
+
+### CAN、RS485 台架与 UART 记录归集
+
+| PR | GitHub develop 合并 SHA | 集成范围 | 本地 Host | ARM | 同 SHA Actions |
+| --- | --- | --- | --- | --- | --- |
+| [#10](https://github.com/StKooofw/RM-EC/pull/10) | `2613f623a3d2a0881b5d96c4df0350ac9ae6ecbc` | 两板 CAN 专用工装、总线恢复及首个有效帧对账 | 111/111 | 两板 Robot Debug/Release 和 CAN Debug 6/6 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46564347540) |
+| [#11](https://github.com/StKooofw/RM-EC/pull/11) | `c08597a8092ea1932c99d622c3ab8788ab76b2b1` | MC02 P4 异步只收和应答工装、半帧超时与现场验收文档 | 114/114 | 两板 Robot Debug/Release 4/4，合并树等同候选的 CAN 与 P4 工装 Debug/Release 8/8 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46564567977) |
+| [#32](https://github.com/StKooofw/RM-EC/pull/32) | `b62c7d666d0d1aa0d1b5e439ffb3dfd84b5435fa` | UART 现场准备记录 | 114/114 | 两板 Robot Debug/Release 4/4 | [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46564769545) |
+
+[#26](https://github.com/StKooofw/RM-EC/pull/26) 将 `develop` 的 `c08597a` 普通合并到原 ADC 分支，唯一冲突位于发布清单。修订 head `bedd441b042c7a489065b4a351a7af08a2452640` 的差集保留原 ADC 实现、回归及两条清单路径，本地 Host 119/119、双板 Robot Debug/Release 4/4。待同 SHA CI 和独立复审。
+
+[#33](https://github.com/StKooofw/RM-EC/pull/33) 当前修订 `4204c729e6c0f40ac7b4019a5cc44557cf1928c6` 已推送。试合入 `develop` 的冲突在 `application/can_bench/firmware.cmake` 和 `tools/team/release-files.txt`。架构与工程工作流负责合成验证，随后进行独立复审。
