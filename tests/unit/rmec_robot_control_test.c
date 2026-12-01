@@ -1,5 +1,6 @@
 #include "robot_control.h"
 #include <stdio.h>
+#include <string.h>
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); return 1; } } while (0)
 static const uint8_t status[] = {0xa5,13,0,1,0x8d,1,2,0,0,0,0,0,0,0,0,0,0,80,0,2,0x75,0xfa};
 static const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,0,0,0,0,0,0,0x8a,0xdc};
@@ -66,6 +67,16 @@ int main(void)
     CHECK(robot.motors.models[6] == RMEC_DJI_C610 && robot.motors.models[1] == RMEC_DJI_C620);
     CHECK(robot.wheel_motor[0].capabilities.effort_limit == 10000);
     CHECK(robot.wheel_motor[1].capabilities.effort_limit == 16384);
+    for (unsigned int i = 0; i < 8U; ++i) {
+        robot.motors.requests[i] = (i == 1U || i == 6U) ? INT16_MIN : INT16_MAX;
+    }
+    rmec_robot_motor_frames(&robot, true, tx);
+    const uint8_t group_one[] = {0, 0, 0xc0, 0, 0, 0, 0x40, 0};
+    const uint8_t group_two[] = {0x40, 0, 0, 0, 0xd8, 0xf0, 0, 0};
+    CHECK(tx[0].id == 0x200U && tx[0].length == sizeof group_one &&
+          memcmp(tx[0].data, group_one, sizeof group_one) == 0);
+    CHECK(tx[1].id == 0x1ffU && tx[1].length == sizeof group_two &&
+          memcmp(tx[1].data, group_two, sizeof group_two) == 0);
     CHECK(rmec_robot_remote(&robot, dbus, 10));
     referee(&robot, 10);
     const uint8_t ids[] = {7, 2, 5, 4};

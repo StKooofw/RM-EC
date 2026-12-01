@@ -42,6 +42,7 @@ target_compile_options(rmec_robot_motor_supervision PRIVATE -ffunction-sections 
     -Wall -Wextra -Werror -fstack-usage)
 target_link_libraries(${robot_target} PRIVATE rmec_robot_motor_supervision)
 set_property(SOURCE "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_supervision.c"
     APPEND PROPERTY COMPILE_OPTIONS -fstack-usage)
 foreach(module IN ITEMS rmec_dbus rmec_referee rmec_dji_motor rmec_middleware rmec_motor)

@@ -31,10 +31,7 @@ bool rmec_robot_supervision_check(rmec_motor_supervision_t *supervision,
                                         &sample) == RMEC_OK &&
         sample.state == RMEC_MOTOR_SUPERVISION_ONLINE;
     if (!online) {
-      rmec_motor_check_feedback(&robot->wheel_motor[i], now, true);
-      rmec_daemon_poll(&robot->motors.watchdogs[id - 1U], now,
-                       RMEC_ROBOT_FEEDBACK_TIMEOUT_MS, true, id, &robot->log);
-      robot->motors.requests[id - 1U] = 0;
+      rmec_robot_motor_offline(robot, i, now);
     }
     ready &= online;
   }
@@ -49,21 +46,23 @@ static void accept_batch(rmec_motor_supervision_t *supervision,
     /* One FIFO timestamp per device. Replay valid frames into a single staged
      * axis. */
     rmec_motor_t staged = robot->wheel_motor[i];
-    const rmec_can_frame_t *last = NULL;
+    rmec_dji_feedback_t last;
+    bool accepted = false;
     for (unsigned int j = 0; j < batch->count; ++j) {
       rmec_dji_feedback_t feedback;
       const rmec_can_frame_t *frame = &batch->frames[j];
       if (rmec_dji_feedback(frame, id, &feedback) &&
           rmec_motor_feedback(&staged, feedback.angle, feedback.rpm,
                               batch->stamp) == RMEC_OK) {
-        last = frame;
+        last = feedback;
+        accepted = true;
       }
     }
     bool transitioned;
-    if (last && rmec_motor_supervision_note_feedback(
+    if (accepted && rmec_motor_supervision_note_feedback(
                     supervision, ROBOT_CAN_OWNER, id, batch->stamp, now,
                     &transitioned) == RMEC_OK) {
-      (void)rmec_motor_receive(&robot->motors, last, batch->stamp, &robot->log);
+      rmec_robot_motor_observe(robot, id, last, batch->stamp);
       robot->wheel_motor[i] = staged;
     }
   }
@@ -87,7 +86,7 @@ rmec_status_t rmec_robot_supervision_receive(
       (void)rmec_robot_supervision_check(supervision, robot, rx->empty_ms,
                                          false);
     } else {
-      rmec_robot_poll(robot, now, true);
+      rmec_robot_poll_inputs(robot, now, true);
     }
   }
   return status;
@@ -99,6 +98,5 @@ void rmec_robot_supervision_stop_output(rmec_robot_control_t *robot,
     (void)rmec_motor_enable(&robot->wheel_motor[i], false);
     robot->motors.requests[robot->config->wheels[i].id - 1U] = 0;
   }
-  (void)rmec_motor_group(&robot->motors, 1, false, &frames[0]);
-  (void)rmec_motor_group(&robot->motors, 5, false, &frames[1]);
+  rmec_robot_motor_frames(robot, false, frames);
 }

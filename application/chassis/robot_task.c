@@ -63,9 +63,10 @@ static void run(void *argument) {
     if (gap) {
       rx.empty_seen = false;
     }
-    (void)rmec_robot_supervision_check(&supervision, &robot, now,
-                                       !rx.empty_seen);
-    rmec_robot_poll(&robot, now, gap);
+    const bool previously_ready = rmec_robot_supervision_check(
+        &supervision, &robot, now, !rx.empty_seen);
+    rmec_robot_poll_inputs(&robot, now, gap);
+    robot.inhibit |= !previously_ready;
     const uint32_t previous_gaps = rmec_robot_input_stats.stream_gaps;
     rmec_robot_read_input(&input, io, now, gap, &rmec_robot_input_stats);
     const rmec_status_t rx_status =
@@ -81,8 +82,11 @@ static void run(void *argument) {
     }
     const uint32_t rx_decision_ms = rmec_time_now_ms(io->time);
     if (rx_decision_ms - now > contract.budget_ms) {
-      rmec_robot_poll(&robot, rx_decision_ms, true);
+      rmec_robot_poll_inputs(&robot, rx_decision_ms, true);
+      robot.inhibit = true;
       rx.empty_seen = false;
+      (void)rmec_robot_supervision_check(&supervision, &robot, rx_decision_ms,
+                                         true);
     }
     rmec_can_frame_t command[2];
     const uint32_t input_decision_ms = rmec_time_now_ms(io->time);
@@ -94,7 +98,11 @@ static void run(void *argument) {
       rmec_robot_invalidate_remote(&robot, input_decision_ms);
       rmec_robot_invalidate_referee(&robot, input_decision_ms);
     }
-    const bool requested = rmec_robot_step(
+    if (input_decision_ms != now && rx.empty_seen) {
+      robot.inhibit |= !rmec_robot_supervision_check(
+          &supervision, &robot, input_decision_ms, false);
+    }
+    const bool requested = rmec_robot_control_step(
         &robot, input_decision_ms, elapsed,
         !silent && rmec_robot_tx_arm_allowed(&tx, rmec_robot_arm), command);
     const uint32_t output_ms = rmec_time_now_ms(io->time);
