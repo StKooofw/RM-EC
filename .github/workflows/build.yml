@@ -132,6 +132,20 @@ jobs:
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2
+      - name: Check MC02 RS485 backend object dependencies
+        if: ${{ matrix.rs485 == true }}
+        shell: pwsh
+        run: |
+          $build = 'out/build/${{ matrix.preset }}'
+          $v1 = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter 'stm32h7_rs485.c.obj')
+          $async = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter 'stm32h7_rs485.async.c.obj')
+          if ($v1.Count -ne 1 -or $async.Count -ne 1) {
+            throw "Expected one V1 object and one async object, found $($v1.Count) and $($async.Count)"
+          }
+          $nm = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-nm.exe'
+          cmake "-DNM=$nm" "-DV1_OBJECT=$($v1[0].FullName)" "-DASYNC_OBJECT=$($async[0].FullName)" `
+            -P tests/unit/ra04_rs485/check_h7_objects.cmake
+          exit $LASTEXITCODE
       - name: Link standalone middleware verification
         if: ${{ matrix.middleware_board }}
         shell: pwsh
