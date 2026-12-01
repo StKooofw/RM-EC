@@ -54,6 +54,14 @@ PWM1 内部高电平计数为 `round(duty_permyriad × (ARR + 1) / 10000)`，半
 - V1 由单一所有者串行调用。调用方同时负责协调涉及到同一 RCC 或 GPIO 读改写寄存器的操作。当前实现使用静态绑定和状态机。
 - 用户设置 API 不等待周期边界、不依赖延时、无 IRQ/DMA。PWM 的周期由硬件独立产生，配置不会阻塞 RTOS。Platform 检查时钟、计数位宽、通道和预装载支持。BSP 静态处理合法 pin/AF、板级安全态和资源分配。V1 用具体后端和错误码表达能力，无需新增查询接口。
 
+## Board C RGB
+
+官方固定参考 `59d12b1adcd321dbf1f9e9166aef5eb95ab657bf` 的 `4.PWM_light/Src/tim.c:108–117` 与 `4.PWM_light/bsp/boards/bsp_led.c:20–26` 将蓝、绿、红分别绑定到 TIM5 CH1/2/3 与 PH10/11/12 AF2，高电平点亮。BSP 导出 `board_c_blue_led_pwm`、`board_c_green_led_pwm`、`board_c_red_led_pwm`。 [BSP](../../bsp/board_c/board_c_io.h)
+
+同一个前台或任务所有者必须串行操作三路。首个通道取得整个 TIM5，存在外部 TIM5 门控或本 PWM 组内的同通道声明时返回 `BUSY`，且不修改定时器或引脚。已初始化的通道共同固定 PSC/ARR，存在其他声明时拒绝改变频率。各通道可以独立设置占空比、启停与反初始化。停用或释放时把该脚切回 GPIO 低电平。任何通道仍在输出时，启停其他通道不产生共享更新事件。最后一路反初始化才关闭 TIM5 门控。Board C UART V1 使用 USART6 和 TIM7，DM-MC02 UART V1 的 TIM5 资源独立于 Board C。
+
+使用 `f407-rtos-debug` 或 `f407-rtos-release` 并传入 `-DRMEC_BOARD_C_SENSOR_DIAGNOSTIC=ON` 构建 `rmec_board_c_rtos_sensors`。同一个 Sensor 任务在 1 kHz 下启动蓝、绿、红三路，占空比分别为 10%、20%、30%，保持约 100 ms 后释放全部通道。`board_c_rgb_status[0..2]` 依次记录蓝、绿、红，原 `board_c_blue_led_status` 仍记录蓝灯结果。Host 替身可验证寄存器与引脚配置。三路实际电平、占空比和启停瞬态均为 **NOT TESTED**。
+
 ## 验证边界及 V2
 
 | 证据 | 归档结果 |
@@ -66,4 +74,4 @@ PWM1 内部高电平计数为 `round(duty_permyriad × (ARR + 1) / 10000)`，半
 
 TIM12 CH2／PB15 AF2 作为 DM-MC02 板载蜂鸣器 PWM V1 资源 **ACCEPTED**。直接波形及瞬态测量仍为 **NOT TESTED**，PCB Revision 仍为 **UNKNOWN**，两项均为非阻塞。后续复核以可复现的蜂鸣器功能异常、板卡修订差异或实际电气问题为触发条件。原始记录见本机 `out/phase101/phase101-report.md`、`out/phase102/phase102-report.md`，收尾归档见 `out/phase103/phase103-report.md`。
 
-V2 或独立 Timer 服务再评估互补输出、Dead-time、Break、Center-aligned、DMA、同步触发、输入捕获、输出比较、编码器、LPTIM 和多通道共享的公开操作。硬件故障注入、裸机实板、Board C 和 G431 移植仍待验证。
+V2 或独立 Timer 服务再评估互补输出、Dead-time、Break、Center-aligned、DMA、同步触发、输入捕获、输出比较、编码器、LPTIM 和多通道共享的公开操作。硬件故障注入、裸机实板和 G431 移植仍待验证。

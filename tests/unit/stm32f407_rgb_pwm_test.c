@@ -1,0 +1,141 @@
+#include "board_c_io.h"
+#include "stm32f407_board_io.h"
+#include "stm32f4xx_hal.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(test) do { if (!(test)) { fprintf(stderr, "line %d: %s\n", __LINE__, #test); exit(1); } } while (0)
+
+GPIO_TypeDef test_gpio_a, test_gpio_g, test_gpio_h;
+TIM_TypeDef test_tim5, test_tim7;
+RCC_TypeDef test_rcc;
+USART_TypeDef test_usart6;
+static unsigned int timer_resets, gpio_claims, gpio_changes;
+static const rmec_pwm_config_t blue = {1000U, 1000U};
+static const rmec_pwm_config_t green = {1000U, 2500U};
+static const rmec_pwm_config_t red = {1000U, 7500U};
+static const rmec_pwm_config_t other_rate = {2000U, 5000U};
+
+void test_gpio_h_clock_enable(void) { ++gpio_claims; }
+void test_tim5_reset(void) { ++timer_resets; test_tim5 = (TIM_TypeDef){0}; }
+uint32_t HAL_RCC_GetPCLK1Freq(void) { return 42000000U; }
+uint32_t HAL_RCC_GetPCLK2Freq(void) { return 84000000U; }
+uint32_t HAL_GetTick(void) { return 0; }
+uint32_t NVIC_GetEnableIRQ(int irq) { return irq == TIM7_IRQn; }
+
+void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *config)
+{
+    ++gpio_changes;
+    unsigned int pin = 0U;
+    while ((1U << pin) != config->Pin) { ++pin; CHECK(pin < 16U); }
+    if (gpio == GPIOH && config->Mode == GPIO_MODE_OUTPUT_PP) {
+        CHECK(gpio->BSRR == (config->Pin << 16U));
+    }
+    const unsigned int mode_shift = pin * 2U;
+    const unsigned int af_shift = (pin % 8U) * 4U;
+    gpio->MODER = (gpio->MODER & ~(3U << mode_shift)) | (config->Mode << mode_shift);
+    gpio->AFR[pin / 8U] = (gpio->AFR[pin / 8U] & ~(15U << af_shift)) | (config->Alternate << af_shift);
+}
+
+static unsigned int pin_mode(unsigned int pin)
+{
+    return (GPIOH->MODER >> (2U * pin)) & 3U;
+}
+
+static void foreign_tim5(void)
+{
+    /* External timebase lease, independent of Board C's USART6/TIM7. */
+    RCC->APB1ENR = RCC_APB1ENR_TIM5EN | 1U;
+    RCC->APB2ENR = RCC_APB2ENR_USART6EN;
+    TIM5->CR1 = TIM_CR1_CEN;
+    TIM5->ARR = UINT32_MAX;
+    TIM5->PSC = 83U;
+    TIM5->CCER = 0x1234U;
+    TIM7->DIER = TIM_DIER_UIE;
+    USART6->BRR = 729U;
+    const TIM_TypeDef foreign = test_tim5;
+    const GPIO_TypeDef pins = test_gpio_h;
+    rmec_pwm_rate_t rate = {4U, 5U};
+    CHECK(rmec_pwm_init(&board_c_green_led_pwm, &green, &rate) == RMEC_ERROR_BUSY);
+    CHECK(rmec_pwm_init(&board_c_red_led_pwm, &red, &rate) == RMEC_ERROR_BUSY);
+    CHECK(rmec_pwm_init(&board_c_blue_led_pwm, &blue, &rate) == RMEC_ERROR_BUSY);
+    CHECK(rate.numerator_hz == 4U && rate.denominator == 5U);
+    CHECK(memcmp(&test_tim5, &foreign, sizeof foreign) == 0);
+    CHECK(memcmp(GPIOH, &pins, sizeof pins) == 0);
+    CHECK(RCC->APB1ENR == (RCC_APB1ENR_TIM5EN | 1U) && RCC->APB2ENR == RCC_APB2ENR_USART6EN);
+    CHECK(USART6->BRR == 729U && TIM7->DIER == TIM_DIER_UIE);
+    CHECK(timer_resets == 0U && gpio_changes == 0U && gpio_claims == 0U);
+    RCC->APB1ENR &= ~RCC_APB1ENR_TIM5EN;
+}
+
+static void rgb(void)
+{
+    const rmec_uart_config_t console = {
+        .baud_rate = 115200U, .data_bits = 8U, .stop_bits = 1U, .tx_enabled = true,
+    };
+    RCC->APB2ENR = 0U;
+    TIM7->CR1 = TIM_CR1_CEN;
+    USART6->SR = USART_SR_TC | USART_SR_TXE;
+    CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_OK);
+    const USART_TypeDef uart = test_usart6;
+    rmec_pwm_rate_t rate;
+    CHECK(rmec_pwm_init(&board_c_blue_led_pwm, &blue, &rate) == RMEC_OK);
+    CHECK(rate.numerator_hz == 84000000U && rate.denominator == 84000U);
+    CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, true) == RMEC_OK);
+    TIM5->EGR = 0U; /* A write-only hardware register, observed here by the mock. */
+    rmec_pwm_t alias = {.backend = board_c_blue_led_pwm.backend, .binding = board_c_blue_led_pwm.binding};
+    const unsigned int changes = gpio_changes;
+    CHECK(rmec_pwm_init(&alias, &blue, &rate) == RMEC_ERROR_BUSY);
+    CHECK(rmec_pwm_deinit(&alias) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_pwm_init(&board_c_green_led_pwm, &other_rate, &rate) == RMEC_ERROR_BUSY);
+    CHECK(gpio_changes == changes && TIM5->CCR1 == 8400U && TIM5->EGR == 0U);
+    CHECK(rmec_pwm_init(&board_c_green_led_pwm, &green, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_init(&board_c_red_led_pwm, &red, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_configure(&board_c_red_led_pwm, &other_rate, &rate) == RMEC_ERROR_BUSY);
+    CHECK(TIM5->PSC == 0U && TIM5->ARR == 83999U && timer_resets == 1U && gpio_claims == 1U);
+    CHECK(TIM5->CCMR1 == 0x6868U && TIM5->CCMR2 == 0x68U);
+    CHECK(TIM5->CCR1 == 8400U && TIM5->CCR2 == 21000U && TIM5->CCR3 == 63000U);
+    CHECK(rmec_pwm_set_enabled(&board_c_green_led_pwm, true) == RMEC_OK);
+    CHECK(rmec_pwm_set_enabled(&board_c_red_led_pwm, true) == RMEC_OK);
+    CHECK(TIM5->EGR == 0U && TIM5->CCER == 0x111U && (TIM5->CR1 & TIM_CR1_CEN));
+    CHECK(pin_mode(10) == 2U && pin_mode(11) == 2U && pin_mode(12) == 2U);
+    CHECK((GPIOH->AFR[1] & 0xFFF00U) == 0x22200U);
+    CHECK(rmec_pwm_set_duty(&board_c_green_led_pwm, 5000U) == RMEC_OK);
+    CHECK(TIM5->CCR1 == 8400U && TIM5->CCR2 == 42000U && TIM5->CCR3 == 63000U);
+    CHECK(rmec_pwm_set_enabled(&board_c_green_led_pwm, false) == RMEC_OK);
+    CHECK(TIM5->CCER == 0x101U && (TIM5->CR1 & TIM_CR1_CEN) && pin_mode(11) == 1U);
+    CHECK(GPIOH->BSRR == (1U << 27));
+    CHECK(rmec_pwm_configure(&board_c_green_led_pwm, &green, &rate) == RMEC_OK);
+    CHECK(TIM5->CCR2 == 21000U && TIM5->EGR == 0U);
+    CHECK(rmec_pwm_deinit(&board_c_blue_led_pwm) == RMEC_OK);
+    CHECK(rmec_pwm_deinit(&board_c_blue_led_pwm) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(pin_mode(10) == 1U && GPIOH->BSRR == (1U << 26));
+    CHECK(TIM5->CCER == 0x100U && (TIM5->CR1 & TIM_CR1_CEN) && TIM5->EGR == 0U);
+    CHECK(TIM5->CCR3 == 63000U && (RCC->APB1ENR & RCC_APB1ENR_TIM5EN));
+    CHECK(rmec_pwm_set_enabled(&board_c_red_led_pwm, false) == RMEC_OK);
+    CHECK(pin_mode(12) == 1U && GPIOH->BSRR == (1U << 28));
+    CHECK(TIM5->CCER == 0U && !(TIM5->CR1 & TIM_CR1_CEN));
+    CHECK(rmec_pwm_configure(&board_c_red_led_pwm, &other_rate, &rate) == RMEC_ERROR_BUSY);
+    CHECK(rmec_pwm_deinit(&board_c_green_led_pwm) == RMEC_OK);
+    CHECK(rmec_pwm_configure(&board_c_red_led_pwm, &other_rate, &rate) == RMEC_OK);
+    CHECK(TIM5->ARR == 41999U && TIM5->CCR3 == 21000U);
+    CHECK(rmec_pwm_deinit(&board_c_red_led_pwm) == RMEC_OK);
+    CHECK(RCC->APB1ENR == 1U && timer_resets == 1U && gpio_claims == 1U);
+    CHECK(RCC->APB2ENR == RCC_APB2ENR_USART6EN && memcmp(USART6, &uart, sizeof uart) == 0);
+    CHECK(TIM7->CR1 == TIM_CR1_CEN && TIM7->DIER == TIM_DIER_UIE);
+    const uint8_t byte = 0x43U;
+    size_t accepted = 0U;
+    CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
+    CHECK(accepted == 1U && USART6->DR == byte);
+    CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_OK);
+    CHECK(rmec_pwm_init(&board_c_green_led_pwm, &other_rate, &rate) == RMEC_OK && timer_resets == 2U);
+    CHECK(rmec_pwm_deinit(&board_c_green_led_pwm) == RMEC_OK);
+}
+
+int main(void)
+{
+    foreign_tim5();
+    rgb();
+    return EXIT_SUCCESS;
+}

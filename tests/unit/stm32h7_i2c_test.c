@@ -18,6 +18,7 @@
 
 #define BUS_PINS (GPIO_PIN_8 | GPIO_PIN_9)
 #define PIN_MODES ((3U << 16) | (3U << 18))
+#define I2C2_PINS (GPIO_PIN_10 | GPIO_PIN_11)
 
 mock_i2c_rcc_t mock_i2c_rcc;
 I2C_TypeDef mock_i2c, mock_i2c2;
@@ -31,6 +32,14 @@ static uint32_t pclk1 = 64000000U;
 static uint32_t ticks;
 static unsigned int flow;
 static unsigned int starts;
+
+enum {
+    COMBINED_IDLE, COMBINED_WRITE_START, COMBINED_TXIS, COMBINED_TC,
+    COMBINED_FIRST_RX, COMBINED_SECOND_RX, COMBINED_STOP, COMBINED_DONE,
+};
+static unsigned int combined;
+static bool stall_second_byte;
+static unsigned int requested_stops;
 
 #ifdef RMEC_DMMC02_RTOS
 static int scheduler = taskSCHEDULER_RUNNING;
@@ -65,10 +74,72 @@ void HAL_GPIO_DeInit(GPIO_TypeDef *port, uint32_t mask)
     }
 }
 
+static void advance_combined(void)
+{
+    const uint32_t start = mock_i2c.CR2;
+    switch (combined) {
+    case COMBINED_WRITE_START:
+        if ((start & I2C_CR2_START) == 0U) { return; }
+        CHECK(start == (0x1cU | (1U << I2C_CR2_NBYTES_Pos) | I2C_CR2_START));
+        mock_i2c.CR2 &= ~I2C_CR2_START;
+        mock_i2c.ISR = I2C_ISR_BUSY | I2C_ISR_TXIS;
+        ++starts;
+        combined = COMBINED_TXIS;
+        break;
+    case COMBINED_TXIS:
+        if (mock_i2c.TXDR == 0U) { return; }
+        CHECK(mock_i2c.TXDR == 0x52U && (start & I2C_CR2_STOP) == 0U);
+        mock_i2c.ISR = I2C_ISR_BUSY | I2C_ISR_TC;
+        combined = COMBINED_TC;
+        break;
+    case COMBINED_TC:
+        if ((start & I2C_CR2_START) == 0U) { return; }
+        CHECK(start == (0x1cU | (2U << I2C_CR2_NBYTES_Pos) | I2C_CR2_RD_WRN |
+                        I2C_CR2_START | I2C_CR2_AUTOEND));
+        mock_i2c.CR2 &= ~I2C_CR2_START;
+        mock_i2c.RXDR = 0xa5U;
+        mock_i2c.ISR = I2C_ISR_BUSY | I2C_ISR_RXNE;
+        ++starts;
+        combined = COMBINED_FIRST_RX;
+        break;
+    case COMBINED_FIRST_RX:
+        /* ADDRESS_READ sees RXNE without consuming it. Keep the byte for READ. */
+        combined = COMBINED_SECOND_RX;
+        break;
+    case COMBINED_SECOND_RX:
+        if (stall_second_byte) {
+            /* The target holds SCL low, so neither RXNE nor STOPF can arrive. */
+            mock_gpio.IDR &= ~GPIO_PIN_8;
+            mock_i2c.ISR = I2C_ISR_BUSY;
+        } else {
+            mock_i2c.RXDR = 0x5aU;
+            mock_i2c.ISR = I2C_ISR_RXNE | I2C_ISR_STOPF;
+        }
+        combined = COMBINED_STOP;
+        break;
+    case COMBINED_STOP:
+        if (stall_second_byte) {
+            if ((start & I2C_CR2_STOP) == 0U) { return; }
+            ++requested_stops;
+            combined = COMBINED_DONE;
+            return;
+        } else {
+            CHECK((start & I2C_CR2_STOP) == 0U);
+        }
+        mock_i2c.ISR = I2C_ISR_STOPF;
+        combined = COMBINED_DONE;
+        break;
+    default:
+        break;
+    }
+}
+
 static uint32_t now_ms(void)
 {
     /* Advance the test peripheral only when the real driver asks for time. */
-    if ((mock_i2c.CR2 & I2C_CR2_START) != 0U) {
+    if (combined != COMBINED_IDLE) {
+        advance_combined();
+    } else if ((mock_i2c.CR2 & I2C_CR2_START) != 0U) {
         ++starts;
         mock_i2c.CR2 &= ~I2C_CR2_START;
         mock_i2c.ISR = I2C_ISR_BUSY;
@@ -221,6 +292,57 @@ static void deadline(void)
     CHECK(status.reason == RMEC_I2C_REASON_BUS_BUSY && !status.needs_reinit && starts == 2U);
 }
 
+static void check_i2c2(const I2C_TypeDef *expected, uint32_t expected_clocks)
+{
+    CHECK(memcmp(&mock_i2c2, expected, sizeof mock_i2c2) == 0);
+    CHECK(RCC->APB1LENR == expected_clocks && RCC->APB1LRSTR == 0U &&
+          RCC->D2CCIP2R == 0U && gpio_clock && mock_primask == 0U);
+    CHECK((mock_gpio.MODER & (15U << 20)) == (10U << 20));
+    CHECK((mock_gpio.IDR & I2C2_PINS) == I2C2_PINS);
+}
+
+static void combined_recovery(void)
+{
+    const uint32_t both_clocks = RCC_APB1LENR_I2C1EN | RCC_APB1LENR_I2C2EN;
+    CHECK(rmec_i2c_init(&dmmc02_i2c1, &config) == RMEC_OK);
+    CHECK(rmec_i2c_init(&dmmc02_i2c2, &config) == RMEC_OK);
+    mock_gpio.IDR |= I2C2_PINS;
+    const I2C_TypeDef sibling = mock_i2c2;
+    const uint8_t tx = 0x52U;
+    uint8_t rx[] = {0x11U, 0x22U, 0x33U};
+    rmec_i2c_result_t status;
+    combined = COMBINED_WRITE_START;
+    stall_second_byte = true;
+    CHECK(rmec_i2c_transfer(&dmmc02_i2c1, 0x0eU, &tx, 1U, rx, 2U, 30U,
+                             &status) == RMEC_ERROR_TIMEOUT);
+    CHECK(status.reason == RMEC_I2C_REASON_TIMEOUT && status.needs_reinit);
+    /* V1 may leave a valid prefix. The unread byte and the guard stay untouched. */
+    CHECK(rx[0] == 0xa5U && rx[1] == 0x22U && rx[2] == 0x33U);
+    CHECK(combined == COMBINED_DONE && starts == 2U && requested_stops == 1U);
+    CHECK(mock_i2c.CR1 == 0U && (mock_i2c.ISR & I2C_ISR_STOPF) == 0U);
+    check_i2c2(&sibling, both_clocks);
+
+    CHECK(rmec_i2c_transfer(&dmmc02_i2c1, 0x0eU, &tx, 1U, rx, 2U, 30U,
+                             &status) == RMEC_ERROR_HARDWARE);
+    CHECK(status.needs_reinit && starts == 2U && requested_stops == 1U);
+    CHECK(rmec_i2c_init(&dmmc02_i2c1, &config) == RMEC_ERROR_BUSY);
+    CHECK(rmec_i2c_deinit(&dmmc02_i2c1) == RMEC_OK);
+    check_i2c2(&sibling, RCC_APB1LENR_I2C2EN);
+    mock_gpio.IDR |= GPIO_PIN_8; /* The external target releases SCL before retry. */
+    CHECK(rmec_i2c_init(&dmmc02_i2c1, &config) == RMEC_OK);
+    check_i2c2(&sibling, both_clocks);
+
+    combined = COMBINED_WRITE_START;
+    stall_second_byte = false;
+    rx[0] = 0x11U;
+    CHECK(rmec_i2c_transfer(&dmmc02_i2c1, 0x0eU, &tx, 1U, rx, 2U, 30U, &status) == RMEC_OK);
+    CHECK(status.reason == RMEC_I2C_REASON_NONE && !status.needs_reinit);
+    CHECK(combined == COMBINED_DONE && starts == 4U && requested_stops == 1U);
+    CHECK(rx[0] == 0xa5U && rx[1] == 0x5aU && rx[2] == 0x33U);
+    CHECK(mock_i2c.CR1 == I2C_CR1_PE && mock_i2c.CR2 == 0U && mock_i2c.ICR == I2C_ICR_STOPCF);
+    check_i2c2(&sibling, both_clocks);
+}
+
 static void context(void)
 {
     const rmec_i2c_backend_t *backend = dmmc02_i2c1.backend;
@@ -251,7 +373,7 @@ int main(int argc, char **argv)
 {
     static const struct { const char *name; void (*run)(void); } tests[] = {
         {"lifecycle", lifecycle}, {"transactions", transactions}, {"errors", errors},
-        {"deadline", deadline}, {"context", context},
+        {"deadline", deadline}, {"context", context}, {"combined_recovery", combined_recovery},
     };
     CHECK(argc == 2);
     for (size_t i = 0U; i < sizeof tests / sizeof tests[0]; ++i) {

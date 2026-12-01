@@ -11,6 +11,10 @@ endfunction()
 
 add_ra04_can_test(rmec_ra04_can_instance instance_test.c)
 
+add_ra04_can_test(rmec_ra04_can_validation_task validation_task_test.c)
+target_include_directories(rmec_ra04_can_validation_task PRIVATE task_mock "${PROJECT_SOURCE_DIR}/bsp/board_c")
+target_compile_definitions(rmec_ra04_can_validation_task PRIVATE RMEC_CAN_BENCH_BOARD_C)
+
 foreach(board IN ITEMS board_c dmmc02)
     if(board STREQUAL "board_c")
         set(platform stm32f407)
