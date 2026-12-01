@@ -90,58 +90,118 @@ const rmec_uart_backend_t stm32f407_usart6_tx_backend = {
     .now_us = uart_now, .wait_for_poll = uart_wait, .try_write = uart_write,
 };
 
+/* The same foreground owner serializes every TIM5 PWM operation. */
+static uint32_t tim5_claims;
+
+static volatile uint32_t *pwm_compare(unsigned int channel)
+{
+    switch (channel) {
+    case 0U: return &TIM5->CCR1;
+    case 1U: return &TIM5->CCR2;
+    default: return &TIM5->CCR3;
+    }
+}
+
+static volatile uint32_t *pwm_mode(unsigned int channel)
+{
+    return channel < 2U ? &TIM5->CCMR1 : &TIM5->CCMR2;
+}
+
+static unsigned int pwm_mode_shift(unsigned int channel)
+{
+    return channel == 1U ? 8U : 0U;
+}
+
 static rmec_status_t pwm_enable(void *binding, bool enabled)
 {
-    const stm32f407_io_pin_t *pin = binding;
+    const stm32f407_tim5_pwm_binding_t *channel = binding;
+    const unsigned int index = channel->channel_index;
+    const uint32_t output = TIM_CCER_CC1E << (4U * index);
+    const stm32f407_io_pin_t *pin = &channel->pin;
     if (enabled) {
-        TIM5->EGR = TIM_EGR_UG;
-        TIM5->CCER = TIM_CCER_CC1E;
+        if ((TIM5->CR1 & TIM_CR1_CEN) == 0U) {
+            TIM5->EGR = TIM_EGR_UG;
+        } else {
+            /* Load only this channel's compare while its output is disconnected. */
+            volatile uint32_t *mode = pwm_mode(index);
+            volatile uint32_t *compare = pwm_compare(index);
+            const uint32_t preload = TIM_CCMR1_OC1PE << pwm_mode_shift(index);
+            const uint32_t duty = *compare;
+            *mode &= ~preload;
+            *compare = duty;
+            *mode |= preload;
+        }
+        TIM5->CCER |= output;
         pin_mode(pin, GPIO_MODE_AF_PP, GPIO_NOPULL, GPIO_AF2_TIM5);
         TIM5->CR1 |= TIM_CR1_CEN;
     } else {
         pin->gpio->BSRR = (uint32_t)pin->mask << 16;
         pin_mode(pin, GPIO_MODE_OUTPUT_PP, GPIO_NOPULL, 0);
-        TIM5->CCER = 0;
-        TIM5->CR1 &= ~TIM_CR1_CEN;
+        TIM5->CCER &= ~output;
+        if ((TIM5->CCER & (TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E)) == 0U) {
+            TIM5->CR1 &= ~TIM_CR1_CEN;
+        }
     }
     return RMEC_OK;
 }
 static rmec_status_t pwm_duty(void *binding, uint16_t duty)
 {
-    (void)binding;
-    TIM5->CCR1 = (uint32_t)(((uint64_t)(TIM5->ARR + 1U) * duty + 5000U) / 10000U);
+    const stm32f407_tim5_pwm_binding_t *channel = binding;
+    *pwm_compare(channel->channel_index) =
+        (uint32_t)(((uint64_t)(TIM5->ARR + 1U) * duty + 5000U) / 10000U);
     return RMEC_OK;
 }
 static rmec_status_t pwm_configure(void *binding, const rmec_pwm_config_t *config, bool acquire,
                                   rmec_pwm_rate_t *rate)
 {
-    if (acquire && (RCC->APB1ENR & RCC_APB1ENR_TIM5EN)) { return RMEC_ERROR_BUSY; }
+    const stm32f407_tim5_pwm_binding_t *channel = binding;
+    const unsigned int index = channel->channel_index;
+    const uint32_t claim = 1U << index;
+    if (acquire && ((tim5_claims & claim) ||
+                    (tim5_claims == 0U && (RCC->APB1ENR & RCC_APB1ENR_TIM5EN)))) {
+        return RMEC_ERROR_BUSY;
+    }
     const uint32_t clock = 84000000U;
     if (HAL_RCC_GetPCLK1Freq() != clock / 2U || config->frequency_hz > clock / 2U ||
         clock % config->frequency_hz != 0U) { return RMEC_ERROR_NOT_SUPPORTED; }
-    if (acquire) {
+    const uint32_t period = clock / config->frequency_hz;
+    const uint32_t peers = tim5_claims & ~claim;
+    if (peers && (TIM5->PSC != 0U || TIM5->ARR != period - 1U)) { return RMEC_ERROR_BUSY; }
+
+    if (tim5_claims == 0U) {
         __HAL_RCC_GPIOH_CLK_ENABLE();
         __HAL_RCC_TIM5_CLK_ENABLE();
         __HAL_RCC_TIM5_FORCE_RESET();
         __HAL_RCC_TIM5_RELEASE_RESET();
     }
     pwm_enable(binding, false);
-    TIM5->PSC = 0;
-    TIM5->CR1 = TIM_CR1_ARPE;
-    TIM5->ARR = clock / config->frequency_hz - 1U;
-    TIM5->CCMR1 = (6U << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE;
-    TIM5->EGR = TIM_EGR_UG;
+    if (!peers) {
+        TIM5->PSC = 0;
+        TIM5->CR1 = TIM_CR1_ARPE;
+        TIM5->ARR = period - 1U;
+    }
+    volatile uint32_t *mode = pwm_mode(index);
+    const unsigned int shift = pwm_mode_shift(index);
+    const uint32_t pwm1 = (6U << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE;
+    *mode = (*mode & ~(0xffU << shift)) | (pwm1 << shift);
     pwm_duty(binding, config->duty_permyriad);
-    *rate = (rmec_pwm_rate_t){clock, clock / config->frequency_hz};
+    if (!peers) { TIM5->EGR = TIM_EGR_UG; }
+    tim5_claims |= claim;
+    *rate = (rmec_pwm_rate_t){clock, period};
     return RMEC_OK;
 }
 static rmec_status_t pwm_release(void *binding)
 {
+    const stm32f407_tim5_pwm_binding_t *channel = binding;
+    const unsigned int index = channel->channel_index;
     pwm_enable(binding, false);
-    __HAL_RCC_TIM5_CLK_DISABLE();
+    *pwm_mode(index) &= ~(0xffU << pwm_mode_shift(index));
+    *pwm_compare(index) = 0U;
+    tim5_claims &= ~(1U << index);
+    if (tim5_claims == 0U) { __HAL_RCC_TIM5_CLK_DISABLE(); }
     return RMEC_OK;
 }
-const rmec_pwm_backend_t stm32f407_tim5_ch1_backend = {
+const rmec_pwm_backend_t stm32f407_tim5_pwm_backend = {
     .foreground = foreground, .configure = pwm_configure, .set_duty = pwm_duty,
     .set_enabled = pwm_enable, .release = pwm_release,
 };

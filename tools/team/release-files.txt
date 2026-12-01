@@ -292,6 +292,8 @@ tests/hardware/dmmc02_uart_validation.h
 tests/hardware/dmmc02_vl53l0x_validation.c
 tests/hardware/README.md
 tests/hardware/rmec_m3508_bench.h
+tests/unit/board_c_io_mock/stm32f4xx.h
+tests/unit/board_c_io_mock/stm32f4xx_hal.h
 tests/unit/board_c_spi_mock/stm32f4xx_hal.h
 tests/unit/board_c_spi_mock/stm32f4xx.h
 tests/unit/can_filter_mock/can_hal_mock.h
@@ -342,6 +344,7 @@ tests/unit/robot_serial_mock/robot_serial_mock.h
 tests/unit/robot_serial_mock/stm32f4xx_hal.h
 tests/unit/robot_serial_mock/stm32h7xx_hal.h
 tests/unit/rs485_mock/stm32h7xx_hal.h
+tests/unit/stm32f407_rgb_pwm_test.c
 tests/unit/stm32f407_spi_test.c
 tests/unit/stm32h7_gpio_test.c
 tests/unit/stm32h7_i2c_test.c
