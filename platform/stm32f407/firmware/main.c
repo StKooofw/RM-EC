@@ -24,6 +24,8 @@ static const rmec_system_application_t application = {
 #include "assembly.h"
 #elif defined(RMEC_TOPIC_BOARD_BENCH)
 bool rmec_topic_board_create(void);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_INFRA)
+bool rmec_infra_create_task(void);
 #endif
 
 #ifdef RMEC_BOARD_C_IST8310_DIAGNOSTIC
@@ -137,6 +139,8 @@ int main(void)
     board_c_rtos_start(&system_state, status, &rmec_can_bench_application, NULL);
 #elif defined(RMEC_TOPIC_BOARD_BENCH)
     board_c_rtos_start(&system_state, status, NULL, rmec_topic_board_create);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_INFRA)
+    board_c_rtos_start(&system_state, status, NULL, rmec_infra_create_task);
 #else
     board_c_rtos_start(&system_state, status, NULL, NULL);
 #endif

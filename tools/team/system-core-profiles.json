@@ -1792,7 +1792,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_INFRA_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4099,7 +4099,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_INFRA_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4768,7 +4768,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_INFRA_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -5124,7 +5124,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_INFRA_BENCH"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [

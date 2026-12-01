@@ -181,6 +181,9 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
         rmec_system_create_application_task(system, application) != RMEC_OK) {
         board_c_rtos_fail(7U);
     }
+#ifdef RMEC_SYSTEM_CORE_ISOLATED_INFRA
+    configASSERT(create_diagnostic_task != NULL && create_diagnostic_task());
+#else
 #ifdef RMEC_INFRA_BENCH
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());
@@ -188,6 +191,7 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
     if (create_diagnostic_task != NULL && !create_diagnostic_task()) {
         board_c_rtos_fail(1U);
     }
+#endif
 #if defined(RMEC_CAN_INTERNAL_TEST) || defined(RMEC_CAN_CAPTURE) || defined(RMEC_M3508_ONCE)
     extern bool rmec_can_internal_create(void);
     configASSERT(rmec_can_internal_create());
