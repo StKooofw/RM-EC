@@ -27,6 +27,7 @@ static jmp_buf finished;
 static unsigned int cycle, clock_reads, rx_cursor, sent_count, cancel_count;
 static uint32_t offset;
 static bool silent, expires, hardware_error, pending_nonzero;
+static bool observation_only;
 static const rmec_robot_config_t *config;
 static const rmec_robot_control_t *observed_robot;
 static rmec_robot_control_t reference;
@@ -107,6 +108,9 @@ static rmec_status_t receive(rmec_can_frame_t *frame) {
 
 static rmec_status_t send(const rmec_can_frame_t *frame) {
   CHECK(!silent && sent_count < CYCLE_COUNT);
+  if (observation_only && cycle == 3U) {
+    CHECK(!zero_frame(frame));
+  }
   sent[sent_count] = *frame;
   sent_cycles[sent_count++] = cycle;
   if (inhibits_at_boundary() && cycle == boundary) {
@@ -293,6 +297,13 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot,
     CHECK(rmec_robot_deadline_fault.recovered_ms == offset + 135U);
   }
   observed_robot = robot;
+  if (observation_only && cycle == 3U) {
+    /* The legacy debugger view must never determine control permission. */
+    for (unsigned int wheel = 0; wheel < 4U; ++wheel) {
+      robot->motors.watchdogs[config->wheels[wheel].id - 1U].state =
+          RMEC_LINK_OFFLINE;
+    }
+  }
   if (cycle == 0U || ((hardware_error || overrun_case == EARLY_OVERRUN) &&
                       cycle == boundary + 1U)) {
     publish_input(robot, stamp);
@@ -333,6 +344,7 @@ int main(int argc, char **argv) {
   silent = strcmp(argv[1], "silent") == 0;
   expires = strcmp(argv[1], "deadline") == 0 || strcmp(argv[1], "wrap") == 0;
   hardware_error = strcmp(argv[1], "rx-fault") == 0;
+  observation_only = strcmp(argv[1], "observation-only") == 0;
   if (strcmp(argv[1], "output-overrun") == 0) {
     overrun_case = OUTPUT_OVERRUN;
   } else if (strcmp(argv[1], "active-overrun") == 0) {

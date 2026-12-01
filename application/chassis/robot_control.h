@@ -19,6 +19,16 @@ typedef struct {
 } rmec_robot_config_t;
 extern const rmec_robot_config_t rmec_robot_bench_config, rmec_robot_fixture_config;
 enum { RMEC_ROBOT_REFEREE_TIMEOUT_MS = 500 };
+/* Debugger view indexed by DJI ID minus one. The Robot task projects supervision
+ * into watchdogs. The controller uses wheel_motor[] and publishes group requests. */
+typedef struct {
+    rmec_dji_model_t models[8];
+    rmec_dji_feedback_t feedback[8];
+    rmec_daemon_t watchdogs[8];
+    int16_t requests[8];
+    uint8_t configured;
+} rmec_robot_motor_observations_t;
+
 typedef struct {
     const rmec_robot_config_t *config;
     rmec_robot_command_t storage, command;
@@ -31,13 +41,18 @@ typedef struct {
         bool enabled;
     } referee;
     rmec_event_log_t log;
-    rmec_motor_service_t motors;
+    rmec_robot_motor_observations_t motors;
     rmec_motor_t wheel_motor[4];
     int16_t target_rpm[4];
     float scale;
     bool inhibit;
 } rmec_robot_control_t;
 bool rmec_robot_init(rmec_robot_control_t *robot, const rmec_robot_config_t *config);
+void rmec_robot_poll_inputs(rmec_robot_control_t *robot, uint32_t now, bool gap);
+void rmec_robot_motor_observe(rmec_robot_control_t *robot, uint8_t id, rmec_dji_feedback_t feedback, uint32_t stamp);
+void rmec_robot_motor_offline(rmec_robot_control_t *robot, unsigned int wheel, uint32_t now);
+void rmec_robot_motor_frames(const rmec_robot_control_t *robot, bool enabled, rmec_can_frame_t frames[2]);
+/* Direct-feedback entry points for the independent motor bench and Host fixtures. */
 void rmec_robot_poll(rmec_robot_control_t *robot, uint32_t now, bool gap);
 bool rmec_robot_motor_receive(rmec_robot_control_t *robot, const rmec_can_frame_t *frame, uint32_t now);
 rmec_status_t rmec_robot_read_can(rmec_robot_control_t *robot, const rmec_can_port_t *can,
@@ -47,6 +62,9 @@ void rmec_robot_publish_referee(rmec_robot_control_t *robot, const rmec_referee_
                                 unsigned int accepted, uint32_t now);
 void rmec_robot_invalidate_remote(rmec_robot_control_t *robot, uint32_t now);
 void rmec_robot_invalidate_referee(rmec_robot_control_t *robot, uint32_t now);
+/* The Robot task checks supervision before computing and again before sending. */
+bool rmec_robot_control_step(rmec_robot_control_t *robot, uint32_t now, uint32_t elapsed,
+                             bool armed, rmec_can_frame_t frames[2]);
 bool rmec_robot_step(rmec_robot_control_t *robot, uint32_t now, uint32_t elapsed,
                      bool armed, rmec_can_frame_t frames[2]);
 #endif

@@ -265,7 +265,7 @@ target_include_directories(rmec_robot_supervision_integration_test PRIVATE uart_
 target_compile_definitions(rmec_robot_supervision_integration_test PRIVATE RMEC_ASSEMBLY_HOST)
 target_link_libraries(rmec_robot_supervision_integration_test PRIVATE rmec_motor_supervision
     rmec_middleware rmec_dbus rmec_referee rmec_motor rmec_system_core)
-foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent
+foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent observation-only
     output-overrun active-overrun early-overrun wrap-overrun finish-overrun)
     add_test(NAME rmec_robot_supervision_cycle_${scenario}
         COMMAND rmec_robot_supervision_integration_test ${scenario})
