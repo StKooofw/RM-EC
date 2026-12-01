@@ -391,6 +391,7 @@ add_robot_serial_test(dmmc02_default dmmc02 stm32h7 EXPECTED_REFEREE_BRR=556)
 add_robot_serial_test(dmmc02_921600 dmmc02 stm32h7 RMEC_DMMC02_REFEREE_921600 EXPECTED_REFEREE_BRR=69)
 add_subdirectory(uart_board_c)
 add_subdirectory(uart_dmmc02)
+add_subdirectory(topic_startup)
 
 function(add_can_filter_test board platform profile)
     set(target rmec_can_filter_${board}_${profile})
