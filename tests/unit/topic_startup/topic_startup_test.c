@@ -23,6 +23,12 @@ bool rmec_infra_create_task(void)
     return true;
 }
 
+bool rmec_bmi088_example_create_task(void)
+{
+    ++diagnostic_creations;
+    return true;
+}
+
 static _Noreturn void check_startup(const rmec_system_application_t *application,
                                    bool (*create_diagnostic_task)(void))
 {
@@ -35,6 +41,8 @@ static _Noreturn void check_startup(const rmec_system_application_t *application
     expected_diagnostic = rmec_topic_board_create;
 #elif defined(RMEC_SYSTEM_CORE_ISOLATED_INFRA)
     expected_diagnostic = rmec_infra_create_task;
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
+    expected_diagnostic = rmec_bmi088_example_create_task;
 #endif
     if (application != NULL || create_diagnostic_task != expected_diagnostic) {
         fprintf(stderr, "RTOS startup received an unexpected application or diagnostic callback\n");

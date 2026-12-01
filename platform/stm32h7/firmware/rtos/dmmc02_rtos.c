@@ -14,7 +14,7 @@ bool dmmc02_vl53l0x_create_task(void);
 #ifdef RMEC_DMMC02_BMI088_DIAGNOSTIC
 bool dmmc02_bmi088_create_task(void);
 #endif
-#ifdef RMEC_BMI088_EXAMPLE
+#if defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
 bool rmec_bmi088_example_create_task(void);
 #endif
 
@@ -230,7 +230,11 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
 #endif
-#ifdef RMEC_BMI088_EXAMPLE
+#ifdef RMEC_SYSTEM_CORE_ISOLATED_BMI088
+    if (create_diagnostic_task == NULL || !create_diagnostic_task()) {
+        startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
+    }
+#elif defined(RMEC_BMI088_EXAMPLE)
     if (!rmec_bmi088_example_create_task()) {
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
@@ -244,7 +248,7 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
     rmec_rtos_diagnostics.stage = RTOS_STARTING_SCHEDULER;
 #ifdef RMEC_SYSTEM_CORE_ISOLATED_INFRA
     configASSERT(create_diagnostic_task != NULL && create_diagnostic_task());
-#else
+#elif !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
 #ifdef RMEC_INFRA_BENCH
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());

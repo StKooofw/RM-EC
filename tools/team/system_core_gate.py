@@ -21,6 +21,7 @@ from system_core_gate_support import (
 
 POLICY = {}
 DIAGNOSTIC_CREATORS = {
+    "RMEC_BMI088_EXAMPLE": "rmec_bmi088_example_create_task",
     "RMEC_TOPIC_BOARD_BENCH": "rmec_topic_board_create",
     "RMEC_INFRA_BENCH": "rmec_infra_create_task",
 }
@@ -668,6 +669,8 @@ def gate(args):
         expected_definitions.add("RMEC_DMMC02_FPU_DIAGNOSTIC")
     if "RMEC_INFRA_BENCH" in effective:
         expected_definitions.add("RMEC_SYSTEM_CORE_ISOLATED_INFRA")
+    if "RMEC_BMI088_EXAMPLE" in effective:
+        expected_definitions.add("RMEC_SYSTEM_CORE_ISOLATED_BMI088")
     runtime_definitions = actual_definitions(runtime_record)
     if runtime_definitions != expected_definitions:
         raise ContractError(
@@ -681,6 +684,8 @@ def gate(args):
         expected_image.add("RMEC_SYSTEM_CORE_ISOLATED_INFRA")
         if args.board == "board_c":
             expected_image.add("RMEC_DIAG_F407")
+    if "RMEC_BMI088_EXAMPLE" in effective:
+        expected_image.add("RMEC_SYSTEM_CORE_ISOLATED_BMI088")
     if {"RMEC_CAN_BENCH", "RMEC_WHEELED_ROBOT"} & set(profile["effective"]):
         expected_image |= {"RMEC_CAN_INSTANCE_ENABLED", POLICY["can_hal"][args.board]}
         if args.board == "board_c":
