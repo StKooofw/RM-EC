@@ -165,6 +165,7 @@ docs/architecture/capability-matrix.md
 docs/architecture/engineering-audit.md
 docs/architecture/execution-log.md
 docs/architecture/framework-target.md
+docs/architecture/generic-motor-service-design.md
 docs/architecture/i2c-resource-audit.md
 docs/architecture/i2c-v1-design.md
 docs/architecture/implementation-plan.md
