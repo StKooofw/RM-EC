@@ -27,7 +27,11 @@ static inline void rmec_infra_fault_output_step(
         }
         if (fault->active) {
             const uint32_t now = now_ms();
-            if (now - fault->record.last_ms >= 100U && rmec_fault_recover(fault, now)) {
+            const unsigned int tail = atomic_load_explicit(&queue->tail, memory_order_relaxed);
+            /* The task owns tail. Acquire head after sampling the clock so any
+             * event published through that sample can defer recovery. */
+            const unsigned int head = atomic_load_explicit(&queue->head, memory_order_acquire);
+            if (head == tail && now - fault->record.last_ms >= 100U && rmec_fault_recover(fault, now)) {
                 ++*recovered;
                 output->recovery_pending = true;
             }
