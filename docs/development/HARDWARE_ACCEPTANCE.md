@@ -30,6 +30,8 @@ Board C 首个只读窗口先按实物线束和唯一主机端标识核对探针
 
 团队外置证据目录 `2026-12-01-target-integration/wire-acceptance-67e0e6b/` 的 `candidates.csv` 记录了完整源码 SHA、构建参数、ELF/MAP/HEX SHA-256 及镜像扇区。7 份 HEX 均与对应 ELF 独立重导出逐字节一致。Board C 的两个候选涉及 Sector 0 和 1，MC02 的五个候选涉及 Sector 0。现场仍须独立确认 Board C 的既有扇区数据与恢复预期。MC02 的独立读回和写入仍按 #18 保持 **BLOCKED**。
 
+UART RX 另按已核验 `develop` `2b4efaf2d2be4c813e034ded8132b15a63e5063b` 的源码包重建三种候选。现用候选和校验文件见外置证据目录 `2026-12-01-target-integration/uart-rx-2b4efaf/sha256.csv`。Board C 仍涉及 Sector 0/1，MC02 默认速率和 921600 仍只涉及 Sector 0。三个 Debug 镜像的中断向量、缓冲区布局和 ELF 重导出均通过，板端 **NOT TESTED**。
+
 每次运行记录板卡版本、固件完整 SHA、构建参数、探针、接线、对端或仪器、输入参数、通过判据和原始日志或波形。Board C 共用窗口先 UART 后 CAN，切换前核对安全状态和备份。保持 Board C Sector 1 原始全量备份。软件结果按 PR 单独追踪。
 
 
