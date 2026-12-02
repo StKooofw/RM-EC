@@ -95,6 +95,9 @@ static rmec_can_frame_t feedback(unsigned int wheel, uint8_t speed) {
 
 static rmec_status_t receive(rmec_can_frame_t *frame) {
   CHECK(input_starts == 1U && rmec_robot_can_status == RMEC_OK);
+  if (recover_can_start && cycle == 0U) {
+    CHECK(rmec_robot_arm == 0U);
+  }
   if (hardware_error && cycle == boundary) {
     if (rx_cursor++ != 0U) {
       return RMEC_ERROR_HARDWARE;
