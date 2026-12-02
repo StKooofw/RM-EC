@@ -3,6 +3,7 @@
 #include "rmec_time.h"
 #include "task.h"
 
+#include <setjmp.h>
 #include <stdio.h>
 
 #define CHECK(condition) \
@@ -18,6 +19,9 @@ static bool task_creation_fails;
 static unsigned int listen_starts;
 static rmec_status_t listen_start_status;
 static uint32_t now_ms = 1234U;
+static uint32_t last_delay_ms;
+static bool stop_on_delay;
+static jmp_buf task_exit;
 
 rmec_dm_listen_t rmec_dm_listen_output;
 
@@ -45,7 +49,11 @@ static uint32_t read_time(void)
 
 static void delay_time(uint32_t duration_ms)
 {
-    (void)duration_ms;
+    last_delay_ms = duration_ms;
+    now_ms += duration_ms;
+    if (stop_on_delay) {
+        longjmp(task_exit, 1);
+    }
 }
 
 const rmec_time_source_t board_c_platform_time = {
@@ -81,6 +89,8 @@ static void reset_fixture(void)
     task_creation_fails = false;
     listen_starts = 0U;
     listen_start_status = RMEC_OK;
+    last_delay_ms = 0U;
+    stop_on_delay = false;
 }
 
 int main(void)
@@ -91,18 +101,32 @@ int main(void)
     CHECK(task_entry == NULL && listen_starts == 0U);
 
     reset_fixture();
+    CHECK(rmec_can_bench_application.create_task(NULL) == RMEC_OK);
+    CHECK(task_entry != NULL && listen_starts == 0U);
+    CHECK(rmec_dm_listen_output.start_status == RMEC_ERROR_NOT_INITIALIZED);
+
     listen_start_status = RMEC_ERROR_HARDWARE;
-    CHECK(rmec_can_bench_application.create_task(NULL) == RMEC_ERROR_INTERNAL);
-    CHECK(task_entry != NULL && listen_starts == 1U);
+    stop_on_delay = true;
+    if (setjmp(task_exit) == 0) {
+        task_entry(NULL);
+        CHECK(false);
+    }
+    stop_on_delay = false;
+    CHECK(listen_starts == 1U && last_delay_ms == RMEC_DM_LISTEN_START_RETRY_MS);
     CHECK(rmec_dm_listen_output.start_status == RMEC_ERROR_HARDWARE);
     CHECK(!rmec_dm_listen_output.supervision.initialized);
 
-    reset_fixture();
-    CHECK(rmec_can_bench_application.create_task(NULL) == RMEC_OK);
-    CHECK(task_entry != NULL && listen_starts == 1U);
+    listen_start_status = RMEC_OK;
+    stop_on_delay = true;
+    if (setjmp(task_exit) == 0) {
+        task_entry(NULL);
+        CHECK(false);
+    }
+    stop_on_delay = false;
+    CHECK(listen_starts == 2U && last_delay_ms == 2U);
     CHECK(rmec_dm_listen_output.start_status == RMEC_OK);
     CHECK(rmec_dm_listen_output.supervision.initialized);
     CHECK(rmec_dm_listen_output.supervision_state.state == RMEC_MOTOR_SUPERVISION_WAITING);
-    CHECK(rmec_dm_listen_output.supervision_state.changed_ms == now_ms);
+    CHECK(rmec_dm_listen_output.supervision_state.changed_ms == now_ms - 2U);
     return 0;
 }

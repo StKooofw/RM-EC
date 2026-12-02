@@ -6,6 +6,7 @@
 #include "rmec_motor_supervision.h"
 
 enum { RMEC_DM_LISTEN_OWNER_KEY = 1, RMEC_DM_LISTEN_DEVICE_KEY = 1 };
+enum { RMEC_DM_LISTEN_START_RETRY_MS = 100U };
 
 /* These values are observed by the board task and debugger. */
 typedef struct {

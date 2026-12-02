@@ -19,6 +19,15 @@ _Alignas(portBYTE_ALIGNMENT) static StackType_t stack[256];
 static void listen(void *context)
 {
     (void)context;
+    static const rmec_dm_config_t config = {
+        .command_id = RMEC_DM_COMMAND_ID, .feedback_id = RMEC_DM_FEEDBACK_ID,
+        .position_max_rad = RMEC_DM_POSITION_MAX, .velocity_max_rad_s = RMEC_DM_VELOCITY_MAX,
+        .torque_max_nm = RMEC_DM_TORQUE_MAX, .feedback_timeout_ms = RMEC_DM_TIMEOUT_MS,
+    };
+    while (rmec_dm_listen_start(&rmec_dm_listen_output, &rmec_bench_can, &config,
+                                rmec_time_now_ms(&BENCH_TIME)) != RMEC_OK) {
+        rmec_delay_ms(&BENCH_TIME, RMEC_DM_LISTEN_START_RETRY_MS);
+    }
     for (;;) {
         rmec_dm_listen_step(&rmec_dm_listen_output, &rmec_bench_can, rmec_time_now_ms(&BENCH_TIME));
         rmec_delay_ms(&BENCH_TIME, 2U);
@@ -27,23 +36,5 @@ static void listen(void *context)
 
 bool rmec_can_bench_create_task(void)
 {
-    TaskHandle_t task =
-        xTaskCreateStatic(listen, "DM CAN listen", 256U, NULL, 1U, stack, &storage);
-    if (task == NULL) {
-        return false;
-    }
-
-    static const rmec_dm_config_t config = {
-        .command_id = RMEC_DM_COMMAND_ID, .feedback_id = RMEC_DM_FEEDBACK_ID,
-        .position_max_rad = RMEC_DM_POSITION_MAX, .velocity_max_rad_s = RMEC_DM_VELOCITY_MAX,
-        .torque_max_nm = RMEC_DM_TORQUE_MAX, .feedback_timeout_ms = RMEC_DM_TIMEOUT_MS,
-    };
-    const uint32_t start_ms = rmec_time_now_ms(&BENCH_TIME);
-    if (rmec_dm_listen_start(&rmec_dm_listen_output, &rmec_bench_can, &config, start_ms) !=
-        RMEC_OK) {
-        /* Application creation runs before the scheduler starts, so this task cannot
-         * run before the listener has passed its synchronous startup checks. */
-        return false;
-    }
-    return true;
+    return xTaskCreateStatic(listen, "DM CAN listen", 256U, NULL, 1U, stack, &storage) != NULL;
 }
