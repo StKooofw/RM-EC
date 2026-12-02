@@ -16,6 +16,9 @@ static rmec_can_frame_t wire;
 static bool pending;
 static bool loss_on_pop;
 static bool fail_controller_init;
+#if defined(RMEC_DM_LISTEN) && !defined(RMEC_CAN_BENCH_BOARD_C)
+static uint32_t simulated_tick;
+#endif
 
 void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *config)
 {
@@ -27,7 +30,11 @@ uint32_t HAL_RCC_GetPCLK1Freq(void)
 }
 uint32_t HAL_GetTick(void)
 {
+#if defined(RMEC_DM_LISTEN) && !defined(RMEC_CAN_BENCH_BOARD_C)
+    return simulated_tick++;
+#else
     return 0;
+#endif
 }
 
 #ifdef RMEC_CAN_BENCH_BOARD_C
@@ -136,6 +143,13 @@ int main(void)
     CHECK(rmec_dm_listen_start(&bench, can, &invalid_config, baseline) ==
               RMEC_ERROR_INVALID_PARAM &&
           started == 0);
+#ifndef RMEC_CAN_BENCH_BOARD_C
+    mock_regs.CR &= ~RCC_CR_HSERDY;
+    CHECK(rmec_dm_listen_start(&bench, can, &config, baseline) == RMEC_ERROR_TIMEOUT);
+    CHECK(simulated_tick == 101U && started == 0U && mode == 0U && mock_gpio.value == 0U);
+    CHECK(!bench.supervision.initialized);
+    mock_regs.CR |= RCC_CR_HSERDY;
+#endif
     fail_controller_init = true;
     CHECK(rmec_dm_listen_start(&bench, can, &config, baseline) == RMEC_ERROR_HARDWARE);
     CHECK(!bench.supervision.initialized && bench.start_status == RMEC_ERROR_HARDWARE &&

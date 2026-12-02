@@ -439,6 +439,7 @@ else()
     target_compile_options(rmec_dm_listen_task_start_test PRIVATE -Wall -Wextra -Werror)
 endif()
 add_test(NAME rmec_dm_listen_task_start COMMAND rmec_dm_listen_task_start_test)
+set_tests_properties(rmec_dm_listen_task_start rmec_can_filter_dmmc02_dm PROPERTIES TIMEOUT 5)
 
 foreach(ra04_suite IN ITEMS ra04_can ra04_rs485)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${ra04_suite}/CMakeLists.txt")
