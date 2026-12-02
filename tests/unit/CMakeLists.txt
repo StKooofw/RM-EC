@@ -352,6 +352,14 @@ add_test(NAME rmec_custom_motor_backend COMMAND rmec_custom_motor_test)
 
 add_executable(rmec_imu_test rmec_imu_test.c)
 target_link_libraries(rmec_imu_test PRIVATE rmec_bmi088)
+add_executable(rmec_wheeled_imu_test rmec_wheeled_imu_test.c)
+target_include_directories(rmec_wheeled_imu_test PRIVATE topic_rtos_mock)
+target_link_libraries(rmec_wheeled_imu_test PRIVATE rmec_bmi088 rmec_algorithms rmec_middleware)
+if(NOT MSVC)
+    target_link_libraries(rmec_wheeled_imu_test PRIVATE m)
+endif()
+add_test(NAME rmec_wheeled_imu_observer COMMAND rmec_wheeled_imu_test)
+set_tests_properties(rmec_wheeled_imu_observer PROPERTIES TIMEOUT 5)
 add_test(NAME rmec_imu_mount_freshness COMMAND rmec_imu_test)
 
 add_executable(rmec_motor_supervision_test rmec_motor_supervision_test.c
