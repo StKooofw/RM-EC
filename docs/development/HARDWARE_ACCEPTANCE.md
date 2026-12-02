@@ -83,7 +83,7 @@ Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` �
 
 ### 2026-12-02 当前 CAN 与 RS485 台架候选
 
-以下 Debug 候选均以 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 为源码基线，使用 ARM GCC 13.3.1，并通过 `firmware_evidence.py inspect`。CAN 台架镜像启用 `RMEC_CAN_INSTANCE_VALIDATION=ON`。RS485 两份镜像启用 `RMEC_RS485_BENCH=ON`、`RMEC_RS485_ASYNC_BENCH=ON`，Echo 版另启用 `RMEC_RS485_ECHO_BENCH=ON`。构建产物与检查结果已外置保存在证据包 `2026-12-02-hardware-batch/current-develop-candidates/`。`manifest.csv` 的 SHA-256 为 `84a9aa31a18af924b10d3d33ee8e1be21e0c9093bb2d868da120ccd88957afa9`，登记七份候选的 21 个 ELF/HEX/MAP 文件。`evidence-sha256.csv` 的 SHA-256 为 `8fe40e51399575ee30c9e1f79d8bd1ca43f9b47b8885f1c22344b0c1a4646086`，逐项校验证据包文件。构建目录在仓库忽略的 `out/` 中。
+以下 Debug 候选均以 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 为源码基线，使用 ARM GCC 13.3.1，并通过 `firmware_evidence.py inspect`。CAN 台架镜像启用 `RMEC_CAN_INSTANCE_VALIDATION=ON`。RS485 两份镜像启用 `RMEC_RS485_BENCH=ON`、`RMEC_RS485_ASYNC_BENCH=ON`，Echo 版另启用 `RMEC_RS485_ECHO_BENCH=ON`。构建产物与检查结果已外置保存在证据包 `2026-12-02-hardware-batch/current-develop-candidates/`。Debug 与 Release 共 14 个候选，清单登记 42 个 ELF/HEX/MAP 文件。`manifest.csv` 的 SHA-256 为 `311012050fc29621658be103be1f1e293d9e769f3bf0556362c83a156f143ea4`。`evidence-sha256.csv` 的 SHA-256 为 `b8c064613aa68789272e6653fa3f4ad387333bb48ea331bb90d6e72a77889844`，索引逐项校验证据包文件。构建目录在仓库忽略的 `out/` 中。
 
 | Issue / 候选 | Preset 和选项 | ELF SHA-256 | HEX SHA-256 | MAP SHA-256 | 装载范围 | 现场状态 |
 | --- | --- | --- | --- | --- | --- | --- |
