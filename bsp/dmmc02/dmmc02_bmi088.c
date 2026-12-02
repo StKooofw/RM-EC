@@ -20,26 +20,18 @@ static rmec_status_t transfer(void *bus, const uint8_t *tx, uint8_t *rx,
 static rmec_status_t start(void)
 {
     const rmec_spi_config_t config = {.mode = RMEC_SPI_MODE_3, .max_sck_hz = 1000000U};
-    const rmec_status_t claimed = rmec_spi_init(&dmmc02_spi2, &config);
-    if (claimed != RMEC_OK) { return claimed; }
-
-    /* Configuration leaves SPI2 idle. Touch the dedicated selects after the
-     * claim, before the first transfer. */
-    const rmec_status_t prepared = dmmc02_spi2_prepare_selects();
-    if (prepared == RMEC_OK) { return RMEC_OK; }
-    const rmec_status_t released = rmec_spi_deinit(&dmmc02_spi2);
-    return released == RMEC_OK ? prepared : released;
+    return rmec_spi_init(&dmmc02_spi2, &config);
 }
 
-static void stop(void)
+static rmec_status_t stop(void)
 {
-    (void)rmec_spi_deinit(&dmmc02_spi2);
+    return rmec_spi_deinit(&dmmc02_spi2);
 }
 
 const rmec_bmi088_port_t rmec_board_bmi088 = {
     .sensor = {.context = &dmmc02_spi2, .transfer = transfer,
                .select_accel = dmmc02_spi2_select_acc, .select_gyro = dmmc02_spi2_select_gyro,
                .time = &dmmc02_platform_time},
-    .start_bus = start, .stop_bus = stop,
+    .start_bus = start, .stop_bus = stop, .prepare_bus = dmmc02_spi2_prepare_selects,
     .mount = {{1, 2, 3}}, /* Sensor axes until installation is known. */
 };
