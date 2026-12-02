@@ -156,3 +156,12 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线为 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。两板只收达妙监听路径接入通用 Motor Supervision。一个监听任务拥有 `rmec_dm_motor_t`、CAN RX 时效收集器和监督实例。普通、可信 FIFO 空边界不清除在线状态。超时与接收错误使用监督原因和恢复屏障。反馈先在静态 motor 副本中解码，只有监督服务接受可信 FIFO 时标后才提交状态。该目标不具备 CAN 发送端口，监听路径仍静默。
 
 Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc02_dm` **2/2** 通过，覆盖静默精确过滤、启动/监督初始化失败清理、在线反馈、普通空 FIFO、反馈超时、接收错误、旧批次拒绝及恢复后新样本。两板 DM-listen Debug/Release ARM 镜像构建 **4/4**，并对账 ELF/MAP/HEX 及监督符号。profile 与 preset 显式采用参数为 `49/25`、量程 `12.5/45/18`、超时 20 ms 的软件测试夹具，该值不代表实际达妙设备配置。GNU Arm 13.3.1 的 hard-float 目标选项从对应固件继承到 supervision 静态库。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。实现提交 `2cd4d7cba3ccb1298399bca1dcc4826d8eb5ac50` 经两个独立证据提交后，首次推送到 `feature/dm-listen-supervision` 的 head 为 `e3eb24ad111ad7b408edac1dae9d4e456e8ed987`。关联 [PR #70](https://github.com/StKooofw/RM-EC/pull/70)、Issue #13。该 head Push Actions [31/31](https://github.com/StKooofw/RM-EC/actions/runs/46815326113) 与 PR Actions [31/31](https://github.com/StKooofw/RM-EC/actions/runs/46815426859) 均通过。独立复审待完成。干净源码包以实现提交为基准，SHA-256 `4ac0b8a12673099793c4af9a6827096a7c2a606dc9f2e579ef2b301ca2d334a5`，500 archive members，Host 155/155、标准 ARM release matrix 10/10。 |
+
+
+### 2026-12-02 PR #69/#70 Motor 软件集成候选复审
+
+PR #69 的实现提交 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad` 及文档审计 head `eef61a82673244203a583e897e5400669794a9db` 均已独立复审通过。最新 head Push/PR Actions `46820891848` / `46820898225` 均 29/29。PR #69 仍 OPEN，未合并。
+
+PR #70 的双板达妙只收监听实现具有 Host CTest 155/155、listener Host 2/2、工程 Python 32/32、RA-03g UART 8/8 和 listener Debug/Release ARM 4/4 证据。独立复审通过的最新审查快照 `676946a4b8e3c42ea9369fba2cca725f8120f7f7` 的 Push/PR Actions `46824000228` / `46824006391` 均 31/31。该消费者无 CAN 发送接口，真实对端仍 **NOT TESTED**，Issue #18 Flash 写入仍 **BLOCKED**。
+
+PR #69/#70 的真实代码范围独立，合成集成时 `docs/architecture/architecture-gap-analysis.md`、`docs/architecture/capability-matrix.md`、`docs/architecture/execution-log.md`、`docs/architecture/roadmap.md` 和 `docs/development/project-status.md` 出现文本冲突。冲突仅限共享状态文档，候选集成记录为本地验证，未推送、未合并。GitHub 非作者审查和团队合并门禁仍未满足，因此 `develop` 保持 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。Board C 与 DM-MC02 实板均 **NOT TESTED**。
