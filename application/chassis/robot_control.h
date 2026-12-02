@@ -59,6 +59,13 @@ bool rmec_robot_motor_receive(rmec_robot_control_t *robot, const rmec_can_frame_
 rmec_status_t rmec_robot_read_can(rmec_robot_control_t *robot, const rmec_can_port_t *can,
                                   rmec_can_rx_t *rx, uint32_t now);
 bool rmec_robot_remote(rmec_robot_control_t *robot, const uint8_t packet[18], uint32_t stamp);
+void rmec_robot_poll_remote(rmec_robot_control_t *robot, uint32_t now, bool gap);
+/* Each consumer owns a zero-initialized cursor and its associated command.
+ * Call from the owner task. NEW copies, SAME keeps the cached command, and
+ * EMPTY or STALE clears the command and its permission. */
+rmec_topic_result_t rmec_robot_read_command(const rmec_robot_control_t *robot,
+                                            rmec_subscription_t *cursor,
+                                            rmec_robot_command_t *command, uint32_t now);
 void rmec_robot_publish_referee(rmec_robot_control_t *robot, const rmec_referee_t *sample,
                                 unsigned int accepted, uint32_t now);
 void rmec_robot_invalidate_remote(rmec_robot_control_t *robot, uint32_t now);
