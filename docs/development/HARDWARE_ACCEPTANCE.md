@@ -12,6 +12,26 @@
 
 双板 Topic 工装见 [PR #21](https://github.com/StKooofw/RM-EC/pull/21)。独立 RTOS 镜像中核对双订阅者的合并通知、过期和新消息恢复，保存两路调试结果和导出的 timeout、recover 日志。双板 **NOT TESTED**，MC02 受 #18 门禁。
 
+## 轮式 Robot 与 BMI088 组合观测
+
+两板 **HARDWARE VERIFICATION PENDING**。使用同一组合版本的 ELF、HEX 和哈希清单。启用 `RMEC_BMI088_EXAMPLE=ON` 的 Release 现场候选编译时保留优化和 NDEBUG，另加 `-g` 供 GDB 读取成员类型。若从既有 Release 补建带类型的 ELF，必须逐字节比对 HEX，再将新的 ELF 哈希与原装载载荷登记为同一候选。GDB 使用该 ELF 加载符号。Board C 继续保全 Sector 1，MC02 Flash 写入按 Issue #18 保持 **BLOCKED**。
+
+在确认板卡、供电、探针、接线、执行器隔离、当前镜像和写前恢复预期后，按双板规程准备。用 GDB 连接获准的现场候选。在任务完成至少一次周期后暂停目标，把以下命令输出保存在同一 UTF-8 原始日志。启用 GDB 输出日志时保留完整内容。
+
+```gdb
+source tools/debug/robot-diagnostics.gdb
+rmec-imu-snapshot 1
+```
+
+恢复运行至少 10 s。再次暂停，在同一日志执行 `rmec-imu-snapshot 2`。如果提示 `RMEC_IMU_SKIP`，恢复目标并重新暂停，直到取得所需编号的一行。每个编号只保留一次成功采集。不要在两次记录间复位。保存 `rmec_wheeled_tilt` 的轴向夹具位置、板卡朝向和独立线侧原始数据。
+
+```powershell
+python tools/team/imu_field_audit.py board-c-gdb.log --manifest candidate-sha256.csv `
+    --board board_c --elf path/to/candidate.elf --hex path/to/candidate.hex
+```
+
+退出 0 表示快照检查通过，退出 1 表示已读出有效记录但有判据失败，退出 2 表示证据不完整。报告检查 ELF/HEX 的同源哈希、目标计时运行窗、累计超预算次数增量、累计最大周期执行时间、任务栈记录余量和最新单位向上向量。最大执行时间自启动累计，两个端点的暂停不能替代板端连续时序和独立线侧证据。夹具精度、写后读回和主动执行器验收继续使用专用证据。
+
 ## 2026-12-01 现场接线
 
 现场确认两块板各接一只 Horco，Board C 原 ST-LINK 接线为历史记录。Windows 17:15（UTC+08:00）仅枚举到 COM5 对应的 Horco。现场重接后，17:22 枚举到 COM5 和 COM11，各对应独立的 Horco USB 复合设备及其 HID 接口。经现场对应关系和只读 SWD 核实，COM11 所属 Horco 连接 Board C。当前实物只有板卡与探针，示波器可按需增配。
