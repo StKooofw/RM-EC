@@ -24,6 +24,11 @@ foreach(sensor IN ITEMS bmi088 ist8310)
     endforeach()
 endforeach()
 
+target_include_directories(rmec_bmi088_test PRIVATE uart_board_c)
+add_test(NAME rmec_bmi088_task_retry COMMAND rmec_bmi088_test task-retry)
+add_test(NAME rmec_bmi088_task_unsupported COMMAND rmec_bmi088_test task-unsupported)
+set_tests_properties(rmec_bmi088_task_retry rmec_bmi088_task_unsupported PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_error_concurrency_test rmec_error_concurrency_test.c rmec_host_error_lock.c)
 target_link_libraries(rmec_error_concurrency_test PRIVATE rmec_system_core Threads::Threads)
 add_test(NAME rmec_error_concurrency COMMAND rmec_error_concurrency_test)
@@ -113,6 +118,15 @@ foreach(suite IN ITEMS lifecycle output validation restore context ownership)
 endforeach()
 
 add_subdirectory("${PROJECT_SOURCE_DIR}/components/spi" "${PROJECT_BINARY_DIR}/components/spi")
+add_executable(rmec_dmmc02_bmi088_claim_test rmec_dmmc02_bmi088_claim_test.c
+    "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_bmi088.c")
+target_include_directories(rmec_dmmc02_bmi088_claim_test PRIVATE "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
+target_link_libraries(rmec_dmmc02_bmi088_claim_test PRIVATE rmec_bmi088 rmec_spi)
+if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(rmec_dmmc02_bmi088_claim_test PRIVATE /experimental:c11atomics)
+endif()
+add_test(NAME rmec_dmmc02_bmi088_claim COMMAND rmec_dmmc02_bmi088_claim_test)
+set_tests_properties(rmec_dmmc02_bmi088_claim PROPERTIES TIMEOUT 5)
 set(f407_firmware "${PROJECT_SOURCE_DIR}/platform/stm32f407/firmware")
 set(board_c_bsp "${PROJECT_SOURCE_DIR}/bsp/board_c")
 add_executable(rmec_board_c_spi_test stm32f407_spi_test.c

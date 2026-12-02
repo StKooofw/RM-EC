@@ -418,6 +418,7 @@ tests/unit/uart_dmmc02/adapter_test.c
 tests/unit/uart_dmmc02/mock/stm32h723xx.h
 tests/unit/uart_dmmc02/mock/stm32h7xx_hal.h
 tests/unit/rmec_bmi088_test.c
+tests/unit/rmec_dmmc02_bmi088_claim_test.c
 tests/unit/rmec_build_smoke.c
 tests/unit/rmec_can_bench_test.c
 tests/unit/rmec_can_filter_test.c
