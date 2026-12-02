@@ -21,7 +21,7 @@ static bool advance_clock;
 static unsigned int bus_starts, bus_stops;
 static rmec_status_t bus_status, stop_status;
 static unsigned int transfer_calls, transfers_before_release_retry;
-static bool task_retries, task_fatal, task_runtime, task_busy;
+static bool task_retries, task_fatal, task_runtime, task_busy, task_idle;
 static unsigned int sampling_cycles;
 static unsigned int task_waits;
 static jmp_buf task_finished;
@@ -73,6 +73,23 @@ static void delay(uint32_t ms)
 {
     ticks += ms;
     if (task_runtime && ms == 20U) { check_runtime_sample(); }
+    if (task_idle && ms == 20U) {
+        CHECK(bus_starts == 1U && bus_stops == 0U);
+        const rmec_imu_state_t state = rmec_bmi088_example_output.sample.state;
+        if (sampling_cycles == 0U) {
+            CHECK(state == RMEC_IMU_FRESH && rmec_bmi088_example_output.valid);
+            registers[0][3] = 0U;
+        } else if (sampling_cycles <= 8U) {
+            CHECK(!rmec_bmi088_example_output.valid);
+            CHECK(state == (sampling_cycles < 5U ? RMEC_IMU_HELD : RMEC_IMU_STALE));
+            if (sampling_cycles == 8U) { registers[0][3] = 0x80U; }
+        } else {
+            CHECK(state == RMEC_IMU_FRESH && rmec_bmi088_example_output.valid);
+            CHECK(rmec_bmi088_example_output.valid_samples == 2U && task_waits == 0U);
+            longjmp(task_finished, 1);
+        }
+        ++sampling_cycles;
+    }
     if (task_retries && rmec_bmi088_example_output.valid) {
         CHECK(ms == 20U && bus_starts == 3U && bus_stops == 1U && task_waits == 2U);
         CHECK(rmec_bmi088_example_output.startup_attempts == 3U &&
@@ -185,7 +202,8 @@ int main(int argc, char **argv)
     task_fatal = strcmp(argv[1], "task-unsupported") == 0;
     task_busy = strcmp(argv[1], "task-runtime-busy") == 0;
     task_runtime = task_busy || strcmp(argv[1], "task-runtime") == 0;
-    if (task_retries || task_fatal || task_runtime) {
+    task_idle = strcmp(argv[1], "task-data-pending") == 0;
+    if (task_retries || task_fatal || task_runtime || task_idle) {
         ticks = UINT32_MAX - 55U;
         registers[0][3] = registers[1][0x0a] = 0x80U;
         registers[0][0x12] = 0x10U;
@@ -193,7 +211,7 @@ int main(int argc, char **argv)
         if (task_retries) { bus_status = RMEC_ERROR_BUSY; }
         CHECK(rmec_bmi088_example_create_task() && task_entry != NULL);
         if (setjmp(task_finished) == 0) { task_entry(task_argument); }
-        CHECK(task_waits == 2U);
+        CHECK(task_waits == (task_idle ? 0U : 2U));
         return 0;
     }
     if (strcmp(argv[1], "errors") == 0) {
