@@ -151,3 +151,7 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。两板 Tick、UART 和 PWM 的 Timer 所有权各自明确。Board C 的 UART V1 读 HAL TIM7 时基，RGB PWM 使用 TIM5 三个通道。MC02 的 UART V1 私有 TIM5、HAL TIM23 与 PWM TIM12 具有各自的配置和释放约束。本包使用已注册的 `RMEC_ADC_BENCH` 诊断入口。
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
+
+### Issue #13 Board C 独立 RGB 观察
+
+基线 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。独立裸机 RGB 镜像和原 Sensor RTOS 镜像共用 `board_c_rgb_observe()`。Host 在真实 PWM V1、BSP 绑定与寄存器替身上核对三路寄存器、100 ms 延时请求、外部占用和部分资源释放。裸机 RGB 与 Sensor 各构建 Debug/Release。板级计时器所有权见[资源审计](timer-resource-audit.md#时钟与系统所有权)。候选波形和时长 **NOT TESTED**，#18 Flash **BLOCKED**。
