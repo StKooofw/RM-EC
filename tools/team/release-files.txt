@@ -85,6 +85,7 @@ components/algorithms/CMakeLists.txt
 components/algorithms/rmec_crc.h
 components/algorithms/rmec_filter.h
 components/algorithms/rmec_pid.h
+components/algorithms/rmec_power_limit.h
 components/bmi088/CMakeLists.txt
 components/bmi088/rmec_bmi088_port.h
 components/bmi088/rmec_bmi088_port.c
