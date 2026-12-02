@@ -421,6 +421,25 @@ add_can_filter_test(board_c stm32f407 dm RMEC_CAN_BENCH_BOARD_C RMEC_DM_LISTEN)
 add_can_filter_test(dmmc02 stm32h7 dji)
 add_can_filter_test(dmmc02 stm32h7 dm RMEC_DM_LISTEN)
 
+add_executable(rmec_dm_listen_task_start_test
+    ra04_can/dm_listen_task_start_test.c
+    "${PROJECT_SOURCE_DIR}/application/can_bench/assembly.c"
+    "${PROJECT_SOURCE_DIR}/application/can_bench/dm_listen.c"
+    "${PROJECT_SOURCE_DIR}/application/can_bench/dm_listen_task.c")
+target_include_directories(rmec_dm_listen_task_start_test PRIVATE
+    ra04_can/task_mock "${PROJECT_SOURCE_DIR}/application/can_bench")
+target_compile_definitions(rmec_dm_listen_task_start_test PRIVATE
+    RMEC_CAN_BENCH_BOARD_C RMEC_DM_COMMAND_ID=49 RMEC_DM_FEEDBACK_ID=25
+    RMEC_DM_POSITION_MAX=12.5 RMEC_DM_VELOCITY_MAX=45 RMEC_DM_TORQUE_MAX=18
+    RMEC_DM_TIMEOUT_MS=20)
+target_link_libraries(rmec_dm_listen_task_start_test PRIVATE rmec_dm_motor rmec_motor_supervision)
+if(MSVC)
+    target_compile_options(rmec_dm_listen_task_start_test PRIVATE /W4 /WX)
+else()
+    target_compile_options(rmec_dm_listen_task_start_test PRIVATE -Wall -Wextra -Werror)
+endif()
+add_test(NAME rmec_dm_listen_task_start COMMAND rmec_dm_listen_task_start_test)
+
 foreach(ra04_suite IN ITEMS ra04_can ra04_rs485)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${ra04_suite}/CMakeLists.txt")
         add_subdirectory(${ra04_suite})

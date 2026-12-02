@@ -10,6 +10,7 @@
 typedef uint32_t TickType_t;
 typedef uint32_t StackType_t;
 typedef struct { int unused; } StaticTask_t;
+typedef StaticTask_t *TaskHandle_t;
 typedef void (*TaskFunction_t)(void *);
 
 #endif
