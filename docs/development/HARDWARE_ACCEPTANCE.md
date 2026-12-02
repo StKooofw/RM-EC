@@ -9,7 +9,7 @@
 | 批次 | 测试顺序 | 共用条件 | 当前准入 |
 | --- | --- | --- | --- |
 | Board C 通信批次 | 先按[UART Issue #14 验收矩阵](uart-bench-validation.md#issue-14-验收矩阵)完成输入、吞吐和故障恢复并保存日志；按双板流程回退镜像并核对恢复后，再按[CAN Issue #15 台架流程](../architecture/ra04-can-bench-validation.md)下载 CAN 候选，执行静默 RX/过滤、隔离 ACK/TX 和恢复用例 | Board C、映射已确认的 Horco、核实供电与执行器隔离；UART 信号源和协议对端；CAN 活动对端、终端和可记录 ACK 槽的监听器。按对应子节准备逻辑分析仪或示波器 | **HARDWARE VERIFICATION PENDING**。当前现场只有两块板与两只 Horco，缺少 UART 对端、CAN 对端/监听器及已记录的隔离与供电状态 |
-| DM-MC02 通信批次 | #18 放行后，先按[UART Issue #14 验收矩阵](uart-bench-validation.md#issue-14-验收矩阵)测试真实输入和 921600 RX，再按[RS485 P4 现场验收](rs485-p4-bench-validation.md)测试 RX-only、DE/RE/TC/半双工周转与应答 | 真实 UART/DBUS 与裁判输入源、RS485 对端、差分及 GPIO 同步采样设备、现场核对的 P4 线序和供电 | **BLOCKED**。#18 尚未完成独立探针与 Flash 安全准入，禁止烧写新候选 |
+| DM-MC02 通信批次 | 满足 #18 写入准入后，先按 UART 矩阵测试真实输入和 921600 RX，再按 [CAN Issue #15 台架流程](../architecture/ra04-can-bench-validation.md)测试静默 RX/过滤、物理 ACK、RX 溢出及 Bus-Off/恢复，最后按 RS485 P4 指南测试 RX-only、DE/RE/TC 周转、对端应答和恢复。CAN 需要活动对端、独立 ACK 槽监听/抓帧设备、正确终端与隔离总线；各工作包按对应工装命令和判据采原始数据。每次更换候选前按双板流程回退并核对镜像 | UART/DBUS 与裁判输入源；CAN 活动对端、端接和 ACK 槽监听器；RS485 对端、差分及 GPIO 同步采样设备；现场核对的线序和供电 | **BLOCKED**。#18 尚未完成独立探针与 Flash 安全准入，禁止烧写新候选 |
 | MC02 Flash 安全准入 | 独立有线探针身份与接线复核、目标 MCU/供电确认、只读采集和备份/恢复审查 | 独立于 Horco 的探针、经确认的 MC02 线束与供电测点、两份完整只读采集及可信恢复载荷 | **BLOCKED**。不得与通信候选烧录合并执行 |
 
 ### 现场记录表
@@ -71,7 +71,7 @@ Board C 使用指定 USB 探针的 Horco FW 2.1.0、250 kHz 和 MEM-AP，只读�
 
 ### 2026-12-02 当前 develop UART RX 诊断候选
 
-Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` 构建。MC02 921600 变体使用 `dmmc02-robot-referee-921600-debug` preset 和同一 `tests/diagnostics/ra03g/overlay.cmake`。三份 RA-03g UART RX 诊断镜像包含接收观测入口，不包含 Robot 电机控制入口，均已核对强 IRQ 向量、63/511 槽缓冲区地址与大小、`firmware_evidence.py inspect` 和 ELF 重导 HEX 一致性。当前候选已整理至外置 `C:\Users\HP\AppData\Local\RM-EC-evidence\2026-12-02-hardware-batch\current-develop-candidates\`。该目录包含 ELF、HEX、MAP、构建配置和 SHA-256 清单。原始 UART 初轮构建输出另保存在同级 `hardware-batch-develop-ec2c37f\hardware-batch-develop-ec2c37f-retry2\`。
+Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` 构建。MC02 921600 变体使用 `dmmc02-robot-referee-921600-debug` preset 和同一 `tests/diagnostics/ra03g/overlay.cmake`。三份 RA-03g UART RX 诊断镜像包含接收观测入口，不包含 Robot 电机控制入口，均已核对强 IRQ 向量、63/511 槽缓冲区地址与大小、`firmware_evidence.py inspect` 和 ELF 重导 HEX 一致性。当前候选已整理至外置证据包 `2026-12-02-hardware-batch/current-develop-candidates/`，包含 ELF、HEX、MAP、构建配置和 SHA-256 清单。原始 UART 初轮输出另保存在同日期的 `hardware-batch-develop-ec2c37f/hardware-batch-develop-ec2c37f-retry2/`。
 
 | 板卡与候选 | Preset / 构建入口 | HEX SHA-256 | ELF / MAP SHA-256 | 装载范围 | 现场状态 |
 | --- | --- | --- | --- | --- | --- |
@@ -83,7 +83,7 @@ Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` �
 
 ### 2026-12-02 当前 CAN 与 RS485 台架候选
 
-以下 Debug 候选均以 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 为源码基线，使用 ARM GCC 13.3.1，并通过 `firmware_evidence.py inspect`。CAN 台架镜像启用 `RMEC_CAN_INSTANCE_VALIDATION=ON`。RS485 两份镜像启用 `RMEC_RS485_BENCH=ON`、`RMEC_RS485_ASYNC_BENCH=ON`，Echo 版另启用 `RMEC_RS485_ECHO_BENCH=ON`。构建产物与检查结果已外置保全于 `C:\Users\HP\AppData\Local\RM-EC-evidence\2026-12-02-hardware-batch\current-develop-candidates\`，清单 `manifest.csv` 的 SHA-256 索引为 `8fe40e51399575ee30c9e1f79d8bd1ca43f9b47b8885f1c22344b0c1a4646086`。构建目录在仓库忽略的 `out/` 中。
+以下 Debug 候选均以 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 为源码基线，使用 ARM GCC 13.3.1，并通过 `firmware_evidence.py inspect`。CAN 台架镜像启用 `RMEC_CAN_INSTANCE_VALIDATION=ON`。RS485 两份镜像启用 `RMEC_RS485_BENCH=ON`、`RMEC_RS485_ASYNC_BENCH=ON`，Echo 版另启用 `RMEC_RS485_ECHO_BENCH=ON`。构建产物与检查结果已外置保存在证据包 `2026-12-02-hardware-batch/current-develop-candidates/`。`manifest.csv` 的 SHA-256 为 `84a9aa31a18af924b10d3d33ee8e1be21e0c9093bb2d868da120ccd88957afa9`，登记七份候选的 21 个 ELF/HEX/MAP 文件。`evidence-sha256.csv` 的 SHA-256 为 `8fe40e51399575ee30c9e1f79d8bd1ca43f9b47b8885f1c22344b0c1a4646086`，逐项校验证据包文件。构建目录在仓库忽略的 `out/` 中。
 
 | Issue / 候选 | Preset 和选项 | ELF SHA-256 | HEX SHA-256 | MAP SHA-256 | 装载范围 | 现场状态 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -94,7 +94,7 @@ Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` �
 
 板卡批次顺序、接线、参数和判据分别按 [CAN 现场工装](../architecture/ra04-can-bench-validation.md)与 [RS485 P4 现场工装](rs485-p4-bench-validation.md)执行。此处的 HEX 哈希和范围只适用于列出的 SHA、preset 和选项。新的源码 SHA 必须重建并生成新测试包。Board C CAN 尚未下载到板，MC02 CAN 与 RS485 禁止烧录，全部线侧验收仍未完成。
 
-UART RX 另按已核验 `develop` `2b4efaf2d2be4c813e034ded8132b15a63e5063b` 的源码包重建三种候选。现用候选和校验文件见外置证据目录 `2026-12-01-target-integration/uart-rx-2b4efaf/sha256.csv`。Board C 仍涉及 Sector 0/1，MC02 默认速率和 921600 仍只涉及 Sector 0。三个 Debug 镜像的中断向量、缓冲区布局和 ELF 重导出均通过，板端 **NOT TESTED**。
+历史候选记录（非当前镜像）：UART RX 曾按 `develop` `2b4efaf2d2be4c813e034ded8132b15a63e5063b` 重建三种镜像，历史清单位于 `2026-12-01-target-integration/uart-rx-2b4efaf/sha256.csv`。Board C 镜像涉及 Sector 0/1，MC02 镜像涉及 Sector 0。该批次仅供追溯，禁止作为当前 `ec2c37f` 的现场候选。现场执行必须使用上方 `2026-12-02` 表格锁定的 HEX SHA-256。
 
 每次运行记录板卡版本、固件完整 SHA、构建参数、探针、接线、对端或仪器、输入参数、通过判据和原始日志或波形。Board C 共用窗口先 UART 后 CAN，切换前核对安全状态和备份。保持 Board C Sector 1 原始全量备份。软件结果按 PR 单独追踪。
 

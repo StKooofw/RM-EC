@@ -14,10 +14,10 @@
 | PR #12 | 仍 OPEN 且与旧 UART 功能分支冲突。 | 等价 Board C 启动修复已随 PR #4 合并，不应再次集成。 |
 | Issue #13 / PR #64、#68–#70 | #13 **OPEN**。PR #64 已合并。PR #68/#69/#70 当前均 OPEN、base `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`、GitHub 可合并。三者同 SHA push/PR Actions 均 success，head 分别为 `9058658e92b32e70f0b4e046d0060071905b2aaa`、`eef61a82673244203a583e897e5400669794a9db`、`004072610ef1f1d3060771a6ff23292e86710cd1`。 | Middleware、DJI adapter 和 DM-listener 候选均未因 PR open 状态视为集成。实板 **NOT TESTED**。详见 [PR #64](https://github.com/StKooofw/RM-EC/pull/64)、[#68](https://github.com/StKooofw/RM-EC/pull/68)、[#69](https://github.com/StKooofw/RM-EC/pull/69)、[#70](https://github.com/StKooofw/RM-EC/pull/70)。 |
 | Issue #14、#15、#16 | 均 **OPEN**。 | 当前 develop `ec2c37f` 的七份 UART/CAN/RS485 Debug 候选已离线构建并登记 ELF/MAP/HEX SHA。Board C UART/CAN 为 **HARDWARE VERIFICATION PENDING**，等待外部对端与供电/隔离现场核验。MC02 UART/CAN/RS485 候选只做离线准备，Flash 写入受 #18 阻断。全部线侧实测 **NOT TESTED**。测试步骤与批次见 [集中硬件验收](HARDWARE_ACCEPTANCE.md)。 |
-| PR #71 / 现场验收包 | PR #71 OPEN，base `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。现场测试包内容提交 `627fe490b98cd127e628f40aa60cb0a79fc77787` 的 push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46836824498)，PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46836831371)。 | 工作包规定开发与现场验收分离，并将七份当前基线候选的哈希和测试批次写入集中验收。PR 未合并。 [PR #71](https://github.com/StKooofw/RM-EC/pull/71) |
+| PR #71 / 现场验收包 | PR #71 OPEN，base `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，当前 head 和同 SHA Actions 以 GitHub 为准。独立复审发现的文档核对项正在原 PR 分支修订。 | 工作包规定开发与现场验收分离，并将七份当前基线候选的哈希和测试批次写入集中验收。PR 未合并。 [PR #71](https://github.com/StKooofw/RM-EC/pull/71) |
 | 干净源码包 | `b02fd4f` 源码包由总控独立空目录复建。 | Host 151/151，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。见下方 #63 集成记录。 |
 
-2026-12-02 远端复核：`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，其 push Actions 29/29；`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，最近同 SHA Actions 9/9。PR #68/#69/#70 均指向该 develop 基线且未合并。现场测试包已在 PR #71 交付，包内容提交 `627fe490b98cd127e628f40aa60cb0a79fc77787` 的 push 与 PR Actions 均 29/29，PR 保持开放。当前现场候选和设备前置条件见[集中硬件验收](HARDWARE_ACCEPTANCE.md)。七份 Debug ELF/MAP/HEX 已复制至外置 `C:\Users\HP\AppData\Local\RM-EC-evidence\2026-12-02-hardware-batch\current-develop-candidates\`，SHA-256 清单随目录提供。Board C 线侧仍 **HARDWARE VERIFICATION PENDING**，MC02 写入仍 **BLOCKED**。
+2026-12-02 远端复核：`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，其 push Actions 29/29；`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，最近同 SHA Actions 9/9。PR #68/#69/#70 均指向该 develop 基线且未合并。现场测试包已在 PR #71 交付，独立复审意见正在原分支修正。当前现场候选、批次和外置证据标识见[集中硬件验收](HARDWARE_ACCEPTANCE.md)及 `2026-12-02-hardware-batch/current-develop-candidates/` 下的 SHA-256 清单。Board C 线侧仍 **HARDWARE VERIFICATION PENDING**，MC02 写入仍 **BLOCKED**。
 
 2026-12-02 03:37:30（UTC+08:00），PowerShell `Get-PnpDevice -PresentOnly` 被动枚举到两个 Horco USB 复合设备，串口 COM5 与 COM11 均为 **OK**。本次仅采集主机 PnP 状态，未开启 OpenOCD 或 SWD 会话。板卡映射、目标供电和执行器隔离均为 **NOT VERIFIED**。#18 的 DM-MC02 独立探针访问路径为 **NOT TESTED**，Flash 写入为 **BLOCKED**。外置证据 `2026-12-02-system-convergence/current-pnp-enumeration.json` 的 SHA-256 为 `0eba528b388f3d9bf0352a2b5bbc96ed44493e8baf3c244f21b7922c198605e7`。
 
@@ -200,9 +200,9 @@ Codex 在归档时清理了九个托管检出。已按原路径、原分支和�
 
 `#4 → #7 → #9 → #10 → #11` 的实时 head 顺序回放无树冲突。#5 的 CAN 实现和 #6 的 RS485 实现已是 #7 祖先，不再另行重复叠加。#12 的修复等价包含在 #4；单独预演 #12→#4 会与 `tests/unit/uart_board_c/FreeRTOS.h` 冲突。离线最终候选 `128ed7f4eba635c1e7202fe9e363ba5fd7544117` Host 111/111，十个板级 ARM Debug/Release 或台架构建通过，30 个 ELF/MAP/HEX 均生成，HEX 与 ELF 重导出的 Intel HEX 一致。ARM 编译警告 0。Host 存在既有 MSVC C4819，Robot CMake preset 另有既有未使用变量警告。
 
-候选提交没有推送，没有 PR，也没有合并。它只证明当前通信栈差集可以组合与构建，不代表独立审查门禁、线上集成或实板通过。实板状态继续 NOT TESTED，Issue #18 写入 BLOCKED。逐 PR 文件差集和 merge-base 记录、完整原始日志及 30 个产物 SHA-256 索引见主控外置证据目录 `E:/RM-EC-evidence/2026-11-30-pr-stack-retarget/`。
+候选提交没有推送，没有 PR，也没有合并。它只证明当前通信栈差集可以组合与构建，不代表独立审查门禁、线上集成或实板通过。实板状态继续 NOT TESTED，Issue #18 写入 BLOCKED。逐 PR 文件差集和 merge-base 记录、完整原始日志及 30 个产物 SHA-256 索引见主控外置证据包 `2026-11-30-pr-stack-retarget/`。
 
-PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd013201d28a54220a46f4e84c3d70b629ae78`。Push 与 PR Actions 均 10/10。独立审查 **REQUEST CHANGES**，待修复增量重链、归档成员同构建来源校验、直接目标构建 post-link 覆盖、缓存 profile 切换和 runtime include 对账五项。该审查快照中 PR 保持开放，基线为 #7。该实现是受限 profile 切片，不代表完整 626 候选矩阵或旧诊断路径全覆盖。双板硬件 NOT TESTED，Issue #18 写入 BLOCKED。源码包复建证据见外置 `E:/RM-EC-evidence/2026-12-01-system-core-python-readability/` 和 `E:/RM-EC-evidence/2026-12-01-system-core-release-ndebug/`。
+PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd013201d28a54220a46f4e84c3d70b629ae78`。Push 与 PR Actions 均 10/10。独立审查 **REQUEST CHANGES**，待修复增量重链、归档成员同构建来源校验、直接目标构建 post-link 覆盖、缓存 profile 切换和 runtime include 对账五项。该审查快照中 PR 保持开放，基线为 #7。该实现是受限 profile 切片，不代表完整 626 候选矩阵或旧诊断路径全覆盖。双板硬件 NOT TESTED，Issue #18 写入 BLOCKED。源码包复建证据见外置证据包 `2026-12-01-system-core-python-readability/` 和 `2026-12-01-system-core-release-ndebug/`。
 
 ## 2026-12-01 develop 集成批次
 
