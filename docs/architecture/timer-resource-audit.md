@@ -3,7 +3,7 @@
 Phase 10.0。本页区分芯片能力、板级连线及当前项目所有者。`待确认` 表示未建立可分配的板级证据。参考程序中的初始化属于官方例程，项目所有者以当前 RM-EC 代码为准。完整证据路径见 `out/phase100/timer-resource-matrix.json`。
 
 - DM-MC02 快照 `0ad8a919495c6da38f36b9352ca1118e490ef4c2`。芯片能力来自 DS13313 Rev 4 表 4、§3.31、封装 AF 表，以及同系列 CMSIS `stm32h723xx.h` 的 `IS_TIM_*`。 [官方示例 TIM](../../reference/dmmc02/例程/CtrBoard-H7_ALL/Core/Src/tim.c) · [数据手册](../../reference/dmmc02/说明书/数据手册/stm32h723vg.pdf) · [V1.0 原理图 PDF 第 2 页](../../reference/dmmc02/2D图纸/原理图/CtrBoard-H7_V1.0-240124.pdf)
-- Board C 快照 `59d12b1adcd321dbf1f9e9166aef5eb95ab657bf`。芯片能力来自官方例程附带 CMSIS；板级映射来自教程与示例。当前 RM-EC 的 F407 只有预设，无可运行固件。 [官方 TIM 配置](../../reference/board_c/20.standard_robot/Src/tim.c) · [C 板教程](../../reference/board_c/RoboMaster开发板C型嵌入式软件教程文档.pdf)
+- Board C 快照 `59d12b1adcd321dbf1f9e9166aef5eb95ab657bf`。芯片能力来自官方例程附带 CMSIS；板级映射来自教程与示例。**历史状态（Phase 10.0 审计时）**曾记录 F407 只有预设、没有可运行固件。当前 RM-EC 已接入可运行的 Board C 固件，资源矩阵以下列出当前所有权。 [官方 TIM 配置](../../reference/board_c/20.standard_robot/Src/tim.c) · [C 板教程](../../reference/board_c/RoboMaster开发板C型嵌入式软件教程文档.pdf)
 
 ## 时钟与系统所有权
 
@@ -55,9 +55,9 @@ DM-MC02 RTOS 链接 TIM23 HAL 时基，计数 1 MHz，`ARR=999`，IRQ 调 `HAL_I
 | TIM2 | General Purpose 32-bit | APB1 timer kernel | 4 CC/PWM 通道；可上/下数及中心对齐 / 无 / 无 | UDE DMA，TRGO，从模式 | RM-EC Board C 固件未接入 | UNKNOWN：可用板级引脚未核定 | 未核定板级路由及复用冲突 | 待确认 | stm32f407xx.h 基址与 IS_TIM_* |
 | TIM3 | General Purpose 16-bit | APB1 timer kernel | 4 CC/PWM 通道；可上/下数及中心对齐 / 无 / 无 | UDE DMA，TRGO，从模式 | RM-EC Board C 固件未接入 | PC8 AF2 CH3，综合例程 | 与舵机示例 PC8/AF3 复用互斥 | 官方候选（RM-EC 待移植） | stm32f407xx.h 基址与 IS_TIM_*、tim.c:410–567、RoboMaster开发板C型嵌入式软件教程文档.pdf §4–5 |
 | TIM4 | General Purpose 16-bit | APB1 timer kernel | 4 CC/PWM 通道；可上/下数及中心对齐 / 无 / 无 | UDE DMA，TRGO，从模式 | RM-EC Board C 固件未接入 | PD14 AF2 CH3，蜂鸣器 | 板载负载 | 官方候选（RM-EC 待移植） | stm32f407xx.h 基址与 IS_TIM_*、tim.c:410–567、RoboMaster开发板C型嵌入式软件教程文档.pdf §4–5 |
-| TIM5 | General Purpose 32-bit | APB1 timer kernel | 4 CC/PWM 通道；可上/下数及中心对齐 / 无 / 无 | UDE DMA，TRGO，从模式 | RM-EC Board C 固件未接入 | PH10/11/12 AF2 CH1/2/3，RGB | RGB 三路共享 PSC/ARR，GPIO 与 AF 互斥 | 官方候选（RM-EC 待移植） | stm32f407xx.h 基址与 IS_TIM_*、tim.c:410–567、RoboMaster开发板C型嵌入式软件教程文档.pdf §4–5 |
+| TIM5 | General Purpose 32-bit | APB1 timer kernel | 4 CC/PWM 通道；可上/下数及中心对齐 / 无 / 无 | UDE DMA，TRGO，从模式 | Board C PWM V1，独立 RGB 诊断入口与 Sensor 诊断共用 | PH10/11/12 AF2 CH1/2/3，RGB | RGB 三路共享 PSC/ARR，GPIO 与 AF 互斥 | 已由 RM-EC 绑定；波形待实测 | `platform/stm32f407/firmware/stm32f407_board_io.c`、`tests/hardware/board_c_rgb_observe.c`、`tests/unit/stm32f407_rgb_pwm_test.c` |
 | TIM6 | Basic 16-bit | APB1 timer kernel | 0，仅基本时基/触发 / 无 / 无 | UDE DMA，TRGO，无从模式 | RM-EC Board C 固件未接入 | 不适用 | 未核定板级路由及复用冲突 | 无 PWM 输出 | stm32f407xx.h 基址与 IS_TIM_* |
-| TIM7 | Basic 16-bit | APB1 timer kernel | 0，仅基本时基/触发 / 无 / 无 | UDE DMA，TRGO，无从模式 | RM-EC Board C 固件未接入 | 不适用 | 未核定板级路由及复用冲突 | 无 PWM 输出 | stm32f407xx.h 基址与 IS_TIM_* |
+| TIM7 | Basic 16-bit | APB1 timer kernel | 0，仅基本时基/触发 / 无 / 无 | UDE DMA，TRGO，无从模式 | Board C FreeRTOS HAL Tick（TIM7） | 不适用 | HAL 时基专用；Robot 启动不得暂停 | 已占用／保留，无 PWM 输出 | `platform/stm32f407/firmware/main.c`、`platform/stm32f407/firmware/rtos/timebase_tim7.c`、`platform/stm32f407/firmware/rtos/board_c_rtos.c` |
 | TIM8 | Advanced 16-bit | APB2 timer kernel | 4 CC/PWM 通道；可上/下数及中心对齐 / CH1–3 N / 有，细分功能依实例 | UDE DMA，TRGO，从模式 | RM-EC Board C 固件未接入 | PC6、PI6 AF3 CH1/2；舵机独立例另用 PC8 CH3 | 外接负载，IRQ 与 TIM12/13/14 分组共享 | 官方候选（RM-EC 待移植） | stm32f407xx.h 基址与 IS_TIM_*、tim.c:410–567、RoboMaster开发板C型嵌入式软件教程文档.pdf §4–5 |
 | TIM9 | General Purpose 16-bit | APB2 timer kernel | 2 CC/PWM 通道 / 无 / 无 | 无 UDE DMA，无 TRGO，从模式 | RM-EC Board C 固件未接入 | UNKNOWN：可用板级引脚未核定 | 未核定板级路由及复用冲突 | 待确认 | stm32f407xx.h 基址与 IS_TIM_* |
 | TIM10 | General Purpose 16-bit | APB2 timer kernel | 1 CC/PWM 通道 / 无 / 无 | 无 UDE DMA，无 TRGO，无从模式 | RM-EC Board C 固件未接入 | PF6 AF3 CH1，综合例程 | 官方 IMU 加热用途，保留核对 | 板载专用保留 | stm32f407xx.h 基址与 IS_TIM_*、tim.c:410–567、RoboMaster开发板C型嵌入式软件教程文档.pdf §4–5 |
@@ -80,4 +80,4 @@ Phase 10.2 在 P11 PA0 路径完成 TIM2 CH1／AF1 示波器补充实验，归�
 
 原理图第 2 页 PB15 经 R20 驱动 Q2 并带 R22 下拉，负载为板载 BUZZER1。官方 BUZZER 使用 `MX_TIM12_Init`，配置上数、PWM1、高有效、CCR 初值 1,000（50%），`HAL_TIM_PWM_Start` 显式启动。参考 PSC=23、ARR=1999，按该例时钟推得 5 kHz。项目使用实际 timer kernel 重新计算。 [BUZZER 定时器](../../reference/dmmc02/例程/CtrBoard-H7_BUZZER/Core/Src/tim.c) · [启动入口](../../reference/dmmc02/例程/CtrBoard-H7_BUZZER/Core/Src/main.c)
 
-P11 四路信号有原理图证据，板端连接方向、实际负载和 5 V 供电状态待核。TIM2 CH1/3 是无外设负载确认后的备用候选。TIM1 CH1/3 还须验证高级定时器 MOE 与共享资源。TIM3 CH4/PB1 接 Q9 加热网，排除首板输出测试。TIM12/13/14 与 TIM8 存在共享 IRQ 组，TIM15/16/17 则需查具体 Break 及路由。示例安装 GPIO AF 的模式可复用，资源保留由 BSP 声明。Board C 的首个移植候选是 TIM5 RGB 通道或 TIM4 蜂鸣器；输入复用、Timer 起始状态和输出极性在确定绑定前核实。 [C 板 RGB](../../reference/board_c/4.PWM_light/Src/tim.c) · [C 板蜂鸣器](../../reference/board_c/5.buzzer/Src/tim.c)
+P11 四路信号有原理图证据，板端连接方向、实际负载和 5 V 供电状态待核。TIM2 CH1/3 是无外设负载确认后的备用候选。TIM1 CH1/3 还须验证高级定时器 MOE 与共享资源。TIM3 CH4/PB1 接 Q9 加热网，排除首板输出测试。TIM12/13/14 与 TIM8 存在共享 IRQ 组，TIM15/16/17 则需查具体 Break 及路由。示例安装 GPIO AF 的模式可复用，资源保留由 BSP 声明。**历史候选状态（Phase 10.0）**将 TIM5 RGB 与 TIM4 蜂鸣器列为首批待移植方向；当前 TIM5 RGB 已有 PWM V1 绑定，板端波形与负载持续时间仍 **NOT TESTED**。 [C 板 RGB](../../reference/board_c/4.PWM_light/Src/tim.c) · [C 板蜂鸣器](../../reference/board_c/5.buzzer/Src/tim.c)
