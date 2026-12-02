@@ -92,6 +92,20 @@ Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` �
 | #16 MC02 P4 RS485 RX-only | `dmmc02-debug`，异步 RS485 选项，Echo OFF | `a7a47fff15d1dc4ce3cffb79f77d1df5b1b535856c9e0945350e31a16dc20c54` | `144eff8032e1e311cbf9c60825da4454609e432d0fe6b156dc5d7e32e9d5f186` | `53114c57de77aadce7b6e5ddce05374f49c90266d47ad57f2b99597cdc5fc20a` | `0x08000000` 起 7732 B，Sector 0 | **BLOCKED**。只收镜像离线就绪，#18 未放行前不得写入。 |
 | #16 MC02 P4 RS485 Echo/TX | `dmmc02-debug`，异步 RS485 选项，Echo ON | `e7bffc19f3ab8f9f29a3a3eb16d2dd4d0da1505dbfb6713e0b02a5bea0be42f6` | `9ad3cba810d2ee326d07f5073e78e42f04a1fd2c691a31161c8365640f79f9fc` | `7fbb4038ed4ef5c2cbbd3a8b2d8c88987909a125d466696796026ed8ae5b4363` | `0x08000000` 起 8159 B，另有 `0x08001fe0` 起 24 B，Sector 0 | **BLOCKED**。实板需真实对端及同步差分采样，且 #18 未放行。 |
 
+### 当前 develop 现场候选的 Release 镜像
+
+下表为同一源码 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 的 Release 镜像。UART 使用 RA-03g overlay；CAN 开启 `RMEC_CAN_INSTANCE_VALIDATION=ON` 并设置 `CMAKE_BUILD_TYPE=Release`；RS485 开启异步 P4 工装并设置 Release。镜像均通过 `firmware_evidence.py inspect`，HEX 与 ELF 独立重导出逐字节一致。清单和原始构建日志位于外置证据包 `2026-12-02-hardware-batch/current-develop-candidates/`。MC02 镜像只用于离线准备，#18 放行前禁止烧写。
+
+| Issue / 候选 | HEX SHA-256 | ELF SHA-256 | MAP SHA-256 | 涉写范围 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| #14 Board C UART RX 诊断 | `065322cf23828f38152d13d2a7fa136b05752f171ea259a6aeb9fc16d280db4f` | `5651e216919ed3ceb44a22587a9776cdee0a6a196d6158db0ea110cbcd860487` | `a03df199bc09dcb9942d82ce6b94d5ae2371867aa499ddfc69ce1990911d2212` | `0x08000000+23780`，Sector 0,Sector 1 | PASS 离线构建，实板 **HARDWARE VERIFICATION PENDING**。真实输入源、供电和执行器隔离仍待现场核验。 |
+| #14 MC02 UART RX 诊断 | `6ae6d24cbf5ef25040b8502c16da2ab0001f3952c9dd1d7412e04344bcc47f43` | `9e9aad980a207d94c00964b823171ae40febce68ad834fadb93d65e231e41623` | `d68346ee9f9a2269c310a41c60c90c13347da8d2f78222a6c25cdd9e2304dcf6` | `0x08000000+28096`，Sector 0 | **BLOCKED**。只做离线准备，#18 未放行前不得写入。 |
+| #14 MC02 UART RX 921600 | `5171ceba1399b0d69c441e493cd073ee46b2be0388b2206d2713b3fb26d8d8f8` | `d100a039fec13523344fde884898e003499fe765082dad181156c2078755dd4b` | `013e2a5c17b85e8e4830f6cfac952fc82685146fc455b97c20710a821d2697a2` | `0x08000000+28132`，Sector 0 | **BLOCKED**。只做离线准备，#18 未放行前不得写入。 |
+| #15 Board C CAN 实例台架 | `9e7580e20bb27686835184823d2ad2e38a78e53d54537b6328fa5e13c3d12d10` | `c0630398a16100391d204fae4c389265f35f60d6ec4c1dfd871d65a5536a6324` | `1b475de589f3d3b1cbd631a2b7869441b092505a157b5ad700b4ffa62723a478` | `0x08000000+17916`，Sector 0,Sector 1 | PASS 离线构建，实板 **HARDWARE VERIFICATION PENDING**。活动对端、端接、隔离和 ACK 监听器待现场。 |
+| #15 MC02 CAN 实例台架 | `c22947e74198f39da99d73d9162d1e445f09aa5b853944a823b76a4425619ad4` | `1c41ef39cbe3ebc4986cb95bb5a99cc373a428ed9a6126d887eebc213c28ebdd` | `a4fdc1e8f480fe02639e7465ee0a8d9bbce385f86e67bf4a0509cf69666cfb2f` | `0x08000000+21440`，Sector 0 | **BLOCKED**。只做离线准备，#18 未放行前不得写入。 |
+| #16 MC02 P4 RS485 RX-only | `7551529e232c8e7fb5be905af6695219843b0cdd23ad59271738b53b6ff2476f` | `e67524370ed83d79db87074083cf580c5e9a3d6fe51effa8af1d4bfc62d65127` | `2ae9891f946a558993d58a8b7a87e51cf5e69a06f068396817d53c43d961494e` | `0x08000000+9072`，Sector 0 | **BLOCKED**。只做离线准备，#18 未放行前不得写入。 |
+| #16 MC02 P4 RS485 Echo/TX | `d97084d9819271ea63cbf86f8c050e65edaab55980109b6824022ceab46c0f2d` | `e114dfd854e2571184ae86ca9d4b2cdeb4266c5850594ac71dc9c4710b319523` | `3c8f2b68f8630b667600b46835878a8a47e7bf69ee9127f0e540b4b742ee3846` | `0x08000000+9547; 0x0800254c+24`，Sector 0 | **BLOCKED**。只做离线准备，#18 未放行前不得写入。 |
+
 板卡批次顺序、接线、参数和判据分别按 [CAN 现场工装](../architecture/ra04-can-bench-validation.md)与 [RS485 P4 现场工装](rs485-p4-bench-validation.md)执行。此处的 HEX 哈希和范围只适用于列出的 SHA、preset 和选项。新的源码 SHA 必须重建并生成新测试包。Board C CAN 尚未下载到板，MC02 CAN 与 RS485 禁止烧录，全部线侧验收仍未完成。
 
 历史候选记录（非当前镜像）：UART RX 曾按 `develop` `2b4efaf2d2be4c813e034ded8132b15a63e5063b` 重建三种镜像，历史清单位于 `2026-12-01-target-integration/uart-rx-2b4efaf/sha256.csv`。Board C 镜像涉及 Sector 0/1，MC02 镜像涉及 Sector 0。该批次仅供追溯，禁止作为当前 `ec2c37f` 的现场候选。现场执行必须使用上方 `2026-12-02` 表格锁定的 HEX SHA-256。
