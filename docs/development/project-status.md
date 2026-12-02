@@ -232,6 +232,10 @@ PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd0
 
 `codex/bmi088-confirmed-release` 基于 #78 候选。运行期恢复以 BSP 确认 SPI 释放为重启边界，Host 注入持续故障与释放失败，覆盖保留认领、无旧数据和独立的新样本。MC02 DMA 台架额外检查活动流阻止 SPI 释放。双板 **HARDWARE VERIFICATION PENDING**，MC02 写入 **BLOCKED**。
 
+### 双板 Robot 与 BMI088 装配（Issue #13）
+
+`codex/wheeled-bmi088-composition` 基于 BMI088 运行期恢复候选。双板组合由应用回调创建采样和控制任务。按现行矩阵保留组合镜像类别，并以 L2 对象的 Arm 符号及 Host 实际入口核验任务创建归属。轮式控制使用惯性数据的应用验证仍待开展，双板 **HARDWARE VERIFICATION PENDING**。
+
 ### 轮式 Robot 监督及 UART V1 回归修复
 
 #39 恢复 DM-MC02 裸机 UART V1 的 Debug/Release 配置，保留同步与异步端口所有权互斥。合并至 `3fe3ac2f4a6c57c1de550130a2a2e017febb2af3`，源码包 Host 127/127，发布 ARM 10/10，六种 UART V1 兼容镜像通过。 [合并 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46605049712)
