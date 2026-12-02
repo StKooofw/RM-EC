@@ -24,7 +24,8 @@ static void listen(void *context)
         .position_max_rad = RMEC_DM_POSITION_MAX, .velocity_max_rad_s = RMEC_DM_VELOCITY_MAX,
         .torque_max_nm = RMEC_DM_TORQUE_MAX, .feedback_timeout_ms = RMEC_DM_TIMEOUT_MS,
     };
-    (void)rmec_dm_listen_start(&rmec_dm_listen_output, &rmec_bench_can, &config);
+    const uint32_t start_ms = rmec_time_now_ms(&BENCH_TIME);
+    (void)rmec_dm_listen_start(&rmec_dm_listen_output, &rmec_bench_can, &config, start_ms);
     for (;;) {
         rmec_dm_listen_step(&rmec_dm_listen_output, &rmec_bench_can, rmec_time_now_ms(&BENCH_TIME));
         rmec_delay_ms(&BENCH_TIME, 2U);

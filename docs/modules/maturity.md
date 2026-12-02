@@ -12,7 +12,7 @@
 | I2C / VL53L0X | DM-MC02 I2C2 外接 | L2 | Phase 14 启停、近远对照和异常恢复 |
 | I2C1 | DM-MC02 | L1 | 主机和目标构建，实板待测 |
 | Classic CAN / DJI 电机 / 轮式控制 | 两板 | L1 | Host 分组、失联与零命令，ARM 镜像；隔离物理总线待验 |
-| Classic CAN / 达妙反馈台架 | 两板 | L1 | Host 验证精确 RX ID、静默设置和反馈向量，双板固件链接。实机反馈待验 |
+| Classic CAN / 达妙反馈台架 | 两板 | L1 | Host 验证精确 RX ID、静默设置、监督在线/超时/硬件错误/恢复屏障和禁用输出。Board C 与 DM-MC02 DM-listen Debug 固件候选已编译、生成 ELF/MAP/HEX。实机反馈与参数待验 |
 | DBUS / 裁判 | 两板正常入口 | L1 | BSP IRQ 到消费路径的 Host 测试覆盖接收时标、积压、断流、回绕和 CRC，MC02 921600 持续吞吐待验 |
 | PID / Filter / CRC | 通用组件 | L1 | `rmec_protocol_components` 与 Host 底盘链路 |
 | Message Center / Motor Service / Daemon / Logger | 静态服务 | L1 | 独立 Host 用例与两板链接 |

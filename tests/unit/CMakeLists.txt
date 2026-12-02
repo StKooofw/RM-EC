@@ -412,7 +412,7 @@ function(add_can_filter_test board platform profile)
         "${PROJECT_SOURCE_DIR}/bsp/${board}/${board}_can.c"
         "${PROJECT_SOURCE_DIR}/platform/${platform}/firmware/${platform}_can.c")
     target_include_directories(${target} PRIVATE can_filter_mock "${PROJECT_SOURCE_DIR}/application/can_bench")
-    target_link_libraries(${target} PRIVATE rmec_dm_motor)
+    target_link_libraries(${target} PRIVATE rmec_dm_motor rmec_motor_supervision)
     target_compile_definitions(${target} PRIVATE ${ARGN})
     add_test(NAME ${target} COMMAND ${target})
 endfunction()
