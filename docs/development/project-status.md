@@ -6,15 +6,15 @@
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
-| `develop` | `2d6ebf94898d92a7de7d58ff24061ae8c92515dc` | PR #66 合并提交。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544) |
+| `develop` | `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` | PR #67 合并提交。[合并 Actions 29/29](https://github.com/StKooofw/RM-EC/actions/runs/46741828815) |
 | `main` | `93ec76f6d7b449d34475d98623d6636725d0ed80` | 发布分支未推进。该 SHA 的最近 Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46260443299) 通过。 |
 | PR #60 / Issue #17 | PR #60 已独立复审 APPROVE，合入 `develop` 的 `08f95631f59f723bf907ef20c90ca60fadc518c9`。[Issue #17](https://github.com/StKooofw/RM-EC/issues/17) 现为 **OPEN**，待 `main` 发布核验。 | System Core 软件验收及 `develop` 集成已通过。板端新验证仍按硬件 Issue 单独追踪。 |
 | PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。此前对 `dc47030` 的试合并在双板验收指南发生冲突。#18 **OPEN**。 | MC02 独立探针与新镜像写入均 **BLOCKED**。 |
 | PR #5、#6 | 两个草稿 PR 仍 OPEN，分别基于 `codex/ra-04-shared-contract`。 | 实现 head 已经由 #7 集成至 `develop`，不应重复合并。对应线侧 CAN、RS485 仍 NOT TESTED。 |
 | PR #12 | 仍 OPEN 且与旧 UART 功能分支冲突。 | 等价 Board C 启动修复已随 PR #4 合并，不应再次集成。 |
-| Issue #13 / PR #64 | #13 **OPEN**。通用 Middleware 与 DJI 兼容服务已解耦并合入 `develop`。 | Topic、Daemon 和诊断使用通用 `rmec_middleware`。Robot 显式链接 L4 `rmec_dji_motor`，旧 DJI 服务使用 `rmec_middleware_dji`。候选实板 **NOT TESTED**。[PR #64](https://github.com/StKooofw/RM-EC/pull/64) |
+| Issue #13 / PR #64、#69 | #13 **OPEN**。PR #64 的通用 Middleware 解耦已合入 `develop`。PR #69 的实现提交为 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad`。文档审查历史快照 `2ad85cdac82eaee7f07e79e4463ea76dd90121a3` 与 `cd183a3e885dfe6bf8943c03a0165a1f6a2efc07` 均因 P3 文档状态问题为 **REQUEST CHANGES**。 | #64 后 Topic、Daemon 和诊断使用通用 `rmec_middleware`，Robot 显式链接 L4 `rmec_dji_motor`。#69 将轮式 Robot 的 DJI ID、C610/C620 组帧及安全帧映射转交 L4 适配。实现 SHA 的 Push/PR Actions 均 29/29 且实现代码独立审查 APPROVE。文档审计快照 `2ad85cd` 与 `cd183a3` 的 Push/PR Actions 均 29/29。发现项及后续修订以[远端 PR #69](https://github.com/StKooofw/RM-EC/pull/69)为准；PR 未合并，实板 **NOT TESTED**。 |
 | Issue #14、#15、#16 | 均 **OPEN**。 | UART、CAN、RS485 的真实对端与当前固件线侧验收 **NOT TESTED**。 |
-| 干净源码包 | `b02fd4f` 源码包由总控独立空目录复建。 | Host 151/151，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。见下方 #63 集成记录。 |
+| 干净源码包 | `ec2c37f` 源码包由总控独立空目录复建。 | Host 155/155，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。源码包 SHA-256 `51d35bea4afae4a47a8f56fdaae9a07c7adb85a52f893d06e9674f74a0b62ac0`，产物清单在外置证据 `2026-12-02-system-convergence/sha256-ec2c37f.csv`。 |
 
 2026-12-02 03:37:30（UTC+08:00），PowerShell `Get-PnpDevice -PresentOnly` 被动枚举到两个 Horco USB 复合设备，串口 COM5 与 COM11 均为 **OK**。本次仅采集主机 PnP 状态，未开启 OpenOCD 或 SWD 会话。板卡映射、目标供电和执行器隔离均为 **NOT VERIFIED**。#18 的 DM-MC02 独立探针访问路径为 **NOT TESTED**，Flash 写入为 **BLOCKED**。外置证据 `2026-12-02-system-convergence/current-pnp-enumeration.json` 的 SHA-256 为 `0eba528b388f3d9bf0352a2b5bbc96ed44493e8baf3c244f21b7922c198605e7`。
 
@@ -33,6 +33,12 @@ PR #66 首轮独立审查的历史结论为 **REQUEST CHANGES**，P2 指出队�
 总控对 `b02fd4f` 源码包独立空目录复建，Host 151/151、ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。源码包 SHA-256 为 `6dc4f394b7de74c3bf1cc36116c7b01c862175572581727132cbe2eaad53e5b0`，产物索引为外置 `2026-12-02-system-convergence/sha256-b02fd4f.csv`。实板 **NOT TESTED**，#18 Flash **BLOCKED**。
 
 Board C 和 DM-MC02 的软件开发可以继续。MC02 Flash 准入、通信实板证据和正式版本发布分别维护，不用 Host/ARM/CI 结果代替硬件验收。
+
+### 2026-12-02 Robot DJI 组适配收敛
+
+基线为 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。该包把 DJI 反馈 ID、C610/C620 槽位、组命令及安全帧编码集中到 L4 `components/dji_motor`，Robot 控制与 TX 调度改用逻辑轮键和已编码安全帧。Host CTest 155/155，工程 Python 32/32，UART 证据回归 8/8，Board C 与 DM-MC02 Robot Debug/Release 及 MC02 921600 Release 构建 5/5。五份 ELF/MAP/HEX 已生成，HEX 与对应 ELF 独立重导出匹配。
+
+实施提交 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad` 已推送并进入 [PR #69](https://github.com/StKooofw/RM-EC/pull/69)。该准确提交的 Push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760080092) 与 PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760203087) 通过，独立实现审查 **APPROVE**。文档审计快照 `0cc6dfc8abb2aba45bc40b03585567e45a4b4dd0` 的 Push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46762071718) 与 PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46762080432) 通过，该快照独立审查 **APPROVE**。后续审计快照 `2ad85cdac82eaee7f07e79e4463ea76dd90121a3` 相对 `0cc6dfc` 只调整两份状态文档，其 Push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46766636320) 与 PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46766645264) 通过，但其独立审查结论实际为 **REQUEST CHANGES**，因为台账仍把 `0cc6dfc` 称为当前 PR head。后续文档快照 `cd183a3e885dfe6bf8943c03a0165a1f6a2efc07` 的 Push/PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46768521324) / [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46768530107) 均通过，但独立复审再次为 **REQUEST CHANGES**，发现台账误记 `2ad85cd` 的审查结论。最新代码审查未发现实现功能问题，文档 P3 修订前不应将 PR 登记为独立审查通过。源码归档 `RM-EC-develop-24f75c2.zip` 的 499 个清单文件包含组适配器新增负向断言，ZIP SHA-256 为 `1bb4907c62da491047832d8b65c62190d7f0561c2b0f996178b660fdc00a0869`；空目录复建 Host 155/155、ARM 10/10。PR 仍 OPEN，未合并。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。
 
 2026-11-29，北京时间。总控维护。项目目标为单仓库、多 MCU、多机器人，当前优先 Board C、DM-MC02，后续支持 G431。以[原始方案](../architecture/original-proposal.txt)、[六层职责](../architecture/overview.md)及[路线图](../architecture/roadmap.md)为准。L2 System Core 与 L5 Control & Algorithm 各有独立职责。消息、诊断和安全为横切能力。首版 A 是历史里程碑。
 

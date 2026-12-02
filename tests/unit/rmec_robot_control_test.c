@@ -63,16 +63,17 @@ int main(void)
     rmec_robot_poll(&robot, 479, false);
     CHECK(!rmec_robot_step(&robot, 479, 3, true, tx) && robot.scale == 0);
     CHECK(rmec_robot_init(&robot, &rmec_robot_fixture_config));
-    CHECK(robot.motors.configured == 0x5a && robot.wheel_motor[0].speed_pid.kp == 3);
-    CHECK(robot.motors.models[6] == RMEC_DJI_C610 && robot.motors.models[1] == RMEC_DJI_C620);
+    CHECK(rmec_dji_group_set_mask(&robot.motors.group_set) == 3U &&
+          robot.wheel_motor[0].speed_pid.kp == 3);
     CHECK(robot.wheel_motor[0].capabilities.effort_limit == 10000);
     CHECK(robot.wheel_motor[1].capabilities.effort_limit == 16384);
-    for (unsigned int i = 0; i < 8U; ++i) {
-        robot.motors.requests[i] = (i == 1U || i == 6U) ? INT16_MIN : INT16_MAX;
-    }
-    rmec_robot_motor_frames(&robot, true, tx);
-    const uint8_t group_one[] = {0, 0, 0xc0, 0, 0, 0, 0x40, 0};
-    const uint8_t group_two[] = {0x40, 0, 0, 0, 0xd8, 0xf0, 0, 0};
+    robot.motors.requests[0] = INT16_MAX;
+    robot.motors.requests[1] = INT16_MIN;
+    robot.motors.requests[2] = 1000;
+    robot.motors.requests[3] = 2000;
+    CHECK(rmec_robot_motor_frames(&robot, true, tx));
+    const uint8_t group_one[] = {0, 0, 0xc0, 0, 0, 0, 0x07, 0xd0};
+    const uint8_t group_two[] = {0x03, 0xe8, 0, 0, 0x27, 0x10, 0, 0};
     CHECK(tx[0].id == 0x200U && tx[0].length == sizeof group_one &&
           memcmp(tx[0].data, group_one, sizeof group_one) == 0);
     CHECK(tx[1].id == 0x1ffU && tx[1].length == sizeof group_two &&
@@ -90,7 +91,7 @@ int main(void)
     CHECK(robot.target_rpm[0] == -57 && robot.target_rpm[1] == 57);
     CHECK(tx[0].id == 0x200 && tx[0].data[2] == 0 && tx[0].data[3] == 92);
     CHECK(tx[1].id == 0x1ff && tx[1].data[1] == 180 && tx[1].data[4] == 0xff && tx[1].data[5] == 55);
-    CHECK(robot.motors.feedback[6].temperature == 0 && robot.motors.feedback[1].temperature == 42);
+    CHECK(robot.motors.feedback[0].temperature == 0 && robot.motors.feedback[1].temperature == 42);
     const rmec_can_frame_t high_rpm = {.id = 0x207, .length = 8, .data = {0, 0, 0x7f, 0xff}};
     CHECK(rmec_robot_motor_receive(&robot, &high_rpm, 12));
     rmec_can_frame_t low_rpm = {.id = 0x202, .length = 8, .data = {0, 0, 0x80, 0}};

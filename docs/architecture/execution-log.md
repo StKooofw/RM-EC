@@ -151,3 +151,9 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。两板 Tick、UART 和 PWM 的 Timer 所有权各自明确。Board C 的 UART V1 读 HAL TIM7 时基，RGB PWM 使用 TIM5 三个通道。MC02 的 UART V1 私有 TIM5、HAL TIM23 与 PWM TIM12 具有各自的配置和释放约束。本包使用已注册的 `RMEC_ADC_BENCH` 诊断入口。
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
+
+### Issue #13 Robot DJI 组适配候选
+
+基线 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，独立工作分支 `feature/robot-dji-group-adapter`。L4 `components/dji_motor` 新增调用方静态配置的组适配器，校验逻辑键、物理电机 ID、型号和组归属，按逻辑键路由反馈并生成 C610/C620 分组命令及协议安全帧。L6 Robot 按轮序维护状态和请求，L6 TX 调度只发送上层提供的已编码命令或安全帧，不再直接解释 DJI CAN ID、组 ID 或固定八字节零帧。
+
+Host CTest **155/155**，工程 Python 检查 **32/32**，RA-03g UART 证据回归 **8/8**，配置生成与 System Core profile 核验通过，修改行 LLVM 格式及 `git diff --check` 通过。Board C Robot Debug/Release、DM-MC02 Robot Debug/Release 和 DM-MC02 921600 Robot Release ARM 构建 **5/5**。五份 HEX 均由同一 ELF 独立重导出并逐字节匹配。实现提交 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad` 已推送至 `feature/robot-dji-group-adapter` 并进入 [PR #69](https://github.com/StKooofw/RM-EC/pull/69)。Push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760080092) 与 PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760203087) 均对应该实现 SHA；PR 首次 ARM 依赖下载遇到 GitHub Raw SSL 临时错误，重跑失败作业后通过。独立实现审查 **APPROVE**。PR 仍 OPEN，未合并。实板 **NOT TESTED**。MC02 Flash Issue #18 **BLOCKED**。

@@ -190,8 +190,7 @@ static void delay(uint32_t ms) {
     for (unsigned int wheel = 0; wheel < 4; ++wheel) {
       CHECK(!observed_robot->wheel_motor[wheel].online);
       CHECK(!observed_robot->wheel_motor[wheel].enabled);
-      CHECK(observed_robot->motors.requests[config->wheels[wheel].id - 1U] ==
-            0);
+      CHECK(observed_robot->motors.requests[wheel] == 0);
     }
   }
   if (hardware_error && (cycle == 11U || cycle == 12U)) {
@@ -300,8 +299,7 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot,
   if (observation_only && cycle == 3U) {
     /* The legacy debugger view must never determine control permission. */
     for (unsigned int wheel = 0; wheel < 4U; ++wheel) {
-      robot->motors.watchdogs[config->wheels[wheel].id - 1U].state =
-          RMEC_LINK_OFFLINE;
+        robot->motors.watchdogs[wheel].state = RMEC_LINK_OFFLINE;
     }
   }
   if (cycle == 0U || ((hardware_error || overrun_case == EARLY_OVERRUN) &&
