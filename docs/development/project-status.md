@@ -223,6 +223,10 @@ PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd0
 `develop` 随后合入 #22、#23、#24、#30 和 #21，推进到 `4ddfafe07d3c882a7bc858d47be5eab9a3befd27`。本地 Middleware 与诊断组合 Host 119/119，两板 Middleware 链接和 INFRA 各 4/4。源码包 CI 组合 Host 检出和解包均 119/119，DMA 1/1。Topic 的两板 Debug/Release 工装 4/4，工作流正在将其启动路径同步至 #33。各合并 SHA 的 Actions 均为 10/10。
 
 
+### L5 轮式功率限幅复用（Issue #13）
+
+`codex/shared-chassis-power-limit` 从 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 起步。两板轮式应用与旧裁判兼容入口共享 `rmec_power_effort_scale`。L5 接收 W、J，返回 0 到 1 的归一化输出上限。各调用者负责时效与使能，现有 90% 功率预算和 20 J 缓冲策略保留。无效数值令输出限幅为零。台架实际功率、时序和回退 **HARDWARE VERIFICATION PENDING**，MC02 Flash 按 #18 继续 **BLOCKED**。
+
 ### System Core 与 RS485 归集结果
 
 `develop` 软件基线推进到 `d2c8e5b90c0e23c971017ad41e35d59766d5f684`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#33 将受审配置的 System Core 回调与运行时门禁接入两板。#35 让 BSP 持有公开 RS485 V1 端口，V1 和异步路径共用 P4 描述和 USART2 所有权。#34 承接 #3 的通用指南增量，原取证附录由专项负责人受控管理。
