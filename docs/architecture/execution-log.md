@@ -151,8 +151,8 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。两板 Tick、UART 和 PWM 的 Timer 所有权各自明确。Board C 的 UART V1 读 HAL TIM7 时基，RGB PWM 使用 TIM5 三个通道。MC02 的 UART V1 私有 TIM5、HAL TIM23 与 PWM TIM12 具有各自的配置和释放约束。本包使用已注册的 `RMEC_ADC_BENCH` 诊断入口。
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
-# Issue #13 DM listen consumer supervision
+### Issue #13 DM listen consumer supervision
 
 基线为 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。两板只收达妙监听路径接入通用 Motor Supervision。一个监听任务拥有 `rmec_dm_motor_t`、CAN RX 时效收集器和监督实例。普通、可信 FIFO 空边界不清除在线状态。超时与接收错误使用监督原因和恢复屏障。反馈先在静态 motor 副本中解码，只有监督服务接受可信 FIFO 时标后才提交状态。该目标不具备 CAN 发送端口，监听路径仍静默。
 
-Host `rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc02_dm` **2/2** 通过，覆盖静默精确过滤、启动/监督初始化失败清理、在线反馈、普通空 FIFO、反馈超时、接收错误、旧批次拒绝及恢复后新样本。两板生产模块由 GNU Arm 13.3.1 直接以各自 M4F/M7 hard-float ABI 编译通过。正式 DM-listen 预设在最初 ARM 链接审查中暴露独立的 Motor Supervision 目标缺少板卡 hard-float flags。修订从当前固件目标继承 CPU ABI 选项，Board C 与 DM-MC02 静默 DM-listen Debug 镜像均构建通过。预设参数均为软件 fixture，不代表现场电机设置。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。
+Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc02_dm` **2/2** 通过，覆盖静默精确过滤、启动/监督初始化失败清理、在线反馈、普通空 FIFO、反馈超时、接收错误、旧批次拒绝及恢复后新样本。两板 DM-listen Debug/Release ARM 镜像构建 **4/4**，并对账 ELF/MAP/HEX 及监督符号。profile 与 preset 显式采用参数为 `49/25`、量程 `12.5/45/18`、超时 20 ms 的软件测试夹具，该值不代表实际达妙设备配置。GNU Arm 13.3.1 的 hard-float 目标选项从对应固件继承到 supervision 静态库。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。本地提交为 `2cd4d7cba3ccb1298399bca1dcc4826d8eb5ac50`。干净源码包 SHA-256 `4ac0b8a12673099793c4af9a6827096a7c2a606dc9f2e579ef2b301ca2d334a5`，manifest 499 files，Host 155/155，标准 ARM release matrix 10/10。工作分支尚未推送。
