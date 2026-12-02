@@ -13,10 +13,18 @@
 
 #ifdef RMEC_WHEELED_ROBOT
 #include "wheeled/assembly.h"
+#ifdef RMEC_BMI088_EXAMPLE
+bool rmec_bmi088_example_create_task(void);
+#endif
 
 static rmec_status_t create_wheeled_robot_task(void *context)
 {
     (void)context;
+#ifdef RMEC_BMI088_EXAMPLE
+    if (!rmec_bmi088_example_create_task()) {
+        return RMEC_ERROR_INTERNAL;
+    }
+#endif
     return rmec_wheeled_robot_create_task() ? RMEC_OK : RMEC_ERROR_INTERNAL;
 }
 
