@@ -1,4 +1,5 @@
 #include "robot_control.h"
+#include "rmec_power_limit.h"
 #include <stdio.h>
 #include <string.h>
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); return 1; } } while (0)
@@ -32,8 +33,46 @@ static void referee(rmec_robot_control_t *robot, uint32_t now)
     for (size_t i = 0; i < sizeof power; ++i) { accepted |= rmec_referee_feed(&parser, power[i], now); }
     rmec_robot_publish_referee(robot, &parser, accepted, now);
 }
+static int verify_power_limits(void)
+{
+    CHECK(rmec_power_effort_scale(72.0f, 0.0f, 20.0f, 20.0f) == 1.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 72.0f, 20.0f, 20.0f) == 1.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 144.0f, 10.0f, 20.0f) == 0.25f);
+    CHECK(rmec_power_effort_scale(72.0f, 36.0f, 30.0f, 20.0f) == 1.0f);
+    CHECK(rmec_power_effort_scale(0.0f, 0.0f, 20.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 36.0f, 0.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 36.0f, 1.0f, 0.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(INFINITY, 36.0f, 20.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, INFINITY, 20.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, -1.0f, 20.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 36.0f, 20.0f, NAN) == 0.0f);
+
+    rmec_robot_control_t robot;
+    rmec_can_frame_t tx[2];
+    CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
+    CHECK(rmec_robot_remote(&robot, dbus, 1U) && motors(&robot, 1U));
+    referee(&robot, 1U);
+    rmec_robot_poll(&robot, 1U, false);
+    CHECK(rmec_robot_step(&robot, 1U, 3U, true, tx));
+    CHECK(robot.scale > 0.39f && robot.scale < 0.41f);
+
+    /* Exercise an invalid sample from an in-process producer. The serial
+     * Referee decoder separately rejects these samples before publication. */
+    const rmec_referee_t invalid = {.power_w = NAN, .buffer_j = 10U, .power_ms = 2U};
+    rmec_robot_publish_referee(&robot, &invalid, RMEC_REFEREE_POWER, 2U);
+    rmec_robot_poll(&robot, 2U, false);
+    CHECK(!rmec_robot_step(&robot, 2U, 3U, true, tx) && robot.scale == 0.0f);
+    for (unsigned int i = 0; i < 8U; ++i) { CHECK(tx[0].data[i] == 0U && tx[1].data[i] == 0U); }
+    referee(&robot, 3U);
+    rmec_robot_poll(&robot, 3U, false);
+    CHECK(!rmec_robot_step(&robot, 3U, 3U, false, tx));
+    CHECK(rmec_robot_step(&robot, 3U, 3U, true, tx));
+    return 0;
+}
+
 int main(void)
 {
+    CHECK(verify_power_limits() == 0);
     rmec_robot_control_t robot;
     CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
     rmec_can_frame_t tx[2];
