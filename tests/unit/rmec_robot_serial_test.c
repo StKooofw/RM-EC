@@ -1,4 +1,5 @@
 #include "robot_ports.h"
+#include "rmec_can_backend.h"
 #include "robot_tx.h"
 #include "task.h"
 #include "../../robots/wheeled/assembly.h"
@@ -58,8 +59,7 @@ static const uint8_t status[] = {0xa5,13,0,1,0x8d,1,2,0,0,0,0,0,0,0,0,0,0,80,0,2
 static const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,0,0,0,0,0,0,0x8a,0xdc};
 static const uint8_t remote[18] = {0,0xa4,0x34,0,1,0x58};
 static const rmec_robot_ports_t *ports;
-static unsigned int batches_until_gap, cancelled;
-static rmec_can_frame_t sent;
+static unsigned int batches_until_gap;
 static rmec_robot_control_t robot;
 static rmec_robot_input_t input;
 static rmec_robot_input_stats_t stats;
@@ -95,18 +95,18 @@ void uart_dmmc02_acknowledge_configured_rx(bool enable);
 uint32_t uart_dmmc02_irq_pending(IRQn_Type irq);
 #endif
 
-static void cancel(void) { ++cancelled; }
-static rmec_status_t send(const rmec_can_frame_t *frame)
-{
-    sent = *frame;
-    return RMEC_OK;
-}
-const rmec_can_port_t rmec_robot_can = {.cancel_tx = cancel, .send = send};
+#ifdef STM32F407xx
+const rmec_can_binding_t rmec_board_c_can1_binding = {0};
+#define ROBOT_CAN_BINDING rmec_board_c_can1_binding
+#else
+const rmec_can_binding_t rmec_dmmc02_can1_binding = {0};
+#define ROBOT_CAN_BINDING rmec_dmmc02_can1_binding
+#endif
 
 bool rmec_robot_create_task(const rmec_robot_ports_t *bound, const rmec_robot_config_t *config, bool silent)
 {
     ports = bound;
-    return silent && bound->can == &rmec_robot_can && rmec_robot_init(&robot, config);
+    return silent && bound->can == &ROBOT_CAN_BINDING && rmec_robot_init(&robot, config);
 }
 
 static void data(USART_TypeDef *uart, const uint8_t *bytes, size_t size)
@@ -263,8 +263,8 @@ static int test_referee_gaps(void)
     CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && stats.stream_gaps == 1);
     const bool armed = rmec_robot_step(&robot, tick, 3, true, command);
     CHECK(!armed && zero_output(command));
-    rmec_robot_tx_update_arm(&tx, ports->can, &arm, true, armed);
-    CHECK(arm == 0U && cancelled == 1U);
+    rmec_robot_tx_update_arm(&tx, &arm, true, armed);
+    CHECK(arm == 0U && tx.faulted && tx.pending_zero == tx.groups);
 
     ++tick;
     data(REFEREE, status, sizeof status);
@@ -394,14 +394,11 @@ static int test_runtime_recovery(void)
         CHECK(current.rx_known_dropped >= sizeof remote && !NVIC_GetEnableIRQ(DBUS_LINE));
         consume(false);
         CHECK(robot.remote.state == RMEC_LINK_OFFLINE && robot.topic.sequence == sequence);
-        const unsigned int previous_cancels = cancelled;
         const bool armed = rmec_robot_step(&robot, tick, 3U, true, command);
         CHECK(!armed && zero_output(command));
-        rmec_robot_tx_update_arm(&tx, ports->can, &arm, true, armed);
-        CHECK(arm == 0U && cancelled == previous_cancels + 1U);
-        CHECK(rmec_robot_tx_send(&tx, ports->can, command, robot.safe_motor_frames, tick) ==
-              RMEC_OK);
-        CHECK(memcmp(sent.data, (uint8_t[8]){0}, sizeof sent.data) == 0);
+        rmec_robot_tx_update_arm(&tx, &arm, true, armed);
+        CHECK(arm == 0U && tx.faulted && tx.pending_zero == tx.groups);
+        CHECK(zero_output(robot.safe_motor_frames));
 
         const uint32_t attempts = stats.dbus_recovery.attempts;
         const uint32_t restarts = stats.dbus_recovery.restarts;

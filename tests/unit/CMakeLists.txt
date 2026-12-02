@@ -264,16 +264,20 @@ add_executable(rmec_robot_supervision_integration_test rmec_robot_supervision_in
     "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_supervision.c"
-    "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c")
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c"
+    "${PROJECT_SOURCE_DIR}/components/can/rmec_can_instance.c")
 target_include_directories(rmec_robot_supervision_integration_test PRIVATE uart_board_c
     "${PROJECT_SOURCE_DIR}/application/chassis" "${PROJECT_SOURCE_DIR}/middleware/message_center"
     "${PROJECT_SOURCE_DIR}/components/uart")
 target_compile_definitions(rmec_robot_supervision_integration_test PRIVATE RMEC_ASSEMBLY_HOST)
 target_link_libraries(rmec_robot_supervision_integration_test PRIVATE rmec_motor_supervision
     rmec_middleware rmec_dji_motor rmec_dbus rmec_referee rmec_motor rmec_system_core)
+if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(rmec_robot_supervision_integration_test PRIVATE /experimental:c11atomics)
+endif()
 foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent observation-only
     output-overrun active-overrun early-overrun wrap-overrun finish-overrun
-    start-retry start-fatal start-busy)
+    start-retry start-fatal start-busy runtime-recovery runtime-silent runtime-tx-fault)
     add_test(NAME rmec_robot_supervision_cycle_${scenario}
         COMMAND rmec_robot_supervision_integration_test ${scenario})
     set_tests_properties(rmec_robot_supervision_cycle_${scenario} PROPERTIES TIMEOUT 5)
@@ -364,9 +368,13 @@ target_compile_definitions(rmec_m3508_position_test PRIVATE RMEC_M3508_POSITION)
 target_link_libraries(rmec_m3508_position_test PRIVATE rmec_motor rmec_dji_motor)
 add_test(NAME rmec_m3508_position_one_shot COMMAND rmec_m3508_position_test)
 
-add_executable(rmec_robot_tx_test rmec_robot_tx_test.c)
+add_executable(rmec_robot_tx_test rmec_robot_tx_test.c
+    "${PROJECT_SOURCE_DIR}/components/can/rmec_can_instance.c")
 target_include_directories(rmec_robot_tx_test PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis"
     "${PROJECT_SOURCE_DIR}/components/can" "${PROJECT_SOURCE_DIR}/components/system")
+if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(rmec_robot_tx_test PRIVATE /experimental:c11atomics)
+endif()
 add_test(NAME rmec_robot_tx_freshness COMMAND rmec_robot_tx_test)
 
 add_executable(rmec_dm_motor_test rmec_dm_motor_test.c)

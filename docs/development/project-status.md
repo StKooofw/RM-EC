@@ -28,6 +28,10 @@ PR #66 首轮独立审查的历史结论为 **REQUEST CHANGES**，P2 指出队�
 
 双板 INFRA 诊断任务每周期最多消费两条 ISR 事件。任务确认积压清空且最后故障已静默满 100 ms 后才确认恢复。行缓冲拒收故障记录时持续重试，故障记录成功入队后才提交恢复行。恢复行等待期间，新事件保留在固定容量队列，队列满时计数丢弃。Host 覆盖满队列积压、拒收重试、毫秒回绕、恢复顺序和下一故障。实板 **NOT TESTED**，#18 Flash **BLOCKED**。
 
+### 2026-12-03 轮式 Robot CAN 恢复
+
+[#73](https://github.com/StKooofw/RM-EC/pull/73) 的启动恢复候选为 `13f2b7673d400f3518d5fab5762cfd4a6f06ef31`，依赖 #69。运行期恢复由 `codex/robot-can-runtime-recovery` 承接 Issue #13 与 #15，以 #73 精确 head 为基线。轮式任务改用两板 CAN 实例，先隔离并取回旧终态，再重启同一实例。主动模式要求恢复代次各组安全帧的控制器终态和 ACK、可信的新反馈、有效输入及新的显式使能。静默模式只恢复接收。候选送独立审查，依 #69、#73 和团队合并门禁推进。两板线侧 **HARDWARE VERIFICATION PENDING**，#18 Flash **BLOCKED**。[现场判据](HARDWARE_ACCEPTANCE.md#robot-can-运行期恢复)
+
 ### #62 与 #63 集成记录
 
 #62 将交付条件和证据日期修订合入 `develop` 的 `33cd6c651d9dfaa1acaf6d17c020b2d988d6fe4a`，合并 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46720492729)。#63 经独立复审批准，合入 `b02fd4fc86b085a1ba01f6319df3839c27bd4465`，合并 [Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46720838179)。正式 Robot 由 Motor Supervision 判定反馈时效，并显式使用 L4 DJI 编码。
