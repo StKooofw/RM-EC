@@ -25,15 +25,19 @@ static const unsigned int boundary = 10;
 static void (*task_entry)(void *);
 static jmp_buf finished;
 static unsigned int cycle, clock_reads, rx_cursor, sent_count, cancel_count;
+static unsigned int can_starts, startup_delays, input_starts;
 static uint32_t offset;
 static bool silent, expires, hardware_error, pending_nonzero;
 static bool observation_only;
+static bool recover_can_start;
+static rmec_status_t terminal_start;
 static const rmec_robot_config_t *config;
 static const rmec_robot_control_t *observed_robot;
 static rmec_robot_control_t reference;
 static rmec_can_frame_t sent[CYCLE_COUNT];
 static unsigned int sent_cycles[CYCLE_COUNT], cancel_cycle;
 extern volatile uint32_t rmec_robot_arm;
+extern volatile rmec_status_t rmec_robot_can_status;
 extern rmec_fault_slot_t rmec_robot_can_rx_fault, rmec_robot_can_tx_fault,
     rmec_robot_deadline_fault;
 
@@ -64,6 +68,20 @@ static bool zero_frame(const rmec_can_frame_t *frame) {
 
 static rmec_status_t start(bool monitor_only) {
   CHECK(monitor_only == silent);
+  CHECK(rmec_robot_arm == 0U && input_starts == 0U);
+  ++can_starts;
+  if (terminal_start != RMEC_OK) {
+    return terminal_start;
+  }
+  if (recover_can_start && can_starts <= 2U) {
+    CHECK(can_starts == startup_delays + 1U);
+    rmec_robot_arm = 1U;
+    return RMEC_ERROR_TIMEOUT;
+  }
+  if (recover_can_start) {
+    CHECK(can_starts == 3U && startup_delays == 2U);
+    rmec_robot_arm = 1U;
+  }
   return RMEC_OK;
 }
 
@@ -76,6 +94,7 @@ static rmec_can_frame_t feedback(unsigned int wheel, uint8_t speed) {
 }
 
 static rmec_status_t receive(rmec_can_frame_t *frame) {
+  CHECK(input_starts == 1U && rmec_robot_can_status == RMEC_OK);
   if (hardware_error && cycle == boundary) {
     if (rx_cursor++ != 0U) {
       return RMEC_ERROR_HARDWARE;
@@ -176,6 +195,16 @@ static void check_deadline(void) {
 }
 
 static void delay(uint32_t ms) {
+  if (recover_can_start && input_starts == 0U) {
+    CHECK(ms == 100U && rmec_robot_can_status == RMEC_ERROR_TIMEOUT);
+    CHECK(rmec_robot_arm == 0U);
+    CHECK(can_starts == startup_delays + 1U && can_starts <= 2U);
+    CHECK(cycle == 0U && rx_cursor == 0U && sent_count == 0U && cancel_count == 0U);
+    offset += ms;
+    ++startup_delays;
+    rmec_robot_arm = 1U;
+    return;
+  }
   CHECK(ms == 2U && clock_reads == (cycle == 0U ? 6U : 5U));
   check_deadline();
   if (cycle == 2U) {
@@ -225,8 +254,11 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
 }
 
 void vTaskDelay(TickType_t ticks) {
-  (void)ticks;
-  CHECK(false);
+  CHECK(terminal_start != RMEC_OK && ticks == pdMS_TO_TICKS(1000));
+  CHECK(rmec_robot_can_status == terminal_start && rmec_robot_arm == 0U);
+  CHECK(can_starts == 1U && input_starts == 0U && startup_delays == 0U);
+  CHECK(cycle == 0U && sent_count == 0U && cancel_count == 0U);
+  longjmp(finished, 1);
 }
 
 UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task) {
@@ -252,6 +284,9 @@ void rmec_robot_start_input(rmec_robot_input_t *input,
   (void)input;
   (void)ports;
   (void)stats;
+  CHECK(can_starts == (recover_can_start ? 3U : 1U) && input_starts == 0U);
+  CHECK(rmec_robot_can_status != RMEC_OK);
+  ++input_starts;
 }
 
 void rmec_robot_stop_input(const rmec_robot_ports_t *ports) {
@@ -343,6 +378,12 @@ int main(int argc, char **argv) {
   expires = strcmp(argv[1], "deadline") == 0 || strcmp(argv[1], "wrap") == 0;
   hardware_error = strcmp(argv[1], "rx-fault") == 0;
   observation_only = strcmp(argv[1], "observation-only") == 0;
+  recover_can_start = strcmp(argv[1], "start-retry") == 0;
+  if (strcmp(argv[1], "start-fatal") == 0) {
+    terminal_start = RMEC_ERROR_HARDWARE;
+  } else if (strcmp(argv[1], "start-busy") == 0) {
+    terminal_start = RMEC_ERROR_BUSY;
+  }
   if (strcmp(argv[1], "output-overrun") == 0) {
     overrun_case = OUTPUT_OVERRUN;
   } else if (strcmp(argv[1], "active-overrun") == 0) {
@@ -358,6 +399,9 @@ int main(int argc, char **argv) {
   if (strcmp(argv[1], "wrap") == 0 || strcmp(argv[1], "wrap-fresh") == 0) {
     offset = UINT32_MAX - 120U;
   }
+  if (recover_can_start) {
+    offset = UINT32_MAX - 150U;
+  }
   config = silent || strcmp(argv[1], "standard") == 0
                ? &rmec_robot_bench_config
                : &rmec_robot_fixture_config;
@@ -366,10 +410,21 @@ int main(int argc, char **argv) {
   const rmec_time_source_t time = {.now_ms = now, .delay_ms = delay};
   const rmec_robot_ports_t ports = {.time = &time, .can = &can};
   CHECK(rmec_robot_create_task(&ports, config, silent));
+  CHECK(rmec_robot_can_status == RMEC_ERROR_NOT_INITIALIZED);
+  rmec_robot_arm = 1U;
   if (setjmp(finished) == 0) {
     task_entry(NULL);
   }
+  if (terminal_start != RMEC_OK) {
+    return 0;
+  }
   CHECK(cycle == CYCLE_COUNT);
+  CHECK(input_starts == 1U);
+  if (recover_can_start) {
+    CHECK(can_starts == 3U && startup_delays == 2U);
+    CHECK(zero_frame(&sent[0]) && zero_frame(&sent[1]) && zero_frame(&sent[2]));
+    CHECK(!zero_frame(&sent[3]));
+  }
   if (silent) {
     CHECK(sent_count == 0 && cancel_count == 0 && rmec_robot_arm == 0);
     return 0;

@@ -4,6 +4,8 @@
 
 正式应用另有 `f407-robot-release` 和 `dmmc02-robot-release`。产物分别为 `rmec_board_c_rtos_robot.elf` 和 `rmec_dmmc02_rtos_robot.elf`，对应目录同时生成 MAP 和 HEX。板端 RTOS 调用 `rmec_wheeled_robot_create_task`，由装配把板级输入端口和整机参数交给 `rmec_robot_create_task`。
 
+控制任务在调度器运行后启动 CAN。`rmec_robot_can_status` 在完成启动前报告未就绪或实际启动错误。MC02 在配置 FDCAN 前发生的 HSE 就绪超时按 100 ms 退避重试。资源占用、HAL 初始化和配置错误进入停用等待，修正原因后复位。CAN 和反馈监督就绪后才启动 UART 输入并进入控制循环。启动过程中清除的输出授权必须重新提出，控制循环仍要求新的有效输入和反馈。该改动的实板结果为 **HARDWARE VERIFICATION PENDING**，运行期 Bus-Off 线侧验收另列。
+
 | 用途 | Board C | DM-MC02 |
 |---|---|---|
 | DBUS | USART3 PC11 AF7，100000 8E1 | UART5 PD2 AF8，100000 8E2 |

@@ -35,7 +35,18 @@ void HAL_GPIO_Init(GPIO_TypeDef *port, const GPIO_InitTypeDef *config)
 
 void HAL_GPIO_DeInit(GPIO_TypeDef *port, uint32_t pins) { port->value &= ~pins; }
 uint32_t HAL_RCC_GetPCLK1Freq(void) { return 42000000U; }
+#ifndef CAN_TEST_BXCAN
+static uint32_t hal_tick = UINT32_MAX - 50U;
+static unsigned int hal_tick_reads;
+
+uint32_t HAL_GetTick(void)
+{
+    ++hal_tick_reads;
+    return hal_tick++;
+}
+#else
 uint32_t HAL_GetTick(void) { return 0U; }
+#endif
 
 #ifdef CAN_TEST_BXCAN
 #define TX_EMPTY (CAN_TSR_TME0 | CAN_TSR_TME1 | CAN_TSR_TME2)
@@ -341,6 +352,15 @@ int main(void)
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK);
     CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_OK && tx.outcome == RMEC_CAN_TX_SENT && !tx.link_ack);
     CHECK(rmec_can_instance_deinit(&dev) == RMEC_OK);
+#ifndef CAN_TEST_BXCAN
+    const unsigned int initial_configs = config_count;
+    const unsigned int initial_reads = hal_tick_reads;
+    RCC->CR &= ~RCC_CR_HSERDY;
+    CHECK(rmec_bench_can.start(true) == RMEC_ERROR_TIMEOUT);
+    CHECK((RCC->CR & RCC_CR_HSEON) != 0U && hal_tick_reads - initial_reads == 101U);
+    CHECK(config_count == initial_configs && mock_gpio.value == 0U);
+    RCC->CR |= RCC_CR_HSERDY;
+#endif
     CHECK(rmec_bench_can.start(true) == RMEC_OK && rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_ERROR_BUSY);
     CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_NOT_SUPPORTED && posts == 5U);
     post_rx(8U);
