@@ -6,15 +6,17 @@
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
-| `develop` | `2d6ebf94898d92a7de7d58ff24061ae8c92515dc` | PR #66 合并提交。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544) |
+| `develop` | `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` | PR #67 合并提交。[合并 Actions 29/29](https://github.com/StKooofw/RM-EC/actions/runs/46741828815) |
 | `main` | `93ec76f6d7b449d34475d98623d6636725d0ed80` | 发布分支未推进。该 SHA 的最近 Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46260443299) 通过。 |
 | PR #60 / Issue #17 | PR #60 已独立复审 APPROVE，合入 `develop` 的 `08f95631f59f723bf907ef20c90ca60fadc518c9`。[Issue #17](https://github.com/StKooofw/RM-EC/issues/17) 现为 **OPEN**，待 `main` 发布核验。 | System Core 软件验收及 `develop` 集成已通过。板端新验证仍按硬件 Issue 单独追踪。 |
 | PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。此前对 `dc47030` 的试合并在双板验收指南发生冲突。#18 **OPEN**。 | MC02 独立探针与新镜像写入均 **BLOCKED**。 |
 | PR #5、#6 | 两个草稿 PR 仍 OPEN，分别基于 `codex/ra-04-shared-contract`。 | 实现 head 已经由 #7 集成至 `develop`，不应重复合并。对应线侧 CAN、RS485 仍 NOT TESTED。 |
 | PR #12 | 仍 OPEN 且与旧 UART 功能分支冲突。 | 等价 Board C 启动修复已随 PR #4 合并，不应再次集成。 |
-| Issue #13 / PR #64 | #13 **OPEN**。通用 Middleware 与 DJI 兼容服务已解耦并合入 `develop`。 | Topic、Daemon 和诊断使用通用 `rmec_middleware`。Robot 显式链接 L4 `rmec_dji_motor`，旧 DJI 服务使用 `rmec_middleware_dji`。候选实板 **NOT TESTED**。[PR #64](https://github.com/StKooofw/RM-EC/pull/64) |
-| Issue #14、#15、#16 | 均 **OPEN**。 | UART、CAN、RS485 的真实对端与当前固件线侧验收 **NOT TESTED**。 |
+| Issue #13 / PR #64、#68–#70 | #13 **OPEN**。PR #64 已合并。PR #68/#69/#70 当前均 OPEN、base `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`、GitHub 可合并。三者同 SHA push/PR Actions 均 success，head 分别为 `9058658e92b32e70f0b4e046d0060071905b2aaa`、`eef61a82673244203a583e897e5400669794a9db`、`004072610ef1f1d3060771a6ff23292e86710cd1`。 | Middleware、DJI adapter 和 DM-listener 候选均未因 PR open 状态视为集成。实板 **NOT TESTED**。详见 [PR #64](https://github.com/StKooofw/RM-EC/pull/64)、[#68](https://github.com/StKooofw/RM-EC/pull/68)、[#69](https://github.com/StKooofw/RM-EC/pull/69)、[#70](https://github.com/StKooofw/RM-EC/pull/70)。 |
+| Issue #14、#15、#16 | 均 **OPEN**。 | 当前 develop `ec2c37f` 的七份 UART/CAN/RS485 Debug 候选已离线构建并登记 ELF/MAP/HEX SHA。Board C UART/CAN 为 **HARDWARE VERIFICATION PENDING**，等待外部对端与供电/隔离现场核验。MC02 UART/CAN/RS485 候选只做离线准备，Flash 写入受 #18 阻断。全部线侧实测 **NOT TESTED**。测试步骤与批次见 [集中硬件验收](HARDWARE_ACCEPTANCE.md)。 |
 | 干净源码包 | `b02fd4f` 源码包由总控独立空目录复建。 | Host 151/151，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。见下方 #63 集成记录。 |
+
+2026-12-02 远端复核：`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，其 push Actions 29/29；`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，最近同 SHA Actions 9/9。PR #68/#69/#70 均指向该 develop 基线且未合并。当前现场候选和设备前置条件见[集中硬件验收](HARDWARE_ACCEPTANCE.md)。七份 Debug ELF/MAP/HEX 已复制至外置 `C:\Users\HP\AppData\Local\RM-EC-evidence\2026-12-02-hardware-batch\current-develop-candidates\`，SHA-256 清单随目录提供。Board C 线侧仍 **HARDWARE VERIFICATION PENDING**，MC02 写入仍 **BLOCKED**。
 
 2026-12-02 03:37:30（UTC+08:00），PowerShell `Get-PnpDevice -PresentOnly` 被动枚举到两个 Horco USB 复合设备，串口 COM5 与 COM11 均为 **OK**。本次仅采集主机 PnP 状态，未开启 OpenOCD 或 SWD 会话。板卡映射、目标供电和执行器隔离均为 **NOT VERIFIED**。#18 的 DM-MC02 独立探针访问路径为 **NOT TESTED**，Flash 写入为 **BLOCKED**。外置证据 `2026-12-02-system-convergence/current-pnp-enumeration.json` 的 SHA-256 为 `0eba528b388f3d9bf0352a2b5bbc96ed44493e8baf3c244f21b7922c198605e7`。
 

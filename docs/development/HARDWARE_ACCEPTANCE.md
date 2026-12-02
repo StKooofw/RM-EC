@@ -2,6 +2,43 @@
 
 此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。镜像构建、目标身份、备份和恢复使用[双板验收流程](dual-board-validation.md)。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
 
+## 现场测试包与批次执行
+
+本页后续细化各工作包的技术步骤。现场执行前，总控须在对应批次记录中填写当前已核实的源码完整 SHA、实际构建选项、ELF/HEX 文件及 SHA-256、HEX 装载扇区、目标板修订和探针映射。未填齐这些字段的批次只能用于准备，不能作为可烧录现场包。下文日期较早的源码 SHA 和固件哈希是对应历史批次的记录，不能直接用于当前 `develop`。
+
+| 批次 | 测试顺序 | 共用条件 | 当前准入 |
+| --- | --- | --- | --- |
+| Board C 通信批次 | 先执行[UART Issue #14 验收矩阵](uart-bench-validation.md#issue-14-验收矩阵)，再按[CAN Issue #15 台架流程](../architecture/ra04-can-bench-validation.md)先完成 UART 测试并保存日志，再按双板流程回退镜像并核对恢复；之后下载 CAN 候选，执行静默 RX/过滤、隔离 ACK/TX 和恢复用例 | Board C、映射已确认的 Horco、核实供电与执行器隔离；UART 信号源和协议对端；CAN 活动对端、终端和可记录 ACK 槽的监听器。按对应子节准备逻辑分析仪或示波器 | **HARDWARE VERIFICATION PENDING**。当前只有板卡和 Horco，缺少 UART 对端、CAN 对端/监听器及已记录的隔离与供电状态 |
+| DM-MC02 通信批次 | #18 放行后，先按[UART Issue #14 验收矩阵](uart-bench-validation.md#issue-14-验收矩阵)测试真实输入和 921600 RX，再按[RS485 P4 现场验收](rs485-p4-bench-validation.md)测试 RX-only、DE/RE/TC/半双工周转与应答 | 真实 UART/DBUS 与裁判输入源、RS485 对端、差分及 GPIO 同步采样设备、现场核对的 P4 线序和供电 | **BLOCKED**。#18 尚未完成独立探针与 Flash 安全准入，禁止烧写新候选 |
+| MC02 Flash 安全准入 | 独立有线探针身份与接线复核、目标 MCU/供电确认、只读采集和备份/恢复审查 | 独立于 Horco 的探针、经确认的 MC02 线束与供电测点、两份完整只读采集及可信恢复载荷 | **BLOCKED**。不得与通信候选烧录合并执行 |
+
+### 现场记录表
+
+每个试次复制一份并填写，不得只保留汇总结论。
+
+```text
+Issue / 场景：
+源码完整 SHA：
+构建 preset 与选项：
+ELF 文件 / SHA-256：
+HEX 文件 / SHA-256：
+HEX 地址范围与涉写扇区：
+板卡型号 / PCB 修订 / MCU 身份：
+探针型号、固件、序列号、USB 接口及目标接线：
+目标供电实测点 / 电压 / 共地：
+执行器隔离方式：
+对端、线缆、终端 / 偏置及仪器型号：
+仪器通道、采样率、带宽、触发、时间基准：
+试次编号 / 起止时间 / 输入参数：
+预期结果 / 量化通过判据：
+现场观察 / 实际计数 / 错误与恢复结果：
+原始日志、波形、抓包文件及 SHA-256：
+停止条件 / 回退动作 / 恢复结果：
+结论：PASS / FAIL / UNKNOWN / NOT TESTED / BLOCKED
+```
+
+Codex 负责准备并复核以上测试步骤与候选文件。用户按包执行现场接线、烧录和仪器采集后，将原始文件及记录交回。Codex 负责整理证据和异常分析。硬件结论须由独立审查者复核。软件验证通过但未有现场证据的项目标记 **HARDWARE VERIFICATION PENDING**，不得记录为实板 PASS。
+
 | Issue / 工作流 | 当前状态与前置条件 | 执行步骤与判定 |
 | --- | --- | --- |
 | [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | **NOT TESTED**。Board C 探针已改为 Horco。COM11 探针映射和 Board C 只读已验证。现场核实供电与隔离后，接入两板真实 DBUS、裁判对端和采样链路。MC02 新镜像写入受 #18 门禁约束，保持 **BLOCKED**。 | 锁定下文登记的 UART RX 专用候选。Board C 新路径 Sector 0/1 各两份全量读回及当前候选预期见下文。正式写入前按双板流程核对备份、恢复及目标现场条件。真实输入验收记录发送与接收、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
@@ -30,7 +67,32 @@ Board C 使用指定 USB 探针的 Horco FW 2.1.0、250 kHz 和 MEM-AP，只读�
 | #15 | Board C 与 MC02 CAN 实例专用台架 | 2 个 Debug 构建、实例台架报告符号 | **NOT TESTED** |
 | #16 | MC02 P4 异步 RX-only 与 Echo | 2 个 Debug 构建、异步驱动入口符号 | **NOT TESTED** |
 
-团队外置证据目录 `2026-12-01-target-integration/wire-acceptance-67e0e6b/` 的 `candidates.csv` 记录了完整源码 SHA、构建参数、ELF/MAP/HEX SHA-256 及镜像扇区。7 份 HEX 均与对应 ELF 独立重导出逐字节一致。Board C 的两个候选涉及 Sector 0 和 1，MC02 的五个候选涉及 Sector 0。现场仍须独立确认 Board C 的既有扇区数据与恢复预期。MC02 的独立读回和写入仍按 #18 保持 **BLOCKED**。
+团队外置证据目录 `2026-12-01-target-integration/wire-acceptance-67e0e6b/` 的 `candidates.csv` 记录了完整源码 SHA、构建参数、ELF/MAP/HEX SHA-256 及镜像扇区。7 份 HEX 均与对应 ELF 独立重导出逐字节一致。Board C 的两个候选涉及 Sector 0 和 1，MC02 的五个候选涉及 Sector 0。现场仍须独立确认 Board C 的既有扇区数据与恢复预期。MC02 的独立读回和写入仍按 #18 保持 **BLOCKED**。这些候选属于历史基线，不作为当前 `develop` 烧录文件。
+
+### 2026-12-02 当前 develop UART RX 诊断候选
+
+在当前已核实的 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 上运行 `tests/diagnostics/ra03g/build.ps1`。候选由 RA-03g RX 诊断 overlay 构建，包含 UART RX 观测入口，不包含 Robot 电机控制入口。两份镜像都通过脚本的中断向量、强 IRQ 处理函数、63/511 槽缓冲区地址与大小、`firmware_evidence.py inspect` 和 ELF 重导 HEX 校验。当前候选已整理至外置 `C:\Users\HP\AppData\Local\RM-EC-evidence\2026-12-02-hardware-batch\current-develop-candidates\`。该目录包含 ELF、HEX、MAP、构建配置和 SHA-256 清单。原始 UART 初轮构建输出另保存在同级 `hardware-batch-develop-ec2c37f\hardware-batch-develop-ec2c37f-retry2\`。
+
+| 板卡与候选 | Preset / 构建入口 | HEX SHA-256 | ELF / MAP SHA-256 | 装载范围 | 现场状态 |
+| --- | --- | --- | --- | --- | --- |
+| Board C UART RX 诊断 | `f407-robot-debug`，`tests/diagnostics/ra03g/build.ps1` overlay | `36fd792b93b8abeea2908815d0ec01289485b4122fabbe6f635aafeb02ac5b6b` | ELF `41767cfb2e1a3dabb2e52489e6bae29eafdbc1b493bb007005d914bbd4e97188`，MAP `0750fe7bdfc708751f57c607ba26e49be9ac5d7c92ae560d1582ab7d668cce09` | `0x08000000` 起 28672 B，Sector 0/1 | **HARDWARE VERIFICATION PENDING**。还需真实 DBUS/裁判信号源、供电与执行器隔离现场核验。部署前重新执行 Board C 当前扇区双会话备份及恢复预期核对。 |
+| DM-MC02 UART RX 诊断 | `dmmc02-robot-debug`，同一 overlay | `c745c8ae34c00a9d484d8c3d048f6f84328327d4477cf7abc6b28d176faf43b6` | ELF `9055f93249c1bd74b2c537c599fbda8b192ecaf2a1a1de475a92703d777f3150`，MAP `acc4344a6cc1da204f9f8f5add2e21386a972b5057cd51c5ecbf6566663cdeb5` | `0x08000000` 起 24536 B，Sector 0 | **BLOCKED**。只做离线候选准备。不得向 MC02 写入，直到 #18 独立探针、目标身份、供电、完整只读备份和恢复准入均完成。 |
+| DM-MC02 UART RX 921600 | `dmmc02-robot-referee-921600-debug`，RA-03g overlay | `996bcb76b36176bbcb71a02ec0762eb35904862741efe318a5d7010fd2de6b44` | ELF `31834da2ac2a874e0ec4ff7a1efb6f9f39c7615aefce37bf248a1d896f308968`，MAP `c6937ddd0e11ed25e2e97e3fe6bb13f595208fb844dcb9299fbff5a79f13a11b` | `0x08000000` 起 24536 B，Sector 0 | **BLOCKED**。诊断镜像已离线构建和校验，#18 未放行前不得写入。 |
+
+上述三个 UART HEX 与源码基线 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 一一对应，构建工具为 xPack ARM GNU GCC 13.3.1。运行 `python tools/debug/firmware_evidence.py inspect <board> <hex>` 可复查地址与扇区。现场执行仍须按 [UART 验收矩阵](uart-bench-validation.md#issue-14-验收矩阵)补齐线束、供电、对端、仪器、采集、判据和回退记录。Board C 候选尚未下载到板，两个板卡均未开始通信验收。
+
+### 2026-12-02 当前 CAN 与 RS485 台架候选
+
+以下 Debug 候选均以 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 为源码基线，使用 ARM GCC 13.3.1，并通过 `firmware_evidence.py inspect`。CAN 台架镜像启用 `RMEC_CAN_INSTANCE_VALIDATION=ON`。RS485 两份镜像启用 `RMEC_RS485_BENCH=ON`、`RMEC_RS485_ASYNC_BENCH=ON`，Echo 版另启用 `RMEC_RS485_ECHO_BENCH=ON`。构建产物与检查结果已外置保全于 `C:\Users\HP\AppData\Local\RM-EC-evidence\2026-12-02-hardware-batch\current-develop-candidates\`，清单 `manifest.csv` 的 SHA-256 索引为 `8fe40e51399575ee30c9e1f79d8bd1ca43f9b47b8885f1c22344b0c1a4646086`。构建目录在仓库忽略的 `out/` 中。
+
+| Issue / 候选 | Preset 和选项 | ELF SHA-256 | HEX SHA-256 | MAP SHA-256 | 装载范围 | 现场状态 |
+| --- | --- | --- | --- | --- | --- | --- |
+| #15 Board C CAN 实例台架 | `f407-can-bench-debug`，`RMEC_CAN_INSTANCE_VALIDATION=ON` | `d2f8216b8d175b0418dd7fc1f58bdead7f61833d51b0323674a184e47b78cfd5` | `768962f3f09bae6633980939a8f2aa1905430f392abab62b377b6f551146952a` | `d5a7397003d4ae24771f425768aef09e275220a1ee4b8d226d19dd7107efe5a8` | `0x08000000` 起 21280 B，Sector 0/1 | **HARDWARE VERIFICATION PENDING**。需隔离 CAN 对端、端接和 ACK 槽监听器。 |
+| #15 MC02 CAN 实例台架 | `dmmc02-can-bench-debug`，`RMEC_CAN_INSTANCE_VALIDATION=ON` | `7c39e268217e8b2bea25b1dd13fc64200e794395767b5c2aea1710aeb1e748a9` | `f2ae836d15ca51cc9f676c36d1cba1aa4eb72a5d4a2944f263eb6e0c87e29ce5` | `3677bcab6444606817249abf05a7f721c400d59b0fc6e335cf07b9aee580b025` | `0x08000000` 起 18216 B，Sector 0 | **BLOCKED**。仅离线准备，#18 未放行前不得写入。 |
+| #16 MC02 P4 RS485 RX-only | `dmmc02-debug`，异步 RS485 选项，Echo OFF | `a7a47fff15d1dc4ce3cffb79f77d1df5b1b535856c9e0945350e31a16dc20c54` | `144eff8032e1e311cbf9c60825da4454609e432d0fe6b156dc5d7e32e9d5f186` | `53114c57de77aadce7b6e5ddce05374f49c90266d47ad57f2b99597cdc5fc20a` | `0x08000000` 起 7732 B，Sector 0 | **BLOCKED**。只收镜像离线就绪，#18 未放行前不得写入。 |
+| #16 MC02 P4 RS485 Echo/TX | `dmmc02-debug`，异步 RS485 选项，Echo ON | `e7bffc19f3ab8f9f29a3a3eb16d2dd4d0da1505dbfb6713e0b02a5bea0be42f6` | `9ad3cba810d2ee326d07f5073e78e42f04a1fd2c691a31161c8365640f79f9fc` | `7fbb4038ed4ef5c2cbbd3a8b2d8c88987909a125d466696796026ed8ae5b4363` | `0x08000000` 起 8159 B，另有 `0x08001fe0` 起 24 B，Sector 0 | **BLOCKED**。实板需真实对端及同步差分采样，且 #18 未放行。 |
+
+板卡批次顺序、接线、参数和判据分别按 [CAN 现场工装](../architecture/ra04-can-bench-validation.md)与 [RS485 P4 现场工装](rs485-p4-bench-validation.md)执行。此处的 HEX 哈希和范围只适用于列出的 SHA、preset 和选项。新的源码 SHA 必须重建并生成新测试包。Board C CAN 尚未下载到板，MC02 CAN 与 RS485 禁止烧录，全部线侧验收仍未完成。
 
 UART RX 另按已核验 `develop` `2b4efaf2d2be4c813e034ded8132b15a63e5063b` 的源码包重建三种候选。现用候选和校验文件见外置证据目录 `2026-12-01-target-integration/uart-rx-2b4efaf/sha256.csv`。Board C 仍涉及 Sector 0/1，MC02 默认速率和 921600 仍只涉及 Sector 0。三个 Debug 镜像的中断向量、缓冲区布局和 ELF 重导出均通过，板端 **NOT TESTED**。
 
