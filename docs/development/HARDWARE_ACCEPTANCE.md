@@ -8,7 +8,7 @@
 
 | 批次 | 测试顺序 | 共用条件 | 当前准入 |
 | --- | --- | --- | --- |
-| Board C 通信批次 | 先执行[UART Issue #14 验收矩阵](uart-bench-validation.md#issue-14-验收矩阵)，再按[CAN Issue #15 台架流程](../architecture/ra04-can-bench-validation.md)先完成 UART 测试并保存日志，再按双板流程回退镜像并核对恢复；之后下载 CAN 候选，执行静默 RX/过滤、隔离 ACK/TX 和恢复用例 | Board C、映射已确认的 Horco、核实供电与执行器隔离；UART 信号源和协议对端；CAN 活动对端、终端和可记录 ACK 槽的监听器。按对应子节准备逻辑分析仪或示波器 | **HARDWARE VERIFICATION PENDING**。当前只有板卡和 Horco，缺少 UART 对端、CAN 对端/监听器及已记录的隔离与供电状态 |
+| Board C 通信批次 | 先按[UART Issue #14 验收矩阵](uart-bench-validation.md#issue-14-验收矩阵)完成输入、吞吐和故障恢复并保存日志；按双板流程回退镜像并核对恢复后，再按[CAN Issue #15 台架流程](../architecture/ra04-can-bench-validation.md)下载 CAN 候选，执行静默 RX/过滤、隔离 ACK/TX 和恢复用例 | Board C、映射已确认的 Horco、核实供电与执行器隔离；UART 信号源和协议对端；CAN 活动对端、终端和可记录 ACK 槽的监听器。按对应子节准备逻辑分析仪或示波器 | **HARDWARE VERIFICATION PENDING**。当前现场只有两块板与两只 Horco，缺少 UART 对端、CAN 对端/监听器及已记录的隔离与供电状态 |
 | DM-MC02 通信批次 | #18 放行后，先按[UART Issue #14 验收矩阵](uart-bench-validation.md#issue-14-验收矩阵)测试真实输入和 921600 RX，再按[RS485 P4 现场验收](rs485-p4-bench-validation.md)测试 RX-only、DE/RE/TC/半双工周转与应答 | 真实 UART/DBUS 与裁判输入源、RS485 对端、差分及 GPIO 同步采样设备、现场核对的 P4 线序和供电 | **BLOCKED**。#18 尚未完成独立探针与 Flash 安全准入，禁止烧写新候选 |
 | MC02 Flash 安全准入 | 独立有线探针身份与接线复核、目标 MCU/供电确认、只读采集和备份/恢复审查 | 独立于 Horco 的探针、经确认的 MC02 线束与供电测点、两份完整只读采集及可信恢复载荷 | **BLOCKED**。不得与通信候选烧录合并执行 |
 
@@ -71,7 +71,7 @@ Board C 使用指定 USB 探针的 Horco FW 2.1.0、250 kHz 和 MEM-AP，只读�
 
 ### 2026-12-02 当前 develop UART RX 诊断候选
 
-在当前已核实的 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 上运行 `tests/diagnostics/ra03g/build.ps1`。候选由 RA-03g RX 诊断 overlay 构建，包含 UART RX 观测入口，不包含 Robot 电机控制入口。两份镜像都通过脚本的中断向量、强 IRQ 处理函数、63/511 槽缓冲区地址与大小、`firmware_evidence.py inspect` 和 ELF 重导 HEX 校验。当前候选已整理至外置 `C:\Users\HP\AppData\Local\RM-EC-evidence\2026-12-02-hardware-batch\current-develop-candidates\`。该目录包含 ELF、HEX、MAP、构建配置和 SHA-256 清单。原始 UART 初轮构建输出另保存在同级 `hardware-batch-develop-ec2c37f\hardware-batch-develop-ec2c37f-retry2\`。
+Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` 构建。MC02 921600 变体使用 `dmmc02-robot-referee-921600-debug` preset 和同一 `tests/diagnostics/ra03g/overlay.cmake`。三份 RA-03g UART RX 诊断镜像包含接收观测入口，不包含 Robot 电机控制入口，均已核对强 IRQ 向量、63/511 槽缓冲区地址与大小、`firmware_evidence.py inspect` 和 ELF 重导 HEX 一致性。当前候选已整理至外置 `C:\Users\HP\AppData\Local\RM-EC-evidence\2026-12-02-hardware-batch\current-develop-candidates\`。该目录包含 ELF、HEX、MAP、构建配置和 SHA-256 清单。原始 UART 初轮构建输出另保存在同级 `hardware-batch-develop-ec2c37f\hardware-batch-develop-ec2c37f-retry2\`。
 
 | 板卡与候选 | Preset / 构建入口 | HEX SHA-256 | ELF / MAP SHA-256 | 装载范围 | 现场状态 |
 | --- | --- | --- | --- | --- | --- |
