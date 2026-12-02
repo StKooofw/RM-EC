@@ -157,6 +157,12 @@ jobs:
           - preset: dmmc02-release
             deps: dmmc02-deps
             uart_v1: true
+          - preset: f407-robot-release
+            deps: board-c-deps
+            robot_bmi088: true
+          - preset: dmmc02-robot-release
+            deps: dmmc02-deps
+            robot_bmi088: true
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install ARM GCC 13.3.1
@@ -180,9 +186,27 @@ jobs:
           if ('${{ matrix.rs485 }}' -eq 'true') { $boardOptions += '-DRMEC_RS485_BENCH=ON' }
           if ('${{ matrix.uart_v1 }}' -eq 'true') { $boardOptions += '-DRMEC_DMMC02_UART_DIAGNOSTIC=ON' }
           if ('${{ matrix.adc }}' -eq 'true') { $boardOptions += '-DRMEC_ADC_BENCH=ON' }
+          if ('${{ matrix.robot_bmi088 }}' -eq 'true') { $boardOptions += '-DRMEC_BMI088_EXAMPLE=ON' }
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2
+      - name: Check Robot BMI088 composition
+        if: ${{ matrix.robot_bmi088 == true }}
+        shell: pwsh
+        run: |
+          $build = 'out/build/${{ matrix.preset }}'
+          $image = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter '*_bmi088_example_robot.elf')
+          $runtime = @(Get-ChildItem -LiteralPath $build -Recurse -File -Include 'board_c_rtos.c.obj','dmmc02_rtos.c.obj')
+          if ($image.Count -ne 1 -or $runtime.Count -ne 1) { throw 'Expected one combined image and runtime object' }
+          $nm = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-nm.exe'
+          $imports = & $nm -u $runtime[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($imports -match 'rmec_(bmi088_example|wheeled_robot)_create_task$') { throw 'L2 runtime imports a task creator' }
+          $disassembly = & (Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-objdump.exe') -d $image[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($symbol in 'rmec_bmi088_example_create_task','rmec_wheeled_robot_create_task','rmec_wheeled_imu_publish','rmec_wheeled_imu_observe') {
+            if (-not ($disassembly -match "\bbl(?:x)?\b.*<$symbol>")) { throw "Missing call to $symbol" }
+          }
       - name: Check MC02 921600 Release isolation evidence
         if: ${{ matrix.preset == 'dmmc02-robot-referee-921600-release' }}
         shell: pwsh
