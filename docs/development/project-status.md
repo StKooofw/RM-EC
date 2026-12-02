@@ -16,6 +16,7 @@
 | Issue #14、#15、#16 | 均 **OPEN**。 | 当前 develop `ec2c37f` 的七份 UART/CAN/RS485 Debug 候选已离线构建并登记 ELF/MAP/HEX SHA。线侧 **NOT TESTED**。Board C 缺真实对端及现场供电/隔离核验，MC02 候选受 #18 写入门禁阻断。测试步骤与批次见[集中验收](HARDWARE_ACCEPTANCE.md)。 |
 | PR #71 / 现场验收包 | PR #71 OPEN，base `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。独立复审 APPROVE 绑定 head `86cf403b069b0ed7f357e5151e0e6bef7b533e60`，Actions 29/29。 | 已准备按板卡分批的现场验收记录和当前 `develop` 固件候选。PR 尚未合并。[PR #71](https://github.com/StKooofw/RM-EC/pull/71) |
 | 干净源码包 | `develop` `ec2c37f` 源码包在新目录复建。 | ZIP SHA-256 `51d35bea4afae4a47a8f56fdaae9a07c7adb85a52f893d06e9674f74a0b62ac0`，清单 499 项源码、500 个归档成员；Host CTest 155/155；ARM 10/10；30 个 ELF/MAP/HEX，10 份 HEX 与对应 ELF 重导一致。非正式发布快照，实板未测。 |
+| PR #72 / 当前 `develop` 源码包记录 | PR #72 OPEN，base `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。源码包证据文档提交 `fbba2aeb7e7a1b777a1dc24fda92f8129bff13f4` 的 push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46853602133)，PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46853820969)。 | 更新五阶段路线、能力矩阵、执行日志和当前远端台账。PR 尚未合并，独立审查待完成。[PR #72](https://github.com/StKooofw/RM-EC/pull/72) |
 
 2026-12-02 03:37:30（UTC+08:00），PowerShell `Get-PnpDevice -PresentOnly` 被动枚举到两个 Horco USB 复合设备，串口 COM5 与 COM11 均为 **OK**。当时未启动 OpenOCD 或 SWD 会话，板卡映射、目标供电和执行器隔离为 **NOT VERIFIED**。该记录及原始枚举保存在外置证据包 `2026-12-02-system-convergence/current-pnp-enumeration.json`，SHA-256 `0eba528b388f3d9bf0352a2b5bbc96ed44493e8baf3c244f21b7922c198605e7`。MC02 独立探针仍 **NOT TESTED**，Flash 写入 **BLOCKED**。
 
