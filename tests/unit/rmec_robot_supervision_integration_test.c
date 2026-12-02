@@ -34,7 +34,7 @@ static unsigned int can_starts, startup_delays, input_starts;
 static uint32_t offset;
 static bool silent, expires, hardware_error, pending_nonzero;
 static bool observation_only;
-static bool recover_can_start, recover_can_runtime;
+static bool recover_can_start, recover_can_runtime, fault_during_tx;
 static unsigned int isolation_calls;
 static const void *initial_owner;
 static rmec_can_hw_tx_t controller_tx;
@@ -123,7 +123,7 @@ static rmec_status_t receive(void *context, rmec_can_frame_t *frame) {
     CHECK(rmec_robot_arm == 0U);
   }
   if (recover_can_runtime) {
-    CHECK(cycle < 6U || cycle >= 14U);
+    CHECK(cycle < (fault_during_tx ? 7U : 6U) || cycle >= 14U);
     if ((cycle == 2U || cycle == 14U || cycle == 15U || cycle == 16U) &&
         rx_cursor < 4U) {
       *frame = feedback(rx_cursor++, cycle == 14U ? 127U : 20U);
@@ -213,7 +213,8 @@ static bool quiesce(void *context) {
 
 static unsigned int events(void *context) {
   CHECK(context == NULL);
-  if (recover_can_runtime && cycle == 6U) {
+  if (recover_can_runtime && cycle == 6U &&
+      (!fault_during_tx || clock_reads >= 4U)) {
     return RMEC_CAN_HW_BUS_OFF;
   }
   return 0U;
@@ -234,6 +235,10 @@ static uint32_t now(void) {
    * input commit, final output decision and finish in that order. */
   ++clock_reads;
   uint32_t stamp = offset + (recover_can_runtime ? runtime_ms[cycle] : cycle_ms[cycle]);
+  if (fault_during_tx && ((cycle == 6U && clock_reads >= 4U) ||
+                          cycle == 10U || cycle == 13U)) {
+    ++stamp;
+  }
   if (cycle == boundary) {
     if ((output_overrun() && clock_reads >= 4U) ||
         (overrun_case == EARLY_OVERRUN && clock_reads >= 2U) ||
@@ -492,7 +497,8 @@ int main(int argc, char **argv) {
   hardware_error = strcmp(argv[1], "rx-fault") == 0;
   observation_only = strcmp(argv[1], "observation-only") == 0;
   recover_can_start = strcmp(argv[1], "start-retry") == 0;
-  recover_can_runtime = strcmp(argv[1], "runtime-recovery") == 0 ||
+  fault_during_tx = strcmp(argv[1], "runtime-tx-fault") == 0;
+  recover_can_runtime = fault_during_tx || strcmp(argv[1], "runtime-recovery") == 0 ||
                         strcmp(argv[1], "runtime-silent") == 0;
   if (recover_can_runtime) {
     silent = strcmp(argv[1], "runtime-silent") == 0;

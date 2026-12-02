@@ -243,8 +243,9 @@ static void run(void *argument) {
       gap_report_ms = now;
     }
     rmec_robot_recover_input(&input, io, &rmec_robot_input_stats);
-    if (can_down && now - can_retry_at >= CAN_RETRY_MS) {
-      can_retry_at = now;
+    /* A TX fault can be observed after the cycle's initial clock sample. */
+    if (can_down && output_ms - can_retry_at >= CAN_RETRY_MS) {
+      can_retry_at = output_ms;
       const rmec_status_t status = restart_can(&config);
       rmec_robot_can_status = status;
       rmec_robot_arm = 0;
