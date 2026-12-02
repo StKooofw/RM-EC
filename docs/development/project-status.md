@@ -28,6 +28,16 @@ GitHub 当前 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，同 SHA
 
 ### #13 通用诊断输出验证
 
+#### #68、#69、#70 组合复建
+
+基于远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，在本地组合快照 `c81ebe2cbad72b116554bf565ecd4f4e42ef7fbe` 中归并共享文档、候选配置和生成表。三个输入分别为 #68 `9058658e92b32e70f0b4e046d0060071905b2aaa`、#69 `eef61a82673244203a583e897e5400669794a9db`、#70 `9c549f4266d4995184f3a94ac6420724746a3959`，组合树为 `9a2730fc396bc640dda1077fb1afe58f4cd3d11a`。
+
+组合源码包 SHA-256 `9fa3e115d46faba083cb08ed3a3a3e660fff2e2e2353fdca81649c22bd3abe8c`，503 个归档成员，空目录 Host CTest 156/156，名称与检出逐项同序。使用本机固定版依赖缓存完成解包 ARM 复建 14/14，含 10 个发布预设、两种 Board C RGB 和双板达妙监听 Debug；14 份 HEX 均与 ELF 独立重导一致。组合快照与已测代码树的差异仅限文档。外置证据 `2026-12-02-preview-c81ebe2/` 保存源码包、可从该基线导入的 Git bundle、42 个 ELF/HEX/MAP、原始日志及 Board C RGB 现场测试卡。
+
+#68 与 #69 各自同 SHA Actions 通过。#70 当前 head 已获独立内容复审 APPROVE，该 SHA 的 [push Actions](https://github.com/StKooofw/RM-EC/actions/runs/46911117202) 和 [PR Actions](https://github.com/StKooofw/RM-EC/actions/runs/46911130489) 均失败，每次 31 个作业均无 runner 名称、零步骤。三项保持原 PR 与团队非作者审查门禁。组合预览尚未进入 `develop`，现场 **HARDWARE VERIFICATION PENDING**。Issue #18 MC02 Flash 写入 **BLOCKED**。
+
+#### #64、#66 诊断路径
+
 #64 已将双板 Topic 和 INFRA 的通用服务接入 `rmec_middleware`。仓库内 `rmec_middleware_dji` 的直接消费者是 Host 旧服务测试和独立 ARM 验证，Board C CAN capture/drop 仍使用旧服务源码。旧 C 接口保留。
 
 PR #66 首轮独立审查的历史结论为 **REQUEST CHANGES**，P2 指出队列尚有积压时可能提前恢复。修订 `16e855fefec38c210429ebcd8ea2243e8f15073e` 修复后获独立复审 **APPROVE**，并合入 `develop` 的 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544)
