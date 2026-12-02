@@ -27,7 +27,11 @@ endforeach()
 target_include_directories(rmec_bmi088_test PRIVATE uart_board_c)
 add_test(NAME rmec_bmi088_task_retry COMMAND rmec_bmi088_test task-retry)
 add_test(NAME rmec_bmi088_task_unsupported COMMAND rmec_bmi088_test task-unsupported)
-set_tests_properties(rmec_bmi088_task_retry rmec_bmi088_task_unsupported PROPERTIES TIMEOUT 5)
+add_test(NAME rmec_bmi088_task_runtime COMMAND rmec_bmi088_test task-runtime)
+add_test(NAME rmec_bmi088_task_runtime_busy COMMAND rmec_bmi088_test task-runtime-busy)
+add_test(NAME rmec_bmi088_task_data_pending COMMAND rmec_bmi088_test task-data-pending)
+set_tests_properties(rmec_bmi088_task_retry rmec_bmi088_task_unsupported
+    rmec_bmi088_task_runtime rmec_bmi088_task_runtime_busy rmec_bmi088_task_data_pending PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_error_concurrency_test rmec_error_concurrency_test.c rmec_host_error_lock.c)
 target_link_libraries(rmec_error_concurrency_test PRIVATE rmec_system_core Threads::Threads)
