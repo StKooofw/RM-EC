@@ -27,6 +27,10 @@ foreach(module IN ITEMS components/algorithms components/dbus components/referee
     add_subdirectory("${PROJECT_SOURCE_DIR}/${module}" "${PROJECT_BINARY_DIR}/${module}")
 endforeach()
 target_link_libraries(${robot_target} PRIVATE rmec_middleware rmec_dji_motor rmec_dbus rmec_referee rmec_motor)
+if(RMEC_BMI088_EXAMPLE)
+    target_sources(${robot_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis/wheeled_imu.c")
+    target_link_libraries(${robot_target} PRIVATE m)
+endif()
 add_library(rmec_robot_motor_supervision STATIC
     "${PROJECT_SOURCE_DIR}/middleware/rmec_motor_supervision.c")
 target_include_directories(rmec_robot_motor_supervision PUBLIC "${PROJECT_SOURCE_DIR}/middleware"
