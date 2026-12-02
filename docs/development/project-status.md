@@ -224,6 +224,10 @@ PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd0
 当时合并基线 Host 127/127，Actions 10/10。Issue #17 继续追踪诊断配置覆盖、双板实际运行和架构验收。Board C / DM-MC02 的 UART、CAN 及 MC02 RS485 实板新增项目为 **NOT TESTED**，Issue #18 的 MC02 独立只读和写入为 **BLOCKED**。 [准确合并 SHA 和软件证据](../architecture/execution-log.md)
 
 
+### BMI088 双板启动恢复（Issue #13）
+
+`codex/bmi088-sampling-lifecycle` 的双板共用采样任务可在受控退避后恢复临时启动故障。Host 实际任务入口覆盖总线暂忙、已认领后的传输超时与清理、新样本以及不支持 ID 停用。两板静态、轮询与 MC02 DMA 现场行为按候选版本采证，状态为 **HARDWARE VERIFICATION PENDING**。MC02 写入继续受 #18 门禁约束。
+
 ### 轮式 Robot 监督及 UART V1 回归修复
 
 #39 恢复 DM-MC02 裸机 UART V1 的 Debug/Release 配置，保留同步与异步端口所有权互斥。合并至 `3fe3ac2f4a6c57c1de550130a2a2e017febb2af3`，源码包 Host 127/127，发布 ARM 10/10，六种 UART V1 兼容镜像通过。 [合并 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46605049712)

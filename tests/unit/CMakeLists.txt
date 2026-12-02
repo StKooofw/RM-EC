@@ -24,6 +24,11 @@ foreach(sensor IN ITEMS bmi088 ist8310)
     endforeach()
 endforeach()
 
+target_include_directories(rmec_bmi088_test PRIVATE uart_board_c)
+add_test(NAME rmec_bmi088_task_retry COMMAND rmec_bmi088_test task-retry)
+add_test(NAME rmec_bmi088_task_unsupported COMMAND rmec_bmi088_test task-unsupported)
+set_tests_properties(rmec_bmi088_task_retry rmec_bmi088_task_unsupported PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_error_concurrency_test rmec_error_concurrency_test.c rmec_host_error_lock.c)
 target_link_libraries(rmec_error_concurrency_test PRIVATE rmec_system_core Threads::Threads)
 add_test(NAME rmec_error_concurrency COMMAND rmec_error_concurrency_test)
