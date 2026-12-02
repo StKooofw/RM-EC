@@ -1,4 +1,5 @@
 #include "board_c_io.h"
+#include "board_c_rgb_observe.h"
 #include "bmi088_validation.h"
 #include "board_c_diagnostics.h"
 #include "board_c_i2c.h"
@@ -62,43 +63,13 @@ static void run_ist8310(void)
     board_c_sensor_result.released = rmec_i2c_deinit(&board_c_i2c3);
 }
 
-/* This task owns all three TIM5 channels for the duration of the indication. */
-volatile rmec_status_t board_c_blue_led_status;
-volatile rmec_status_t board_c_rgb_status[3]; /* Blue, green, red. */
-
-static void indicate(void)
-{
-    rmec_pwm_t *const rgb[] = {&board_c_blue_led_pwm, &board_c_green_led_pwm, &board_c_red_led_pwm};
-    bool acquired[3] = {false};
-    bool enabled = false;
-    for (unsigned int i = 0U; i < 3U; ++i) {
-        const rmec_pwm_config_t config = {.frequency_hz = 1000U, .duty_permyriad = 1000U * (i + 1U)};
-        rmec_pwm_rate_t rate;
-        rmec_status_t status = rmec_pwm_init(rgb[i], &config, &rate);
-        acquired[i] = status == RMEC_OK;
-        if (acquired[i]) {
-            status = rmec_pwm_set_enabled(rgb[i], true);
-            enabled |= status == RMEC_OK;
-        }
-        board_c_rgb_status[i] = status;
-    }
-    if (enabled) { rmec_delay_ms(&board_c_platform_time, 100U); }
-    for (unsigned int i = 0U; i < 3U; ++i) {
-        if (acquired[i]) {
-            const rmec_status_t status = rmec_pwm_deinit(rgb[i]);
-            if (board_c_rgb_status[i] == RMEC_OK) { board_c_rgb_status[i] = status; }
-        }
-    }
-    board_c_blue_led_status = board_c_rgb_status[0];
-}
-
 static void run(void *argument)
 {
     (void)argument;
     board_c_key_init();
     board_c_sensor_result.key_high = board_c_key_is_high();
     board_c_sensor_result.uart = board_c_console_write('C');
-    indicate();
+    board_c_rgb_observe();
     board_c_sensor_result.phase = 1U;
     run_ist8310();
     board_c_sensor_result.phase = 2U;

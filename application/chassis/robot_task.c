@@ -47,8 +47,7 @@ static void run(void *argument) {
   }
   rmec_robot_tx_t tx = {
       .last_queued = {previous, previous},
-      .groups = ((robot.motors.configured & 0x0fU) ? 1U : 0U) |
-                ((robot.motors.configured & 0xf0U) ? 2U : 0U),
+      .groups = rmec_dji_group_set_mask(&robot.motors.group_set),
   };
   bool was_armed = false;
   rmec_can_rx_t rx = {0};
@@ -125,7 +124,7 @@ static void run(void *argument) {
     if (!silent) {
       const bool recovering = tx.faulted;
       const rmec_status_t status =
-          rmec_robot_tx_send(&tx, io->can, command, output_ms);
+          rmec_robot_tx_send(&tx, io->can, command, robot.safe_motor_frames, output_ms);
       if (tx_expired &&
           rmec_fault_report(&rmec_robot_can_tx_fault, 2, RMEC_ERROR_TIMEOUT,
                             RMEC_DIAG_ERROR, output_ms, 1000)) {

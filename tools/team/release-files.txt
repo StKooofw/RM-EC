@@ -343,6 +343,8 @@ tests/hardware/board_c_can_internal.c
 tests/hardware/board_c_can_motor_chain.c
 tests/hardware/board_c_m3508_once.c
 tests/hardware/board_c_sensor_validation.c
+tests/hardware/board_c_rgb_observe.c
+tests/hardware/board_c_rgb_observe.h
 tests/hardware/board_c_topic_validation.c
 tests/hardware/dmmc02_bmi088_validation.c
 tests/hardware/dmmc02_pwm_validation.c
@@ -384,6 +386,7 @@ tests/unit/dmmc02_uart_mock/stm32h7xx_hal.h
 tests/unit/ra04_can/CMakeLists.txt
 tests/unit/ra04_can/backend_test.c
 tests/unit/ra04_can/check.h
+tests/unit/ra04_can/dm_listen_task_start_test.c
 tests/unit/ra04_can/instance_test.c
 tests/unit/ra04_can/mock/can_hal_mock.h
 tests/unit/ra04_can/mock/stm32f4xx_hal.h

@@ -399,7 +399,8 @@ static int test_runtime_recovery(void)
         CHECK(!armed && zero_output(command));
         rmec_robot_tx_update_arm(&tx, ports->can, &arm, true, armed);
         CHECK(arm == 0U && cancelled == previous_cancels + 1U);
-        CHECK(rmec_robot_tx_send(&tx, ports->can, command, tick) == RMEC_OK);
+        CHECK(rmec_robot_tx_send(&tx, ports->can, command, robot.safe_motor_frames, tick) ==
+              RMEC_OK);
         CHECK(memcmp(sent.data, (uint8_t[8]){0}, sizeof sent.data) == 0);
 
         const uint32_t attempts = stats.dbus_recovery.attempts;
