@@ -1,8 +1,7 @@
 #include "robot_control.h"
-#include "rmec_dbus.h"
 #include "rmec_motor_dji.h"
 
-enum { REMOTE = 0, REFEREE_STATUS = 9, REFEREE_POWER = 10, MOTOR_TIMEOUT = 50 };
+enum { REFEREE_STATUS = 9, REFEREE_POWER = 10, MOTOR_TIMEOUT = 50 };
 
 bool rmec_robot_init(rmec_robot_control_t *robot, const rmec_robot_config_t *config)
 {
@@ -46,7 +45,7 @@ bool rmec_robot_init(rmec_robot_control_t *robot, const rmec_robot_config_t *con
 
 void rmec_robot_poll_inputs(rmec_robot_control_t *robot, uint32_t now, bool gap)
 {
-    rmec_daemon_poll(&robot->remote, now, RMEC_REMOTE_TIMEOUT_MS, gap, REMOTE, &robot->log);
+    rmec_robot_poll_remote(robot, now, gap);
     rmec_daemon_poll(&robot->referee_status, now, RMEC_ROBOT_REFEREE_TIMEOUT_MS, gap, REFEREE_STATUS, &robot->log);
     rmec_daemon_poll(&robot->referee_power, now, RMEC_ROBOT_REFEREE_TIMEOUT_MS, gap, REFEREE_POWER, &robot->log);
     robot->inhibit = robot->remote.state != RMEC_LINK_ONLINE || robot->referee_status.state != RMEC_LINK_ONLINE ||
@@ -131,19 +130,6 @@ rmec_status_t rmec_robot_read_can(rmec_robot_control_t *robot, const rmec_can_po
     return status;
 }
 
-bool rmec_robot_remote(rmec_robot_control_t *robot, const uint8_t packet[18], uint32_t stamp)
-{
-    rmec_dbus_t input;
-    if (!rmec_dbus_decode(packet, 18, &input)) { return false; }
-    const rmec_robot_command_t cmd = {
-        .forward_m_s = input.channel[1] * (robot->config->forward_scale / 660.0f), .left_m_s = -input.channel[0] * (robot->config->left_scale / 660.0f),
-        .yaw_rad_s = -input.channel[2] * (robot->config->yaw_scale / 660.0f), .received_ms = stamp, .enabled = input.switch_right == 1,
-    };
-    rmec_topic_publish(&robot->topic, &cmd, stamp);
-    rmec_daemon_feed(&robot->remote, stamp, REMOTE, &robot->log);
-    return true;
-}
-
 void rmec_robot_publish_referee(rmec_robot_control_t *robot, const rmec_referee_t *sample,
                                 unsigned int accepted, uint32_t now)
 {
@@ -159,12 +145,6 @@ void rmec_robot_publish_referee(rmec_robot_control_t *robot, const rmec_referee_
         rmec_daemon_feed(&robot->referee_power, sample->power_ms, REFEREE_POWER, &robot->log);
         robot->inhibit |= sample->buffer_j == 0U;
     }
-}
-
-void rmec_robot_invalidate_remote(rmec_robot_control_t *robot, uint32_t now)
-{
-    rmec_daemon_poll(&robot->remote, now, RMEC_REMOTE_TIMEOUT_MS, true, REMOTE, &robot->log);
-    robot->inhibit = true;
 }
 
 void rmec_robot_invalidate_referee(rmec_robot_control_t *robot, uint32_t now)
@@ -202,9 +182,9 @@ bool rmec_robot_motor_frames(const rmec_robot_control_t *robot, bool enabled,
 bool rmec_robot_control_step(rmec_robot_control_t *robot, uint32_t now, uint32_t elapsed,
                      bool armed, rmec_can_frame_t frames[2])
 {
-    const rmec_topic_result_t result = rmec_topic_read(&robot->topic, &robot->cursor, &robot->command,
-                                                       now, RMEC_REMOTE_TIMEOUT_MS);
-    const bool command_valid = robot->remote.state == RMEC_LINK_ONLINE &&
+    const rmec_topic_result_t result =
+        rmec_robot_read_command(robot, &robot->cursor, &robot->command, now);
+    const bool command_valid =
         (result == RMEC_TOPIC_NEW || result == RMEC_TOPIC_SAME) && robot->command.enabled;
     robot->scale = 0;
     if (robot->referee_status.state == RMEC_LINK_ONLINE && robot->referee_power.state == RMEC_LINK_ONLINE &&

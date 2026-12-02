@@ -251,6 +251,7 @@ set_tests_properties(rmec_middleware_common_services PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_robot_control_test rmec_robot_control_test.c
     "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_command.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c")
 target_include_directories(rmec_robot_control_test PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis"
@@ -262,6 +263,7 @@ add_test(NAME rmec_robot_control_chain COMMAND rmec_robot_control_test)
 add_executable(rmec_robot_supervision_integration_test rmec_robot_supervision_integration_test.c
     "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_command.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_supervision.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c"
@@ -388,6 +390,7 @@ function(add_robot_serial_test profile board platform)
         "${PROJECT_SOURCE_DIR}/bsp/${board}/rmec_uart_async.c"
         "${PROJECT_SOURCE_DIR}/platform/${platform}/firmware/${platform}_uart_async.c"
         "${PROJECT_SOURCE_DIR}/application/chassis/robot_input.c"
+        "${PROJECT_SOURCE_DIR}/application/chassis/robot_command.c"
         "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
         "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c" "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c")
     if(board STREQUAL "board_c")

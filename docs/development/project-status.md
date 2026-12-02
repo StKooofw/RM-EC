@@ -264,3 +264,7 @@ PR #54 经独立技术复审批准，合入 `develop` 的 `f91654bcdba400487e6d2
 该批 `develop` 合并快照为 `5860a01ae68a778dd6cffb2ab535bfc17667de88`。#58 将 #55–#57 的合并关系、精确 head、Actions 与硬件边界写入台账。#58 合并后 Host 重跑 150/150、工程 Python 28/28，Actions 27/27。该批的发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
 
 两板 CAN/UART 物理对端、MC02 专用 P4 RS485 和 BMI088/SPI2 DMA 实板功能仍 **NOT TESTED**。MC02 独立探针读回和 Flash 写入仍 **BLOCKED**。架构与工程工作流继续 #17 的后续迁移评估，RS485 工作流维护 P4 离线核对工具。
+
+## 2026-12-03 L6 命令消费者边界
+
+[PR #75](https://github.com/StKooofw/RM-EC/pull/75) 从 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 起步。轮式控制与只读观察者使用同一命令新鲜度检查和各自的 Topic 游标。Host 覆盖断流、回绕、旧权限清除及新消息恢复。双板 Robot Debug/Release 已构建。当前为软件候选，准确 SHA、CI 和复审见 PR，实板 **HARDWARE VERIFICATION PENDING**。设计见[命令边界](../../application/chassis/robot-command-boundary.md)。
