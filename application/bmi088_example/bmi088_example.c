@@ -11,6 +11,7 @@ volatile struct {
     float accel_m_s2[3];
     float gyro_rad_s[3];
     rmec_imu_sample_t sample;
+    uint32_t startup_attempts;
 } rmec_bmi088_example_output = { .status = RMEC_ERROR_NOT_INITIALIZED };
 
 #ifdef RMEC_BMI088_TIMING_WINDOW
@@ -22,21 +23,27 @@ volatile struct {
 static StaticTask_t storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t stack[320];
 
+static bool retryable_start(rmec_status_t status)
+{
+    return status == RMEC_ERROR_BUSY || status == RMEC_ERROR_NOT_INITIALIZED ||
+           status == RMEC_ERROR_TIMEOUT || status == RMEC_ERROR_HARDWARE;
+}
+
 static void sample_task(void *argument)
 {
     const rmec_bmi088_port_t *port = argument;
     const rmec_time_source_t *time = port->sensor.time;
     rmec_bmi088_device_t device = {0};
     rmec_imu_sample_t output = {0};
-    const rmec_status_t status = rmec_bmi088_device_start(&device, port);
-    const bool initialized = status == RMEC_OK;
+    rmec_status_t startup = rmec_bmi088_device_start(&device, port);
+    rmec_bmi088_example_output.startup_attempts = 1U;
 #ifdef RMEC_BMI088_TIMING_WINDOW
     const uint32_t start = rmec_time_now_ms(time);
 #endif
     for (;;) {
-        if (initialized) { (void)rmec_bmi088_device_sample(&device, &output, 100U); }
+        if (startup == RMEC_OK) { (void)rmec_bmi088_device_sample(&device, &output, 100U); }
         const uint32_t now = rmec_time_now_ms(time);
-        if (!initialized) { rmec_imu_update(&output, port->mount, status, now, 100U, NULL, NULL); }
+        if (startup != RMEC_OK) { rmec_imu_update(&output, port->mount, startup, now, 100U, NULL, NULL); }
 #ifdef RMEC_BMI088_TIMING_WINDOW
         if (!rmec_bmi088_window.done) {
             rmec_bmi088_window.elapsed_ms = now - start;
@@ -63,7 +70,17 @@ static void sample_task(void *argument)
             rmec_bmi088_example_output.valid_samples = output.sequence;
             rmec_bmi088_example_output.valid = true;
         }
-        rmec_delay_ms(time, 20U);
+        if (startup == RMEC_OK) {
+            rmec_delay_ms(time, 20U);
+        } else if (retryable_start(startup)) {
+            vTaskDelay(pdMS_TO_TICKS(100U));
+            if (rmec_bmi088_example_output.startup_attempts != UINT32_MAX) {
+                ++rmec_bmi088_example_output.startup_attempts;
+            }
+            startup = rmec_bmi088_device_start(&device, port);
+        } else {
+            vTaskDelay(pdMS_TO_TICKS(1000U));
+        }
     }
 }
 

@@ -19,10 +19,16 @@ static rmec_status_t transfer(void *bus, const uint8_t *tx, uint8_t *rx,
 
 static rmec_status_t start(void)
 {
-    const rmec_status_t status = dmmc02_spi2_prepare_selects();
-    if (status != RMEC_OK) { return status; }
     const rmec_spi_config_t config = {.mode = RMEC_SPI_MODE_3, .max_sck_hz = 1000000U};
-    return rmec_spi_init(&dmmc02_spi2, &config);
+    const rmec_status_t claimed = rmec_spi_init(&dmmc02_spi2, &config);
+    if (claimed != RMEC_OK) { return claimed; }
+
+    /* Configuration leaves SPI2 idle. Touch the dedicated selects after the
+     * claim, before the first transfer. */
+    const rmec_status_t prepared = dmmc02_spi2_prepare_selects();
+    if (prepared == RMEC_OK) { return RMEC_OK; }
+    const rmec_status_t released = rmec_spi_deinit(&dmmc02_spi2);
+    return released == RMEC_OK ? prepared : released;
 }
 
 static void stop(void)
