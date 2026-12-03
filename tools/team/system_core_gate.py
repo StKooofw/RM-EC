@@ -384,6 +384,12 @@ def verify_runtime_options(args, record, effective):
         elif "RMEC_DMMC02_REFEREE_921600" not in effective:
             expected.append("-Os")
         expected += ["-Wall", "-Wextra", "-Werror", "-std=c11", "-Wall", "-Wextra", "-Werror"]
+    if args.config == "Release" and {"RMEC_WHEELED_ROBOT", "RMEC_BMI088_EXAMPLE"} <= effective:
+        # Field capture needs typed debugger symbols without changing Release
+        # optimization. The same exact -g must appear in both build records.
+        _, registered_flags = runtime_compile_options(record)
+        if "-g" in registered_flags:
+            expected.append("-g")
     expected_counts = Counter(expected)
     for origin, command in object_compile_commands(args, record):
         actual_includes, flags = runtime_compile_options({**record, "command": command})

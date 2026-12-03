@@ -12,6 +12,7 @@ from system_core_gate import (
     reject_reverse_symbol_dependencies,
     verify_diagnostic_entry_relocations,
     verify_layer_objects,
+    verify_runtime_options,
 )
 
 
@@ -172,3 +173,28 @@ RELOCATION RECORDS FOR [.text.{callback}]:
                                  (f'R_ARM_THM_CALL {startup}', 'R_ARM_THM_CALL other_startup')):
                     with self.subTest(old=old), self.assertRaisesRegex(ContractError, 'bound Robot'):
                         verify_diagnostic_entry_relocations(output.replace(old, new), startup, creator, application)
+
+
+class MixedReleaseFlagTests(unittest.TestCase):
+    def test_release_symbols_are_optional_only_for_mixed_sensor_and_match_both_records(self):
+        args = SimpleNamespace(source=Path.cwd(), board="board_c", config="Release")
+        effective = {"RMEC_WHEELED_ROBOT", "RMEC_BMI088_EXAMPLE"}
+        policy = {"runtime_includes": {"board_c": []}, "runtime_can_includes": {}, "runtime_flags": {"board_c": []}}
+        command = "cc -O3 -Os -std=c11"
+        with patch("system_core_gate.POLICY", policy):
+            for suffix in ("", " -g"):
+                registered = command + suffix
+                with patch("system_core_gate.object_compile_commands", return_value=[("Ninja", registered)]):
+                    verify_runtime_options(args, {"command": registered}, effective)
+            for registered, ninja, flags in (
+                (command + " -g", command, effective),
+                (command, command + " -g", effective),
+                (command + " -g -g", command + " -g -g", effective),
+                (command + " -g", command + " -g", {"RMEC_WHEELED_ROBOT"}),
+                (command + " -g3", command + " -g3", effective),
+                (command + " -g", "cc -Os -O3 -std=c11 -g", effective),
+            ):
+                with self.subTest(registered=registered, ninja=ninja, flags=flags):
+                    with patch("system_core_gate.object_compile_commands", return_value=[("Ninja", ninja)]):
+                        with self.assertRaises(ContractError):
+                            verify_runtime_options(args, {"command": registered}, flags)
