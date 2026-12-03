@@ -161,7 +161,7 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 - 试验与 ACK 证据工具：PR #87 head `7ca816e862b37aac756839668f501588e25f6a94`，base `develop`，PR 仍 OPEN。
 - 探针：Board C Horco 序列号 `8147221232`（Windows 设备父节点核验为 COM11）、CMSIS-DAP FW 2.1.0、250 kHz。板卡身份 STM32F407、1 MiB，现场执行器和外设断开。另一个 Horco 序列号 `0340448332` 经 Windows 设备父节点核验为 COM5，SWD 只读检测为 Cortex-M7/H7。
 
-CAN Debug HEX SHA-256 为 `4ddbcf4a48268ea4cfcbb3fe8a10d8e0cec72eb3ed5eda0a37316dab335701da`，Release HEX 为 `6a7a8ae86dd3f8c7ed27b65fcfc312dd4bef9f0a5a0476819ade244b67c023e8`。两候选仅覆盖 Sector 0/1。写前先对照逐扇区恢复镜像；Debug 写入后的两轮全量 S0/S1 读回均与 Debug 候选逐字节一致，S2 与保全副本一致。Robot Release 恢复后 S0/S1 与原有 Robot Release 预期、写前归档一致，S2 未改变，并完成 1.2 s 静默运行采样。
+CAN Debug HEX SHA-256 为 `4ddbcf4a48268ea4cfcbb3fe8a10d8e0cec72eb3ed5eda0a37316dab335701da`，Release HEX 为 `6a7a8ae86dd3f8c7ed27b65fcfc312dd4bef9f0a5a0476819ade244b67c023e8`。两候选仅覆盖 Sector 0/1。写前先对照逐扇区恢复镜像；Debug 写入后的两轮全量 S0/S1 读回均与 Debug 候选逐字节一致，S2 与保全副本一致。Robot Release 恢复会话内 S0/S1 整扇区 Verify 通过，随后一轮完整 S0–S2 原始转储匹配 Robot Release 预期及 S2 保全副本。另完成 1.2 s 静默运行采样。
 
 Debug 和 Release 两个 CAN 候选分别执行板端 command 2 内环回，每项 16/16 TX accepted/enqueued/controller-terminal/sent 和 16/16 RX。报告均为 `command_status=OK`、`restore_status=OK`、零 TX error/failure/unconfirmed/cancelled/fault，无 Bus-Off，并回到 silent。板端报告 SHA-256：Debug `1d3feaaf3944efe21b6b46cde5921c3979be8e30a61b4718928ed9a95c1e34ad`，Release `075e14f88abb314fd2d4cf6ac1194246d11a0c4b220196158f0c2e4cc190c49a`。
 

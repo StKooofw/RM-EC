@@ -19,7 +19,7 @@
 | Phase 2 · 基础设施 | 1、2、4 | PARTIAL。System Core、两板 RTOS、UART/CAN/SPI/I2C/PWM/ADC/RS485 已实现，通用 Timer 和完整日志出口仍有余项 | PASS for registered Host/ARM profiles and dependency gates | PASS。#17 由 PR #60 收敛并合入 | PASS 到 `develop` | PARTIAL。部分 Board C 外设有历史实测。当前通信线侧仍 NOT TESTED，MC02 新镜像写入 BLOCKED | NO | 完成两板当前候选的真实通信、外设与故障恢复采证。 |
 | Phase 3 · 核心模块 | 3、4 | PARTIAL。当前选定 Motor、算法、IMU、DBUS、裁判、Message Center 与监督服务已实现 | PASS。当前组件和调用链有 Host/ARM 回归 | PASS。主要模块及集成 PR 已审 | PASS 到 `develop`。Robot 使用遥控/裁判、Topic/Daemon、DJI CAN 与反馈监督 | PARTIAL。C620/M3508、BMI088 等有历史证据，当前全链路未完成复测 | NO | 对实际选用设备核验协议、量纲、失联、恢复和状态输出。 |
 | Phase 4 · 机器人应用 | 1、5 | PARTIAL。当前为双板轮式 Robot 示例，完整车型应用待接入 | PASS。当前轮式 Robot Debug/Release、周期、输入恢复与输出安全回归通过 | PASS。相关启动、UART 和监督变更已独立审查 | PASS 到 `develop`。两板使用同一轮式业务与装配入口 | NOT TESTED。真实遥控、裁判、CAN 电机及整车运动未按当前固件完成联验 | NO | 交付项 5 验收轮式实车的反馈、输出、断线停车、恢复和重新使能。原阶段的云台、发射机构、电容、Robot Command、视觉通信及功率管理由工作包 7 跟踪，按实际车型物料与配置分别验收接口、故障恢复及整机行为。 |
-| Phase 5 · 工程化提升 | 2–6 | PARTIAL。Host/CI、源码清单、台架、诊断和构建门禁已建设 | PASS。对应 SHA 的 CI 与干净源码复建已归档 | PASS。PR #60 已获独立 APPROVE | PASS 到 `develop` | PARTIAL。2026-11-28 的 Board C 台架覆盖静默内环回、ADC 采样和 I2C 地址 NACK 恢复。当前通信候选尚未实测 | NO | 基于最终候选 `develop` 重建发布源码包，归档候选哈希、限制和恢复件，完成真实台架与团队交接。 |
+| Phase 5 · 工程化提升 | 2–6 | PARTIAL。Host/CI、源码清单、台架、诊断和构建门禁已建设 | PASS。对应 SHA 的 CI 与干净源码复建已归档 | PASS。PR #60 已获独立 APPROVE | PASS 到 `develop` | PARTIAL。2026-11-28 的 Board C 台架覆盖静默内环回、ADC 采样和 I2C 地址 NACK 恢复。2026-12-03 Board C CAN Debug/Release 内环回各通过 16/16，外部通信待验 | NO | 基于最终候选 `develop` 重建发布源码包，归档候选哈希、限制和恢复件，完成真实台架与团队交接。 |
 
 ### 六项交付状态
 
@@ -39,7 +39,7 @@
 | 调试与备份 | Board C Horco 序列号 `8147221232` 取得 STM32F407 ID `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。2026-12-03 Windows 设备父节点核验该探针为 COM11，H7 Horco `0340448332` 为 COM5 | MC02 当前条件仅有 Horco。独立探针只读复核及 Flash 写路径复核待可用硬件 |
 | 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 当前双板 Robot 候选 **NOT TESTED**，MC02 新镜像实测依赖 #18 |
 | Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
-| Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | 当前双板 CAN 和 MC02 P4 RS485 候选 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
+| Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | Board C 当前 Debug/Release 的 bxCAN 控制器内环回各通过 16/16。双板 CAN 外部线路和 MC02 P4 RS485 仍 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
 | Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |
 
 现场证据按[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md)收集，限制及继续推进范围见[阻塞记录](../development/BLOCKERS.md)。各步骤完成后更新[能力矩阵](capability-matrix.md)、[差距分析](architecture-gap-analysis.md)和[执行日志](execution-log.md)。其他板卡在获得目标和板级原始资料后按相同流程接入。

@@ -16,7 +16,7 @@ Issue #15 的 Board C CAN 控制器内环回已在真实 STM32F407 上使用 Hor
 
 两种配置的 command 2 内环回各完成 16/16 发送终态和 16/16 接收，`command_status=OK`、`restore_status=OK`、`tx_errors=0`、`tx_failed=0`、`tx_unconfirmed=0`、`tx_cancelled=0`、`tx_fault=0`、`bus_off_detected=false`，之后恢复静默模式。对应完整板端报告二进制 SHA-256 分别为 Debug `1d3feaaf3944efe21b6b46cde5921c3979be8e30a61b4718928ed9a95c1e34ad` 和 Release `075e14f88abb314fd2d4cf6ac1194246d11a0c4b220196158f0c2e4cc190c49a`。
 
-Debug 写入后的两次全扇区读回均与候选 S0/S1 预期逐字节相同，S2 均与既有保全副本相同。随后恢复正式 Robot Release，S0/S1 两次读回与 Robot 候选及写前归档一致，S2 未改变，并完成静默运行采样。之后为补做 Release CAN 台架，Release 镜像已写入并通过 HEX Verify 与工具返回成功。首轮完整读回匹配，第二轮因 Horco CMSIS-DAP 传输计数与命令不匹配中断。重连复读完整匹配。异常原始日志和短读文件已保留，根因 **UNKNOWN**。随后以独立的非停机 MEM-AP 会话再次逐扇区对账，S0/S1 匹配 Release，S2 匹配保全副本，HAL 和 RTOS 时基各推进 648 ms，CAN1 保持静默，采样时 CFSR/HFSR 均为零。当前运行 CAN bench Release。后续 Flash 写入前复核链路及恢复副本。
+Debug 写入后的两次全扇区读回均与候选 S0/S1 预期逐字节相同，S2 均与既有保全副本相同。随后恢复正式 Robot Release，恢复会话内 S0/S1 整扇区 Verify 通过。另起会话取得一轮完整 S0–S2 原始转储，S0/S1 匹配 Robot Release 预期，S2 匹配保全副本。随后完成静默运行采样。之后为补做 Release CAN 台架，Release 镜像已写入并通过 HEX Verify 与工具返回成功。首轮完整读回匹配，第二轮因 Horco CMSIS-DAP 传输计数与命令不匹配中断。重连复读完整匹配。异常原始日志和短读文件已保留，根因 **UNKNOWN**。随后以独立的非停机 MEM-AP 会话再次逐扇区对账，S0/S1 匹配 Release，S2 匹配保全副本，HAL 和 RTOS 时基各推进 648 ms，CAN1 保持静默，采样时 CFSR/HFSR 均为零。当前运行 CAN bench Release。后续 Flash 写入前复核链路及恢复副本。
 
 Horco 读回若发生传输中断，保留该会话和短读文件，退出 OpenOCD，再用新会话重读整个扇区。校验完整长度、原生日志和逐字节内容后才登记完整读回。若写入会话中断，先用只读会话核对实际扇区，再依据已保全的恢复副本处理。板端功能按实际运行采样判定。
 
