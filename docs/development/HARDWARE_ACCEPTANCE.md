@@ -2,6 +2,15 @@
 
 此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。镜像构建、目标身份、备份和恢复使用[双板验收流程](dual-board-validation.md)。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
 
+## 2026-12-03 双板现场窗口
+
+| 板卡 | 已取得的证据 | 当前限制 |
+| --- | --- | --- |
+| Board C | 现场确认 COM11 Horco 接已供电的 Board C，外设断开。250 kHz SWD 核对 MCU `0x100f6413`、1024 KiB 与 OPTCR。写前 S0/S1/S2 各两次完整读取，逐字节匹配可信备份。`develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 的 `f407-robot-release` 已写入 S0/S1，两轮写后完整读回匹配候选和擦除尾部，S2 匹配原备份。 | 烧录会话有 Horco 传输计数、轮询及 Cortex CRC 算法错误。独立复核确认字节比较通过，建议先用独立调试路径核实目标再运行或恢复。Debug、候选运行及线侧功能 **NOT TESTED**。 |
+| DM-MC02 | COM5 Horco 250 kHz 核对 MCU `0x10016483`、1024 KiB 与保护快照。当前完整 S0 匹配历史普通 RTOS Debug，HAL/RTOS tick 分别推进 262 ms，采样时故障寄存器为零。 | 本次读取属于既有 Horco 链路。#18 独立只读准入和写入仍 **BLOCKED**。新 Robot、BMI088/DMA、UART、CAN、P4 RS485 及其他候选保持 **NOT TESTED**。 |
+
+两板的实时供电数值和外设对端均未取得。原始读回、日志、匹配的 ELF/MAP/HEX、全扇区恢复件及哈希单在受控外置证据。详见[执行日志](../architecture/execution-log.md#2026-12-03-双板现场窗口)。
+
 | Issue / 工作流 | 当前状态与前置条件 | 执行步骤与判定 |
 | --- | --- | --- |
 | [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | **NOT TESTED**。Board C 探针已改为 Horco。COM11 探针映射和 Board C 只读已验证。现场核实供电与隔离后，接入两板真实 DBUS、裁判对端和采样链路。MC02 新镜像写入受 #18 门禁约束，保持 **BLOCKED**。 | 锁定下文登记的 UART RX 专用候选。Board C 新路径 Sector 0/1 各两份全量读回及当前候选预期见下文。正式写入前按双板流程核对备份、恢复及目标现场条件。真实输入验收记录发送与接收、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
