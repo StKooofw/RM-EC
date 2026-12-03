@@ -113,6 +113,12 @@ class ActiveTxAuditTests(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertIn("a retransmission appears after the acknowledged attempt", result["failures"])
 
+    def test_rejects_peer_receipt_before_any_attempt(self):
+        self.write_analyzer([("recessive", frame(), 250), ("dominant", frame(), 300)])
+        result = self.run_audit()
+        self.assertFalse(result["passed"])
+        self.assertIn("peer receive precedes the first transmit attempt", result["failures"])
+
     def test_unique_sequence_binds_analyzer_peer_and_board_ticket(self):
         sequence = 0xC0FFEE01
         self.write_analyzer([("dominant", frame(sequence), 200)])
