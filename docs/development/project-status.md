@@ -25,6 +25,8 @@
 
 同日追加 Board C 水平、竖直及放回水平的姿态响应实测。三个 V3 运行窗口均通过，夹具精度和 PCB 安装轴仍需实物基准。 [三姿态实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-bmi088-三姿态响应)
 
+同日完成组合候选 `9ab49ca` 的 Board C 独立 RGB Debug/Release 板端预检。TIM5 三路配置、引脚释放及 S0–S2 完整回退通过。示波器数据 **HARDWARE VERIFICATION PENDING**，纳入集中批次。证据由 [PR #88](https://github.com/StKooofw/RM-EC/pull/88) 承载。 [预检与现场验收卡](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检)
+
 ### #13 通用诊断输出验证
 
 #64 已将双板 Topic 和 INFRA 的通用服务接入 `rmec_middleware`。仓库内 `rmec_middleware_dji` 的直接消费者是 Host 旧服务测试和独立 ARM 验证，Board C CAN capture/drop 仍使用旧服务源码。旧 C 接口保留。
