@@ -44,15 +44,16 @@ static inline void rmec_robot_tx_update_arm(rmec_robot_tx_t *tx, const rmec_can_
 }
 
 /* One attempt per cycle. Rotate on every attempt so a BUSY result cannot
- * pin the scheduler to that group. During recovery only pending zeros run. */
+ * pin the scheduler to that group. The caller supplies L4-encoded safe frames
+ * so this scheduler does not assume a bus protocol or frame layout. */
 static inline rmec_status_t rmec_robot_tx_send(rmec_robot_tx_t *tx, const rmec_can_port_t *can,
-                                               const rmec_can_frame_t frames[2], uint32_t now)
+                                               const rmec_can_frame_t frames[2],
+                                               const rmec_can_frame_t safe_frames[2], uint32_t now)
 {
     const unsigned int eligible = tx->faulted ? tx->pending_zero : tx->groups;
     const unsigned int group = eligible & (1U << tx->next) ? tx->next : tx->next ^ 1U;
     tx->next = group ^ 1U;
-    const rmec_can_frame_t zero = {.id = frames[group].id, .length = 8};
-    const rmec_status_t result = can->send(tx->faulted ? &zero : &frames[group]);
+    const rmec_status_t result = can->send(tx->faulted ? &safe_frames[group] : &frames[group]);
     if (result == RMEC_OK) {
         tx->last_queued[group] = now;
         if (tx->faulted) {
