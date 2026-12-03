@@ -50,7 +50,7 @@ V3 两次同连接快照通过六项判据。11.267 秒内完成 3,755 个 Robot
 
 从 `d80e49ef1baec466a60a90f7fe692ae42dc22f2d` 重建 RX 专用诊断镜像。Board C HEX SHA-256 为 `e7be62759456e287e8251a0388136060aa66c7ce57c58f0c766a2f3ad769532b`。Horco COM11、250 kHz。S0/S1 写入、Verify 和完整读回通过，S2 匹配原始数据。无外部输入时，两次稳定快照相隔 2,215 ms，诊断任务推进 738 轮，DBUS 和裁判端口均为 `RUNNING`、运行代次 1，DATA 字节和 GAP 事件均为零。回退后 S0–S2 匹配当次写前数据，CAN bench Release 静默运行。
 
-UART/CAN 现场包包含五份诊断镜像、合成回放文件、对账工具和操作步骤。归档 SHA-256 为 `22e74178b896ff979fe369bdedcf965fa36843e1733af0cb0cca234459967fb9`，原始证据清单 SHA-256 为 `ee819be004c751de877c06e6a2a6af829d08a8178e5ba08613ca2ba0f2be6c87`。现场只有两块板和 Horco，真实 UART/CAN 线侧仍为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入保持 **BLOCKED**。
+UART/CAN 现场包 v2 包含五份诊断镜像、合成回放、完整对账工具和操作步骤。ZIP SHA-256 为 `31e0a881b81d099dc381feb4fa39d8d2154f4341c7fc16959df7131c96c1a8b8`。空目录解包通过五个 CLI 入口检查、UART 12/12 和 CAN 20/20。实板原始证据清单 SHA-256 为 `ee819be004c751de877c06e6a2a6af829d08a8178e5ba08613ca2ba0f2be6c87`。现场只有两块板和 Horco，真实 UART/CAN 线侧仍为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入保持 **BLOCKED**。
 
 ## 2026-12-01 现场接线
 
