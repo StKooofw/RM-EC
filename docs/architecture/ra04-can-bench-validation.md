@@ -44,7 +44,9 @@ python tools/team/can_active_tx_audit.py --mode ack `
   --peer-name "唯一 ACK 对端与接收接口"
 ```
 
-`--mode ack` 通过必须同时满足板端受理和控制器成功终态对应同一 ticket/试次序号，板端 `link_ack` 与 `tx_ack` 为 1，唯一 ACK 对端收到恰好一帧同 ID、DLC 和数据，分析仪观察到恰好一次显性 ACK。若期间有重试，各次尝试必须承载相同的序号和数据，直至唯一成功 ACK。`--mode listen-only` 是配套负对照。板端须记录一次超时后的 FAILED、UNCONFIRMED 或 CANCELLED 终态，停止原因是等待超时，所有 ACK 槽均为隐性，对端接收数为 0，CAN 实例无 fault。负对照与 ACK 正试次分别保存。
+`--mode ack` 通过必须同时满足板端受理和控制器成功终态对应同一 ticket/试次序号，板端 `link_ack` 与 `tx_ack` 为 1，唯一 ACK 对端收到恰好一帧同 ID、DLC 和数据，分析仪观察到恰好一次显性 ACK。若期间有重试，各次尝试必须承载相同的序号和数据，唯一显性 ACK 必须对应最后一次尝试。`--mode listen-only` 是配套负对照。板端须记录一次超时后的 FAILED、UNCONFIRMED 或 CANCELLED 终态，停止原因是等待超时，所有 ACK 槽均为隐性，对端接收数为 0，CAN 实例无 fault。负对照与 ACK 正试次分别保存。
+
+将两份原始采集、两份解码 CSV 和板端报告分别保存为独立文件。报告输出使用单独路径，避免覆盖任何输入。
 
 该对账器校验板端 accepted/enqueued/controller-terminal/link-ACK 计数、实际 TX ticket、分析仪每次尝试、ACK 槽和指定对端接收的同一序号，并分别为原始文件及解码文件保留 SHA-256。**它不能自动证明解码 CSV 来自所附的原始波形或 peer 日志。** 结果 JSON 的 `raw_decode_binding.status=MANUAL_REVIEW_REQUIRED` 明确此关系必须由独立审查者从原始采集人工核验。`passed` 只表示输入的解码记录及 board report 一致。它不代表电机协议应用已处理该帧，也不代替整车验收。保存代码修改前后的实际固件 SHA 和对应 ELF/HEX 摘要。
 

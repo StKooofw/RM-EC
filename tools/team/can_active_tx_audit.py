@@ -146,16 +146,17 @@ def audit(analyzer_path, peer_path, board_path, raw_analyzer_path, raw_peer_path
           analyzer_source, peer_name, mode):
     if not analyzer_source.strip() or not peer_name.strip():
         raise ValueError("analyzer source and peer name declarations must not be empty")
+    inputs = (analyzer_path, peer_path, board_path, raw_analyzer_path, raw_peer_path)
+    for index, path in enumerate(inputs):
+        if any(path.samefile(other) for other in inputs[:index]):
+            raise ValueError("each evidence input must be a separate file")
     attempts = read_capture(analyzer_path, ATTEMPT_COLUMNS, "analyzer attempts")
     peer_frames = read_capture(peer_path, PEER_COLUMNS, "peer receive log",
                                allow_empty=True, expected_origin=peer_name)
     report, (start, end), expected_sequence = read_board_report(board_path)
-    for label, path, original in (("analyzer", analyzer_path, raw_analyzer_path),
-                                  ("peer", peer_path, raw_peer_path)):
+    for label, original in (("analyzer", raw_analyzer_path), ("peer", raw_peer_path)):
         if not original.is_file() or original.stat().st_size == 0:
             raise ValueError(f"{label} original raw capture must be preserved and nonempty")
-    if not raw_analyzer_path.is_file() or raw_analyzer_path.stat().st_size == 0:
-        raise ValueError("original analyzer capture must be preserved and nonempty")
 
     outside = [frame for frame in (*attempts, *peer_frames)
                if not start <= frame["elapsed_us"] <= end]
@@ -166,7 +167,7 @@ def audit(analyzer_path, peer_path, board_path, raw_analyzer_path, raw_peer_path
         validate_frame(item, "analyzer attempt", expected_sequence)
         analyzer_frames.append(item["data"])
     if len(set(analyzer_frames)) != 1:
-        raise ValueError("CAN retransmission attempts must retain one identical sequence-zero frame")
+        raise ValueError("CAN retransmission attempts must retain one identical trial frame")
     dominant = sum(item["ack_slot"] == "dominant" for item in attempts)
     recessive = len(attempts) - dominant
     observed_rx = [validate_frame(item, "peer receive", expected_sequence) for item in peer_frames]
@@ -211,6 +212,8 @@ def audit(analyzer_path, peer_path, board_path, raw_analyzer_path, raw_peer_path
             failures.append("board controller terminal does not confirm the active-mode ACK")
         if dominant != 1:
             failures.append("exactly one transmitted attempt must receive a dominant ACK slot")
+        elif attempts[-1]["ack_slot"] != "dominant":
+            failures.append("a retransmission appears after the acknowledged attempt")
         if len(observed_rx) != 1:
             failures.append("named peer must receive exactly one matching frame")
         if peer_frames and peer_frames[0]["data"] != analyzer_frames[0]:
@@ -280,8 +283,10 @@ def main(argv=None):
     try:
         inputs = (args.analyzer.resolve(), args.peer.resolve(), args.board.resolve(),
                   args.analyzer_original.resolve(), args.peer_original.resolve())
-        if args.output and args.output.resolve() in inputs:
-            raise ValueError("output path must not replace an input evidence file")
+        if args.output:
+            output = args.output.resolve()
+            if output in inputs or (output.exists() and any(output.samefile(path) for path in inputs)):
+                raise ValueError("output path must not replace an input evidence file")
         result = audit(args.analyzer, args.peer, args.board, args.analyzer_original,
                        args.peer_original, args.analyzer_source, args.peer_name, args.mode)
         rendered = json.dumps(result, indent=2) + "\n"
