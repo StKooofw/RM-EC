@@ -11,9 +11,18 @@
         }                                                                                          \
     } while (0)
 
-RCC_TypeDef mock_rcc;
+static RCC_TypeDef mock_rcc;
+static uint32_t reset_before_write[2];
+static unsigned int reset_accesses;
 uint32_t SystemCoreClock;
 uint32_t mock_primask;
+
+RCC_TypeDef *mock_rcc_access(void)
+{
+    CHECK(reset_accesses < sizeof reset_before_write / sizeof reset_before_write[0]);
+    reset_before_write[reset_accesses++] = mock_rcc.APB1RSTR;
+    return &mock_rcc;
+}
 
 int main(void)
 {
@@ -44,6 +53,9 @@ int main(void)
 
     mock_rcc.APB1RSTR = 1U << 21U;
     CHECK(backend->abort(&binding, reason, true) == RMEC_ERROR_HARDWARE);
+    CHECK(reset_accesses == 2U);
+    CHECK(reset_before_write[0] == (1U << 21U));
+    CHECK(reset_before_write[1] == ((1U << 21U) | binding.reset_mask));
     CHECK(mock_rcc.APB1RSTR == (1U << 21U));
     CHECK(peripheral.CR1 == (I2C_CR1_PE | I2C_CR1_STOP));
     CHECK(mock_primask == 0U);

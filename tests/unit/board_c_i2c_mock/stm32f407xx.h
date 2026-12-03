@@ -13,11 +13,11 @@ typedef struct {
     volatile uint32_t CFGR, APB1RSTR, AHB1ENR, APB1ENR;
 } RCC_TypeDef;
 
-extern RCC_TypeDef mock_rcc;
+RCC_TypeDef *mock_rcc_access(void);
 extern uint32_t SystemCoreClock;
 extern uint32_t mock_primask;
 
-#define RCC (&mock_rcc)
+#define RCC (mock_rcc_access())
 #define RCC_CFGR_PPRE1_Pos 10U
 #define RCC_CFGR_PPRE1 (7U << RCC_CFGR_PPRE1_Pos)
 #define GPIO_LCKR_LCKK (1U << 16U)
