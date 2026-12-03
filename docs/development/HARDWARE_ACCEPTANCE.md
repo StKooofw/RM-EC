@@ -27,7 +27,7 @@ source tools/debug/robot-imu-capture.py
 rmec-imu-snapshot 1 board_c "path/to/candidate.hex"
 ```
 
-恢复运行至少 10 s。再次暂停，在同一日志执行 `rmec-imu-snapshot 2 board_c "path/to/candidate.hex"`。如果提示 `RMEC_IMU_SKIP`，恢复目标并重新暂停，直到取得所需编号的一行。每个编号只保留一次成功采集。不要在两次记录间复位。保存 `rmec_wheeled_tilt` 的轴向夹具位置、板卡朝向和独立线侧原始数据。
+恢复运行至少 10 s。再次暂停，在同一日志执行 `rmec-imu-snapshot 2 board_c "path/to/candidate.hex"`。如果提示 `RMEC_IMU_SKIP`，恢复目标并重新暂停，直到取得所需编号的一行。每个编号只保留一次成功采集。两次记录使用同一连接和 GDB inferior。其间不复位、不重连、不切换目标。保存 `rmec_wheeled_tilt` 的轴向夹具位置、板卡朝向和独立线侧原始数据。
 
 ```powershell
 python tools/team/imu_field_audit.py board-c-gdb.log --manifest candidate-sha256.csv `
