@@ -3,7 +3,7 @@
 | 顺序 | 输入与交付 | 验收条件 |
 |---|---|---|
 | 1 双板应用入口 · 软件通过 | 使用现有 BSP、Core、Components、Middleware、轮式装配，独立 Robot Debug/Release 和启动符号 | 两板 Host 回归与 ARM 矩阵，校验入口、镜像名、默认静默和资源冲突，原台架及达妙监听继续构建 |
-| 2 两板启动与通信 · 部分完成 | MC02 已核对普通镜像。RS485 公共字节端口、协议回调和只接收候选已编译，原 Classic CAN 路径保留 | Board C 的 Horco 只读和候选恢复预期已核验。两板 UART 与 CAN 及 MC02 RS485 等待真实输入、对端与采样链路。MC02 新镜像受 #18 门禁约束 |
+| 2 两板启动与通信 · 部分完成 | MC02 已核对普通镜像。RS485 公共字节端口、协议回调和只接收候选已编译，原 Classic CAN 路径保留 | Board C 的 Horco 只读和候选恢复预期已核验。2026-12-03 Board C CAN Debug/Release 控制器内环回各 16/16 并恢复静默；外部 CAN ACK、真实 UART 输入和 MC02 RS485 仍等待现场对端与采样链路。MC02 新镜像受 #18 门禁约束 |
 | 3 设备与中间件 | 复用 Motor、IMU、协议解析、消息、诊断和服务。订立各用户的所有权、时标、单位与故障状态 | 至少两板共享的实际消费者可端到端运行。针对选定设备覆盖初始化、失联、释放和恢复 |
 | 4 外设剩余覆盖 | 按实际设备需求补 UART RX/TX、PWM/Timer、GPIO、ADC、I2C1 及 DMA 等。逐项校验板卡网络、时钟、IRQ 与端点 | Host 合同与双板相关 Debug/Release，加真实传输、量测或带对端的记录。历史证据按覆盖范围沿用 |
 | 5 轮式实机 | 使用已核对的 CAN、电机、遥控和裁判配置以及真实车型装配 | 反馈、指令、功率、失联、零输出与恢复可用数据关联。按现场设备复核调度、低速和定位 |
@@ -11,15 +11,17 @@
 
 ## 五阶段与六项交付映射
 
+2026-12-03 现场进展。Board C 的 `develop` Robot Release 已写入，完整扇区读回和静默启动通过。编程会话的传输异常仍待独立链路复核，Phase 2/4 的当前真实应用和通信验收仍待执行。DM-MC02 只读确认普通 RTOS 镜像与归档一致、双时基推进，Issue #18 的独立路径与写入准入继续 **BLOCKED**。见[双板现场窗口](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)。
+
 五阶段路线来自原始方案，六项交付是本仓库当前的验收拆分。阶段映射交叉覆盖，不代表前一阶段已经达到发布成熟度。
 
 | 原始阶段 | 对应六项交付 | IMPLEMENTED | SOFTWARE VERIFIED | INDEPENDENTLY REVIEWED | INTEGRATED | HARDWARE VERIFIED | RELEASED | 尚未满足的阶段退出条件 |
 |---|---|---|---|---|---|---|---|---|
 | Phase 1 · 工程基础 | 1、6 | PARTIAL。F407/H723 工程和工作流已建立，G431 板级接入未开始 | PASS for Board C / DM-MC02 Host 与 ARM presets | PASS。CI、构建和提交流程有实际审查 | PASS 到 `develop` | PARTIAL。Board C 有历史调试与恢复证据，当前换手验收未做 | NO | Board C 与 DM-MC02 从同一源码包完成队员换手、调试与回退演练。原阶段另要求选定 G431 板卡后完成干净构建。版本发布按既有门禁选 Tag。 |
 | Phase 2 · 基础设施 | 1、2、4 | PARTIAL。System Core、两板 RTOS、UART/CAN/SPI/I2C/PWM/ADC/RS485 已实现，通用 Timer 和完整日志出口仍有余项 | PASS for registered Host/ARM profiles and dependency gates | PASS。#17 由 PR #60 收敛并合入 | PASS 到 `develop` | PARTIAL。部分 Board C 外设有历史实测。当前通信线侧仍 NOT TESTED，MC02 新镜像写入 BLOCKED | NO | 完成两板当前候选的真实通信、外设与故障恢复采证。 |
-| Phase 3 · 核心模块 | 3、4 | PARTIAL。当前选定 Motor、算法、IMU、DBUS、裁判、Message Center 与监督服务已实现。Robot DJI 组适配在 `feature/robot-dji-group-adapter` 独立 PR 中，尚未进入 `develop` | PASS for implementation commit `24f75c2`。Host 155/155 and dual-board Robot Debug/Release 4/4 plus MC02 921600 Release. 文档审计快照 `2ad85cd`、`cd183a3` 的 Push/PR Actions 各 29/29 | PARTIAL。实现提交 `24f75c2` 的代码审查 APPROVE；文档审计快照 `2ad85cd` 与 `cd183a3` 的独立审查为 REQUEST CHANGES，修正并复审后再更新 | PASS 到 `develop`。当前 Robot 使用遥控/裁判、Topic/Daemon、DJI CAN 与反馈监督。候选组适配未集成 | PARTIAL。C620/M3508、BMI088 等有历史证据，当前全链路未完成复测 | NO | 按 PR #69 审查与团队合并门禁集成，再以实际设备核验协议、量纲、失联、恢复和状态输出。 |
+| Phase 3 · 核心模块 | 3、4 | PARTIAL。Motor、算法、IMU、DBUS、裁判、Message Center 与监督已有实现，DJI L4 组适配及第二个监督消费者处于候选 | `develop` 既有功能与 #69/#70 组合的本地 Host/ARM 验证通过。#69 同 SHA Actions 29/29，#70 Actions 作业未分配 runner | #69 `eef61a8`、#70 `9c549f4` 的独立内容复审通过，团队审查待完成 | 既有功能已进入 `develop`，#69/#70 未合入 | **HARDWARE VERIFICATION PENDING**。C620/M3508、BMI088 有历史证据，当前全链路未复测 | NO | 完成同 SHA CI 和团队审查。合入后按实际设备核验协议、量纲、失联、恢复和输出安全。 |
 | Phase 4 · 机器人应用 | 1、5 | PARTIAL。当前为双板轮式 Robot 示例，完整车型应用待接入 | PASS。当前轮式 Robot Debug/Release、周期、输入恢复与输出安全回归通过 | PASS。相关启动、UART 和监督变更已独立审查 | PASS 到 `develop`。两板使用同一轮式业务与装配入口 | NOT TESTED。真实遥控、裁判、CAN 电机及整车运动未按当前固件完成联验 | NO | 交付项 5 验收轮式实车的反馈、输出、断线停车、恢复和重新使能。原阶段的云台、发射机构、电容、Robot Command、视觉通信及功率管理由工作包 7 跟踪，按实际车型物料与配置分别验收接口、故障恢复及整机行为。 |
-| Phase 5 · 工程化提升 | 2–6 | PARTIAL。Host/CI、源码清单、台架、诊断和构建门禁已建设 | PASS。对应 SHA 的 CI 与干净源码复建已归档 | PASS。PR #60 已获独立 APPROVE | PASS 到 `develop` | PARTIAL。2026-11-28 的 Board C 台架覆盖静默内环回、ADC 采样和 I2C 地址 NACK 恢复。当前通信候选尚未实测 | NO | 当前 `develop` `ec2c37f` 已于 2026-12-02 从清单制作源码包并空目录复建，Host 155/155、发布 ARM 10/10。该快照不是正式发布版本。仍须等待候选分支集成，完成双板现场验收、团队换手、回退演练及发布记录。 |
+| Phase 5 · 工程化提升 | 2–6 | PARTIAL。Host/CI、源码清单、台架、诊断和构建门禁已建设 | PASS。对应 SHA 的 CI 与干净源码复建已归档 | PASS。PR #60 已获独立 APPROVE | PASS 到 `develop` | PARTIAL。2026-11-28 的 Board C 台架覆盖静默内环回、ADC 采样和 I2C 地址 NACK 恢复。2026-12-03 Board C CAN Debug/Release 内环回各通过 16/16，外部通信待验 | NO | 基于最终候选 `develop` 重建发布源码包，归档候选哈希、限制和恢复件，完成真实台架与团队交接。 |
 
 ### 六项交付状态
 
@@ -27,7 +29,7 @@
 |---|---|---|
 | 1 双板应用入口 | 软件 PASS，已集成 | 两板 Robot Debug/Release、入口、默认静默与启动门禁通过。正式实板行为仍需按 #14–#16 证据验收。 |
 | 2 两板启动与通信 | 软件 PASS，实板 PARTIAL | CAN、异步 UART、V1 兼容和 MC02 RS485 候选均已集成。真实对端、持续通信、错误及恢复仍 NOT TESTED。 |
-| 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。Robot DJI 组适配实现提交已推送、Actions 通过并独立审查 APPROVE，PR #69 仍开放且未集成。其余外设按真实消费者继续验证。 |
+| 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。#69/#70 的两种协议消费者组合通过本地回归，待团队审查和同 SHA CI。 |
 | 4 外设剩余覆盖 | 部分软件 PASS | SPI2 DMA、I2C、ADC、PWM 等有实现和专项回归。具体物理信号、DMA 线侧数据与定时资源仍分项验收。 |
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
 | 6 交付 | 进行中 | `dc47030` 源码包已在空目录复建，产物哈希已外置归档。正式发布候选需重新锁定版本，完成实板验收和团队换手。见[复建记录](execution-log.md)。 |
@@ -36,10 +38,10 @@
 
 | 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
 |---|---|---|
-| 调试与备份 | Board C 的 COM11 Horco 取得 `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。MC02 Horco 历史复读匹配普通固件 | MC02 当前条件仅有 Horco。独立探针只读复核及 Flash 写路径复核待可用硬件 |
+| 调试与备份 | Board C Horco 序列号 `8147221232` 取得 STM32F407 ID `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。2026-12-03 Windows 设备父节点核验该探针为 COM11，H7 Horco `0340448332` 为 COM5 | MC02 当前条件仅有 Horco。独立探针只读复核及 Flash 写路径复核待可用硬件 |
 | 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 当前双板 Robot 候选 **NOT TESTED**，MC02 新镜像实测依赖 #18 |
 | Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
-| Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | 当前双板 CAN 和 MC02 P4 RS485 候选 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
+| Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | Board C 当前 Debug/Release 的 bxCAN 控制器内环回各通过 16/16。双板 CAN 外部线路和 MC02 P4 RS485 仍 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
 | Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |
 
 现场证据按[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md)收集，限制及继续推进范围见[阻塞记录](../development/BLOCKERS.md)。各步骤完成后更新[能力矩阵](capability-matrix.md)、[差距分析](architecture-gap-analysis.md)和[执行日志](execution-log.md)。其他板卡在获得目标和板级原始资料后按相同流程接入。

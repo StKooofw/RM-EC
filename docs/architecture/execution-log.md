@@ -1,5 +1,11 @@
 # RM-EC 执行日志
 
+## 2026-12-03 CAN command 3 ACK 证据关联
+
+Issue #15 另增只读后处理工具，用同一 32 位试次序号核对板端 command 3 ticket、normal-mode 控制器终态、逐笔线路 TX/ACK 槽记录和指定对端 RX。command 3 支持由调试器在命令启动前设置序号，默认仍从零开始，既有静默与内部环回工装语义不变。8 个独立 Host 用例覆盖 ACK、重试、listen-only 负对照、缺帧/错序号、错误票据和窗口。
+
+工具实现通过真实硬件试次仍 **NOT TESTED**。分析仪/对端导出格式须在物理台架上核实后才可接受线侧结论。MC02 #18 Flash 继续 **BLOCKED**。
+
 ## 2026-11-28 基线
 
 - 基线在 `out/architecture-audit-20261128-203805/`，包含 355 个项目文件的快照、SHA-256、Git 状态和 83 份历史报告索引。
@@ -152,11 +158,41 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
 
+### Issue #13 Board C 独立 RGB 观察
+
+基线 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。独立裸机 RGB 镜像和原 Sensor RTOS 镜像共用 `board_c_rgb_observe()`。Host 在真实 PWM V1、BSP 绑定与寄存器替身上核对三路寄存器、100 ms 延时请求、外部占用和部分资源释放。裸机 RGB 与 Sensor 各构建 Debug/Release。板级计时器所有权见[资源审计](timer-resource-audit.md#时钟与系统所有权)。候选波形和时长 **NOT TESTED**，#18 Flash **BLOCKED**。
+
 ### Issue #13 Robot DJI 组适配候选
 
 基线 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，独立工作分支 `feature/robot-dji-group-adapter`。L4 `components/dji_motor` 新增调用方静态配置的组适配器，校验逻辑键、物理电机 ID、型号和组归属，按逻辑键路由反馈并生成 C610/C620 分组命令及协议安全帧。L6 Robot 按轮序维护状态和请求，L6 TX 调度只发送上层提供的已编码命令或安全帧，不再直接解释 DJI CAN ID、组 ID 或固定八字节零帧。
 
 Host CTest **155/155**，工程 Python 检查 **32/32**，RA-03g UART 证据回归 **8/8**，配置生成与 System Core profile 核验通过，修改行 LLVM 格式及 `git diff --check` 通过。Board C Robot Debug/Release、DM-MC02 Robot Debug/Release 和 DM-MC02 921600 Robot Release ARM 构建 **5/5**。五份 HEX 均由同一 ELF 独立重导出并逐字节匹配。实现提交 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad` 已推送至 `feature/robot-dji-group-adapter` 并进入 [PR #69](https://github.com/StKooofw/RM-EC/pull/69)。Push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760080092) 与 PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760203087) 均对应该实现 SHA；PR 首次 ARM 依赖下载遇到 GitHub Raw SSL 临时错误，重跑失败作业后通过。独立实现审查 **APPROVE**。PR 仍 OPEN，未合并。实板 **NOT TESTED**。MC02 Flash Issue #18 **BLOCKED**。
+
+### Issue #13 DM listen consumer supervision
+
+基线为 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。两板只收达妙监听路径接入通用 Motor Supervision。一个监听任务拥有 `rmec_dm_motor_t`、CAN RX 时效收集器和监督实例。普通、可信 FIFO 空边界不清除在线状态。超时与接收错误使用监督原因和恢复屏障。反馈先在静态 motor 副本中解码，只有监督服务接受可信 FIFO 时标后才提交状态。该目标不具备 CAN 发送端口，监听路径仍静默。
+
+Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc02_dm` **2/2** 通过，覆盖静默精确过滤、启动/监督初始化失败清理、在线反馈、普通空 FIFO、反馈超时、接收错误、旧批次拒绝及恢复后新样本。两板 DM-listen Debug/Release ARM 镜像构建 **4/4**，并对账 ELF/MAP/HEX 及监督符号。profile 与 preset 显式采用参数为 `49/25`、量程 `12.5/45/18`、超时 20 ms 的软件测试夹具，该值不代表实际达妙设备配置。GNU Arm 13.3.1 的 hard-float 目标选项从对应固件继承到 supervision 静态库。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。实现提交 `2cd4d7cba3ccb1298399bca1dcc4826d8eb5ac50` 经两个独立证据提交后，首次推送到 `feature/dm-listen-supervision` 的 head 为 `e3eb24ad111ad7b408edac1dae9d4e456e8ed987`。关联 [PR #70](https://github.com/StKooofw/RM-EC/pull/70)、Issue #13。该 head Push Actions [31/31](https://github.com/StKooofw/RM-EC/actions/runs/46815326113) 与 PR Actions [31/31](https://github.com/StKooofw/RM-EC/actions/runs/46815426859) 均通过。独立复审待完成。干净源码包以实现提交为基准，SHA-256 `4ac0b8a12673099793c4af9a6827096a7c2a606dc9f2e579ef2b301ca2d334a5`，500 archive members，Host 155/155、标准 ARM release matrix 10/10。 |
+
+针对独立审查发现的 P2，`rmec_can_bench_create_task` 现在先创建静态 listener 任务，再在应用创建回调、调度器启动之前同步初始化监听。初始化错误返回 false，沿用 System Core 应用创建失败出口；RTOS 启动失败路径不会启动调度器，listener 循环不会运行。CAN 任务创建失败时不会调用 listener 初始化。修复提交 `b1c7edec6dc972f6e1357fff7cf52b6b88f2c443` 新增应用回调 Host 用例覆盖任务创建失败、CAN listener 硬件启动失败及成功启动。Host CTest **156/156**，工程 Python **32/32**，RA-03g UART 证据回归 **8/8**，生成配置及 628 个 System Core profile 检查通过。两板 DM-listener Debug/Release ARM clean build **4/4**，warnings **0**；四份 ELF/MAP/HEX 通过板卡地址/扇区检查，HEX 与 ELF 独立重导字节一致。原始构建日志和产物摘要保存在外置证据目录 `rmec-pr70-listener-start-arm`。
+
+该修复 SHA 的 Push Actions [46897812115](https://github.com/StKooofw/RM-EC/actions/runs/46897812115) 与 PR Actions [46897827683](https://github.com/StKooofw/RM-EC/actions/runs/46897827683) 均在 runner 分配前终止，31 个作业零步骤，远端 CI **未运行**，不能判为通过。修复后的独立审查待完成。PR #70 仍 OPEN，未合并。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。
+
+独立复审发现上述同步方案会在调度器启动前屏蔽 H7 TIM23 中断，HSE 等待因 HAL Tick 停滞而无法超时。该方案已由 `324d750e02d20d7eb53074c75dcdf92f1c12c6aa` 替代。后续修订保留任务内初始化，并将自动重试限制到 H7 在配置 FDCAN 前返回的 HSE 就绪超时，退避 100 ms。其他失败保留 `start_status`，任务进入长延时休眠。Host 回归在同一次任务派发中观察超时、退避和恢复后首次接收，并验证部分初始化可能发生的硬件错误不会触发重试。H7 CAN 后端替身验证了 HSE 超时在控制器初始化前返回。新增测试已纳入源码包清单。最终候选同 SHA 的远端验证以 PR #70 检查为准，实板 **HARDWARE VERIFICATION PENDING**，Issue #18 写入 **BLOCKED**。
+
+
+### 2026-12-02 PR #69/#70 Motor 软件集成候选复审
+
+PR #69 的实现提交 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad` 及文档审计 head `eef61a82673244203a583e897e5400669794a9db` 均已独立复审通过。最新 head Push/PR Actions `46820891848` / `46820898225` 均 29/29。PR #69 仍 OPEN，未合并。
+
+PR #70 的双板达妙只收监听实现具有 Host CTest 155/155、listener Host 2/2、工程 Python 32/32、RA-03g UART 8/8 和 listener Debug/Release ARM 4/4 证据。早期独立复审通过的快照 `676946a4b8e3c42ea9369fba2cca725f8120f7f7` 的 Push/PR Actions `46824000228` / `46824006391` 均 31/31。该消费者无 CAN 发送接口，真实对端仍 **NOT TESTED**，Issue #18 Flash 写入仍 **BLOCKED**。
+
+PR #69/#70 的真实代码范围独立，合成集成时 `docs/architecture/architecture-gap-analysis.md`、`docs/architecture/capability-matrix.md`、`docs/architecture/execution-log.md`、`docs/architecture/roadmap.md` 和 `docs/development/project-status.md` 出现文本冲突。冲突仅限共享状态文档，候选集成记录为本地验证，未推送、未合并。GitHub 非作者审查和团队合并门禁仍未满足，因此 `develop` 保持 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。Board C 与 DM-MC02 实板均 **NOT TESTED**。
+
+### #68、#69、#70 组合文档归并
+
+基线为 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。RGB、DJI 组适配及达妙监听各自的设计与证据合入本地组合，保留 630 条候选配置及生成表。正式集成仍按原 PR 门禁执行。#70 当前 head `9c549f4266d4995184f3a94ac6420724746a3959` 通过独立内容复审。同 SHA Actions 首轮未分配 runner，后续 [Push](https://github.com/StKooofw/RM-EC/actions/runs/46911117202/attempts/2) 和 [PR](https://github.com/StKooofw/RM-EC/actions/runs/46911130489/attempts/2) 各通过 31/31。真实硬件 **HARDWARE VERIFICATION PENDING**。Issue #18 写入 **BLOCKED**。
+
 ### 2026-12-02 `develop` `ec2c37f` 干净源码包复建
 
 从 GitHub 当前远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 制作源码包，并在本轮新建的独立检出中读取同一包复建。ZIP `RM-EC-develop-ec2c37f.zip` SHA-256 为 `51d35bea4afae4a47a8f56fdaae9a07c7adb85a52f893d06e9674f74a0b62ac0`，清单有 499 个源码条目，加 `RMEC-MANIFEST.json` 共 500 个归档成员。包内摘要验证通过。
@@ -166,3 +202,32 @@ Host CTest **155/155**，工程 Python 检查 **32/32**，RA-03g UART 证据回�
 使用 xPack ARM GCC 13.3.1 从该解包源码构建清单登记的 10 个发布预设，Debug/Release 与双板配置 **10/10**。产生 10 个 ELF、10 个 MAP 和 10 个 HEX。对每份 ELF 独立重导 HEX 并计算 SHA-256，均与构建 HEX 一致。`firmware_evidence.py inspect` 返回的板卡身份和 HEX SHA 与索引相符，十份 ARM 构建日志无 warning/error。产物表、构建日志和外置证据索引见证据包 `2026-12-02-develop-ec2c37f-source-package/`。
 
 该记录证明 `ec2c37f` 的源码包在当前 Windows 环境可复建，不代表更晚的 PR 候选已集成或硬件功能通过。Board C/DM-MC02 当前通信与 Robot 现场验收仍 **NOT TESTED**，Issue #18 的 MC02 Flash 写入继续 **BLOCKED**。
+
+## 2026-12-03 双板现场窗口
+
+Board C 由 COM11 Horco 2.1.0 在 250 kHz 读到 DPIDR `0x2ba01477`、AP `0x24770011`、MCU `0x100f6413`、Flash 1024 KiB 与 OPTCR `0x0fffaaed`，六份完整写前读回匹配可信归档。`f407-robot-release` 源码为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，HEX SHA-256 为 `db77a98bc53f9c991d696068112439fa8752888be7f14ab92d470ccd837c86d4`，装载 32137 字节，涉及 S0/S1。写入会话记录传输计数 `expected 2, got 54`、轮询重新检查及目标 CRC 算法错误，随后仍发出程序校验哨兵。因此分别登记工具会话异常及内容比对。另起六个 MEM-AP 会话的读回均无原生错误，S0/S1 逐字节匹配整扇区候选，S2 匹配原备份。读回期间核心处于暂停态。
+
+独立复核按镜像段补齐日志和命令顺序，将异常定位在写入操作之前的预校验阶段，具体命令和根因未知。另从 HEX 重算 S0/S1 全扇区后写预期，并确认 S1 未被 HEX 覆盖的 624 个非擦除原始字节均可从现有完整恢复件取回。恢复还依赖实板验证。后续写前优先用 MEM-AP 采集整扇区并在主机比较，避免把目标侧 CRC 算法回退误认作无错误的写入会话。
+
+保持执行器与外设物理隔离。基于两轮实际写后内容核对，独立会话只执行 `reset run`，并用 MEM-AP 采集三份运行端点。HAL `1471 → 2560`，RTOS `1471 → 2561`，Robot 任务 `482 → 846`，剩余栈 370 words，`arm=0`，CAN、DBUS 和裁判 UART 初始化状态为 OK，CFSR/HFSR 均为零。后续时基超过 128 秒时再次确认 `silent_mode=1` 与 CAN `monitor_only=1`，Robot 任务继续推进到 43445。静默启动 **PASS**，此步骤未擦写 Flash。该窗口内 Debug、真实数据链、故障恢复、实车和原镜像恢复仍待验。
+
+DM-MC02 由 COM5 Horco 2.1.0 在 250 kHz 核对 DPIDR `0x6ba02477`、AP `0x84770001`、MCU `0x10016483`、Flash 1024 KiB，以及历史保护状态。完整 S0 131072 B 与普通 RTOS Debug 恢复归档相同，SHA-256 为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`。HAL tick `36205986 → 36206248`，RTOS tick `36205989 → 36206251`，采样 CFSR/HFSR 为零。未执行复位、暂停、新镜像写入或独立路径读回。Issue #18 保持 **BLOCKED**。
+
+离线复建 BMI088 DMA Debug/Release、P4 RX Debug 与 P4 Echo Release，四份 MC02 HEX 均限制在 S0，并与相应 ELF 独立重导一致。原始日志及恢复件存放于受控外置目录 `2026-12-03-dual-board-live-20261203-103454`。 [集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)
+
+## 2026-12-03 Board C CAN 控制器内环回
+
+基线与来源：
+
+- 当前 `develop`：`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。
+- 板端 CAN Debug/Release 固件源码：`151eb6d9b9280b7207611f55700011abea9b2f7e`。
+- 试验与 ACK 证据工具：PR #87 head `7ca816e862b37aac756839668f501588e25f6a94`，base `develop`，PR 仍 OPEN。
+- 探针：Board C Horco 序列号 `8147221232`（Windows 设备父节点核验为 COM11）、CMSIS-DAP FW 2.1.0、250 kHz。板卡身份 STM32F407、1 MiB，现场执行器和外设断开。另一个 Horco 序列号 `0340448332` 经 Windows 设备父节点核验为 COM5，SWD 只读检测为 Cortex-M7/H7。
+
+CAN Debug HEX SHA-256 为 `4ddbcf4a48268ea4cfcbb3fe8a10d8e0cec72eb3ed5eda0a37316dab335701da`，Release HEX 为 `6a7a8ae86dd3f8c7ed27b65fcfc312dd4bef9f0a5a0476819ade244b67c023e8`。两候选仅覆盖 Sector 0/1。写前先对照逐扇区恢复镜像；Debug 写入后的两轮全量 S0/S1 读回均与 Debug 候选逐字节一致，S2 与保全副本一致。Robot Release 恢复会话内 S0/S1 整扇区 Verify 通过，随后一轮完整 S0–S2 原始转储匹配 Robot Release 预期及 S2 保全副本。另完成 1.2 s 静默运行采样。
+
+Debug 和 Release 两个 CAN 候选分别执行板端 command 2 内环回，每项 16/16 TX accepted/enqueued/controller-terminal/sent 和 16/16 RX。报告均为 `command_status=OK`、`restore_status=OK`、零 TX error/failure/unconfirmed/cancelled/fault，无 Bus-Off，并回到 silent。板端报告 SHA-256：Debug `1d3feaaf3944efe21b6b46cde5921c3979be8e30a61b4718928ed9a95c1e34ad`，Release `075e14f88abb314fd2d4cf6ac1194246d11a0c4b220196158f0c2e4cc190c49a`。
+
+CAN Release 写后的首轮读回完整匹配。第二轮遇到 CMSIS-DAP transfer count/command mismatch，在 S0 中断。重连后复读逐字节匹配预期 S0/S1 及保全的 S2，原始失败日志和短读备查，根因 **UNKNOWN**。收尾用三个独立的非停机 MEM-AP 会话复查 S0/S1/S2，结果一致。运行时 HAL 和 RTOS 时基各推进 648 ms，CAN1_BTR 为 `0x80290002`，CFSR/HFSR 为零。Board C 当前运行 CAN bench Release 静默镜像。
+
+此项只验证 MCU bxCAN 控制器内环回，不是外部 CAN 线路、物理 ACK 或真实设备验收。Board C 外部 CAN **HARDWARE VERIFICATION PENDING**，MC02 新镜像写入仍按 Issue #18 **BLOCKED**。所有原始日志、候选 ELF/MAP/HEX、完整扇区读回、比较 JSON、报告快照及命令配置位于外置 `D:/RM-EC-evidence/2026-12-03-dual-board-live-20261203-103454/` 和 `D:/RM-EC-evidence/2026-12-03-can-active-tx-audit/`。

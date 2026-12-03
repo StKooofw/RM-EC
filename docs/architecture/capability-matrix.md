@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-03 新现场证据见[双板现场窗口](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)。Board C 的当前 `develop` Robot Release 已写入并完成同一路径整扇区内容对账，静默启动、HAL/RTOS 时基和 Robot 任务推进通过。DM-MC02 的通过项限于既有普通 RTOS 镜像的只读匹配和时基推进。当前双板真实输入、线侧和应用行为继续分项验收。
+
 板端栏引用指定历史镜像或本轮读回。Host 表示对应合同或替身测试，ARM 表示代码编译链接，集成说明实际消费者。实板结果按配置和实测范围继承。`out/` 证据路径相对于仓库根。
 
 | 层和能力 | 接口与实现 | Host | DM-MC02 ARM、集成与板端 | Board C ARM、集成与板端 |
@@ -9,12 +11,12 @@
 | UART | 同步 `rmec_uart.h` 和异步 `rmec_uart_async.h`，BSP 注入端口与 profile | 公共状态机、两板后端、初次启动失败及运行时恢复、陈旧输入拒绝 | Robot 异步 DBUS/裁判 RX。默认和 921600 配置构建通过。线侧 **NOT TESTED** | Robot 异步 DBUS/裁判 RX。TIM7 启动及故障恢复有 Host 回归。线侧 **NOT TESTED** |
 | SPI | `rmec_spi.h`，H723 SPI2 与 F407 SPI1 后端 | 通用传输、F407 资源替身、MC02 SPI2 DMA 中止和重试 | BMI088 正常示例和历史实测，DMA 异常恢复已集成，线侧 **NOT TESTED** | BMI088 正常示例和历史双片选实测 |
 | I2C | `rmec_i2c.h`，`stm32h7_i2c.c`、`stm32f407_i2c.c` | 状态机、后端恢复 | I2C1 选配，裸机和 RTOS Host 覆盖组合读超时、重建及 I2C2 隔离，新增线侧 **NOT TESTED**。I2C2 外接 VL53L0X 历史有测距和恢复 | I2C3 绑定、IST8310 候选。历史裸机/RTOS 含 NACK 恢复 |
-| PWM | `rmec_pwm.h`，H723 PWM 后端、F407 板级 I/O 后端 | 通用接口、H723 定时计算 | TIM12 CH2 蜂鸣器候选运行，直接波形待验。TIM2 独立候选有历史波形 | TIM5 CH1/CH2/CH3 分别接蓝、绿、红，PWM V1 共用时基并保有独立启停。Sensor 台架 Debug/Release 通过，波形 **NOT TESTED** |
+| PWM | `rmec_pwm.h`，H723 PWM 后端、F407 板级 I/O 后端 | 公共接口、H723 定时计算、Board C 真实 RGB 调用与部分资源释放 | TIM12 CH2 蜂鸣器候选运行，直接波形待验。TIM2 独立候选有历史波形 | TIM5 CH1/CH2/CH3 接蓝、绿、红。PR #68 候选的独立裸机 RGB 和 Sensor 任务共用 PWM V1 观察入口，Debug/Release 均构建通过。波形 **HARDWARE VERIFICATION PENDING** |
 | Timer | `rmec_time.h` 和两板专用 Tick、UART/PWM 定时后端 | 时间回绕与上下文 | RTOS SysTick、HAL TIM23、UART V1 私有 TIM5、PWM TIM12 各有所有者 | RTOS SysTick、HAL TIM7 和 PWM TIM5 各有所有者。UART V1 借用 HAL Tick 的读时接口 |
 | ADC | `rmec_adc.h`、两板 ADC 后端与 `RMEC_ADC_BENCH` 的 `rmec_adc_observe` | 换算、MC02 ADC12 资源清理、真实观察入口超时重试和外部占用 | ADC1 观察入口在启动超时后重试一次。Host 验证 ADC12 释放再获取、模拟引脚初始化和双通道采样。实板 PC4/PA5 **NOT TESTED** | 观察入口单次启动。PF10、温度通道和 VREFINT 有历史采样，物理标定待验 |
-| Classic CAN | `rmec_can.h`、`rmec_can_rx.h` 与 `rmec_can_instance.h`，两板实例后端 | 过滤、溢出、bus-off 检测、批次时效、应用组帧和台架故障后积压丢弃 | FDCAN1 经典帧接入 Robot/台架/静默监听，三个入口共用接收时效合同。外部收发待验 | CAN1 接入相同消费者。历史静默内环回 128/128、外部 5067 帧及 C620 台架收发 |
+| Classic CAN | `rmec_can.h`、`rmec_can_rx.h` 与 `rmec_can_instance.h`，两板实例后端 | 过滤、溢出、bus-off 检测、批次时效、应用组帧和台架故障后积压丢弃 | FDCAN1 经典帧接入 Robot/台架/静默监听，三个入口共用接收时效合同。外部收发待验 | CAN1 接入相同消费者。历史静默内环回 128/128、外部 5067 帧及 C620 台架收发；2026-12-03 PR #87 Debug/Release 实测 command 2 内环回各 16/16 TX terminal 与 RX，零 TX 错误并恢复静默。外部 ACK、过滤、FIFO 溢出和 Bus-Off 恢复仍待验 |
 | RS485 | `rmec_rs485_port.h`、`rmec_rs485_rx.h`、`rmec_rs485_async.h`、MC02 USART2 后端及板级绑定 | V1/异步 claim 互斥、TXE/TC 超时回滚、字节预算与断流恢复 | BSP 持有 P4 绑定及 V1 端口，V1 与异步实例共享 USART2 资源。异步只收／应答工装已集成，默认只收。方向、周转和对端 **NOT TESTED** | 无内建端口 |
-| Motor | `rmec_motor.h`、`rmec_dji_motor.h`、`rmec_dm_motor.h` 和自定义后端示例 | 轴能力、反馈、量程、DJI 组适配与安全帧、通用 Motor Supervision | Robot 通过 L4 DJI 组适配路由反馈并编码控制/安全帧。实现提交 Host 155/155、双板 Robot ARM Debug/Release 及 921600 Release 5/5、PR Actions 29/29，独立审查 APPROVE；PR #69 尚未集成。线侧取消、周期和栈余量待验 | 同一 Robot 和 DJI 组适配源码，Debug/Release 构建通过。DM-MC02 实板当前固件及 #18 写入准入均 **NOT TESTED / BLOCKED** |
+| Motor | `rmec_motor.h`、`rmec_dji_motor.h`、`rmec_dm_motor.h` 和自定义后端示例 | 轴能力、反馈、量程、DJI 组映射和安全帧，以及通用 Motor Supervision | `develop` 已有 Robot 和反馈监督。#69 候选由 L4 组适配器校验逻辑轮键及物理 ID，编码控制帧和安全帧。#70 候选的达妙监听仅接收并复用同一监督服务，保留其协议与时效语义。两项均待合入 `develop` | 两板共用 Robot 和只收监听入口。组合验证及独立复审见[执行日志](execution-log.md)。线侧取消、反馈恢复、周期和栈余量 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入 **BLOCKED** |
 | IMU、磁力计、距离 | `rmec_imu.h`、`rmec_bmi088.h`、`rmec_ist8310.h`、`rmec_vl53l0x.h` | 协议、轴向/时效、故障恢复 | BMI088 两板共用，Phase 14 实测。VL53L0X I2C2 历史 10 轮启停与近远对照 | BMI088 历史实测，后续 IMU 连续窗口。IST8310 历史实测 |
 | 输入协议与算法 | `rmec_dbus.h`、`rmec_referee.h`、PID/Filter/CRC 头文件 | CRC、断流、积压、回绕、控制计算 | Robot 消费 DBUS 和 Referee，921600 构建。真实 UART 对端待验 | 同一解析和算法。真实 UART 对端待验 |
 | 服务与诊断 | `rmec_services.h`、`rmec_task_registry.h`、`rmec_diagnostics.h`、消息与 RTOS 通知 | 多订阅、失联、静态服务、诊断与计数饱和 | Robot 与 RTOS 中链接。新版应用负载待验 | Robot 与 RTOS 中链接。历史调度负载、通知恢复等独立候选实测 |

@@ -5,6 +5,7 @@
     "RMEC_ADC_BENCH",
     "RMEC_BMI088_EXAMPLE",
     "RMEC_BOARD_C_IST8310_DIAGNOSTIC",
+    "RMEC_BOARD_C_RGB_DIAGNOSTIC",
     "RMEC_BOARD_C_RTOS",
     "RMEC_BOARD_C_SENSOR_DIAGNOSTIC",
     "RMEC_CAN_BENCH",
@@ -500,6 +501,22 @@
       ]
     },
     {
+      "id": "sc-1593b9d99b85",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_board_c_rgb",
+      "effective": [
+        "RMEC_BOARD_C_RGB_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "board-c-rgb-debug"
+      ]
+    },
+    {
       "id": "sc-1609a5f45425",
       "board": "board_c",
       "config": "Release",
@@ -834,6 +851,31 @@
       "reason": "",
       "aliases": [
         "258-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-28db2dacd254",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_can_bench",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DM_COMMAND_ID=49",
+        "RMEC_DM_FEEDBACK_ID=25",
+        "RMEC_DM_LISTEN",
+        "RMEC_DM_POSITION_MAX=12.5",
+        "RMEC_DM_TIMEOUT_MS=20",
+        "RMEC_DM_TORQUE_MAX=18",
+        "RMEC_DM_VELOCITY_MAX=45"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "095-f407-debug"
       ]
     },
     {
@@ -1597,6 +1639,31 @@
       ]
     },
     {
+      "id": "sc-4c4893402d77",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DM_COMMAND_ID=49",
+        "RMEC_DM_FEEDBACK_ID=25",
+        "RMEC_DM_LISTEN",
+        "RMEC_DM_POSITION_MAX=12.5",
+        "RMEC_DM_TIMEOUT_MS=20",
+        "RMEC_DM_TORQUE_MAX=18",
+        "RMEC_DM_VELOCITY_MAX=45"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "277-dmmc02-debug"
+      ]
+    },
+    {
       "id": "sc-4d5a02d29d68",
       "board": "dmmc02",
       "config": "Release",
@@ -1741,25 +1808,6 @@
       "aliases": [
         "137-dmmc02-debug",
         "154-dmmc02-debug"
-      ]
-    },
-    {
-      "id": "sc-56d884afbaa5",
-      "board": "dmmc02",
-      "config": "Debug",
-      "lane": "rtos",
-      "target": "rmec_dmmc02_rtos_can_bench",
-      "effective": [
-        "RMEC_CAN_BENCH",
-        "RMEC_CPU_PROFILE",
-        "RMEC_DMMC02_RTOS",
-        "RMEC_DM_LISTEN"
-      ],
-      "mode": "legacy",
-      "status": "allow",
-      "reason": "",
-      "aliases": [
-        "277-dmmc02-debug"
       ]
     },
     {
@@ -2029,7 +2077,7 @@
       ]
     },
     {
-      "id": "sc-6241b6f5ff1c",
+      "id": "sc-61e2907de1ea",
       "board": "board_c",
       "config": "Release",
       "lane": "rtos",
@@ -2038,7 +2086,13 @@
         "RMEC_BOARD_C_RTOS",
         "RMEC_CAN_BENCH",
         "RMEC_CPU_PROFILE",
-        "RMEC_DM_LISTEN"
+        "RMEC_DM_COMMAND_ID=49",
+        "RMEC_DM_FEEDBACK_ID=25",
+        "RMEC_DM_LISTEN",
+        "RMEC_DM_POSITION_MAX=12.5",
+        "RMEC_DM_TIMEOUT_MS=20",
+        "RMEC_DM_TORQUE_MAX=18",
+        "RMEC_DM_VELOCITY_MAX=45"
       ],
       "mode": "legacy",
       "status": "allow",
@@ -2828,6 +2882,31 @@
       ]
     },
     {
+      "id": "sc-8102431d7718",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_can_bench",
+      "effective": [
+        "RMEC_CAN_BENCH",
+        "RMEC_CPU_PROFILE",
+        "RMEC_DMMC02_RTOS",
+        "RMEC_DM_COMMAND_ID=49",
+        "RMEC_DM_FEEDBACK_ID=25",
+        "RMEC_DM_LISTEN",
+        "RMEC_DM_POSITION_MAX=12.5",
+        "RMEC_DM_TIMEOUT_MS=20",
+        "RMEC_DM_TORQUE_MAX=18",
+        "RMEC_DM_VELOCITY_MAX=45"
+      ],
+      "mode": "legacy",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "277-dmmc02-release"
+      ]
+    },
+    {
       "id": "sc-810854a290fd",
       "board": "dmmc02",
       "config": "Debug",
@@ -3162,25 +3241,6 @@
       "reason": "",
       "aliases": [
         "183-dmmc02-debug"
-      ]
-    },
-    {
-      "id": "sc-935c5d1393f3",
-      "board": "dmmc02",
-      "config": "Release",
-      "lane": "rtos",
-      "target": "rmec_dmmc02_rtos_can_bench",
-      "effective": [
-        "RMEC_CAN_BENCH",
-        "RMEC_CPU_PROFILE",
-        "RMEC_DMMC02_RTOS",
-        "RMEC_DM_LISTEN"
-      ],
-      "mode": "legacy",
-      "status": "allow",
-      "reason": "",
-      "aliases": [
-        "277-dmmc02-release"
       ]
     },
     {
@@ -3761,25 +3821,6 @@
       "reason": "",
       "aliases": [
         "119-f407-debug"
-      ]
-    },
-    {
-      "id": "sc-a4ad3372d79d",
-      "board": "board_c",
-      "config": "Debug",
-      "lane": "rtos",
-      "target": "rmec_board_c_rtos_can_bench",
-      "effective": [
-        "RMEC_BOARD_C_RTOS",
-        "RMEC_CAN_BENCH",
-        "RMEC_CPU_PROFILE",
-        "RMEC_DM_LISTEN"
-      ],
-      "mode": "legacy",
-      "status": "allow",
-      "reason": "",
-      "aliases": [
-        "095-f407-debug"
       ]
     },
     {
@@ -4850,6 +4891,22 @@
       "reason": "",
       "aliases": [
         "091-f407-debug"
+      ]
+    },
+    {
+      "id": "sc-cb878f417b0b",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_board_c_rgb",
+      "effective": [
+        "RMEC_BOARD_C_RGB_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "board-c-rgb-release"
       ]
     },
     {
@@ -6036,5 +6093,5 @@
       ]
     }
   ],
-  "candidate_count": 628
+  "candidate_count": 630
 }

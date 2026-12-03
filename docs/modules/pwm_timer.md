@@ -62,6 +62,8 @@ PWM1 内部高电平计数为 `round(duty_permyriad × (ARR + 1) / 10000)`，半
 
 使用 `f407-rtos-debug` 或 `f407-rtos-release` 并传入 `-DRMEC_BOARD_C_SENSOR_DIAGNOSTIC=ON` 构建 `rmec_board_c_rtos_sensors`。同一个 Sensor 任务在 1 kHz 下启动蓝、绿、红三路，占空比分别为 10%、20%、30%，保持约 100 ms 后释放全部通道。`board_c_rgb_status[0..2]` 依次记录蓝、绿、红，原 `board_c_blue_led_status` 仍记录蓝灯结果。Host 替身可验证寄存器与引脚配置。三路实际电平、占空比和启停瞬态均为 **NOT TESTED**。
 
+独立 RGB 镜像使用 `cmake --preset f407-rgb-debug` 和 `cmake --build --preset f407-rgb-debug`，Release 使用同名的 `-release` preset。`rmec_board_c_rgb` 在 System Core 启动成功后通过 `board_c_rgb_observe()` 执行同一段指示，随后进入普通心跳循环。裸机延时由 HAL SysTick 提供，Sensor 任务由现有 RTOS 延时提供。两条入口均只释放自己取得的通道。
+
 ## 验证边界及 V2
 
 | 证据 | 归档结果 |
