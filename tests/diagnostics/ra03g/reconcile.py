@@ -26,7 +26,7 @@ def u32(record, field):
     return value
 
 
-def read_snapshot(raw, protocol):
+def read_snapshot(raw, protocol, *, require_trial=False):
     record = json.loads(raw)
     window = record["window"]
     if not isinstance(window, str) or not window.strip():
@@ -46,6 +46,11 @@ def read_snapshot(raw, protocol):
         "polls": polls,
         "sampled_ms": u32(capture, "sampled_ms"),
     }
+    if require_trial:
+        trial_id = record["trial_id"]
+        if not isinstance(trial_id, str) or not trial_id.strip():
+            raise ValueError("trial_id: expected a nonempty trial identifier")
+        fields["trial_id"] = trial_id
     for field in ("data_bytes", "byte_hash", "gap_events"):
         fields[field] = u32(port, field)
     for field in (*COUNTERS[2:], "state", "run_generation", "rx_generation"):
@@ -127,10 +132,13 @@ def throughput(profile, timing, inputs, byte_report, data):
     start, end_snapshot = (byte_report["snapshots"][side] for side in ("start", "end"))
     if timing["window"] != start["window"]:
         raise ValueError("timing record and snapshots must identify the same capture window")
+    if timing["trial_id"] != start["trial_id"] or end_snapshot["trial_id"] != timing["trial_id"]:
+        raise ValueError("timing record and snapshots must identify the same trial")
     board_ms = (end_snapshot["sampled_ms"] - start["sampled_ms"]) & MASK
     if not 0 < board_ms < (1 << 31):
         raise ValueError("board sample time did not advance or the pair is out of order")
-    for key, source in (("decoded_sha256", "raw"), ("capture_sha256", "line_samples")):
+    for key, source in (("decoded_sha256", "raw"), ("capture_sha256", "line_samples"),
+                        ("start_snapshot_sha256", "start"), ("end_snapshot_sha256", "end")):
         if timing[key] != inputs[source]["sha256"]:
             raise ValueError(f"{key}: does not match the supplied input")
 
@@ -178,7 +186,9 @@ def throughput(profile, timing, inputs, byte_report, data):
     return {
         "profile": profile,
         "board": board,
-        "result": "FAIL" if failures else "PASS",
+        "trial_id": timing["trial_id"],
+        "window": timing["window"],
+        "calculation_result": "FAIL" if failures else "PASS",
         "failures": failures,
         "timing": values,
         "nominal_baud": nominal,
@@ -219,8 +229,9 @@ def main():
             report["inputs"][name].update(
                 bytes=len(inputs[name]), sha256=hashlib.sha256(inputs[name]).hexdigest()
             )
-        start = read_snapshot(inputs["start"], args.protocol)
-        end = read_snapshot(inputs["end"], args.protocol)
+        require_trial = args.throughput is not None
+        start = read_snapshot(inputs["start"], args.protocol, require_trial=require_trial)
+        end = read_snapshot(inputs["end"], args.protocol, require_trial=require_trial)
         report.update(reconcile(args.protocol, inputs["raw"], start, end))
         if args.throughput:
             digest = hashlib.sha256()
@@ -237,11 +248,26 @@ def main():
             report["byte_result"] = report["result"]
             report["throughput"] = throughput(args.throughput, json.loads(inputs["line_timing"]),
                                               report["inputs"], report, inputs["raw"])
-            report["result"] = report["throughput"]["result"]
+            report["evidence_binding"] = {
+                "status": "PENDING_INDEPENDENT_REVIEW",
+                "trial_id": report["throughput"]["trial_id"],
+                "window": report["throughput"]["window"],
+                "artifacts": {
+                    key: report["inputs"][key]["sha256"]
+                    for key in ("line_samples", "raw", "start", "end")
+                },
+                "review_required": (
+                    "Manually supplied IDs and matching hashes do not prove one physical run. "
+                    "An independent reviewer must verify the original waveform, decoded export, "
+                    "and both firmware snapshots belong to this same acquisition window."
+                ),
+            }
+            calculation_result = report["throughput"]["calculation_result"]
+            report["result"] = "HARDWARE_VERIFICATION_PENDING" if calculation_result == "PASS" else "FAIL"
     except (OSError, ValueError, KeyError, TypeError) as error:
         report.update(result="INVALID", error=str(error))
     print(json.dumps(report, indent=2, ensure_ascii=True))
-    return {"PASS": 0, "FAIL": 1, "INVALID": 2}[report["result"]]
+    return {"PASS": 0, "FAIL": 1, "INVALID": 2, "HARDWARE_VERIFICATION_PENDING": 3}[report["result"]]
 
 
 if __name__ == "__main__":
