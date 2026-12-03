@@ -14,8 +14,7 @@ const rmec_time_source_t dmmc02_platform_time = {.now_ms = now};
 
 static rmec_status_t context_status(bool transfer)
 {
-    CHECK(!transfer);
-    return RMEC_OK;
+    return transfer ? RMEC_ERROR_NOT_SUPPORTED : RMEC_OK;
 }
 
 static rmec_status_t configure(void *binding, const rmec_spi_config_t *config)
@@ -50,33 +49,41 @@ void dmmc02_spi2_select_gyro(bool selected) { (void)selected; }
 int main(void)
 {
     const rmec_spi_config_t config = {.mode = RMEC_SPI_MODE_3, .max_sck_hz = 1000000U};
+    rmec_bmi088_device_t device = {0};
     CHECK(rmec_spi_init(&dmmc02_spi2, &config) == RMEC_OK);
     for (unsigned int retry = 0; retry < 3U; ++retry) {
-        CHECK(rmec_board_bmi088.start_bus() == RMEC_ERROR_BUSY);
+        CHECK(rmec_bmi088_device_start(&device, &rmec_board_bmi088) == RMEC_ERROR_BUSY);
         CHECK(configs == 1U && prepares == 0U && releases == 0U);
     }
     CHECK(rmec_spi_deinit(&dmmc02_spi2) == RMEC_OK);
     config_result = RMEC_ERROR_BUSY; /* SPI123 currently owned by a peer. */
-    CHECK(rmec_board_bmi088.start_bus() == RMEC_ERROR_BUSY);
+    CHECK(rmec_bmi088_device_start(&device, &rmec_board_bmi088) == RMEC_ERROR_BUSY);
     CHECK(configs == 2U && prepares == 0U && releases == 1U);
 
     config_result = RMEC_OK;
     prepare_result = RMEC_ERROR_HARDWARE;
-    CHECK(rmec_board_bmi088.start_bus() == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_bmi088_device_start(&device, &rmec_board_bmi088) == RMEC_ERROR_HARDWARE);
+    CHECK(device.port == NULL);
     CHECK(prepares == 1U && releases == 2U);
     CHECK(atomic_load(&dmmc02_spi2.state) == RMEC_SPI_UNINITIALIZED);
 
     prepare_result = RMEC_OK;
-    CHECK(rmec_board_bmi088.start_bus() == RMEC_OK && prepares == 2U);
+    CHECK(rmec_board_bmi088.start_bus() == RMEC_OK && prepares == 1U);
+    CHECK(rmec_board_bmi088.prepare_bus() == RMEC_OK && prepares == 2U);
     CHECK(atomic_load(&dmmc02_spi2.state) == RMEC_SPI_READY);
-    rmec_board_bmi088.stop_bus();
+    CHECK(rmec_board_bmi088.stop_bus() == RMEC_OK);
     CHECK(releases == 3U && atomic_load(&dmmc02_spi2.state) == RMEC_SPI_UNINITIALIZED);
 
     prepare_result = RMEC_ERROR_HARDWARE;
     release_result = RMEC_ERROR_TIMEOUT;
-    CHECK(rmec_board_bmi088.start_bus() == RMEC_ERROR_TIMEOUT);
+    CHECK(rmec_bmi088_device_start(&device, &rmec_board_bmi088) == RMEC_ERROR_HARDWARE);
+    CHECK(device.port == &rmec_board_bmi088 && device.sensor.binding == NULL);
     CHECK(atomic_load(&dmmc02_spi2.state) == RMEC_SPI_FAULTED);
-    CHECK(rmec_board_bmi088.start_bus() == RMEC_ERROR_BUSY);
+    CHECK(rmec_bmi088_device_start(&device, &rmec_board_bmi088) == RMEC_ERROR_BUSY);
     CHECK(prepares == 3U && releases == 4U);
+    CHECK(rmec_bmi088_device_stop(&device) == RMEC_ERROR_TIMEOUT && device.port != NULL);
+    release_result = RMEC_OK;
+    CHECK(rmec_bmi088_device_stop(&device) == RMEC_OK && device.port == NULL);
+    CHECK(releases == 6U && atomic_load(&dmmc02_spi2.state) == RMEC_SPI_UNINITIALIZED);
     return 0;
 }
