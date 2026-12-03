@@ -1,0 +1,57 @@
+#include "stm32f407_i2c.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
+#define CHECK(condition)                                                                           \
+    do {                                                                                           \
+        if (!(condition)) {                                                                        \
+            fprintf(stderr, "%d: %s\n", __LINE__, #condition);                                     \
+            exit(1);                                                                               \
+        }                                                                                          \
+    } while (0)
+
+RCC_TypeDef mock_rcc;
+uint32_t SystemCoreClock;
+uint32_t mock_primask;
+
+int main(void)
+{
+    GPIO_TypeDef scl = {.IDR = 1U << 8U};
+    GPIO_TypeDef sda = {.IDR = 1U << 9U};
+    I2C_TypeDef peripheral = {
+        .CR1 = I2C_CR1_PE | I2C_CR1_ACK | I2C_CR1_POS,
+        .SR1 = I2C_SR1_AF,
+        .SR2 = I2C_SR2_MSL | I2C_SR2_BUSY,
+    };
+    const stm32f407_i2c_binding_t binding = {
+        .instance = &peripheral,
+        .reset_mask = 1U << 23U,
+        .scl = {.port = &scl, .pin = 8U},
+        .sda = {.port = &sda, .pin = 9U},
+    };
+    const rmec_i2c_backend_t *backend = &stm32f407_i2c_backend;
+    const rmec_i2c_reason_t reason = RMEC_I2C_REASON_ADDRESS_NACK;
+
+    CHECK(backend->abort(&binding, reason, false) == RMEC_ERROR_BUSY);
+    CHECK(peripheral.CR1 == (I2C_CR1_PE | I2C_CR1_STOP));
+
+    /* Model a STOP still on the bus, with a new SR1 flag latched. */
+    peripheral.SR1 = I2C_SR1_BERR;
+    CHECK(backend->abort(&binding, reason, false) == RMEC_ERROR_BUSY);
+    CHECK(peripheral.CR1 == (I2C_CR1_PE | I2C_CR1_STOP));
+    CHECK(peripheral.SR1 == I2C_SR1_BERR);
+
+    mock_rcc.APB1RSTR = 1U << 21U;
+    CHECK(backend->abort(&binding, reason, true) == RMEC_ERROR_HARDWARE);
+    CHECK(mock_rcc.APB1RSTR == (1U << 21U));
+    CHECK(peripheral.CR1 == (I2C_CR1_PE | I2C_CR1_STOP));
+    CHECK(mock_primask == 0U);
+
+    peripheral.CR1 = I2C_CR1_PE | I2C_CR1_START | I2C_CR1_ACK;
+    peripheral.SR1 = I2C_SR1_AF;
+    CHECK(backend->abort(&binding, reason, false) == RMEC_ERROR_BUSY);
+    CHECK(peripheral.CR1 == (I2C_CR1_PE | I2C_CR1_START | I2C_CR1_ACK));
+    CHECK(peripheral.SR1 == I2C_SR1_AF);
+    return 0;
+}
