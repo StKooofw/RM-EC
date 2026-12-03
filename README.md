@@ -162,6 +162,6 @@ For a source candidate that includes the isolated Robot + BMI088 profiles, add `
 
 常规 RTOS 镜像默认启用 `RMEC_CPU_PROFILE`。Bootstrap 每约 1 秒从 FreeRTOS 任务表采样，包括 Idle 和当前镜像启用的任务。`rmec_cpu_profile` 最多容纳 16 项。`permille` 是该任务两次累计周期差除以同窗 DWT 总周期差后乘 1000、向下取整。`UINT32_MAX` 代表首窗、新任务、空窗或不一致的窗口。DWT 32 位差值扩展为 64 位累计值，相邻取样必须短于一次硬件计数回绕。中断时间可能归到被中断的任务。
 
-暂停目标后，在 GDB 执行固件同版本的 `source tools/debug/robot-diagnostics.gdb`。`rmec-task-profile` 导出任务名、占用和栈余量。正式机器人用 `rmec-robot-log` 按写入顺序导出最近 16 条完整记录，可交给 `engineering.py timeline`。收到 `Robot log write in progress` 时，恢复运行后重新暂停并导出。诊断经 SWD 内存读取，可在 `robot.log` 检查离线和恢复状态转换。
+暂停目标后，在 GDB 执行固件同版本的 `source tools/debug/robot-diagnostics.gdb`。`rmec-task-profile` 导出任务名、占用和栈余量。正式机器人用 `rmec-robot-log` 按写入顺序导出最近 16 条完整记录，可交给 `engineering.py timeline`。收到 `Robot log write in progress` 时，恢复运行后重新暂停并导出。保留条数或记录长度超出缓冲区容量时，导出命令报告原因并跳过整次输出。诊断经 SWD 内存读取，可在 `robot.log` 检查离线和恢复状态转换。
 
 ADC 和 RS485 的独立候选、资源所有权及验证范围见 [ADC、TIM 与 RS485](docs/modules/adc_rs485.md)。工作区快照的 `git_base` 表示起点提交。采用 `--commit` 的源码包由所选提交、版本和归档 SHA-256 共同标识。正式 tag 由团队发布流程创建。
