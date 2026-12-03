@@ -122,7 +122,33 @@ python tools/team/release.py pack out/team/RM-EC-source.zip --version A-engineer
 python tools/team/release.py verify out/team/RM-EC-source.zip --check-commit $sha --rebuild out/team/release-rebuild
 ```
 
-`--commit` reads the allowlist and exact source bytes from the selected Git tree, including when another commit is checked out. `--check-commit` verifies the archive's source set, contents and toolchain metadata against the specified local commit before extraction. A recipient without Git history can still verify the supplied SHA-256 and rebuild from the ZIP. Plain `pack` continues to capture a working-tree candidate.
+`--commit` 从指定 Git 提交读取清单和源文件。`--check-commit` 在解包前对照本地可信提交，核对文件集合、正文摘要和工具链元数据。普通 `pack` 仍打包当前工作区。
+
+#### 仅收到源码包时复建
+
+从发布记录取得源码提交和可信 ZIP SHA-256。将 `RM-EC-source.zip` 与同名 `.zip.sha256` 放在工作目录，安装上文的构建工具并打开已加载 MSVC 环境的 PowerShell。复建 ARM 时仍须安装 Git 命令行以下载固定依赖。
+
+```powershell
+$archive = (Resolve-Path -LiteralPath '.\RM-EC-source.zip').Path
+$expectedSha = '<发布记录中的 64 位 ZIP SHA-256>'
+if ($expectedSha -notmatch '^[0-9a-fA-F]{64}$' -or
+    (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ine $expectedSha) {
+    throw '源码包 SHA-256 与发布记录不符'
+}
+
+$bootstrap = Join-Path $PWD.Path 'rmec-release-bootstrap'
+$rebuild = Join-Path $PWD.Path 'rmec-release-rebuild'
+if ((Test-Path -LiteralPath $bootstrap) -or (Test-Path -LiteralPath $rebuild)) {
+    throw '请使用尚无 bootstrap 和 rebuild 子目录的工作目录'
+}
+
+Expand-Archive -LiteralPath $archive -DestinationPath $bootstrap
+$releaseTool = Join-Path $bootstrap 'tools/team/release.py'
+python $releaseTool verify $archive --rebuild $rebuild
+if ($LASTEXITCODE -ne 0) { throw '源码包复建失败' }
+```
+
+将发布记录的提交、ZIP 摘要、复建日志和产物摘要一并归档。此流程以可信 ZIP 摘要确认收到的包。需要独立对照 Git 提交时，在有该提交的仓库按上文运行 `--check-commit`。
 
 For a source candidate that includes the isolated Robot + BMI088 profiles, add `--with-robot-bmi088` to `release.py pack`. The ZIP records the admitted profile IDs, presets, dedicated build directories and configure options. A full `verify --rebuild` runs the base matrix plus six mixed builds. These cover both boards in Debug, ordinary Release and Release with debugger types. Verification requires fresh System Core prelink and postlink reports, verifies the output hashes, and checks that adding debugger symbols leaves each board's Release HEX unchanged. Existing ZIPs retain the base matrix. `--host-only` still runs Host tests only. Physical board acceptance remains separate.
 
