@@ -151,3 +151,20 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。两板 Tick、UART 和 PWM 的 Timer 所有权各自明确。Board C 的 UART V1 读 HAL TIM7 时基，RGB PWM 使用 TIM5 三个通道。MC02 的 UART V1 私有 TIM5、HAL TIM23 与 PWM TIM12 具有各自的配置和释放约束。本包使用已注册的 `RMEC_ADC_BENCH` 诊断入口。
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
+
+## 2026-12-03 Board C CAN 控制器内环回
+
+基线与来源：
+
+- 当前 `develop`：`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。
+- 板端 CAN Debug/Release 固件源码：`151eb6d9b9280b7207611f55700011abea9b2f7e`。
+- 试验与 ACK 证据工具：PR #87 head `7ca816e862b37aac756839668f501588e25f6a94`，base `develop`，PR 仍 OPEN。
+- 探针：Board C Horco 序列号 `8147221232`（当前 Windows 枚举 COM5）、CMSIS-DAP FW 2.1.0、250 kHz。板卡身份 STM32F407、1 MiB，现场执行器和外设断开。另一个 Horco 序列号 `0340448332` 当前枚举 COM11，只读检测为 Cortex-M7/H7。按探针序列号和 MCU 身份识别，不依赖可能变化或误记的 COM 映射。
+
+CAN Debug HEX SHA-256 为 `4ddbcf4a48268ea4cfcbb3fe8a10d8e0cec72eb3ed5eda0a37316dab335701da`，Release HEX 为 `6a7a8ae86dd3f8c7ed27b65fcfc312dd4bef9f0a5a0476819ade244b67c023e8`。两候选仅覆盖 Sector 0/1。写前先对照逐扇区恢复镜像；Debug 写入后的两轮全量 S0/S1 读回均与 Debug 候选逐字节一致，S2 与保全副本一致。Robot Release 恢复后 S0/S1 与原有 Robot Release 预期、写前归档一致，S2 未改变，并完成 1.2 s 静默运行采样。
+
+Debug 和 Release 两个 CAN 候选分别执行板端 command 2 内环回，每项 16/16 TX accepted/enqueued/controller-terminal/sent 和 16/16 RX。报告均为 `command_status=OK`、`restore_status=OK`、零 TX error/failure/unconfirmed/cancelled/fault，无 Bus-Off，并回到 silent。板端报告 SHA-256：Debug `1d3feaaf3944efe21b6b46cde5921c3979be8e30a61b4718928ed9a95c1e34ad`，Release `075e14f88abb314fd2d4cf6ac1194246d11a0c4b220196158f0c2e4cc190c49a`。
+
+Release 写后第一次完整读回遭遇 CMSIS-DAP transfer count/command mismatch，未能完成。原始会话保留。之后完整读回重试匹配 Release 预期 S0/S1 及保全的 S2，内容逐字节一致，探针链路根因仍为 **UNKNOWN**。因记录到传输异常，本轮没有继续执行额外 Flash 写入或 Robot Release 恢复。当前 Board C 留在已验证的 CAN bench Release 静默镜像。该异常未妨碍软件及本轮 CAN 内环回结果，但当前后续 Flash 写入待按门禁要求复核。
+
+此项只验证 MCU bxCAN 控制器内环回，不是外部 CAN 线路、物理 ACK 或真实设备验收。Board C 外部 CAN **HARDWARE VERIFICATION PENDING**，MC02 新镜像写入仍按 Issue #18 **BLOCKED**。所有原始日志、候选 ELF/MAP/HEX、完整扇区读回、比较 JSON、报告快照及命令配置位于外置 `D:/RM-EC-evidence/2026-12-03-dual-board-live-20261203-103454/` 和 `D:/RM-EC-evidence/2026-12-03-can-active-tx-audit/`。
