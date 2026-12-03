@@ -24,7 +24,9 @@ Board C 沿用已验证的 Horco 250 kHz 和指定探针序列号。读回遇到
 
 双板 Topic 工装见 [PR #21](https://github.com/StKooofw/RM-EC/pull/21)。2026-12-04（UTC+08:00）Board C 使用 `216eed9c6555194a9fb50f4925da9713d35fd75c` 的 `f407-topic-debug` 实测 **PASS**。HEX SHA-256 为 `d3d45d590ac19a60500bc2830adf26dec92bb1e9537f9bb66faab2d307ed080a`。两路订阅者均读到合并通知后的最新值 11，随后报告过期和超时，最终重新收到值 29。HAL 时基的超时与恢复记录分别为 91 ms 和 171 ms，两路错误计数均为零。
 
-写入及 Verify 覆盖 S0/S1，独立会话整扇区核对了候选内容和保全的 S2。回退到 CAN bench Release 后，S0–S2 与本次写前数据一致，复位后确认静默运行。原始证据保留了 GDB 字符编码告警和完整的两路记录。证据清单 SHA-256 为 `efe0c6b0f0a84375ac0e440c8776f3fb6a96bf8fb06d47d1cf45a36410f07977`。Board C Topic Release 和 MC02 Topic **NOT TESTED**，MC02 写入按 #18 保持 **BLOCKED**。
+Debug 写入及 Verify 覆盖 S0/S1，独立会话整扇区核对了候选内容和保全的 S2。回退到 CAN bench Release 后，S0–S2 与本次写前数据一致，复位后确认静默运行。原始证据保留了 GDB 字符编码告警和完整的两路记录。证据清单 SHA-256 为 `efe0c6b0f0a84375ac0e440c8776f3fb6a96bf8fb06d47d1cf45a36410f07977`。
+
+同一源码的标准 `f407-topic-release` 实测 **PASS**，HEX SHA-256 为 `a668d0bef430108446032f569331275c4ef055ad7d034c4dd8715827594dbdc2`。标准 ELF 重导出 HEX 与烧录文件一致。按 ELF 符号地址采集两路结果及诊断缓冲原始字节，两路均得到值 11、91 ms 超时、171 ms 收到值 29 并恢复，错误数为零。Release 只擦写 S0，写后新会话验证候选 S0 及保全的 S1/S2。回退 CAN bench Release 后，S0–S2 匹配写前数据，复位后确认静默运行，HAL 和 RTOS 时基均推进 644 ms。证据清单 SHA-256 为 `acab976860e8e17ae621b000ceb0d9979097dcf610d2b41d14261485fa1ff6ef`。MC02 Topic **NOT TESTED**，MC02 写入按 #18 保持 **BLOCKED**。
 
 ## 2026-12-04 Board C 静默 Robot／BMI088 Release 实板复测
 
