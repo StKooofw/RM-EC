@@ -12,6 +12,7 @@ from system_core_gate import (
     reject_reverse_symbol_dependencies,
     verify_diagnostic_entry_relocations,
     verify_layer_objects,
+    verify_mixed_startup_argument,
     verify_runtime_options,
 )
 
@@ -198,3 +199,44 @@ class MixedReleaseFlagTests(unittest.TestCase):
                     with patch("system_core_gate.object_compile_commands", return_value=[("Ninja", ninja)]):
                         with self.assertRaises(ContractError):
                             verify_runtime_options(args, {"command": registered}, flags)
+
+
+class MixedStartupArgumentTests(unittest.TestCase):
+    def test_board_c_uses_descriptor_in_r2_even_after_system_init(self):
+        main = """8000578 <main>:
+ 8000578: b510 push {r4, lr}
+ 800057a: 4c05 ldr r4, [pc, #20] @ (8000590 <main+0x18>)
+ 800057c: 4905 ldr r1, [pc, #20] @ (8000594 <main+0x1c>)
+ 800057e: 4620 mov r0, r4
+ 8000580: f007 fe30 bl 80081e4 <rmec_system_init>
+ 8000584: 4a04 ldr r2, [pc, #16] @ (8000598 <main+0x20>)
+ 8000586: 4601 mov r1, r0
+ 8000588: 2300 movs r3, #0
+ 800058a: 4620 mov r0, r4
+ 800058c: f7ff ff0e bl 80003ac <board_c_rtos_start>
+ 8000590: 20000f00 .word 0x20000f00
+ 8000594: 08008aa4 .word 0x08008aa4
+ 8000598: 08008ad8 .word 0x08008ad8
+"""
+        symbols = "08008ad8 t application\n"
+        verify_mixed_startup_argument(main, symbols, "board_c")
+        for wrong in (main.replace("2300 movs r3, #0", "2200 movs r2, #0"),
+                      main.replace(".word 0x08008ad8", ".word 0x08008aa4"),
+                      main.replace("2300 movs r3, #0", "2301 movs r3, #1")):
+            with self.assertRaisesRegex(ContractError, "does not pass"):
+                verify_mixed_startup_argument(wrong, symbols, "board_c")
+
+    def test_mc02_rejects_loading_descriptor_but_passing_null(self):
+        main = """80004f4 <main>:
+ 80004f4: 2100 movs r1, #0
+ 80004f6: 4802 ldr r0, [pc, #8] @ (8000500 <main+0xc>)
+ 80004f8: b508 push {r3, lr}
+ 80004fa: f7ff ff99 bl 8000430 <dmmc02_rtos_start>
+ 80004fe: bf00 nop
+ 8000500: 0800b31c .word 0x0800b31c
+"""
+        symbols = "0800b31c r robot_application\n"
+        verify_mixed_startup_argument(main, symbols, "dmmc02")
+        wrong = main.replace("b508 push {r3, lr}", "2000 movs r0, #0")
+        with self.assertRaisesRegex(ContractError, "does not pass"):
+            verify_mixed_startup_argument(wrong, symbols, "dmmc02")
