@@ -32,7 +32,7 @@ Board C 与 MC02 的命令 3 固件候选编入一次性试次序号。调试器
 
 命令前将上次报告存档，清除上一报告后进入 CAN bench，确认当前无待发请求。记录分析仪与对端开始/结束时间以及当前 CAN generation。生成一次性序号并用调试器写入 `rmec_can_validation_sequence`，随后写 `rmec_can_validation_command = 3`。例如使用 `set variable rmec_can_validation_sequence = 0xC0FFEE01` 和 `set variable rmec_can_validation_command = 3`。等待该命令完成且 `running == false`。取得同一命令号的两个稳定偶数报告快照，确认其间 snapshot 推进。只在新 `command_number`、一个受理请求及一个完整控制器终态均核实时判定。命令 3 完成后 CAN 恢复为静默模式。
 
-规范输入由 `tools/team/can_active_tx_audit.py` 对账。分析仪 CSV 固定列为 `attempt,elapsed_us,can_id,id_format,frame_type,dlc,data_hex,ack_slot`，每行一笔线侧 TX 尝试。attempt 连续编号，时间按分析仪微秒时钟单调递增，`ack_slot` 为 `dominant` 或 `recessive`。对端接收 CSV 固定列为 `elapsed_us,can_id,id_format,frame_type,dlc,data_hex`，记录适配器实际收到的帧。对端时钟需使用分析仪共同基准，或按已验证的时钟偏差换算，同时保留原始时间戳与换算说明。板端 JSON 使用 `rmec-can-active-tx-report/v1`，含同一完整 command 3 的两个 stable snapshots、与 CSV 共用的 `window`、试次序号、tx ticket 和终态。运行方式如下。
+规范输入由 `tools/team/can_active_tx_audit.py` 对账。分析仪 CSV 固定列为 `attempt,elapsed_us,can_id,id_format,frame_type,dlc,data_hex,ack_slot`，每行一笔线侧 TX 尝试。attempt 连续编号，时间按分析仪微秒时钟单调递增，`ack_slot` 为 `dominant` 或 `recessive`。对端接收 CSV 固定列为 `elapsed_us,origin,can_id,id_format,frame_type,dlc,data_hex`，每行须显式标注匹配 `--peer-name` 的适配器，记录实际收到的帧。对端时钟需使用分析仪共同基准，或按已验证的时钟偏差换算，同时保留原始时间戳与换算说明。板端 JSON 使用 `rmec-can-active-tx-report/v1`，含同一完整 command 3 的两个 stable snapshots、与 CSV 共用的 `window`、试次序号、tx ticket 和终态。运行方式如下。
 
 ```powershell
 python tools/team/can_active_tx_audit.py --mode ack `
@@ -99,7 +99,7 @@ python tools/team/can_silent_audit.py `
 | --- | --- |
 | 静默与过滤，`1`，开机默认 | 先用单发对端和监听器确认匹配帧的 ACK 槽保持隐性。再增加独立 ACK 节点，混发 `0x6a0/0x6a1` 合法标准数据帧、`0x6a2` 标准数据帧、同基 ID 扩展帧及远程帧。以对端实际发出的帧数对照 `rx_probe`/`rx_peer` 精确计数。预期 `rx_unexpected`、`rx_bad_payload`、`rx_out_of_order` 和板端 `tx_accepted` 均为 0。 |
 | 静默内部环回，`2` | 独立监听器观察板端无外发信号。`tx_accepted`、`tx_enqueued`、`tx_terminal`、`tx_controller_terminal`、`tx_sent` 和 `rx_probe` 各为 16，`tx_ack` 为 0。最后 RX 序号为 15，`rx_peer`、`rx_unexpected`、`rx_bad_payload`、`rx_out_of_order` 和 `tx_errors` 为 0，`restore_status` 为 `RMEC_OK`。窗口上限 100 ms。 |
-| 物理 ACK，`3` | 启用唯一 ACK 对端后发一帧。对端确认 `0x6a0`、DLC 8、序号 0，监听器捕获显性 ACK 槽。板端受理、入队、控制器终态、`tx_sent`、`tx_ack` 各为 1。以 listen-only 对端另跑一次单发，保留错误或未确认终态和无显性 ACK 的对照；用分析仪核对每个被受理请求的线路尝试。一次缺 ACK 无法满足下述 bus-off 判据。 |
+| 物理 ACK，`3` | 在命令前给一次性试次序号，再启用唯一 ACK 对端并发一帧 `0x6a0`、DLC 8。监听器捕获显性 ACK 槽，对端按同一序号确认收帧。板端受理、入队、控制器终态、`tx_sent`、`tx_ack` 各为 1。以 listen-only 对端另跑一个新的序号，保留超时失败/未确认终态和无显性 ACK 的对照；用分析仪核对每个被受理请求的线路尝试。一次缺 ACK 无法满足下述 bus-off 判据。 |
 | RX 负载与过载，`1` / `4` | 用递增序号的匹配帧逐级提高实际输入帧率，保存持续时间、线速利用率、帧数、序号和 `rx_budget_hits`。指定负载点只有在观察到零溢出、零序号错位及收发计数一致时记录通过。`4` 暂停读取 250 ms，板保持静默。在暂停期间输入明显超过目标 FIFO 深度的一批连续帧。核对 `rx_read_paused_ms` 至 `rx_read_resumed_ms`、`can.rx_overrun_events` 增加、RX epoch 改变和 `rx_resync_steps` 非零。先停止注入并等待读空，再发送一批新序号，确认恢复接收。溢出计数记录锁存事件次数。精确丢帧数须根据完整线侧序号独立核算。 |
 | 实际 bus-off 与显式恢复，`5` → `6` → 新 RX → 可选 `3` | `5` 在隔离故障台架最多提交 256 个独立请求，发送窗最多 1000 ms，每个请求的等待窗 20 ms。验证用独立故障夹具具备可重复使被测控制器进入 bus-off 的能力。保存总线轨迹、控制器 `ESR.BOFF` 或 `PSR.BO`/`IR.BO` 证据及板端 `bus_off_detected_ms`、`bus_off_generation`、`FAULTED`、受理数与终态数。移除故障后先保持空闲，确认代次不自行推进、无重发。保存故障报告后使用 `6`，确认 stop、deinit、init、start 成功且新代次静默，并记录恢复耗时和代次。保持命令 6 的恢复报告不变，在恢复后的静默代次输入新序号帧，确认 `recovery_generation` 未变、记录 `recovery_rx_first_ms` 后保存该报告。可选地再使用 `3` 验证后续新代次单帧 ACK。命令 3 会开启新的报告，因此必须先保存命令 6 的恢复 RX 证据。故障解除至首个有效 RX/ACK 的线侧延时仍由外部采集时钟核算。故障夹具缺失或未观察到实际 bus-off 时，该项保持待验。 |
 

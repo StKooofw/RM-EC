@@ -81,7 +81,7 @@ class ActiveTxAuditTests(unittest.TestCase):
             writer = csv.DictWriter(stream, fieldnames=PEER_COLUMNS, lineterminator="\n")
             writer.writeheader()
             for index, data in enumerate(frames, start=1):
-                writer.writerow({"elapsed_us": 200 + index * 10, "can_id": "0x6a0",
+                writer.writerow({"elapsed_us": 200 + index * 10, "origin": "peer-adapter-a", "can_id": "0x6a0",
                                  "id_format": "standard", "frame_type": "data", "dlc": len(data),
                                  "data_hex": data.hex()})
 
@@ -127,6 +127,11 @@ class ActiveTxAuditTests(unittest.TestCase):
         self.assertIn("named peer must receive exactly one matching frame", self.run_audit()["failures"])
         self.write_peer([frame(1)])
         with self.assertRaisesRegex(ValueError, "board report"):
+            self.run_audit()
+        self.write_peer([frame()])
+        self.peer.write_text(self.peer.read_text(encoding="utf-8").replace(
+            "peer-adapter-a", "other-adapter"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "declared peer"):
             self.run_audit()
         self.write_peer([frame()])
         report = board_report(link_ack=False, outcome=2)

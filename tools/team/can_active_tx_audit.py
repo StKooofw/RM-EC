@@ -12,7 +12,7 @@ UINT32_MAX = 0xFFFFFFFF
 TX_ID = 0x6A0
 PAYLOAD_PREFIX = bytes((0x52, 0x4D, 0xEC, 0x04))
 ATTEMPT_COLUMNS = ("attempt", "elapsed_us", "can_id", "id_format", "frame_type", "dlc", "data_hex", "ack_slot")
-PEER_COLUMNS = ("elapsed_us", "can_id", "id_format", "frame_type", "dlc", "data_hex")
+PEER_COLUMNS = ("elapsed_us", "origin", "can_id", "id_format", "frame_type", "dlc", "data_hex")
 
 
 def sha256_file(path):
@@ -29,7 +29,7 @@ def uint(value, label, maximum=UINT32_MAX):
     return value
 
 
-def read_capture(path, columns, label, allow_empty=False):
+def read_capture(path, columns, label, allow_empty=False, expected_origin=None):
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as stream:
             reader = csv.DictReader(stream)
@@ -47,6 +47,8 @@ def read_capture(path, columns, label, allow_empty=False):
                 if stamp > 0xFFFFFFFFFFFFFFFF or stamp < previous:
                     raise ValueError(f"{label} row {number} timestamp is invalid or goes backwards")
                 previous = stamp
+                if expected_origin is not None and row["origin"] != expected_origin:
+                    raise ValueError(f"{label} row {number} is not from declared peer {expected_origin!r}")
                 can_id = row["can_id"]
                 if not re.fullmatch(r"0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)", can_id):
                     raise ValueError(f"{label} row {number} CAN ID must be hexadecimal")
@@ -145,7 +147,8 @@ def audit(analyzer_path, peer_path, board_path, raw_analyzer_path, raw_peer_path
     if not analyzer_source.strip() or not peer_name.strip():
         raise ValueError("analyzer source and peer name declarations must not be empty")
     attempts = read_capture(analyzer_path, ATTEMPT_COLUMNS, "analyzer attempts")
-    peer_frames = read_capture(peer_path, PEER_COLUMNS, "peer receive log", allow_empty=True)
+    peer_frames = read_capture(peer_path, PEER_COLUMNS, "peer receive log",
+                               allow_empty=True, expected_origin=peer_name)
     report, (start, end), expected_sequence = read_board_report(board_path)
     for label, path, original in (("analyzer", analyzer_path, raw_analyzer_path),
                                   ("peer", peer_path, raw_peer_path)):
