@@ -502,9 +502,14 @@ def main():
         parser.error("--peer-records requires --peer-raw")
     try:
         board, board_bytes, board_source = load_input(args.board, args.board_raw)
-        peer, _, peer_source = load_input(args.peer, args.peer_raw)
+        peer, peer_bytes, peer_source = load_input(args.peer, args.peer_raw)
         records, records_source = None, None
         if args.peer_records is not None:
+            sources = (args.board, args.peer, args.board_raw, args.peer_records)
+            if any(path is not None and args.peer_raw.samefile(path) for path in sources):
+                raise ValueError("original peer capture must be a separate file from other evidence inputs")
+            if not peer_bytes:
+                raise ValueError("original peer capture is empty")
             records, _, records_source = load_input(args.peer_records, None)
             if records["original_sha256"] != peer_source["original"]["sha256"]:
                 raise ValueError("decoded peer export does not identify the supplied original capture")

@@ -343,6 +343,15 @@ class P4AuditTest(unittest.TestCase):
             self.assertIn("does not identify", run({**export, "original_sha256": "0" * 64}, 2))
             self.assertIn("same session", run({**export, "session": "other-boot"}, 2))
 
+            peer_raw.write_bytes(b"")
+            empty_capture = {**export, "original_sha256": hashlib.sha256(b"").hexdigest()}
+            self.assertIn("original peer capture is empty", run(empty_capture, 2))
+
+            for reused in (board_path, peer_path, board_raw, export_path):
+                with self.subTest(reused=reused.name):
+                    command[command.index("--peer-raw") + 1] = str(reused)
+                    self.assertIn("original peer capture must be a separate file", run(export, 2))
+
 
 if __name__ == "__main__":
     unittest.main()
