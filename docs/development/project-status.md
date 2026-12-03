@@ -21,6 +21,10 @@
 
 2026-12-03 通过 Horco 序列号 `8147221232`（Windows 设备父节点核验为 COM11）连接的 STM32F407 识别 Board C，Flash 为 1 MiB，现场确认供电且执行器和外设断开，但未记录 VTref/3.3 V 数值。另一只序列号 `0340448332`（Windows 设备父节点核验为 COM5）只读识别为 Cortex-M7/H7。CAN bench Debug 与 Release 均在实体 bxCAN 控制器执行内环回 command 2，16/16 TX 终态与 16/16 RX，无软件报告错误并恢复静默。Issue #15 尚无外部 CAN 对端、端接及 ACK 槽采样证据，保持开放。Release 候选写后的一次读回会话出现传输错误，后续完整读回与候选相符，异常根因 UNKNOWN；当前 Board C 留在已核验的 CAN bench Release 静默镜像，正式 Robot Release 不是现运行镜像。后续 Flash 写入待异常独立复核。详细镜像哈希、扇区比较和原始日志见[硬件验收记录](HARDWARE_ACCEPTANCE.md#2026-12-03-board-c-can-内环回实测)及[执行日志](../architecture/execution-log.md#2026-12-03-board-c-can-控制器内环回)。MC02 Issue #18 写入仍 **BLOCKED**。
 
+## 2026-12-03 Issue #15 物理 ACK 单帧软件证据工具
+
+从 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 单独开发 CAN command 3 唯一试次序号和物理 ACK 后处理对账。此工作包只增强验收工具，不修改 CAN 公共组件或板级驱动。Host CTest 与双板 Debug 镜像完成回归，工程 Python 审计与原有静默 CAN 审计各自记录。Board C、DM-MC02 真实 ACK 槽和 peer RX 尚 **NOT TESTED**，按 [现场验收卡](../architecture/ra04-can-bench-validation.md#命令-3-单帧发送ack-槽和对端接收对账)准备物理采证。Issue #18 MC02 Flash 写入继续 **BLOCKED**。
+
 ### #13 通用诊断输出验证
 
 #64 已将双板 Topic 和 INFRA 的通用服务接入 `rmec_middleware`。仓库内 `rmec_middleware_dji` 的直接消费者是 Host 旧服务测试和独立 ARM 验证，Board C CAN capture/drop 仍使用旧服务源码。旧 C 接口保留。

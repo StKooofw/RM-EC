@@ -13,6 +13,7 @@ static TickType_t tick = INITIAL_TICK;
 static rmec_can_mode_t controller_mode;
 static rmec_can_hw_tx_t controller_tx;
 static rmec_can_frame_t fifo;
+static rmec_can_frame_t last_tx_frame;
 static bool rx_pending, peer_ack, inject_bus_off;
 static bool recovery_bad_sent;
 static bool repeated_recovery_rx_sent;
@@ -57,6 +58,7 @@ static rmec_status_t enqueue(void *context, const rmec_can_frame_t *frame)
 {
     (void)context;
     CHECK(controller_mode != RMEC_CAN_SILENT && frame->id == PROBE_ID && frame->length == 8U);
+    last_tx_frame = *frame;
     ++submissions;
     if (controller_mode == RMEC_CAN_INTERNAL_LOOPBACK) {
         CHECK(!rx_pending);
@@ -167,17 +169,25 @@ void vTaskDelay(TickType_t ticks)
         CHECK(evidence.tx_accepted == 16U && evidence.tx_terminal == 16U && evidence.tx_enqueued == 16U);
         CHECK(evidence.tx_controller_terminal == 16U && evidence.tx_sent == 16U && evidence.tx_ack == 0U);
         CHECK(evidence.rx_probe == 16U && evidence.rx_last_sequence == 15U && evidence.rx_out_of_order == 0U);
+        rmec_can_validation_sequence = 0x10203040U;
         issue(ACTIVE_ONCE);
         break;
     case 3:
-        CHECK(evidence.tx_accepted == 1U && evidence.tx_terminal == 1U && evidence.tx_enqueued == 1U);
+        CHECK(evidence.tx_accepted == 1U && evidence.tx_terminal == 1U &&
+              evidence.tx_enqueued == 1U);
         CHECK(evidence.tx_unconfirmed == 1U && evidence.tx_sent == 0U && evidence.tx_ack == 0U);
+        CHECK(evidence.tx_sequence_base == 0x10203040U && evidence.tx_last_sequence == 0x10203040U);
+        CHECK(last_tx_frame.data[4] == 0x40U && last_tx_frame.data[5] == 0x30U &&
+              last_tx_frame.data[6] == 0x20U && last_tx_frame.data[7] == 0x10U);
         peer_ack = true;
         issue(ACTIVE_ONCE);
         break;
     case 4:
         CHECK(evidence.tx_sent == 1U && evidence.tx_ack == 1U && evidence.last_tx.link_ack);
         CHECK(evidence.tx_last_ticket.generation == evidence.start_generation);
+        CHECK(evidence.tx_last_sequence == 0x10203040U);
+        CHECK(evidence.last_tx.ticket.generation == evidence.tx_last_ticket.generation &&
+              evidence.last_tx.ticket.request == evidence.tx_last_ticket.request);
         issue(HOLD_RX);
         break;
     case 5:

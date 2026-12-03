@@ -49,6 +49,7 @@ typedef struct {
     uint32_t rx_last_sequence, rx_first_ms, rx_last_ms, rx_budget_hits;
     uint32_t rx_hardware_errors, rx_resync_steps, rx_last_empty_ms;
     uint32_t rx_read_paused_ms, rx_read_resumed_ms;
+    uint32_t tx_sequence_base;
     uint32_t tx_accepted, tx_terminal, tx_enqueued, tx_controller_terminal, tx_sent, tx_ack;
     uint32_t tx_errors, tx_last_sequence;
     uint32_t tx_failed, tx_unconfirmed, tx_cancelled, tx_fault;
@@ -59,6 +60,8 @@ typedef struct {
 /* Write one aligned word from the debugger after running becomes false.
  * Read the report between equal, even snapshot values while the target runs. */
 volatile uint32_t rmec_can_validation_command;
+/* Set to a unique trial sequence before command 3 to bind the line trace. */
+volatile uint32_t rmec_can_validation_sequence;
 volatile can_validation_report_t rmec_can_validation_report;
 
 static rmec_can_instance_t instance;
@@ -225,7 +228,7 @@ static void probe(rmec_can_mode_t mode, uint32_t limit, uint32_t window_ms)
         const uint32_t now = now_ms();
         const bool in_window = now - begin < window_ms;
         if (in_window && report.tx_accepted < limit && report.tx_accepted == report.tx_terminal) {
-            report.tx_last_sequence = report.tx_accepted;
+            report.tx_last_sequence = report.tx_sequence_base + report.tx_accepted;
             const rmec_can_frame_t frame = probe_frame(report.tx_last_sequence);
             const rmec_status_t status = rmec_can_instance_submit(&instance, &frame, now, TX_WAIT_MS,
                                                                  &report.tx_last_ticket);
@@ -262,12 +265,22 @@ static void run(uint32_t command)
     const bool bus_off_detected = previous_bus_off_detected;
     const uint32_t bus_off_detected_ms = previous_bus_off_detected_ms;
     const uint32_t bus_off_generation = previous_bus_off_generation;
-    report = (can_validation_report_t){.command_number = number, .command = command, .running = true,
-        .started_ms = now_ms(), .mode = report.mode, .stop_status = RMEC_ERROR_NOT_INITIALIZED,
-        .deinit_status = RMEC_ERROR_NOT_INITIALIZED, .init_status = RMEC_ERROR_NOT_INITIALIZED,
-        .start_status = RMEC_ERROR_NOT_INITIALIZED, .restore_status = RMEC_ERROR_NOT_INITIALIZED,
-        .bus_off_detected = bus_off_detected, .bus_off_detected_ms = bus_off_detected_ms,
-        .bus_off_generation = bus_off_generation};
+    report = (can_validation_report_t){
+        .command_number = number,
+        .command = command,
+        .running = true,
+        .started_ms = now_ms(),
+        .mode = report.mode,
+        .stop_status = RMEC_ERROR_NOT_INITIALIZED,
+        .tx_sequence_base = rmec_can_validation_sequence,
+        .deinit_status = RMEC_ERROR_NOT_INITIALIZED,
+        .init_status = RMEC_ERROR_NOT_INITIALIZED,
+        .start_status = RMEC_ERROR_NOT_INITIALIZED,
+        .restore_status = RMEC_ERROR_NOT_INITIALIZED,
+        .bus_off_detected = bus_off_detected,
+        .bus_off_detected_ms = bus_off_detected_ms,
+        .bus_off_generation = bus_off_generation,
+    };
     rx_sequence_initialized = false;
     remember_generation();
     publish();
