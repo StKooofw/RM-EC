@@ -137,11 +137,13 @@ class ActiveTxAuditTests(unittest.TestCase):
     def test_listen_only_negative_control_requires_no_ack_or_peer_receive(self):
         self.write_analyzer([("recessive", frame(), 200), ("recessive", frame(), 300)])
         self.write_peer([])
-        self.write_board(board_report(outcome=3, link_ack=False))
-        result = self.run_audit("listen-only")
-        self.assertTrue(result["passed"])
-        self.assertEqual(result["dominant_ack_slots"], 0)
-        self.assertEqual(result["peer_received_frames"], 0)
+        for outcome in (1, 2, 3):
+            with self.subTest(outcome=outcome):
+                self.write_board(board_report(outcome=outcome, link_ack=False))
+                result = self.run_audit("listen-only")
+                self.assertTrue(result["passed"])
+                self.assertEqual(result["dominant_ack_slots"], 0)
+                self.assertEqual(result["peer_received_frames"], 0)
 
     def test_listen_only_rejects_any_ack_or_peer_receive(self):
         self.write_analyzer([("dominant", frame(), 200)])

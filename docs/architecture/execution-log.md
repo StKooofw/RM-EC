@@ -2,7 +2,7 @@
 
 ## 2026-12-03 CAN command 3 ACK 证据关联
 
-Issue #15 另增只读后处理工具，用同一 32 位试次序号核对板端 command 3 ticket、normal-mode 控制器终态、逐笔线路 TX/ACK 槽记录和指定对端 RX。command 3 支持由调试器在命令启动前设置序号，默认仍从零开始，既有静默与内部环回工装语义不变。独立失败用例覆盖 listen-only、无 ACK、peer 缺帧/错序号、票据和报告窗口错误。
+Issue #15 另增只读后处理工具，用同一 32 位试次序号核对板端 command 3 ticket、normal-mode 控制器终态、逐笔线路 TX/ACK 槽记录和指定对端 RX。command 3 支持由调试器在命令启动前设置序号，默认仍从零开始，既有静默与内部环回工装语义不变。8 个独立 Host 用例覆盖 ACK、重试、listen-only 负对照、缺帧/错序号、错误票据和窗口。
 
 工具实现通过真实硬件试次仍 **NOT TESTED**。分析仪/对端导出格式须在物理台架上核实后才可接受线侧结论。MC02 #18 Flash 继续 **BLOCKED**。
 
