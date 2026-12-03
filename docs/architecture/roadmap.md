@@ -38,7 +38,7 @@
 |---|---|---|
 | 调试与备份 | Board C Horco 序列号 `8147221232` 取得 STM32F407 ID `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。2026-12-03 Windows 设备父节点核验该探针为 COM11，H7 Horco `0340448332` 为 COM5 | MC02 当前条件仅有 Horco。独立探针只读复核及 Flash 写路径复核待可用硬件 |
 | 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 当前双板 Robot 候选 **NOT TESTED**，MC02 新镜像实测依赖 #18 |
-| Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
+| Components | 2026-12-04 Board C `216eed9` 静默 Robot／BMI088 Release 的启动和持续采样实测 PASS。板载 ADC 和 I2C3 地址 NACK 恢复有历史证据 | MC02 新候选、Board C 姿态夹具及当前候选故障恢复待实板验收 |
 | Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | Board C 当前 Debug/Release 的 bxCAN 控制器内环回各通过 16/16。双板 CAN 外部线路和 MC02 P4 RS485 仍 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
 | Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |
 
