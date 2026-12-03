@@ -51,10 +51,12 @@ def line_timing(baud, decoded, *, board="dmmc02"):
     }
 
 
-def check_throughput(profile, timing, data, size, *, frames=0, result="PASS"):
+def check_throughput(profile, timing, data, size, *, frames=0, result="PASS",
+                     start_ms=100, end_ms=60100):
     inputs = {"raw": {"sha256": "decoded"}, "line_samples": {"sha256": "capture"}}
     report = {
-        "result": result, "snapshots": {"start": {"window": "test-window"}},
+        "result": result, "snapshots": {"start": {"window": "test-window", "sampled_ms": start_ms},
+                                        "end": {"sampled_ms": end_ms}},
         "expected": {"data_bytes": size, "referee_state_frames": frames},
     }
     return throughput(profile, timing, inputs, report, data)
@@ -192,7 +194,7 @@ class ReconcileTest(unittest.TestCase):
         self.assertEqual(check_throughput(profile, timing, b"", size, result="FAIL")["failures"],
                          ["stable byte and frame reconciliation failed"])
         gapped = {**timing, "last_stop_end_sample": 100 + size * 300}
-        self.assertEqual(check_throughput(profile, gapped, b"", size)["failures"],
+        self.assertEqual(check_throughput(profile, gapped, b"", size, end_ms=90100)["failures"],
                          ["effective 8N1 throughput outside tolerance"])
         wrong_baud = {**timing, "baud_end_sample": 310}
         self.assertEqual(check_throughput(profile, wrong_baud, b"", size)["failures"],
@@ -200,6 +202,22 @@ class ReconcileTest(unittest.TestCase):
         short = line_timing(115200, size - 1)
         self.assertEqual(check_throughput(profile, short, b"", size - 1)["failures"],
                          ["115200 workload shorter than 60 s or smaller than 691200 bytes"])
+
+    def test_throughput_requires_board_time_to_cover_line_activity(self):
+        size = 691200
+        profile = "referee-115200"
+        timing = line_timing(115200, size)
+        for end_ms in (100, 99, 100 + (1 << 31)):
+            with self.subTest(end_ms=end_ms):
+                with self.assertRaisesRegex(ValueError, "board sample time"):
+                    check_throughput(profile, timing, b"", size, end_ms=end_ms)
+        insufficient = check_throughput(profile, timing, b"", size, end_ms=58897)
+        self.assertEqual(insufficient["failures"], ["board snapshots do not cover the line activity interval"])
+        at_tolerance = check_throughput(profile, timing, b"", size, end_ms=58898)
+        self.assertEqual(at_tolerance["result"], "PASS")
+        wrapped = check_throughput(profile, timing, b"", size, start_ms=0xFFFFFF00, end_ms=59744)
+        self.assertEqual(wrapped["result"], "PASS")
+        self.assertEqual(wrapped["board_window_ms"], 60000)
 
     def test_921600_throughput_checks_board_workload_and_sequence(self):
         profile = "mc02-referee-921600"
@@ -225,6 +243,7 @@ class ReconcileTest(unittest.TestCase):
         for record, count in ((start, 0), (end, 1)):
             capture = record["capture"]
             capture["referee"] = capture.pop("dbus")
+            capture["sampled_ms"] += count * 10
             capture.update(referee_state_frames=count, referee_power_frames=count, referee_parser_rejected=0)
         with tempfile.TemporaryDirectory() as directory:
             raw, first, last, timing, original = (Path(directory) / name for name in (

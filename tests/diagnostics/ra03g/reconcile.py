@@ -124,8 +124,12 @@ def throughput(profile, timing, inputs, byte_report, data):
     board = timing["board"]
     if board not in ("board_c", "dmmc02") or (nominal == 921600 and board != "dmmc02"):
         raise ValueError(f"{profile}: unsupported board in timing record")
-    if timing["window"] != byte_report["snapshots"]["start"]["window"]:
+    start, end_snapshot = (byte_report["snapshots"][side] for side in ("start", "end"))
+    if timing["window"] != start["window"]:
         raise ValueError("timing record and snapshots must identify the same capture window")
+    board_ms = (end_snapshot["sampled_ms"] - start["sampled_ms"]) & MASK
+    if not 0 < board_ms < (1 << 31):
+        raise ValueError("board sample time did not advance or the pair is out of order")
     for key, source in (("decoded_sha256", "raw"), ("capture_sha256", "line_samples")):
         if timing[key] != inputs[source]["sha256"]:
             raise ValueError(f"{key}: does not match the supplied input")
@@ -156,6 +160,10 @@ def throughput(profile, timing, inputs, byte_report, data):
         failures.append("measured baud outside tolerance")
     if not lower <= 10 * bytes_per_second <= upper:
         failures.append("effective 8N1 throughput outside tolerance")
+    # The snapshots enclose the line capture. Allow two percent relative
+    # clock tolerance plus two ticks for the millisecond endpoints.
+    if board_ms + 2 < 980 * duration:
+        failures.append("board snapshots do not cover the line activity interval")
     if nominal == 115200 and (duration < 60 or decoded_bytes < 691200):
         failures.append("115200 workload shorter than 60 s or smaller than 691200 bytes")
     if nominal == 921600 and (
@@ -176,6 +184,7 @@ def throughput(profile, timing, inputs, byte_report, data):
         "nominal_baud": nominal,
         "measured_baud": float(baud),
         "activity_seconds": float(duration),
+        "board_window_ms": board_ms,
         "bytes_per_second": float(bytes_per_second),
         "full_line_bytes_per_second": nominal / 10,
         "deviation_percent": float(100 * (10 * bytes_per_second / nominal - 1)),

@@ -55,6 +55,6 @@ python tests/diagnostics/ra03g/reconcile.py referee out/referee.bin out/start.js
 python tests/diagnostics/ra03g/reconcile.py referee out/wire.bin out/start.json out/end.json --source line-capture --throughput mc02-referee-921600 --line-timing out/timing.json --line-samples out/original.capture > out/throughput.json
 ```
 
-115200 改用 `--throughput referee-115200`。输出分别报告字节对账结果、实测波特率、线路首尾时长、有效 B/s、满线 B/s 和偏差。两个指标分别按标称值 ±2% 判定，时长和工作量也必须满足选定档位。921600 还验证全部 251345 个合法状态帧、总计 5529590 字节及 8 位回放序号（从 0 开始循环）。输出继续用退出码 `0`/`1`/`2` 区分通过、判据失败及证据不完整。脚本绑定原始采样与解码文件的摘要，位边界、通道、量测不确定度及期间发生的线侧异常仍由分析者从仪器记录独立复核。该结果仅覆盖该次诊断接收窗口。真实裁判设备、溢出、故障恢复和正式 Robot 链路继续分项验收。
+115200 改用 `--throughput referee-115200`。输出分别报告字节对账结果、实测波特率、线路首尾时长、有效 B/s、满线 B/s 和偏差。两个速率分别按标称值 ±2% 判定，时长和工作量也必须满足选定档位。两份快照的板端 `sampled_ms` 按 32 位回绕求差，差值必须大于 0 且小于 `2^31` 毫秒，并覆盖线路活动时长（留 2% 相对时基差和 2 ms 端点容差）。921600 还验证全部 251345 个合法状态帧、总计 5529590 字节及 8 位回放序号（从 0 开始循环）。输出继续用退出码 `0`/`1`/`2` 区分通过、判据失败及证据不完整。脚本绑定原始采样与解码文件的摘要，位边界、通道、量测不确定度及期间发生的线侧异常仍由分析者从仪器记录独立复核。该结果仅覆盖该次诊断接收窗口。真实裁判设备、溢出、故障恢复和正式 Robot 链路继续分项验收。
 
 总控的 `release-a83c338` 外置证据中，`ra03g-delivery-20261201/sha256.json` 绑定源码提交 `a83c3386989d243076fc24eea2e52023edaf335d` 及三份候选镜像，`board-c-uart-offline/images.json` 记录 Board C Sector 0／1 的离线写后和恢复预期。双板实测为 **NOT TESTED**，MC02 新镜像写入仍受 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 门禁约束。
