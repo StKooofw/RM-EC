@@ -113,6 +113,8 @@ Use `python tools/team/engineering.py timeline capture.txt` for the six hexadeci
 
 For a fast source-archive check from an empty directory, use `python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/team/unpacked-host --host-only`. This configures and builds `host-debug` and requires CTest to run at least one test. Use the full rebuild above to verify both boards before release.
 
+For a source candidate that includes the isolated Robot + BMI088 profiles, add `--with-robot-bmi088` to `release.py pack`. The ZIP records the admitted profile IDs, presets, dedicated build directories and configure options. A full `verify --rebuild` runs the base matrix plus six mixed builds. These cover both boards in Debug, ordinary Release and Release with debugger types. Verification requires fresh System Core prelink and postlink reports, verifies the output hashes, and checks that adding debugger symbols leaves each board's Release HEX unchanged. Existing ZIPs retain the base matrix. `--host-only` still runs Host tests only. Physical board acceptance remains separate.
+
 ## 服务与诊断工具
 
 任务登记表为固定八槽，支持周期、事件、后台三类。正常机器人入口登记控制周期并采集运行时间、栈余量及超预算数。跨任务消息包装用 FreeRTOS 临界区保护拷贝，通知位仅提示读取最新值。每个消费者保留自己的游标，通知可能合并。
