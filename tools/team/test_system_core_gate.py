@@ -149,3 +149,26 @@ OFFSET   TYPE              VALUE
             with self.subTest(label=label):
                 with self.assertRaisesRegex(ContractError, "Diagnostic rmec_topic_board_create"):
                     verify_diagnostic_entry_relocations(output, startup, "rmec_topic_board_create")
+
+    def test_mixed_sensor_entry_requires_the_bound_application_callback(self):
+        creator = 'rmec_bmi088_example_create_task'
+        callback = 'create_wheeled_robot_task'
+        for startup, application in (('board_c_rtos_start', '.rodata.application'),
+                                     ('dmmc02_rtos_start', '.rodata.robot_application')):
+            with self.subTest(startup=startup):
+                output = f'''RELOCATION RECORDS FOR [.text.startup.main]:
+00000006 R_ARM_THM_CALL {startup}
+0000000c R_ARM_ABS32 {application}
+RELOCATION RECORDS FOR [{application}]:
+00000000 R_ARM_ABS32 {callback}
+RELOCATION RECORDS FOR [.text.{callback}]:
+00000002 R_ARM_THM_CALL {creator}
+'''
+                verify_diagnostic_entry_relocations(output, startup, creator, application)
+                for old, new in ((f'R_ARM_ABS32 {application}', 'R_ARM_ABS32 .rodata.other'),
+                                 (f'R_ARM_ABS32 {callback}', 'R_ARM_ABS32 other_callback'),
+                                 (f'.text.{callback}', '.text.unused_helper'),
+                                 (f'R_ARM_THM_CALL {creator}', f'R_ARM_ABS32 {creator}'),
+                                 (f'R_ARM_THM_CALL {startup}', 'R_ARM_THM_CALL other_startup')):
+                    with self.subTest(old=old), self.assertRaisesRegex(ContractError, 'bound Robot'):
+                        verify_diagnostic_entry_relocations(output.replace(old, new), startup, creator, application)
