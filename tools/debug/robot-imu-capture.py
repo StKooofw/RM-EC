@@ -28,7 +28,8 @@ class ImuSnapshot(gdb.Command):
         snapshot, board, hex_file = args
         inferior = gdb.selected_inferior()
         thread = gdb.selected_thread()
-        if (inferior.connection is None or inferior.connection.type not in ('remote', 'extended-remote')
+        connection = inferior.connection
+        if (connection is None or connection.type not in ('remote', 'extended-remote')
                 or thread is None or not thread.is_stopped()):
             raise gdb.GdbError('Connect to the board and halt it before capturing a snapshot')
         if gdb.parameter('non-stop') or gdb.parameter('trust-readonly-sections'):
@@ -63,7 +64,8 @@ class ImuSnapshot(gdb.Command):
         payload_hash = payload_sha256(
             (address, inferior.read_memory(address, len(data))) for address, data in ranges
         )
-        gdb.write(f'RMEC_IMU_V2 {SESSION} {elf_hash} {payload_hash} {mcu_id:08x} {flash_kib} '
+        session = hashlib.sha256(f'{SESSION}:{connection.num}:{inferior.num}'.encode('ascii')).hexdigest()[:32]
+        gdb.write(f'RMEC_IMU_V2 {session} {elf_hash} {payload_hash} {mcu_id:08x} {flash_kib} '
                   + ' '.join(values[1:]) + '\n')
 
 
