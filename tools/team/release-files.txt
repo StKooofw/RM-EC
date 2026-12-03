@@ -23,6 +23,8 @@ application/can_bench/dm_listen.h
 application/can_bench/firmware.cmake
 application/chassis/rmec_chassis.c
 application/chassis/rmec_chassis.h
+application/chassis/robot-command-boundary.md
+application/chassis/robot_command.c
 application/chassis/robot_control.c
 application/chassis/robot_control.h
 application/chassis/robot_diagnostics.c
