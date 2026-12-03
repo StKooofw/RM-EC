@@ -190,6 +190,13 @@ foreach(suite IN ITEMS lifecycle validation transaction limits deadline recovery
     set_tests_properties(rmec_i2c_${suite} PROPERTIES TIMEOUT 5)
 endforeach()
 
+add_executable(rmec_board_c_i2c_test stm32f407_i2c_test.c
+    "${f407_firmware}/stm32f407_i2c.c")
+target_include_directories(rmec_board_c_i2c_test PRIVATE board_c_i2c_mock "${f407_firmware}")
+target_link_libraries(rmec_board_c_i2c_test PRIVATE rmec_i2c)
+add_test(NAME rmec_board_c_i2c_pending_stop COMMAND rmec_board_c_i2c_test)
+set_tests_properties(rmec_board_c_i2c_pending_stop PROPERTIES TIMEOUT 5)
+
 add_subdirectory("${PROJECT_SOURCE_DIR}/components/vl53l0x" "${PROJECT_BINARY_DIR}/components/vl53l0x")
 add_executable(rmec_vl53l0x_test rmec_vl53l0x_test.c)
 target_link_libraries(rmec_vl53l0x_test PRIVATE rmec_vl53l0x)
