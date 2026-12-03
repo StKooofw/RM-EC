@@ -222,6 +222,14 @@ Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` �
 每次运行记录板卡版本、固件完整 SHA、构建参数、探针、接线、对端或仪器、输入参数、通过判据和原始日志或波形。Board C 共用窗口先 UART 后 CAN，切换前核对安全状态和备份。保持 Board C Sector 1 原始全量备份。软件结果按 PR 单独追踪。
 
 
+## 双板通信组合现场包
+
+`RM-EC-wire-field-bb9b9d3-typed.zip` 绑定组合源码 `bb9b9d33653e9b396820b8d8714c037158705f95`。包内包含三份 UART RX 专用 Debug 镜像、两板四份 CAN 实例验收 Debug/Release 镜像和 MC02 P4 四份 RX-only/Echo Debug/Release 镜像，以及同提交的离线对账工具。CAN 四份均开启 `RMEC_CAN_INSTANCE_VALIDATION=ON` 并验证报告及序号符号。四份 CAN/P4 Release 附带独立的 `*-symbols.elf`，其 HEX 重导与标准 Release 逐字节一致。
+
+ZIP SHA-256 为 `cb61ee0a0d439b77f93504def2841a5e0530f208cb44e07abf9ef485200ccbb4`。外置证据目录 `wire-field-bb9b9d3/` 保留双副本。`firmware-sha256.csv`（`7755db878c3453e90bc3472594e0b875174d2256d79166949b1efa63e137d704`）登记构建参数及每份 ELF/MAP/HEX；`manifest.json`（`3dbb2f44de427abdb6ade5143bf26f088fc7d2732722c7f7627002986957c634`）索引压缩包的文件。空目录解包核验 110 个成员，6 个 CLI 入口、UART 专项 14/14 及 CAN/RS485 专项 34/34 通过。 [源码对应 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47196204253)
+
+现场从包内 `FIELD.md` 进入。Board C 三份镜像覆盖 S0/S1，S2 继续保全。MC02 八份镜像仅覆盖 S0，新镜像写入按 #18 保持 **BLOCKED**。本批真实线侧为 **HARDWARE VERIFICATION PENDING**。实际写入前须按当次板端读回确认备份和恢复件。
+
 ## 轮式 Robot 电机监督
 
 监督功能随 `a96b02bfa56fde6a9368afc029ee9c48231c81ab` 合入。两板静默和双组 Debug 候选使用源码 `17d09375497f6995a38dc027e834222628e0d416`。团队外置证据目录 `2026-12-01-target-integration/robot-acceptance-17d0937/` 的 `candidates.csv` 登记了构建选项、产物哈希和涉写扇区。四份 HEX 均与各自 ELF 重导出逐字节一致。两板实物验证 **NOT TESTED**。
