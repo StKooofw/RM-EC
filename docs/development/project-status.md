@@ -32,6 +32,8 @@
 
 2026-12-04（UTC+08:00）Board C 恢复连接后，`216eed9` 的静默 Robot／BMI088 Debug 和 Release 均通过实板验收。两批分别核验 S0/S1/S2 并恢复测试前的 CAN bench Release 静默镜像。真实输入、外部通信和整车验收仍待完成。MC02 Issue #18 写入仍 **BLOCKED**。 [Release 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-release-实板复测) · [Debug 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-debug-实板补测)
 
+同日追加 Board C 水平、竖直及放回水平的姿态响应实测。三个 V3 运行窗口均通过，夹具精度和 PCB 安装轴仍需实物基准。 [三姿态实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-bmi088-三姿态响应)
+
 ## 2026-12-03 Issue #15 物理 ACK 单帧软件证据工具
 
 从 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 单独开发 CAN command 3 唯一试次序号和物理 ACK 后处理对账。此工作包只增强验收工具，不修改 CAN 公共组件或板级驱动。Host CTest 与双板 Debug 镜像完成回归，工程 Python 审计与原有静默 CAN 审计各自记录。Board C、DM-MC02 真实 ACK 槽和 peer RX 尚 **NOT TESTED**，按 [现场验收卡](../architecture/ra04-can-bench-validation.md#命令-3-单帧发送ack-槽和对端接收对账)准备物理采证。Issue #18 MC02 Flash 写入继续 **BLOCKED**。

@@ -237,3 +237,5 @@ CAN Release 写后的首轮读回完整匹配。第二轮遇到 CMSIS-DAP transf
 现场时间 UTC+08:00。Horco COM11 重连后完成 `216eed9c6555194a9fb50f4925da9713d35fd75c` Release 的写前双读、部署、整扇区读回、实板运行和回退。V3 证据记录 11.264 秒内 3,755 个 Robot 周期、536 个新增 BMI088 有效样本，超预算次数增量为零。回退到 CAN bench Release 后，S0/S1/S2 全量匹配写前数据，静默运行核验通过。 [原始证据索引](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-release-实板复测)
 
 同一源码的 Debug 配置随后完成同样的写入、逐扇区核验和回退。V3 实板记录为 11.267 秒内 3,755 个 Robot 周期、536 个新增 BMI088 有效样本，超预算次数增量为零。再次回到 CAN bench Release 静默运行。 [Debug 原始证据索引](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-debug-实板补测)
+
+同一 Release 镜像完成三姿态响应采证，水平至竖直变化 89.57°，放回水平与首次水平相差 1.56°。已通过候选写后整扇区核验及 CAN bench Release 完整回退。 [三姿态实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-bmi088-三姿态响应)
