@@ -107,6 +107,12 @@ class ActiveTxAuditTests(unittest.TestCase):
         self.assertEqual(result["analyzer_attempts"], 2)
         self.assertEqual(result["dominant_ack_slots"], 1)
 
+    def test_rejects_retransmission_after_acknowledged_attempt(self):
+        self.write_analyzer([("dominant", frame(), 200), ("recessive", frame(), 300)])
+        result = self.run_audit()
+        self.assertFalse(result["passed"])
+        self.assertIn("a retransmission appears after the acknowledged attempt", result["failures"])
+
     def test_unique_sequence_binds_analyzer_peer_and_board_ticket(self):
         sequence = 0xC0FFEE01
         self.write_analyzer([("dominant", frame(sequence), 200)])
@@ -127,6 +133,16 @@ class ActiveTxAuditTests(unittest.TestCase):
         self.assertNotEqual(result["inputs"]["analyzer_original"]["sha256"],
                             result["inputs"]["analyzer_capture"]["sha256"])
         self.assertIn("not automatically verified", result["raw_decode_binding"]["description"])
+
+    def test_rejects_evidence_inputs_referring_to_the_same_file(self):
+        with self.assertRaisesRegex(ValueError, "each evidence input must be a separate file"):
+            audit(self.analyzer, self.peer, self.board, self.raw_analyzer, self.raw_analyzer,
+                  "analyzer-device-a", "peer-adapter-a", "ack")
+        analyzer_alias = self.root / "analyzer-alias.bin"
+        analyzer_alias.hardlink_to(self.analyzer)
+        with self.assertRaisesRegex(ValueError, "each evidence input must be a separate file"):
+            audit(self.analyzer, self.peer, self.board, analyzer_alias, self.raw_peer,
+                  "analyzer-device-a", "peer-adapter-a", "ack")
 
     def test_positive_fails_when_each_evidence_plane_disagrees(self):
         self.write_analyzer([("recessive", frame(), 200)])
@@ -207,6 +223,14 @@ class ActiveTxAuditTests(unittest.TestCase):
         failed = subprocess.run(command, check=False, capture_output=True, text=True)
         self.assertEqual(failed.returncode, 1)
         self.assertFalse(json.loads(output.read_text(encoding="utf-8"))["passed"])
+        input_alias = self.root / "output-alias.json"
+        input_alias.hardlink_to(self.board)
+        original_board = self.board.read_bytes()
+        command[-1] = str(input_alias)
+        rejected = subprocess.run(command, check=False, capture_output=True, text=True)
+        self.assertEqual(rejected.returncode, 2)
+        self.assertIn("output path must not replace an input evidence file", rejected.stderr)
+        self.assertEqual(self.board.read_bytes(), original_board)
 
 
 if __name__ == "__main__":
