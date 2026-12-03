@@ -1,5 +1,11 @@
 # RM-EC 项目台账
 
+## 2026-12-03 候选集成复核
+
+#68–#83 已按实际远端 head 验证组合，交付和真实硬件证据分别记录。#72、#75–#78 指向 `develop` 并已进入团队待审；#73/#74 以及 #79–#83 继续按实际依赖堆叠。全部 PR 仍需非作者审阅与实际合并核验。`develop` 仍为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
+
+[#71 现场验收批次](https://github.com/StKooofw/RM-EC/pull/71) 记录 `develop` 历史快照的七份外设候选与现场分工。当前组合的 V3 IMU 采证与 Board C 完整扇区对账仍是 **HARDWARE VERIFICATION PENDING**。通用 Flash 指南已由 [#34](https://github.com/StKooofw/RM-EC/pull/34) 纳入 `develop`。#3 保留受控取证历史，Issue #18 独立只读复核和 MC02 Flash 写入继续 **BLOCKED**。
+
 ## 2026-12-02 当前远端状态
 
 以下为 GitHub 远端核验快照。本文后续较早日期的记录保留历史上下文，当前阶段映射和交付状态以[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)及本节为准。
