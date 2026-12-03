@@ -305,7 +305,8 @@ if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
 endif()
 foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent observation-only
     output-overrun active-overrun early-overrun wrap-overrun finish-overrun
-    start-retry start-fatal start-busy runtime-recovery runtime-silent runtime-tx-fault)
+    start-retry start-fatal start-busy runtime-recovery runtime-silent runtime-tx-fault
+    runtime-unconfirmed-zero)
     add_test(NAME rmec_robot_supervision_cycle_${scenario}
         COMMAND rmec_robot_supervision_integration_test ${scenario})
     set_tests_properties(rmec_robot_supervision_cycle_${scenario} PROPERTIES TIMEOUT 5)

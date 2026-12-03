@@ -35,6 +35,7 @@ static uint32_t offset;
 static bool silent, expires, hardware_error, pending_nonzero;
 static bool observation_only;
 static bool recover_can_start, recover_can_runtime, fault_during_tx;
+static bool unconfirmed_zero;
 static unsigned int isolation_calls;
 static const void *initial_owner;
 static rmec_can_hw_tx_t controller_tx;
@@ -177,7 +178,8 @@ static rmec_status_t send(void *context, const rmec_can_frame_t *frame) {
     if (cycle >= 14U && cycle < 19U) {
       CHECK(zero_frame(frame));
     }
-    if (cycle == 5U || cycle == 14U || cycle == 16U) {
+    if (cycle == 5U || cycle == 14U ||
+        (cycle == 16U && !unconfirmed_zero)) {
       controller_tx = RMEC_CAN_HW_PENDING;
     }
   }
@@ -223,8 +225,11 @@ static unsigned int events(void *context) {
 static rmec_can_hw_tx_t tx_state(void *context) {
   CHECK(context == NULL);
   if (recover_can_runtime && sent_count != 0U &&
-      ((cycle == 16U && sent_cycles[sent_count - 1U] == 14U) ||
-       (cycle == 18U && sent_cycles[sent_count - 1U] == 16U))) {
+      cycle == 16U && sent_cycles[sent_count - 1U] == 14U) {
+    controller_tx = unconfirmed_zero ? RMEC_CAN_HW_UNCONFIRMED : RMEC_CAN_HW_SENT;
+  }
+  if (recover_can_runtime && sent_count != 0U &&
+      cycle == 18U && sent_cycles[sent_count - 1U] == 16U) {
     controller_tx = RMEC_CAN_HW_SENT;
   }
   return controller_tx;
@@ -314,7 +319,8 @@ static void delay(uint32_t ms) {
     if (++cycle == CYCLE_COUNT) {
       longjmp(finished, 1);
     }
-    if (cycle == 3U || cycle == 7U || cycle == 15U || cycle == 18U || cycle == 19U) {
+    if (cycle == 3U || cycle == 7U || cycle == 15U || cycle == 18U ||
+        cycle == 19U || (unconfirmed_zero && cycle == 17U)) {
       rmec_robot_arm = 1U;
     }
     clock_reads = 0;
@@ -498,7 +504,9 @@ int main(int argc, char **argv) {
   observation_only = strcmp(argv[1], "observation-only") == 0;
   recover_can_start = strcmp(argv[1], "start-retry") == 0;
   fault_during_tx = strcmp(argv[1], "runtime-tx-fault") == 0;
-  recover_can_runtime = fault_during_tx || strcmp(argv[1], "runtime-recovery") == 0 ||
+  unconfirmed_zero = strcmp(argv[1], "runtime-unconfirmed-zero") == 0;
+  recover_can_runtime = fault_during_tx || unconfirmed_zero ||
+                        strcmp(argv[1], "runtime-recovery") == 0 ||
                         strcmp(argv[1], "runtime-silent") == 0;
   if (recover_can_runtime) {
     silent = strcmp(argv[1], "runtime-silent") == 0;
@@ -552,13 +560,22 @@ int main(int argc, char **argv) {
     if (silent) {
       CHECK(sent_count == 0U && rmec_robot_arm == 0U);
     } else {
-      CHECK(sent_count == 10U);
+      const unsigned int final_zero = unconfirmed_zero ? 9U : 8U;
+      CHECK(sent_count == final_zero + 2U);
       CHECK(sent_cycles[5] == 5U);
       CHECK(!zero_frame(&sent[5]));
       CHECK(sent_cycles[6] == 14U && sent_cycles[7] == 16U);
       CHECK(sent[6].id != sent[7].id);
-      CHECK(sent_cycles[8] == 18U && zero_frame(&sent[8]));
-      CHECK(sent_cycles[9] == 19U && !zero_frame(&sent[9]));
+      if (unconfirmed_zero) {
+        CHECK(sent_cycles[8] == 17U && zero_frame(&sent[8]));
+        CHECK(sent[8].id == sent[6].id);
+        CHECK(!rmec_robot_can_tx_fault.active);
+        CHECK(rmec_robot_can_tx_fault.record.count == 1U);
+        CHECK(rmec_robot_can_tx_fault.record.code == RMEC_ERROR_HARDWARE);
+        CHECK(rmec_robot_can_tx_fault.recovered_ms == offset + runtime_ms[18]);
+      }
+      CHECK(sent_cycles[final_zero] == 18U && zero_frame(&sent[final_zero]));
+      CHECK(sent_cycles[final_zero + 1U] == 19U && !zero_frame(&sent[final_zero + 1U]));
       CHECK(rmec_robot_arm == 1U);
     }
     return 0;
