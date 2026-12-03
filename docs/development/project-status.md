@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-03 Issue #15 物理 ACK 单帧软件证据工具
+
+从 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 单独开发 CAN command 3 唯一试次序号和物理 ACK 后处理对账。此工作包只增强验收工具，不修改 CAN 公共组件或板级驱动。Host CTest 与双板 Debug 镜像完成回归，工程 Python 审计与原有静默 CAN 审计各自记录。Board C、DM-MC02 真实 ACK 槽和 peer RX 尚 **NOT TESTED**，按 [现场验收卡](../architecture/ra04-can-bench-validation.md#命令-3-单帧发送ack-槽和对端接收对账)准备物理采证。Issue #18 MC02 Flash 写入继续 **BLOCKED**。
+
 ## 2026-12-02 当前远端状态
 
 以下为 GitHub 远端核验快照。本文后续较早日期的记录保留历史上下文，当前阶段映射和交付状态以[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)及本节为准。

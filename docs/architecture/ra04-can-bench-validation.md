@@ -24,6 +24,30 @@ set variable rmec_can_validation_command = 2
 
 测试数据使用 DLC 8，格式为 `52 4d ec 04` 后接小端 32 位序号。对端用 `0x6a1` 发送带序号帧。混合 `0x6a0` 和 `0x6a1` 的过滤样本时，用这两类预期接受帧共用连续序号。保存对端原始记录、ACK 槽及板端报告。用于闭合软件 ACK 证据的对端应独立供电和采时，线路上只保留被测机、指定 ACK 对端与高阻监听器。测量前核实总线终端与共地。主动场景使用无电机或执行器的隔离总线。
 
+### 命令 3 单帧发送、ACK 槽和对端接收对账
+
+Board C 与 MC02 的命令 3 固件候选编入一次性试次序号。调试器在 command 3 启动前向 `rmec_can_validation_sequence` 写入一个未使用过的 32 位值。报告记录稳定的 `tx_sequence_base` 和 `tx_last_sequence`，同一值编码到 `0x6a0` 帧数据末四字节。每个 ACK 或 listen-only 试次使用不同值，避免上一轮线侧波形被重用或混淆。
+
+单次试验分别保存板端报告、分析仪原始数据和解码尝试轨迹、指定对端原始接收记录及解码文件。保证隔离总线中只有被测板、一个指定 ACK 对端和高阻分析仪。分析仪应能逐次解码重试帧，并观测对应 ACK 槽显隐。若仪器无法可靠给出 ACK 槽，保留原始波形，`ack_slot` 只能由可复核的解码步骤填写。对端日志须通过设备接口确认总线接收了该唯一序号，并保留对端型号、接口固件和原始记录。所有原始数据先保存，再生成规范 CSV，不删行、不改序、不拼接不同窗口。
+
+命令前将上次报告存档，清除上一报告后进入 CAN bench，确认当前无待发请求。记录分析仪与对端开始/结束时间以及当前 CAN generation。生成一次性序号并用调试器写入 `rmec_can_validation_sequence`，随后写 `rmec_can_validation_command = 3`。例如使用 `set variable rmec_can_validation_sequence = 0xC0FFEE01` 和 `set variable rmec_can_validation_command = 3`。等待该命令完成且 `running == false`。取得同一命令号的两个稳定偶数报告快照，确认其间 snapshot 推进。只在新 `command_number`、一个受理请求及一个完整控制器终态均核实时判定。命令 3 完成后 CAN 恢复为静默模式。
+
+规范输入由 `tools/team/can_active_tx_audit.py` 对账。分析仪 CSV 固定列为 `attempt,elapsed_us,can_id,id_format,frame_type,dlc,data_hex,ack_slot`，每行一笔线侧 TX 尝试。attempt 连续编号，时间按分析仪微秒时钟单调递增，`ack_slot` 为 `dominant` 或 `recessive`。对端接收 CSV 固定列为 `elapsed_us,can_id,id_format,frame_type,dlc,data_hex`，记录适配器实际收到的帧。对端时钟需使用分析仪共同基准，或按已验证的时钟偏差换算，同时保留原始时间戳与换算说明。板端 JSON 使用 `rmec-can-active-tx-report/v1`，含同一完整 command 3 的两个 stable snapshots、与 CSV 共用的 `window`、试次序号、tx ticket 和终态。运行方式如下。
+
+```powershell
+python tools/team/can_active_tx_audit.py --mode ack `
+  --analyzer out/can/attempts.csv --peer out/can/peer-rx.csv `
+  --board out/can/board-report.json `
+  --analyzer-original out/can/analyzer-original.bin `
+  --peer-original out/can/peer-original.log `
+  --analyzer-source "analyzer 型号/固件/通道/解码依据" `
+  --peer-name "唯一 ACK 对端与接收接口"
+```
+
+`--mode ack` 通过必须同时满足板端受理和控制器成功终态对应同一 ticket/试次序号，板端 `link_ack` 与 `tx_ack` 为 1，唯一 ACK 对端收到恰好一帧同 ID、DLC 和数据，分析仪观察到恰好一次显性 ACK。若期间有重试，各次尝试必须承载相同的序号和数据，直至唯一成功 ACK。`--mode listen-only` 是配套负对照。板端须记录一次超时后的 FAILED、UNCONFIRMED 或 CANCELLED 终态，停止原因是等待超时，所有 ACK 槽均为隐性，对端接收数为 0，CAN 实例无 fault。负对照与 ACK 正试次分别保存。
+
+该对账器校验板端 accepted/enqueued/controller-terminal/link-ACK 计数、实际 TX ticket、分析仪每次尝试、ACK 槽和指定对端接收的同一序号，并为全部输入保留 SHA-256。它证明的是被测链路的一次请求，不代表电机协议应用已处理该帧，也不代替整车验收。保存代码修改前后的实际固件 SHA 和对应 ELF/HEX 摘要。
+
 `rx_probe` 和 `rx_peer` 按匹配 ID 计数，匹配 ID 的坏载荷另计入 `rx_bad_payload`。每条命令用第一条有效载荷帧建立序号起点和 `rx_first_ms`，后续有效帧才检查序号是否连续。确认该命令已有有效帧可检查 `rx_probe + rx_peer - rx_bad_payload`，RTOS tick 回绕时 `rx_first_ms` 可以为 0。
 
 ### 命令 1 静默过滤离线对账
