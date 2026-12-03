@@ -1,8 +1,8 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-02 当前远端状态
+## 2026-12-03 当前远端状态
 
-GitHub `StKooofw/RM-EC` 的 `develop` 为 PR #66 合并提交 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。[#66 合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544) · [#62 和 #63 集成证据](project-status.md#62-与-63-集成记录)
+GitHub `StKooofw/RM-EC` 的 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，对应 push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46741828815)。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。[#62 和 #63 集成证据](project-status.md#62-与-63-集成记录)
 
 | PR | 当前 base / head | 状态与精确 SHA 证据 | 依赖与集成处理 |
 |---|---|---|---|
@@ -14,6 +14,7 @@ GitHub `StKooofw/RM-EC` 的 `develop` 为 PR #66 合并提交 `2d6ebf94898d92a7d
 | [#5 Classic CAN 实现](https://github.com/StKooofw/RM-EC/pull/5) | `codex/ra-04-shared-contract` / `codex/ra-04c-can-impl` | OPEN 草稿，head `27b705ab4902544fb8e9d290ac9f90e89edd97c4`。 | 此 head 已包含在合并的 #7 祖先链。不可再次集成。 |
 | [#6 MC02 P4 RS485 实现](https://github.com/StKooofw/RM-EC/pull/6) | `codex/ra-04-shared-contract` / `codex/ra-04d-rs485-impl` | OPEN 草稿，head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8`。 | 此 head 已包含在合并的 #7 祖先链。不可再次集成。 |
 | [#12 Board C 启动修复](https://github.com/StKooofw/RM-EC/pull/12) | `feature/ra03-uart-review` / `feature/board-c-uart-startup-fix` | OPEN、CONFLICTING，head `ec3eb0fddecf99d550c210ebc7e44682d95e3767`。 | 等价启动修复已随合并 #4 集成。不得再次合并旧分支。 |
+| [#87 CAN 单帧 ACK 证据对账](https://github.com/StKooofw/RM-EC/pull/87) | `develop` / `codex/can-active-tx-audit` | OPEN，head `7ca816e862b37aac756839668f501588e25f6a94`；Push/PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/47036361646) / [29/29](https://github.com/StKooofw/RM-EC/actions/runs/47036369757)。 | 工装证据和命令 3 唯一试次关联，不依赖待集成代码 PR。Board C Debug/Release 板载控制器内环回各 16/16 已完成。真实总线 ACK、对端、过滤、FIFO 溢出与 Bus-Off 仍待线侧设备，Issue #15 保持 OPEN。 |
 
 PR #60 的软件验收与 `develop` 集成已通过。Issue #17 为 **OPEN**，待 `main` 发布核验。Issue #13、#14、#15、#16、#18 均为 **OPEN**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。PR #3、#5、#6、#12 是保留历史的开放 PR。[Issue #17](https://github.com/StKooofw/RM-EC/issues/17)
 
