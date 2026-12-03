@@ -1,16 +1,28 @@
 # Load with: source tools/debug/robot-diagnostics.gdb
 # Run while the target is halted. Capture stdout to a text file for timeline.
 define rmec-robot-log
-  set $rmec_end = rmec_robot_diag.count
-  set $rmec_i = $rmec_end > 16 ? $rmec_end - 16 : 0
-  while $rmec_i < $rmec_end
-    set $rmec_slot = $rmec_i % 16
-    set $rmec_j = 0
-    while $rmec_j < rmec_robot_diag.lines[$rmec_slot].length && $rmec_j < 55
-      printf "%c", rmec_robot_diag.lines[$rmec_slot].bytes[$rmec_j]
-      set $rmec_j = $rmec_j + 1
+  set $rmec_capacity = sizeof(rmec_robot_diag.lines) / sizeof(rmec_robot_diag.lines[0])
+  set $rmec_left = rmec_robot_diag.count > $rmec_capacity ? $rmec_capacity : rmec_robot_diag.count
+  set $rmec_writing = 0
+  # Legacy images contain only the count and line array.
+  if sizeof(rmec_robot_diag) > sizeof(rmec_robot_diag.count) + sizeof(rmec_robot_diag.lines)
+    set $rmec_left = rmec_robot_diag.retained
+    set $rmec_writing = rmec_robot_diag.writing
+  end
+  if $rmec_writing
+    printf "Robot log write in progress. Resume and halt outside the log writer.\n"
+  else
+    set $rmec_i = (unsigned int)(rmec_robot_diag.count - $rmec_left)
+    while $rmec_left > 0
+      set $rmec_slot = $rmec_i % $rmec_capacity
+      set $rmec_j = 0
+      while $rmec_j < rmec_robot_diag.lines[$rmec_slot].length && $rmec_j < sizeof(rmec_robot_diag.lines[$rmec_slot].bytes)
+        printf "%c", rmec_robot_diag.lines[$rmec_slot].bytes[$rmec_j]
+        set $rmec_j = $rmec_j + 1
+      end
+      set $rmec_i = (unsigned int)($rmec_i + 1)
+      set $rmec_left = $rmec_left - 1
     end
-    set $rmec_i = $rmec_i + 1
   end
 end
 
