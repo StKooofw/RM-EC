@@ -239,3 +239,7 @@ CAN Release 写后的首轮读回完整匹配。第二轮遇到 CMSIS-DAP transf
 同一源码的 Debug 配置随后完成同样的写入、逐扇区核验和回退。V3 实板记录为 11.267 秒内 3,755 个 Robot 周期、536 个新增 BMI088 有效样本，超预算次数增量为零。再次回到 CAN bench Release 静默运行。 [Debug 原始证据索引](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-debug-实板补测)
 
 同一 Release 镜像完成三姿态响应采证，水平至竖直变化 89.57°，放回水平与首次水平相差 1.56°。已通过候选写后整扇区核验及 CAN bench Release 完整回退。 [三姿态实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-bmi088-三姿态响应)
+
+## 2026-12-04 Board C 独立 RGB PWM
+
+组合源码 `9ab49cad94bf81e38622bb6659bb4402d110a79c` 的 Debug/Release 均采得 TIM5 三路配置与引脚释放快照。每次只擦写 S0，候选读回和回退后 S0–S2 均按对应预期逐字节一致。末次回退后 Board C 运行 CAN bench Release 静默镜像。实际频率、占空比及启停波形留待集中示波器验收。 [候选、原始证据索引与验收卡](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检)

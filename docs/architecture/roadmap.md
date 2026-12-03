@@ -38,6 +38,7 @@
 
 | 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
 |---|---|---|
+| RGB PWM | Board C `9ab49ca` 独立 Debug/Release 通过 TIM5 三路配置、引脚释放与回退核验 | 交付项 4 的频率、占空比及启停波形纳入[集中示波器验收](../development/HARDWARE_ACCEPTANCE.md#rgb-示波器验收卡) |
 | 调试与备份 | Board C Horco 序列号 `8147221232` 取得 STM32F407 ID `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。2026-12-03 Windows 设备父节点核验该探针为 COM11，H7 Horco `0340448332` 为 COM5 | MC02 当前条件仅有 Horco。独立探针只读复核及 Flash 写路径复核待可用硬件 |
 | 正式固件 | Board C 历史 Robot Debug/Release 与 `216eed9` 静默 Robot／BMI088 Debug/Release 均有实板启动证据。`216eed9` 的两批测试均核验三个受影响扇区及完整回退 | Board C 真实 I/O 和带执行器整车待验。MC02 新镜像实测依赖 #18 |
 | Components | 2026-12-04 Board C `216eed9` 静默 Robot／BMI088 Debug/Release 的启动和持续采样实测 PASS。板载 ADC 和 I2C3 地址 NACK 恢复有历史证据 | MC02 新候选、Board C 姿态夹具及当前候选故障恢复待实板验收 |
