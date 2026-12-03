@@ -45,4 +45,16 @@ python tests/diagnostics/ra03g/reconcile.py referee out/referee.bin out/start.js
 
 稳定窗口对账只覆盖导出的字节和对应快照。线速、持续时长、物理线误差、恢复过程及实板验收仍按 [Issue #14 验收矩阵](../../../docs/development/uart-bench-validation.md#issue-14-验收矩阵) 记录。离线回归入口为 `python -m unittest discover -s tests/diagnostics/ra03g -v`。
 
+## 裁判持续吞吐对账
+
+现场保存从发送前到最后一个停止位之后的原始采样文件、同一通道的 UART 解码和前后两份板端快照。使用 `8N1`。115200 用合法回放覆盖至少 60 秒和 691200 字节。MC02 921600 用 `replay.py referee 251345 out/referee-921600.bin` 生成回放，保留首帧序号 0，并发送完整文件。传给对账器的 `wire.bin` 来自采集解码。回放文件另行保留。MC02 候选的 Flash 门禁见 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。
+
+由离线分析人员从同一仪器采样建立 `timing.json`。`board` 为 `board_c` 或 `dmmc02`，`window` 与两个快照一致。`capture_sha256` 为原始采样文件摘要，`decoded_sha256` 为同窗解码摘要。`first_start_sample` 为首字节起始位边界，`last_stop_end_sample` 为最后一个停止位的结束边界（不含边界后的采样）。`baud_start_sample` 与 `baud_end_sample` 为同一窗口中两个可辨识的位边界，`baud_bits` 为其间完整的位数。使用整数样本索引和仪器 `sample_rate_hz`。归档通道、解码范围、时基精度、仪器设置和量测依据，供独立复核。
+
+```powershell
+python tests/diagnostics/ra03g/reconcile.py referee out/wire.bin out/start.json out/end.json --source line-capture --throughput mc02-referee-921600 --line-timing out/timing.json --line-samples out/original.capture > out/throughput.json
+```
+
+115200 改用 `--throughput referee-115200`。输出分别报告字节对账结果、实测波特率、线路首尾时长、有效 B/s、满线 B/s 和偏差。两个指标分别按标称值 ±2% 判定，时长和工作量也必须满足选定档位。921600 还验证全部 251345 个合法状态帧、总计 5529590 字节及 8 位回放序号（从 0 开始循环）。输出继续用退出码 `0`/`1`/`2` 区分通过、判据失败及证据不完整。脚本绑定原始采样与解码文件的摘要，位边界、通道、量测不确定度及期间发生的线侧异常仍由分析者从仪器记录独立复核。该结果仅覆盖该次诊断接收窗口。真实裁判设备、溢出、故障恢复和正式 Robot 链路继续分项验收。
+
 总控的 `release-a83c338` 外置证据中，`ra03g-delivery-20261201/sha256.json` 绑定源码提交 `a83c3386989d243076fc24eea2e52023edaf335d` 及三份候选镜像，`board-c-uart-offline/images.json` 记录 Board C Sector 0／1 的离线写后和恢复预期。双板实测为 **NOT TESTED**，MC02 新镜像写入仍受 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 门禁约束。
