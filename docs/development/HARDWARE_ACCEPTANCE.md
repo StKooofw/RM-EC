@@ -32,6 +32,14 @@ Board C 的 **静默运行及 BMI088 持续采样 PASS**。现场时间 UTC+08:0
 
 恢复 CAN bench Release 后，S0/S1/S2 完整读回与当次写前数据逐字节一致。复位后 HAL 和 RTOS 时基分别推进 644 ms 和 643 ms。CAN1 静默，环回位清零，CFSR/HFSR 均为零。原始采证、完整扇区、候选与恢复件保存在 `E:/RM-EC-evidence/board-c-imu-live-20261204-000215/`，第二份副本在 `H:/rm27/outputs/board-c-imu-live-20261204-000215/`。证据清单 SHA-256 为 `c2af65a43b4cb512321f4e70ece06f9169f62d1679d84a3f38a96b4ef4304523`。MC02 新镜像写入按 Issue #18 保持 **BLOCKED**。
 
+## 2026-12-04 Board C 静默 Robot／BMI088 Debug 实板补测
+
+同源码 `216eed9c6555194a9fb50f4925da9713d35fd75c` 的 Debug 静默运行及 BMI088 持续采样 **PASS**。使用 `f407-robot-debug-bmi088`，HEX SHA-256 `9c3cc3c6a4ef2a8847b90f1ad7d824285adff76307df0c1c4fd7e82b6da8c900`。沿用现场确认的供电与外设隔离，通过 Horco COM11、FW 2.1.0 和 250 kHz SWD 核对 STM32F407 身份。S0/S1/S2 各通过写前双读、候选写后单独会话完整读回和回退后完整读回。
+
+V3 两次同连接快照通过六项判据。11.267 秒内完成 3,755 个 Robot 周期，新增 536 个 BMI088 有效样本，新增超预算次数为零，栈余量 368 words，末次姿态龄 12 ms。周期执行时间计数为 0 ms，受时基分辨率限制。CAN bench Release 回退后复位并通过静默运行核验，HAL 和 RTOS 时基均推进 646 ms，故障寄存器读值为零。
+
+原始证据保存在 `E:/RM-EC-evidence/board-c-imu-debug-live-20261204-002053/`，对照副本位于 `H:/rm27/outputs/board-c-imu-debug-live-20261204-002053/`。证据清单 SHA-256 为 `b7eb077e780390250abb08fd442a32d62ff80537cedff33a0f8895cc98312060`。姿态夹具、真实线侧和整车仍待验收。MC02 新镜像按 #18 保持 **BLOCKED**。
+
 ## 2026-12-01 现场接线
 
 2026-12-01 现场记录：两板各接一只 Horco，Windows 枚举 COM5 与 COM11。该日记录将 COM11 关联 Board C。2026-12-03 新一轮按 USB 序列号重新核验，结果为Windows 设备父节点把序列号 `8147221232` 映射到 COM11、序列号 `0340448332` 映射到 COM5。SWD 分别读到 STM32F407 和 STM32H723 的调试 ID，与现场板卡对应。

@@ -21,7 +21,7 @@
 
 2026-12-03 通过 Horco 序列号 `8147221232`（Windows 设备父节点核验为 COM11）识别 Board C 的 STM32F407，Flash 为 1 MiB。现场确认供电且执行器和外设断开，VTref/3.3 V 数值未采集。另一只序列号 `0340448332`（Windows 设备父节点核验为 COM5）只读识别为 Cortex-M7/H7。CAN bench Debug 与 Release 均在实体 bxCAN 控制器执行内环回 command 2，16/16 TX 终态与 16/16 RX，零软件报告错误并恢复静默。Issue #15 保持开放，待采集外部 CAN 对端、端接及 ACK 槽证据。Release 写后一次读回中断，另起会话的完整读回匹配，根因为 UNKNOWN。详情见[硬件验收记录](HARDWARE_ACCEPTANCE.md#2026-12-03-board-c-can-内环回实测)及[执行日志](../architecture/execution-log.md#2026-12-03-board-c-can-控制器内环回)。
 
-2026-12-04（UTC+08:00）Board C 恢复连接后，`216eed9` 的静默 Robot／BMI088 Release 上板复测通过，完整核验 S0/S1/S2 并恢复测试前的 CAN bench Release 静默镜像。真实输入、外部通信和整车验收仍待完成。MC02 Issue #18 写入仍 **BLOCKED**。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-release-实板复测)
+2026-12-04（UTC+08:00）Board C 恢复连接后，`216eed9` 的静默 Robot／BMI088 Debug 和 Release 均通过实板验收。两批分别核验 S0/S1/S2 并恢复测试前的 CAN bench Release 静默镜像。真实输入、外部通信和整车验收仍待完成。MC02 Issue #18 写入仍 **BLOCKED**。 [Release 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-release-实板复测) · [Debug 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-debug-实板补测)
 
 ### #13 通用诊断输出验证
 
