@@ -141,14 +141,20 @@ def recovery(before, byte_report):
     gaps = None
     if run_delta:
         transition = "fault-restart"
-        if before["state"] != FAULTED or not rx_delta:
-            failures.append("restart requires a prior FAULTED snapshot and a new RX generation")
+        if before["state"] != FAULTED:
+            failures.append("restart requires a prior FAULTED snapshot")
+        if rx_delta < run_delta:
+            failures.append("RX generation must advance at least once per UART restart")
         # Driver loss counters are reset by deinit. Do not subtract across runs.
     else:
         transition = "same-run-gap"
         gaps = {key: (start[key] - before[key]) & MASK for key in COUNTERS[1:]}
         if before["state"] != RUNNING or not (0 < gaps["gap_events"] <= gaps["rx_gaps"] == rx_delta):
             failures.append("same-run recovery requires an observed GAP and matching RX generation advance")
+        if gaps["rx_unknown_loss_events"] > gaps["rx_gaps"]:
+            failures.append("unknown loss events exceed the number of driver GAPs")
+        if gaps["rx_known_dropped"] >= (1 << 31):
+            failures.append("known dropped byte count is out of order or exceeds the recovery window range")
     if byte_report["result"] != "PASS":
         failures.append("post-recovery bytes did not reconcile in a stable RUNNING window")
     return {
