@@ -116,6 +116,17 @@ class ActiveTxAuditTests(unittest.TestCase):
         self.assertTrue(result["passed"])
         self.assertEqual(result["sequence"], sequence)
         self.assertEqual(result["expected"], {"sequence": sequence})
+        self.assertEqual(result["raw_decode_binding"]["status"], "MANUAL_REVIEW_REQUIRED")
+        self.assertFalse(result["raw_decode_binding"]["verified_by_tool"])
+
+    def test_raw_files_are_hashed_but_decode_provenance_is_manual(self):
+        result = self.run_audit()
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["raw_decode_binding"]["status"], "MANUAL_REVIEW_REQUIRED")
+        self.assertFalse(result["raw_decode_binding"]["verified_by_tool"])
+        self.assertNotEqual(result["inputs"]["analyzer_original"]["sha256"],
+                            result["inputs"]["analyzer_capture"]["sha256"])
+        self.assertIn("not automatically verified", result["raw_decode_binding"]["description"])
 
     def test_positive_fails_when_each_evidence_plane_disagrees(self):
         self.write_analyzer([("recessive", frame(), 200)])

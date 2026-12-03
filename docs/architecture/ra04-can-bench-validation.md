@@ -46,7 +46,7 @@ python tools/team/can_active_tx_audit.py --mode ack `
 
 `--mode ack` 通过必须同时满足板端受理和控制器成功终态对应同一 ticket/试次序号，板端 `link_ack` 与 `tx_ack` 为 1，唯一 ACK 对端收到恰好一帧同 ID、DLC 和数据，分析仪观察到恰好一次显性 ACK。若期间有重试，各次尝试必须承载相同的序号和数据，直至唯一成功 ACK。`--mode listen-only` 是配套负对照。板端须记录一次超时后的 FAILED、UNCONFIRMED 或 CANCELLED 终态，停止原因是等待超时，所有 ACK 槽均为隐性，对端接收数为 0，CAN 实例无 fault。负对照与 ACK 正试次分别保存。
 
-该对账器校验板端 accepted/enqueued/controller-terminal/link-ACK 计数、实际 TX ticket、分析仪每次尝试、ACK 槽和指定对端接收的同一序号，并为全部输入保留 SHA-256。它证明的是被测链路的一次请求，不代表电机协议应用已处理该帧，也不代替整车验收。保存代码修改前后的实际固件 SHA 和对应 ELF/HEX 摘要。
+该对账器校验板端 accepted/enqueued/controller-terminal/link-ACK 计数、实际 TX ticket、分析仪每次尝试、ACK 槽和指定对端接收的同一序号，并分别为原始文件及解码文件保留 SHA-256。**它不能自动证明解码 CSV 来自所附的原始波形或 peer 日志。** 结果 JSON 的 `raw_decode_binding.status=MANUAL_REVIEW_REQUIRED` 明确此关系必须由独立审查者从原始采集人工核验。`passed` 只表示输入的解码记录及 board report 一致。它不代表电机协议应用已处理该帧，也不代替整车验收。保存代码修改前后的实际固件 SHA 和对应 ELF/HEX 摘要。
 
 `rx_probe` 和 `rx_peer` 按匹配 ID 计数，匹配 ID 的坏载荷另计入 `rx_bad_payload`。每条命令用第一条有效载荷帧建立序号起点和 `rx_first_ms`，后续有效帧才检查序号是否连续。确认该命令已有有效帧可检查 `rx_probe + rx_peer - rx_bad_payload`，RTOS tick 回绕时 `rx_first_ms` 可以为 0。
 

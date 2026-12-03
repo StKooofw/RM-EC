@@ -232,7 +232,7 @@ def audit(analyzer_path, peer_path, board_path, raw_analyzer_path, raw_peer_path
         "schema": "rmec-can-active-tx-audit-result/v1",
         "passed": not failures,
         "mode": mode,
-        "claim": "one CAN command-3 terminal reconciled with per-attempt ACK slots and named peer receive log",
+        "claim": "decoded analyzer/peer rows and the board terminal are consistent under declared source identities",
         "analyzer_source_declaration": analyzer_source,
         "peer": peer_name,
         "inputs": {
@@ -241,6 +241,11 @@ def audit(analyzer_path, peer_path, board_path, raw_analyzer_path, raw_peer_path
             "peer_receive_log": {"path": str(peer_path), "sha256": sha256_file(peer_path)},
             "peer_original": {"path": str(raw_peer_path), "sha256": sha256_file(raw_peer_path)},
             "board_report": {"path": str(board_path), "sha256": sha256_file(board_path)},
+        },
+        "raw_decode_binding": {
+            "status": "MANUAL_REVIEW_REQUIRED",
+            "verified_by_tool": False,
+            "description": "Raw analyzer and peer files are hashed independently. Their correspondence to decoded CSV rows is not automatically verified.",
         },
         "command_number": report["after"]["command_number"],
         "ticket": ticket,
@@ -253,6 +258,7 @@ def audit(analyzer_path, peer_path, board_path, raw_analyzer_path, raw_peer_path
         "peer_received_frames": len(peer_frames),
         "failures": failures,
         "limits": [
+            "A passing audit compares the supplied decoded rows with the board report under operator-declared source metadata. Manually verify each decoded file against its independently preserved raw capture.",
             "The named peer receive log proves link-layer receipt only when its adapter provenance is independently verified.",
             "This audit does not establish peer application handling, bus load, general error recovery, or bus-off recovery.",
         ],
