@@ -384,6 +384,12 @@ def verify_runtime_options(args, record, effective):
         elif "RMEC_DMMC02_REFEREE_921600" not in effective:
             expected.append("-Os")
         expected += ["-Wall", "-Wextra", "-Werror", "-std=c11", "-Wall", "-Wextra", "-Werror"]
+    if args.config == "Release" and {"RMEC_WHEELED_ROBOT", "RMEC_BMI088_EXAMPLE"} <= effective:
+        # Field capture needs typed debugger symbols without changing Release
+        # optimization. The same exact -g must appear in both build records.
+        _, registered_flags = runtime_compile_options(record)
+        if "-g" in registered_flags:
+            expected.append("-g")
     expected_counts = Counter(expected)
     for origin, command in object_compile_commands(args, record):
         actual_includes, flags = runtime_compile_options({**record, "command": command})
@@ -436,11 +442,15 @@ def verify_referee_921600_assembly(args, db, linked_objects):
             raise ContractError(f"Robot assembly is missing an active {macro} in {origin}")
 
 
-def verify_diagnostic_entry_relocations(output, startup, creator):
+def verify_diagnostic_entry_relocations(output, startup, creator, application=None):
     main_sections = {".text.main", ".text.startup.main"}
     section = None
     creator_refs = []
     startup_sections = set()
+    application_refs = []
+    callback_refs = []
+    callback = "create_wheeled_robot_task"
+    calls = {"R_ARM_THM_CALL", "R_ARM_THM_JUMP24"}
     for line in output.splitlines():
         header = re.fullmatch(r"RELOCATION RECORDS FOR \[(.+)\]:", line)
         if header:
@@ -452,12 +462,20 @@ def verify_diagnostic_entry_relocations(output, startup, creator):
         kind, symbol = row.groups()
         if re.split(r"[+-]", symbol, maxsplit=1)[0] == creator:
             creator_refs.append((section, kind, symbol))
-        if (
-            section in main_sections
-            and symbol == startup
-            and kind in {"R_ARM_THM_CALL", "R_ARM_THM_JUMP24"}
-        ):
+        if section in main_sections and symbol == startup and kind in calls:
             startup_sections.add(section)
+        if application and symbol == application and kind == "R_ARM_ABS32" and section in main_sections:
+            application_refs.append(section)
+        if application and section == application and symbol == callback and kind == "R_ARM_ABS32":
+            callback_refs.append(section)
+
+    if application:
+        if (len(creator_refs) == 1 and creator_refs[0][0] == f".text.{callback}" and
+                creator_refs[0][1] in calls and creator_refs[0][2] == creator and
+                len(application_refs) == 1 and application_refs[0] in startup_sections and
+                callback_refs == [application]):
+            return
+        raise ContractError(f"Diagnostic {creator} must be called from the bound Robot application callback")
 
     # The firmware toolchain emits a literal address for the callback in main.
     if not any(creator_refs == [(section, "R_ARM_ABS32", creator)] for section in startup_sections):
@@ -481,6 +499,12 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
     main_refs = nm_symbols(nm, get_object(args.build, entry_record), "undefined")
     effective = set(profile["effective"])
     verify_diagnostic_binding(nm, elf, effective, main_refs)
+    if {"RMEC_WHEELED_ROBOT", "RMEC_BMI088_EXAMPLE"} <= effective:
+        verify_mixed_startup_argument(
+            subprocess.check_output([objdump, "-d", "--disassemble=main", elf], text=True),
+            subprocess.check_output([nm, "--defined-only", elf], text=True),
+            args.board,
+        )
     if "RMEC_WHEELED_ROBOT" in effective:
         expected = "rmec_wheeled_robot_create_task"
         if expected not in main_refs:
@@ -695,6 +719,44 @@ def verify_layer_objects(args, objects, l6_exports):
     )
 
 
+def verify_mixed_startup_argument(disassembly, symbols, board):
+    """Follow the pinned GCC Thumb entry's straight-line startup arguments."""
+    descriptor, app_reg, diagnostic_reg = (
+        ("application", "r2", "r3") if board == "board_c"
+        else ("robot_application", "r0", "r1")
+    )
+    addresses = re.findall(rf"(?m)^([0-9a-f]+) [trd] {descriptor}$", symbols)
+    if len(addresses) != 1:
+        raise ContractError(f"Expected one mixed Robot descriptor {descriptor}")
+    rows = re.findall(r"(?m)^[ \t]*([0-9a-f]+):[^\S\r\n]+(?:[0-9a-f]+[ \t]+)+([.a-z0-9]+)[ \t]*(.*)$", disassembly)
+    literals = {address: int(value, 16) for address, op, value in rows if op == ".word"}
+    registers = {}
+    startup = f"<{board}_rtos_start>"
+    for _, op, operands in rows:
+        operands = operands.strip()
+        if op in {"bl", "blx", "b", "b.w"} and operands.endswith(startup):
+            if registers.get(app_reg) != int(addresses[0], 16) or registers.get(diagnostic_reg) != 0:
+                raise ContractError("Mixed Robot entry does not pass the application descriptor and null diagnostic callback")
+            return
+        literal = re.fullmatch(r"(r\d+), \[pc, #\d+\]\s+@ \(([0-9a-f]+) <main\+0x[0-9a-f]+>\)", operands)
+        immediate = re.fullmatch(r"(r\d+), #(\d+)", operands)
+        move = re.fullmatch(r"(r\d+), (r\d+)", operands)
+        if op in {"push", "nop", "nop.w", ".word"}:
+            continue
+        if op in {"ldr", "ldr.w"} and literal:
+            registers[literal[1]] = literals.get(literal[2])
+        elif op in {"mov", "movs", "mov.w"} and immediate:
+            registers[immediate[1]] = int(immediate[2])
+        elif op in {"mov", "movs", "mov.w"} and move:
+            registers[move[1]] = registers.get(move[2])
+        elif op in {"bl", "blx"} and operands.endswith("<rmec_system_init>"):
+            for register in ("r0", "r1", "r2", "r3", "r12"):
+                registers.pop(register, None)
+        else:
+            raise ContractError(f"Cannot verify mixed Robot entry instruction: {op} {operands}")
+    raise ContractError(f"Mixed Robot entry does not call {startup}")
+
+
 def verify_diagnostic_binding(nm, elf, effective, main_refs):
     required = {creator for option, creator in DIAGNOSTIC_CREATORS.items() if option in effective}
     observed = main_refs & set(DIAGNOSTIC_CREATORS.values())
@@ -727,7 +789,7 @@ def gate(args):
         expected_definitions.add("RMEC_DMMC02_FPU_DIAGNOSTIC")
     if "RMEC_INFRA_BENCH" in effective:
         expected_definitions.add("RMEC_SYSTEM_CORE_ISOLATED_INFRA")
-    if "RMEC_BMI088_EXAMPLE" in effective:
+    if "RMEC_BMI088_EXAMPLE" in effective and "RMEC_WHEELED_ROBOT" not in effective:
         expected_definitions.add("RMEC_SYSTEM_CORE_ISOLATED_BMI088")
     if "RMEC_DMMC02_UART_DIAGNOSTIC" in effective:
         expected_definitions.add("RMEC_SYSTEM_CORE_ISOLATED_UART_V1")
@@ -744,7 +806,7 @@ def gate(args):
         expected_image.add("RMEC_SYSTEM_CORE_ISOLATED_INFRA")
         if args.board == "board_c":
             expected_image.add("RMEC_DIAG_F407")
-    if "RMEC_BMI088_EXAMPLE" in effective:
+    if "RMEC_BMI088_EXAMPLE" in effective and "RMEC_WHEELED_ROBOT" not in effective:
         expected_image.add("RMEC_SYSTEM_CORE_ISOLATED_BMI088")
     if "RMEC_DMMC02_UART_DIAGNOSTIC" in effective:
         expected_image.add("RMEC_SYSTEM_CORE_ISOLATED_UART_V1")
@@ -806,8 +868,11 @@ def gate(args):
                 text=True,
                 encoding="utf-8",
             )
+            application = None
+            if option == "RMEC_BMI088_EXAMPLE" and "RMEC_WHEELED_ROBOT" in effective:
+                application = ".rodata.application" if args.board == "board_c" else ".rodata.robot_application"
             verify_diagnostic_entry_relocations(
-                relocations, f"{args.board}_rtos_start", DIAGNOSTIC_CREATORS[option]
+                relocations, f"{args.board}_rtos_start", DIAGNOSTIC_CREATORS[option], application
             )
         if robot_objects is not None:
             if args.config == "Release" and "RMEC_DMMC02_REFEREE_921600" in effective:
