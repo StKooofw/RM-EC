@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-04 Board C RGB 预检
+
+组合候选 `9ab49ca` 的 Board C 独立 RGB Debug/Release 已通过 TIM5 三路配置、引脚释放及 S0–S2 完整回退。波形 **HARDWARE VERIFICATION PENDING**，纳入集中批次。证据由 [PR #88](https://github.com/StKooofw/RM-EC/pull/88) 承载。 [预检与现场验收卡](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检)
+
 ## 2026-12-03 当前远端状态
 
 以下为 GitHub 远端核验快照。本文后续较早日期的记录保留历史上下文，当前阶段映射和交付状态以[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)及本节为准。
@@ -24,8 +28,6 @@
 2026-12-04（UTC+08:00）Board C 恢复连接后，`216eed9` 的静默 Robot／BMI088 Debug 和 Release 均通过实板验收。两批分别核验 S0/S1/S2 并恢复测试前的 CAN bench Release 静默镜像。真实输入、外部通信和整车验收仍待完成。MC02 Issue #18 写入仍 **BLOCKED**。 [Release 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-release-实板复测) · [Debug 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-debug-实板补测)
 
 同日追加 Board C 水平、竖直及放回水平的姿态响应实测。三个 V3 运行窗口均通过，夹具精度和 PCB 安装轴仍需实物基准。 [三姿态实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-bmi088-三姿态响应)
-
-同日完成组合候选 `9ab49ca` 的 Board C 独立 RGB Debug/Release 板端预检。TIM5 三路配置、引脚释放及 S0–S2 完整回退通过。示波器数据 **HARDWARE VERIFICATION PENDING**，纳入集中批次。证据由 [PR #88](https://github.com/StKooofw/RM-EC/pull/88) 承载。 [预检与现场验收卡](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检)
 
 ### #13 通用诊断输出验证
 

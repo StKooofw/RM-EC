@@ -28,7 +28,7 @@
 | 1 双板应用入口 | 软件 PASS，已集成，实板 PARTIAL | 两板 Robot Debug/Release、入口、默认静默与启动门禁通过。Board C 的 `216eed9` 静默 Debug 和 Release 已实测。真实输入和总线仍需按 #14–#16 验收。 |
 | 2 两板启动与通信 | 软件 PASS，实板 PARTIAL | CAN、异步 UART、V1 兼容和 MC02 RS485 候选均已集成。真实对端、持续通信、错误及恢复仍 NOT TESTED。 |
 | 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。其余外设按真实消费者继续验证。 |
-| 4 外设剩余覆盖 | 部分软件 PASS，硬件 PARTIAL | SPI2 DMA、I2C、ADC、PWM 等有实现和专项回归。Board C RGB 已验证寄存器与释放状态，波形纳入[集中示波器验收](../development/HARDWARE_ACCEPTANCE.md#rgb-示波器验收卡)。DMA 线侧数据与其他物理信号仍分项验收。 |
+| 4 外设剩余覆盖 | 部分软件 PASS | SPI2 DMA、I2C、ADC、PWM 等有实现和专项回归。具体物理信号、DMA 线侧数据与定时资源仍分项验收。 |
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
 | 6 交付 | 进行中 | `dc47030` 源码包已在空目录复建，产物哈希已外置归档。正式发布候选需重新锁定版本，完成实板验收和团队换手。见[复建记录](execution-log.md)。 |
 
@@ -36,6 +36,7 @@
 
 | 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
 |---|---|---|
+| RGB PWM | Board C `9ab49ca` 独立 Debug/Release 通过 TIM5 三路配置、引脚释放与回退核验 | 交付项 4 的频率、占空比及启停波形纳入[集中示波器验收](../development/HARDWARE_ACCEPTANCE.md#rgb-示波器验收卡) |
 | 调试与备份 | Board C Horco 序列号 `8147221232` 取得 STM32F407 ID `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。2026-12-03 Windows 设备父节点核验该探针为 COM11，H7 Horco `0340448332` 为 COM5 | MC02 当前条件仅有 Horco。独立探针只读复核及 Flash 写路径复核待可用硬件 |
 | 正式固件 | Board C 历史 Robot Debug/Release 与 `216eed9` 静默 Robot／BMI088 Debug/Release 均有实板启动证据。`216eed9` 的两批测试均核验三个受影响扇区及完整回退 | Board C 真实 I/O 和带执行器整车待验。MC02 新镜像实测依赖 #18 |
 | Components | 2026-12-04 Board C `216eed9` 静默 Robot／BMI088 Debug/Release 的启动和持续采样实测 PASS。板载 ADC 和 I2C3 地址 NACK 恢复有历史证据 | MC02 新候选、Board C 姿态夹具及当前候选故障恢复待实板验收 |

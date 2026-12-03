@@ -2,6 +2,8 @@
 
 板端栏引用指定历史镜像或本轮读回。Host 表示对应合同或替身测试，ARM 表示代码编译链接，集成说明实际消费者。实板结果按配置和实测范围继承。`out/` 证据路径相对于仓库根。
 
+Board C 独立 RGB 的 `9ab49ca` Debug/Release 已通过板端寄存器与释放状态核验，示波器验收 **HARDWARE VERIFICATION PENDING**。见[实测记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检)。
+
 | 层和能力 | 接口与实现 | Host | DM-MC02 ARM、集成与板端 | Board C ARM、集成与板端 |
 |---|---|---|---|---|
 | Core 启动、错误、时间 | `components/system/rmec_{system,board,time,error}.h` 与同名实现，两板 `main.c` 和 RTOS 入口 | 生命周期、回绕、并发、Core/BSP/L6 依赖和反向链接替身 | 裸机与 FreeRTOS 启动，已登记 RTOS 镜像使用应用回调与运行时门禁。ARM 构建拒绝调试参数换序。System Core 不引入平台头文件；Robot 链接检查覆盖 BSP 不依赖 L6、外设后端无直接 BSP 符号引用 | 裸机与 FreeRTOS 启动，已登记 RTOS 镜像使用应用回调与运行时门禁。ARM 构建拒绝优化参数换序。System Core 不引入平台头文件；Robot 链接检查覆盖 BSP 不依赖 L6、外设后端无直接 BSP 符号引用；历史双时基、暂停恢复、ISR 检查通过 |
@@ -9,7 +11,7 @@
 | UART | 同步 `rmec_uart.h` 和异步 `rmec_uart_async.h`，BSP 注入端口与 profile | 公共状态机、两板后端、初次启动失败及运行时恢复、陈旧输入拒绝 | Robot 异步 DBUS/裁判 RX。默认和 921600 配置构建通过。线侧 **NOT TESTED** | Robot 异步 DBUS/裁判 RX。TIM7 启动及故障恢复有 Host 回归。线侧 **NOT TESTED** |
 | SPI | `rmec_spi.h`，H723 SPI2 与 F407 SPI1 后端 | 通用传输、F407 资源替身、MC02 SPI2 DMA 中止和重试 | BMI088 正常示例和历史实测，DMA 异常恢复已集成，线侧 **NOT TESTED** | BMI088 正常示例和历史双片选实测 |
 | I2C | `rmec_i2c.h`，`stm32h7_i2c.c`、`stm32f407_i2c.c` | 状态机、后端恢复 | I2C1 选配，裸机和 RTOS Host 覆盖组合读超时、重建及 I2C2 隔离，新增线侧 **NOT TESTED**。I2C2 外接 VL53L0X 历史有测距和恢复 | I2C3 绑定、IST8310 候选。历史裸机/RTOS 含 NACK 恢复 |
-| PWM | `rmec_pwm.h`，H723 PWM 后端、F407 板级 I/O 后端 | 通用接口、H723 定时计算 | TIM12 CH2 蜂鸣器候选运行，直接波形待验。TIM2 独立候选有历史波形 | TIM5 CH1/CH2/CH3 分别接蓝、绿、红。`9ab49ca` 独立 RGB Debug/Release 寄存器与释放状态实测通过，示波器验收 **HARDWARE VERIFICATION PENDING**。[实测记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检) |
+| PWM | `rmec_pwm.h`，H723 PWM 后端、F407 板级 I/O 后端 | 通用接口、H723 定时计算 | TIM12 CH2 蜂鸣器候选运行，直接波形待验。TIM2 独立候选有历史波形 | TIM5 CH1/CH2/CH3 分别接蓝、绿、红，PWM V1 共用时基并保有独立启停。Sensor 台架 Debug/Release 通过，波形 **NOT TESTED** |
 | Timer | `rmec_time.h` 和两板专用 Tick、UART/PWM 定时后端 | 时间回绕与上下文 | RTOS SysTick、HAL TIM23、UART V1 私有 TIM5、PWM TIM12 各有所有者 | RTOS SysTick、HAL TIM7 和 PWM TIM5 各有所有者。UART V1 借用 HAL Tick 的读时接口 |
 | ADC | `rmec_adc.h`、两板 ADC 后端与 `RMEC_ADC_BENCH` 的 `rmec_adc_observe` | 换算、MC02 ADC12 资源清理、真实观察入口超时重试和外部占用 | ADC1 观察入口在启动超时后重试一次。Host 验证 ADC12 释放再获取、模拟引脚初始化和双通道采样。实板 PC4/PA5 **NOT TESTED** | 观察入口单次启动。PF10、温度通道和 VREFINT 有历史采样，物理标定待验 |
 | Classic CAN | `rmec_can.h`、`rmec_can_rx.h` 与 `rmec_can_instance.h`，两板实例后端 | 过滤、溢出、bus-off 检测、批次时效、应用组帧和台架故障后积压丢弃 | FDCAN1 经典帧接入 Robot/台架/静默监听，三个入口共用接收时效合同。外部收发待验 | CAN1 接入相同消费者。历史静默内环回 128/128、外部 5067 帧及 C620 台架收发；2026-12-03 PR #87 Debug/Release 实测 command 2 内环回各 16/16 TX terminal 与 RX，零 TX 错误并恢复静默。外部 ACK、过滤、FIFO 溢出和 Bus-Off 恢复仍待验 |
