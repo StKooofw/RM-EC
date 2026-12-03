@@ -1,5 +1,6 @@
 #include "robot_control.h"
 #include "rmec_motor_dji.h"
+#include "rmec_power_limit.h"
 
 enum { REFEREE_STATUS = 9, REFEREE_POWER = 10, MOTOR_TIMEOUT = 50 };
 
@@ -167,10 +168,9 @@ bool rmec_robot_control_step(rmec_robot_control_t *robot, uint32_t now, uint32_t
     if (robot->referee_status.state == RMEC_LINK_ONLINE && robot->referee_power.state == RMEC_LINK_ONLINE &&
         now - robot->referee_status.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS &&
         now - robot->referee_power.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS &&
-        robot->referee.enabled && robot->referee.limit_w != 0U) {
-        const float budget = 0.9f * robot->referee.limit_w;
-        robot->scale = robot->referee.power_w > budget ? budget / robot->referee.power_w : 1.0f;
-        if (robot->referee.buffer_j < 20U) { robot->scale *= robot->referee.buffer_j / 20.0f; }
+        robot->referee.enabled) {
+        robot->scale = rmec_power_effort_scale(0.9f * robot->referee.limit_w,
+                                             robot->referee.power_w, robot->referee.buffer_j, 20.0f);
     }
     armed = armed && !robot->inhibit && command_valid && robot->scale > 0 && elapsed > 0 && elapsed < MOTOR_TIMEOUT;
     for (unsigned int i = 0; i < 4; ++i) {

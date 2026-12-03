@@ -233,6 +233,7 @@ foreach(component IN ITEMS algorithms dbus referee dji_motor motor)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/${component}"
         "${PROJECT_BINARY_DIR}/components/${component}")
 endforeach()
+target_link_libraries(rmec_referee_test PRIVATE rmec_algorithms)
 add_executable(rmec_protocol_components_test rmec_protocol_components_test.c)
 target_link_libraries(rmec_protocol_components_test PRIVATE rmec_dbus rmec_referee rmec_dji_motor)
 add_test(NAME rmec_protocol_components COMMAND rmec_protocol_components_test)
