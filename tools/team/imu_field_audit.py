@@ -4,10 +4,17 @@ import csv
 import hashlib
 import json
 import math
+import re
+import sys
 from pathlib import Path
+
+# Support tools/team alongside tools/debug or the flat field ZIP layout.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'debug'))
+from firmware_evidence import payload_sha256, read_hex
 
 UINT32_MAX = (1 << 32) - 1
 TILT_AGE_MS = 100
+TARGET_ID = {"board_c": 0x100F6413, "dmmc02": 0x10016483}
 FIELDS = (
     'id', 'tick', 'runs', 'overruns', 'execution_ms', 'jitter_ms', 'stack_free_words',
     'budget_ms', 'stack_words', 'samples', 'tilt_valid', 'tilt_sequence', 'tilt_ms',
@@ -42,18 +49,32 @@ def verify_images(manifest, board, elf, image):
     if len(sources) != 1:
         raise ValueError('ELF and HEX must identify the same source and preset')
     (source, preset), = sources
-    return {'board': board, 'source': source, 'preset': preset, **result}
+    return {'board': board, 'source': source, 'preset': preset,
+            'payload_sha256': payload_sha256(read_hex(image.read_text(encoding='ascii'))), **result}
 
 
-def parse_snapshots(log_text):
+def parse_snapshots(log_text, image):
     samples = []
+    identity = None
     for line in log_text.splitlines():
         fields = line.split()
-        if not fields or fields[0] != 'RMEC_IMU_V1':
+        if not fields or fields[0] != 'RMEC_IMU_V2':
             continue
-        if len(fields) != len(FIELDS) + 4:
-            raise ValueError('malformed RMEC_IMU_V1 row')
-        numbers = fields[1:1 + len(FIELDS)]
+        if len(fields) != len(FIELDS) + 9:
+            raise ValueError('malformed RMEC_IMU_V2 row')
+        session, elf_hash, payload_hash, mcu_id, flash_kib = fields[1:6]
+        if not re.fullmatch(r'[0-9a-f]{32}', session):
+            raise ValueError('invalid GDB session identity')
+        if identity is not None and identity != session:
+            raise ValueError('snapshots came from different GDB sessions')
+        identity = session
+        if elf_hash != image['elf']['sha256']:
+            raise ValueError('GDB loaded ELF does not match the selected candidate')
+        if payload_hash != image['payload_sha256']:
+            raise ValueError('GDB target Flash payload does not match the selected HEX')
+        if mcu_id != f"{TARGET_ID[image['board']]:08x}" or flash_kib != '1024':
+            raise ValueError('GDB target MCU identity or Flash capacity does not match the selected board')
+        numbers = fields[6:6 + len(FIELDS)]
         if any(not n.isascii() or not n.isdecimal() or int(n) > UINT32_MAX for n in numbers):
             raise ValueError('snapshot integers must be unsigned 32-bit values')
         row = dict(zip(FIELDS, map(int, numbers)))
@@ -66,8 +87,8 @@ def parse_snapshots(log_text):
             raise ValueError('snapshot contract or counters are inconsistent')
         samples.append(row)
     if len(samples) != 2 or [r['id'] for r in samples] != [1, 2]:
-        raise ValueError('capture one baseline (ID 1) and one final snapshot (ID 2) per log')
-    return samples
+        raise ValueError('capture exactly two image-bound V2 snapshots (ID 1 and ID 2)')
+    return samples, {'session': identity, 'mcu_id': mcu_id, 'flash_kib': int(flash_kib)}
 
 
 def reconcile(before, after, min_window_ms):
@@ -116,11 +137,11 @@ def main():
     try:
         image = verify_images(args.manifest, args.board, args.elf, args.hex)
         raw = args.log.read_bytes()
-        before, after = parse_snapshots(raw.decode('utf-8-sig'))
+        (before, after), target = parse_snapshots(raw.decode('utf-8-sig'), image)
         report = reconcile(before, after, args.min_window_ms)
-        report.update(image=image, raw_sha256=hashlib.sha256(raw).hexdigest(),
+        report.update(image=image, target=target, raw_sha256=hashlib.sha256(raw).hexdigest(),
                       manifest_sha256=sha256(args.manifest), before=before, after=after,
-                      scope='Two halted snapshots and cumulative counters. Separate evidence is needed for physical accuracy, line activity and target readback.')
+                      scope='Two halted snapshots and cumulative counters. Flash comparison covers selected HEX payload bytes. Separate evidence is needed for physical accuracy, line activity and full-sector readback.')
         print(json.dumps(report, indent=2, allow_nan=False))
         return 0 if report['checks_pass'] else 1
     except (ValueError, OSError, KeyError) as error:
