@@ -1,4 +1,5 @@
 import json
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -31,6 +32,16 @@ def repository(root):
 def archive_manifest(package):
     with zipfile.ZipFile(package) as archive:
         return json.loads(archive.read('RMEC-MANIFEST.json'))
+
+
+def git(root, *args):
+    return subprocess.check_output(['git', '-C', str(root), *args], text=True).strip()
+
+
+def commit_repository(root):
+    git(root, 'add', 'root.txt', 'tools')
+    git(root, '-c', 'user.name=Release Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture')
+    return git(root, 'rev-parse', 'HEAD')
 
 
 class MixedReleaseTests(unittest.TestCase):
@@ -75,6 +86,79 @@ class MixedReleaseTests(unittest.TestCase):
             tampered.with_suffix('.zip.sha256').write_text(release.sha(tampered.read_bytes()), encoding='ascii')
             with self.assertRaisesRegex(ValueError, 'recipe does not match'):
                 release.verify(tampered, None)
+
+    def test_commit_package_uses_the_selected_tree_after_worktree_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repository(root)
+            git(root, 'init', '-q')
+            git(root, 'config', 'core.autocrlf', 'false')
+            revision = commit_repository(root)
+            original, repeat, snapshot = (root / name for name in ('original.zip', 'repeat.zip', 'snapshot.zip'))
+            with patch.object(release, 'ROOT', root):
+                release.pack(original, 'committed', commit=revision, robot_bmi088=True)
+                (root / 'root.txt').write_bytes(b'another commit')
+                checkout = commit_repository(root)
+                (root / 'root.txt').write_bytes(b'a staged change')
+                git(root, 'add', 'root.txt')
+                (root / 'root.txt').write_bytes(b'an unstaged change')
+                (root / 'local.txt').write_bytes(b'an untracked file')
+                (root / release.SOURCE_LIST).write_text(
+                    'local.txt\ntools/team/toolchain.json\n', encoding='utf-8',
+                )
+                git(root, 'replace', revision, checkout)
+                release.pack(repeat, 'committed', commit=revision, robot_bmi088=True)
+                release.pack(snapshot, 'snapshot')
+                release.verify(repeat, None, check_commit=revision)
+                with self.assertRaisesRegex(ValueError, 'not bound'):
+                    release.verify(repeat, None, check_commit=checkout)
+                with self.assertRaisesRegex(ValueError, 'not bound'):
+                    release.verify(snapshot, None, check_commit=checkout)
+            self.assertEqual(original.read_bytes(), repeat.read_bytes())
+            self.assertEqual(archive_manifest(repeat)['source'], 'git-commit')
+            self.assertEqual(archive_manifest(repeat)['git_base'], revision)
+            with zipfile.ZipFile(repeat) as archive:
+                self.assertEqual(archive.read('root.txt'), b'fixture')
+                self.assertNotIn('local.txt', archive.namelist())
+
+    def test_commit_package_rejects_a_linked_source_entry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repository(root)
+            git(root, 'init', '-q')
+            revision = commit_repository(root)
+            blob = git(root, 'rev-parse', f'{revision}:root.txt')
+            git(root, 'update-index', '--cacheinfo', f'120000,{blob},root.txt')
+            git(root, '-c', 'user.name=Release Fixture', '-c', 'user.email=fixture@example.invalid',
+                'commit', '-qm', 'linked source')
+            package = root / 'linked.zip'
+            with patch.object(release, 'ROOT', root):
+                with self.assertRaisesRegex(ValueError, 'missing or linked source file: root.txt'):
+                    release.pack(package, 'linked', commit='HEAD')
+            self.assertFalse(package.exists())
+
+    def test_check_commit_rejects_a_self_consistent_archive_with_changed_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repository(root)
+            git(root, 'init', '-q')
+            revision = commit_repository(root)
+            original, changed = root / 'original.zip', root / 'changed.zip'
+            with patch.object(release, 'ROOT', root):
+                release.pack(original, 'original', commit=revision)
+                with zipfile.ZipFile(original) as src, zipfile.ZipFile(changed, 'w') as dst:
+                    body = b'new data'
+                    manifest = archive_manifest(original)
+                    manifest['sha256']['root.txt'] = release.sha(body)
+                    dst.writestr('RMEC-MANIFEST.json', json.dumps(manifest))
+                    for name in manifest['sha256']:
+                        dst.writestr(name, body if name == 'root.txt' else src.read(name))
+                changed.with_suffix('.zip.sha256').write_text(release.sha(changed.read_bytes()), encoding='ascii')
+                release.verify(changed, None)
+                rebuild = root / 'unpacked'
+                with self.assertRaisesRegex(ValueError, 'source files differ'):
+                    release.verify(changed, rebuild, check_commit=revision)
+                self.assertFalse(rebuild.exists())
 
     def test_rejects_release_symbols_that_change_payload(self):
         variants = release.mixed_variants(profiles())

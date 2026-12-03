@@ -113,6 +113,15 @@ Use `python tools/team/engineering.py timeline capture.txt` for the six hexadeci
 
 For a fast source-archive check from an empty directory, use `python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/team/unpacked-host --host-only`. This configures and builds `host-debug` and requires CTest to run at least one test. Use the full rebuild above to verify both boards before release.
 
+For a team release candidate, set `$sha` to the reviewed full Git commit from the handoff record. Run both commands from a checkout that has fetched that commit.
+
+```powershell
+python tools/team/release.py pack out/team/RM-EC-source.zip --version A-engineering-1 --commit $sha
+python tools/team/release.py verify out/team/RM-EC-source.zip --check-commit $sha --rebuild out/team/release-rebuild
+```
+
+`--commit` reads the allowlist and exact source bytes from the selected Git tree, including when another commit is checked out. `--check-commit` verifies the archive's source set, contents and toolchain metadata against the specified local commit before extraction. A recipient without Git history can still verify the supplied SHA-256 and rebuild from the ZIP. Plain `pack` continues to capture a working-tree candidate.
+
 For a source candidate that includes the isolated Robot + BMI088 profiles, add `--with-robot-bmi088` to `release.py pack`. The ZIP records the admitted profile IDs, presets, dedicated build directories and configure options. A full `verify --rebuild` runs the base matrix plus six mixed builds. These cover both boards in Debug, ordinary Release and Release with debugger types. Verification requires fresh System Core prelink and postlink reports, verifies the output hashes, and checks that adding debugger symbols leaves each board's Release HEX unchanged. Existing ZIPs retain the base matrix. `--host-only` still runs Host tests only. Physical board acceptance remains separate.
 
 ## 服务与诊断工具
@@ -127,4 +136,4 @@ For a source candidate that includes the isolated Robot + BMI088 profiles, add `
 
 暂停目标后，在 GDB 执行 `source tools/debug/robot-diagnostics.gdb`。`rmec-task-profile` 导出任务名、占用和栈余量。正式机器人用 `rmec-robot-log` 导出最近 16 条诊断文本，可交给 `engineering.py timeline`。默认诊断经 SWD 内存读取，不使用 DBUS 或裁判串口。可在 `robot.log` 检查离线和恢复状态转换。
 
-ADC 和 RS485 的独立候选、资源所有权及验证范围见 [ADC、TIM 与 RS485](docs/modules/adc_rs485.md)。`RMEC-MANIFEST.json` 的 `git_base` 是候选所基于的提交。候选身份由版本、源码清单及逐文件 SHA-256 共同确定。团队收到 ZIP 后可验证清单并在新目录构建。正式 tag 由团队发布流程创建。
+ADC 和 RS485 的独立候选、资源所有权及验证范围见 [ADC、TIM 与 RS485](docs/modules/adc_rs485.md)。工作区快照的 `git_base` 表示起点提交。采用 `--commit` 的源码包由所选提交、版本和归档 SHA-256 共同标识。正式 tag 由团队发布流程创建。
