@@ -124,6 +124,12 @@ V3 两次同连接快照通过六项判据。11.267 秒内完成 3,755 个 Robot
 
 本轮验证姿态响应。朝上板边和角度计读数未记录，夹具精度与 PCB 安装轴核验仍为 **HARDWARE VERIFICATION PENDING**。已恢复 CAN bench Release，S0–S2 完整读回与当次写前数据一致，复位后确认静默运行。证据清单 SHA-256 为 `6415ee352c97e360aa6aa3d00d01598e4d39a144edc0612cadaf4ba668682bed`。
 
+## 2026-12-04 Board C UART 诊断无输入启动
+
+从 `d80e49ef1baec466a60a90f7fe692ae42dc22f2d` 重建 RX 专用诊断镜像。Board C HEX SHA-256 为 `e7be62759456e287e8251a0388136060aa66c7ce57c58f0c766a2f3ad769532b`。Horco COM11、250 kHz。S0/S1 写入、Verify 和完整读回通过，S2 匹配原始数据。无外部输入时，两次稳定快照相隔 2,215 ms，诊断任务推进 738 轮，DBUS 和裁判端口均为 `RUNNING`、运行代次 1，DATA 字节和 GAP 事件均为零。回退后 S0–S2 匹配当次写前数据，CAN bench Release 静默运行。
+
+UART/CAN 现场包 v2 包含五份诊断镜像、合成回放、完整对账工具和操作步骤。ZIP SHA-256 为 `31e0a881b81d099dc381feb4fa39d8d2154f4341c7fc16959df7131c96c1a8b8`。空目录解包通过五个 CLI 入口检查、UART 12/12 和 CAN 20/20。实板原始证据清单 SHA-256 为 `ee819be004c751de877c06e6a2a6af829d08a8178e5ba08613ca2ba0f2be6c87`。现场只有两块板和 Horco，真实 UART/CAN 线侧仍为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入保持 **BLOCKED**。
+
 ## 2026-12-01 现场接线
 
 2026-12-01 现场记录：两板各接一只 Horco，Windows 枚举 COM5 与 COM11。该日记录将 COM11 关联 Board C。2026-12-03 新一轮按 USB 序列号重新核验，结果为Windows 设备父节点把序列号 `8147221232` 映射到 COM11、序列号 `0340448332` 映射到 COM5。SWD 分别读到 STM32F407 和 STM32H723 的调试 ID，与现场板卡对应。
