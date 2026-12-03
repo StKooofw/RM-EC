@@ -485,6 +485,7 @@ tools/debug/dmmc02-probe.ps1
 tools/debug/dmmc02-tcp.cfg
 tools/debug/README.md
 tools/debug/robot-diagnostics.gdb
+tools/debug/robot-imu-capture.py
 tools/setup/board-c-deps.cmake
 tools/setup/check-tools.ps1
 tools/setup/dmmc02-deps.cmake

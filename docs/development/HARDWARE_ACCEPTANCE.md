@@ -18,19 +18,23 @@
 
 在确认板卡、供电、探针、接线、执行器隔离、当前镜像和写前恢复预期后，按双板规程准备。用 GDB 连接获准的现场候选。在任务完成至少一次周期后暂停目标，把以下命令输出保存在同一 UTF-8 原始日志。启用 GDB 输出日志时保留完整内容。
 
+使用支持 Python 的 `arm-none-eabi-gdb-py3.exe` 并保持 all-stop 模式。保留本次会话开始和结束的完整日志。示例为 Board C，DM-MC02 只有在 #18 准入后才使用 `dmmc02` 和对应 HEX。
+
 ```gdb
+set trust-readonly-sections off
 source tools/debug/robot-diagnostics.gdb
-rmec-imu-snapshot 1
+source tools/debug/robot-imu-capture.py
+rmec-imu-snapshot 1 board_c "path/to/candidate.hex"
 ```
 
-恢复运行至少 10 s。再次暂停，在同一日志执行 `rmec-imu-snapshot 2`。如果提示 `RMEC_IMU_SKIP`，恢复目标并重新暂停，直到取得所需编号的一行。每个编号只保留一次成功采集。不要在两次记录间复位。保存 `rmec_wheeled_tilt` 的轴向夹具位置、板卡朝向和独立线侧原始数据。
+恢复运行至少 10 s。再次暂停，在同一日志执行 `rmec-imu-snapshot 2 board_c "path/to/candidate.hex"`。如果提示 `RMEC_IMU_SKIP`，恢复目标并重新暂停，直到取得所需编号的一行。每个编号只保留一次成功采集。不要在两次记录间复位。保存 `rmec_wheeled_tilt` 的轴向夹具位置、板卡朝向和独立线侧原始数据。
 
 ```powershell
 python tools/team/imu_field_audit.py board-c-gdb.log --manifest candidate-sha256.csv `
     --board board_c --elf path/to/candidate.elf --hex path/to/candidate.hex
 ```
 
-退出 0 表示快照检查通过，退出 1 表示已读出有效记录但有判据失败，退出 2 表示证据不完整。报告检查 ELF/HEX 的同源哈希、目标计时运行窗、累计超预算次数增量、累计最大周期执行时间、任务栈记录余量和最新单位向上向量。最大执行时间自启动累计，两个端点的暂停不能替代板端连续时序和独立线侧证据。夹具精度、写后读回和主动执行器验收继续使用专用证据。
+退出 0 表示快照检查通过，退出 1 表示已读出有效记录但有判据失败，退出 2 表示证据不完整。每条记录包含 GDB 所加载 ELF 的 SHA-256、两次暂停时目标 HEX 地址范围内实际读回的 SHA-256、MCU 身份及同一会话标记。旧版 V1 日志缺少这些字段，需重新采集。报告校验这些字段及目标计时运行窗、累计超预算次数增量、累计最大周期执行时间、任务栈记录余量和最新单位向上向量。最大执行时间自启动累计，两个端点的暂停不能替代板端连续时序和独立线侧证据。夹具精度、写后读回和主动执行器验收继续使用专用证据。
 
 ## 2026-12-01 现场接线
 

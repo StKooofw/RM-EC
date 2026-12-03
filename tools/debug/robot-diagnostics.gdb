@@ -27,10 +27,10 @@ define rmec-task-profile
   end
 end
 
-# Halt outside the Robot cycle. The argument is a positive snapshot ID.
-define rmec-imu-snapshot
+# Internal data formatter used by robot-imu-capture.py.
+define rmec-imu-values
   if $argc != 1
-    printf "Usage: rmec-imu-snapshot ID\n"
+    printf "Usage: rmec-imu-values ID\n"
   else
     set $rmec_slot = &rmec_robot_tasks.slots[0]
     if !$rmec_slot->occupied || $rmec_slot->running || !$rmec_slot->stats.runs
