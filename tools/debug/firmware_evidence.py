@@ -81,7 +81,11 @@ def compare(board, captures, sector=0):
     if not 0 <= sector < len(SECTORS[board]):
         raise ValueError(f"invalid Flash sector {sector} for {board}")
     start = FLASH + sum(SECTORS[board][:sector])
-    if len({path.resolve() for path in captures}) != len(captures):
+    file_ids = set()
+    for path in captures:
+        info = path.stat()
+        file_ids.add((info.st_dev, info.st_ino))
+    if len(file_ids) != len(captures):
         raise ValueError("each readback and the trusted image need separate files")
     images = [path.read_bytes() for path in captures]
     if any(len(image) != SECTORS[board][sector] for image in images):

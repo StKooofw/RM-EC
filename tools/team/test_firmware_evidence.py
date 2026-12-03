@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -83,6 +84,12 @@ class FirmwareEvidenceTests(unittest.TestCase):
                     board_c_images.main([*args, "--sector2", historical[0][2], historical[1][2],
                                          historical[1][2], "--output", str(output / "duplicate")])
                 self.assertFalse((output / "duplicate").exists())
+                alias = root / "read-a-s2-hardlink.bin"
+                os.link(historical[1][2], alias)
+                with self.assertRaisesRegex(ValueError, "separate files"):
+                    board_c_images.main([*args, "--sector2", historical[0][2], historical[1][2],
+                                         str(alias), "--output", str(output / "hardlink")])
+                self.assertFalse((output / "hardlink").exists())
                 changed = Path(historical[2][2])
                 changed.write_bytes(bytes(0x4000))
                 reject(sector2, output / "mismatch", "Sector 2 backup mismatch")
