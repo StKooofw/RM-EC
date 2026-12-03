@@ -58,10 +58,10 @@ def parse_snapshots(log_text, image):
     identity = None
     for line in log_text.splitlines():
         fields = line.split()
-        if not fields or fields[0] != 'RMEC_IMU_V2':
+        if not fields or fields[0] != 'RMEC_IMU_V3':
             continue
         if len(fields) != len(FIELDS) + 9:
-            raise ValueError('malformed RMEC_IMU_V2 row')
+            raise ValueError('malformed RMEC_IMU_V3 row')
         session, elf_hash, payload_hash, mcu_id, flash_kib = fields[1:6]
         if not re.fullmatch(r'[0-9a-f]{32}', session):
             raise ValueError('invalid GDB session identity')
@@ -87,7 +87,7 @@ def parse_snapshots(log_text, image):
             raise ValueError('snapshot contract or counters are inconsistent')
         samples.append(row)
     if len(samples) != 2 or [r['id'] for r in samples] != [1, 2]:
-        raise ValueError('capture exactly two image-bound V2 snapshots (ID 1 and ID 2)')
+        raise ValueError('capture exactly two connection-bound V3 snapshots (ID 1 and ID 2)')
     return samples, {'session': identity, 'mcu_id': mcu_id, 'flash_kib': int(flash_kib)}
 
 

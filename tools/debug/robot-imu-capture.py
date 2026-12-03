@@ -65,7 +65,7 @@ class ImuSnapshot(gdb.Command):
             (address, inferior.read_memory(address, len(data))) for address, data in ranges
         )
         session = hashlib.sha256(f'{SESSION}:{connection.num}:{inferior.num}'.encode('ascii')).hexdigest()[:32]
-        gdb.write(f'RMEC_IMU_V2 {session} {elf_hash} {payload_hash} {mcu_id:08x} {flash_kib} '
+        gdb.write(f'RMEC_IMU_V3 {session} {elf_hash} {payload_hash} {mcu_id:08x} {flash_kib} '
                   + ' '.join(values[1:]) + '\n')
 
 

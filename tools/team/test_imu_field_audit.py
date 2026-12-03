@@ -16,7 +16,7 @@ FIXTURE = {'board': 'board_c', 'elf': {'sha256': 'b' * 64}, 'payload_sha256': 'c
 
 
 def snapshot(values, image=FIXTURE, session='d' * 32):
-    return f"RMEC_IMU_V2 {session} {image['elf']['sha256']} {image['payload_sha256']} 100f6413 1024 {values}"
+    return f"RMEC_IMU_V3 {session} {image['elf']['sha256']} {image['payload_sha256']} 100f6413 1024 {values}"
 
 
 def snapshots(text):
@@ -77,7 +77,8 @@ class ImuFieldAuditTest(unittest.TestCase):
                 ('different target contents', good.replace(candidate['payload_sha256'],
                  payload_sha256([(0x08000000, bytes(7) + b'\x01')])), 'Flash payload'),
                 ('opposite board', good.replace('100f6413', '10016483'), 'target MCU'),
-                ('legacy unbound', f'RMEC_IMU_V1 {START}\nRMEC_IMU_V1 {END}', 'image-bound'),
+                ('legacy unbound', f'RMEC_IMU_V1 {START}\nRMEC_IMU_V1 {END}', 'connection-bound'),
+                ('legacy process-only', good.replace('RMEC_IMU_V3', 'RMEC_IMU_V2'), 'connection-bound'),
                 ('spliced debugger sessions', f'{snapshot(START, candidate)}\n{snapshot(END, candidate, "e" * 32)}', 'different GDB sessions'),
             )
             for name, data, expected in cases:
