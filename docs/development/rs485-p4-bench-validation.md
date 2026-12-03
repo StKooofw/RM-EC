@@ -112,6 +112,24 @@ python tools/team/rs485_p4_audit.py board-windows.json peer-windows.json --board
 
 输出记录两个输入窗和原始输入的 SHA-256。省略 `--board-raw` 时，缺少复读的试次保留为 `UNKNOWN`。当对端采集器直接生成 JSON 窗时可省略 `--peer-raw`。整理时标注的窗边界和对端字节由现场记录者对照原件核实。退出码 `0` 表示全部记录一致，`1` 表示 `MISMATCH` 或 `UNKNOWN`，`2` 表示输入错误。
 
+对端有原始采集和独立解码导出时，可追加 `--peer-records peer-records.json`。此模式要求 `--peer-raw`，并按下列结构核对试次边界、字节及事务顺序。`original_sha256` 填写原始采集文件的 64 位小写摘要。`begin_record` 是 `begin` 标记在 `records` 中的零基下标。`end_record` 是 `end` 标记的下标加一。例如下方试次的 `begin_record=0`、`end_record=5`。
+
+```json
+{
+  "session": "example-p4-boot",
+  "original_sha256": "<原始采集 SHA-256>",
+  "records": [
+    {"kind": "begin", "trial": 1},
+    {"kind": "request", "hex": "a55a5271"},
+    {"kind": "received", "hex": "a55a7271"},
+    {"kind": "probe", "hex": "81"},
+    {"kind": "end", "trial": 1}
+  ]
+}
+```
+
+`request` 对应对端发起的回显请求，`received` 对应对端收到的板端字节，`probe` 对应板端发送结束后的单字节回送。同类记录可按采集顺序分段，工具按顺序拼接。完整的零字节窗使用相邻的 `begin`、`end` 标记。未采到的方向继续在窗口 JSON 里填 `null`。报告在 `peer_records` 标明是否执行此项核对，并记录导出文件摘要。在此模式下，`MATCH` 表示导出字节、窗口及板端事务记录相符。复核者仍需从原始采集核对导出过程和同次试验的关联，物理时序保持 `NOT_ASSESSED`。
+
 `isolation_confirmed` 只可由强制隔离的 `FAULT` 终态置位。未获 TC 确认的装载尾部、缺窗和无法关联的首字节保留为未知。如果前一笔尚未确认的内容只涉及旧尾部和对端接收，且有完整的板端票据、已确认的强制隔离、TX/FAULT GAP 和连续的恢复检查点，可以单独得到新回显的 `MATCH`。旧试次和会话汇总仍为 `UNKNOWN`。缺少复读、票据或恢复记录时，恢复试次也保留为未知。工具只比较 MCU 的同域毫秒时序，DE、TC 和 A/B 释放的物理时序在报告中标为 `NOT_ASSESSED`。
 
 ### 归档字段

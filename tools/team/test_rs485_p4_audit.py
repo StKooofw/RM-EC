@@ -286,6 +286,63 @@ class P4AuditTest(unittest.TestCase):
             self.assertEqual(run.returncode, 1)
             self.assertEqual(json.loads(run.stdout)["status"], "MISMATCH")
 
+    def test_cli_checks_peer_window_against_ordered_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            board, peer = documents(window(checkpoint(), 1, "echo"))
+            board_path, peer_path = directory / "board.json", directory / "peer.json"
+            board_raw, peer_raw = directory / "gdb.bin", directory / "capture.log"
+            export_path = directory / "records.json"
+            board_raw.write_bytes(raw_reads(board))
+            peer_raw.write_bytes(b"synthetic original log")
+            export = {
+                "session": board["session"],
+                "original_sha256": hashlib.sha256(peer_raw.read_bytes()).hexdigest(),
+                "records": [
+                    {"kind": "begin", "trial": 1},
+                    {"kind": "request", "hex": "a55a5271"},
+                    {"kind": "received", "hex": "a55a"},
+                    {"kind": "received", "hex": "7271"},
+                    {"kind": "probe", "hex": "81"},
+                    {"kind": "end", "trial": 1},
+                ],
+            }
+            row = peer["windows"][0]
+            row.update(begin_record=0, end_record=len(export["records"]))
+            for path, data in ((board_path, board), (peer_path, peer)):
+                path.write_text(json.dumps(data), encoding="utf-8")
+            command = [sys.executable, str(Path(__file__).with_name("rs485_p4_audit.py")),
+                       str(board_path), str(peer_path), "--board-raw", str(board_raw),
+                       "--peer-raw", str(peer_raw), "--peer-records", str(export_path)]
+
+            def run(records, code):
+                export_path.write_text(json.dumps(records), encoding="utf-8")
+                result = subprocess.run(command, capture_output=True, text=True)
+                self.assertEqual(result.returncode, code, result.stderr or result.stdout)
+                return json.loads(result.stdout) if code != 2 else result.stderr
+
+            report = run(export, 0)
+            self.assertEqual(report["peer_records"], "CHECKED")
+            self.assertEqual(report["trials"][0]["status"], "MATCH")
+            self.assertEqual(report["inputs"]["peer_records"]["sha256"],
+                             hashlib.sha256(export_path.read_bytes()).hexdigest())
+            self.assertEqual(set(report["physical_evidence"].values()), {"NOT_ASSESSED"})
+
+            altered = copy.deepcopy(export)
+            altered["records"][3]["hex"] = "7272"
+            self.assertIn("peer rx_hex disagrees", run(altered, 1)["trials"][0]["reasons"][-1])
+            altered = copy.deepcopy(export)
+            altered["records"][1], altered["records"][4] = altered["records"][4], altered["records"][1]
+            self.assertIn("out of transaction order", run(altered, 1)["trials"][0]["reasons"][-1])
+            altered = copy.deepcopy(export)
+            altered["records"][-1]["trial"] = 2
+            self.assertIn("boundary markers", run(altered, 1)["trials"][0]["reasons"][-1])
+            altered = copy.deepcopy(export)
+            altered["records"].pop()
+            self.assertIn("outside the decoded capture", run(altered, 1)["trials"][0]["reasons"][-1])
+            self.assertIn("does not identify", run({**export, "original_sha256": "0" * 64}, 2))
+            self.assertIn("same session", run({**export, "session": "other-boot"}, 2))
+
 
 if __name__ == "__main__":
     unittest.main()
