@@ -53,7 +53,7 @@ class FirmwareEvidenceTests(unittest.TestCase):
 
     def test_board_c_preflight_requires_separate_verified_sector2_reads(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             output = root / "out"
             output.mkdir()
             image = root / "robot.hex"
@@ -79,6 +79,10 @@ class FirmwareEvidenceTests(unittest.TestCase):
 
             with patch.object(board_c_images, "ROOT", root):
                 reject([], output / "missing", "Sector 0/1")
+                with self.assertRaisesRegex(ValueError, "separate files"):
+                    board_c_images.main([*args, "--sector2", historical[0][2], historical[1][2],
+                                         historical[1][2], "--output", str(output / "duplicate")])
+                self.assertFalse((output / "duplicate").exists())
                 changed = Path(historical[2][2])
                 changed.write_bytes(bytes(0x4000))
                 reject(sector2, output / "mismatch", "Sector 2 backup mismatch")
