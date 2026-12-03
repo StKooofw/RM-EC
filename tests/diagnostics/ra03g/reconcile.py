@@ -5,6 +5,7 @@ import hashlib
 import json
 import struct
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 from replay import byte_hash, crc
@@ -14,6 +15,8 @@ RUNNING = 2  # RMEC_UART_ASYNC_RUNNING
 COUNTERS = ("data_bytes", "gap_events", "rx_gaps", "rx_known_dropped", "rx_unknown_loss_events")
 FRAME_COUNTERS = ("referee_state_frames", "referee_power_frames")
 PARSER_REJECTED = "referee_parser_rejected"
+THROUGHPUT_BAUD = {"referee-115200": 115200, "mc02-referee-921600": 921600}
+MC02_THROUGHPUT_FRAMES = 251345
 
 
 def u32(record, field):
@@ -23,7 +26,7 @@ def u32(record, field):
     return value
 
 
-def read_snapshot(raw, protocol):
+def read_snapshot(raw, protocol, *, require_trial=False):
     record = json.loads(raw)
     window = record["window"]
     if not isinstance(window, str) or not window.strip():
@@ -43,6 +46,11 @@ def read_snapshot(raw, protocol):
         "polls": polls,
         "sampled_ms": u32(capture, "sampled_ms"),
     }
+    if require_trial:
+        trial_id = record["trial_id"]
+        if not isinstance(trial_id, str) or not trial_id.strip():
+            raise ValueError("trial_id: expected a nonempty trial identifier")
+        fields["trial_id"] = trial_id
     for field in ("data_bytes", "byte_hash", "gap_events"):
         fields[field] = u32(port, field)
     for field in (*COUNTERS[2:], "state", "run_generation", "rx_generation"):
@@ -116,6 +124,83 @@ def reconcile(protocol, data, start, end):
     }
 
 
+def throughput(profile, timing, inputs, byte_report, data):
+    nominal = THROUGHPUT_BAUD[profile]
+    board = timing["board"]
+    if board not in ("board_c", "dmmc02") or (nominal == 921600 and board != "dmmc02"):
+        raise ValueError(f"{profile}: unsupported board in timing record")
+    start, end_snapshot = (byte_report["snapshots"][side] for side in ("start", "end"))
+    if timing["window"] != start["window"]:
+        raise ValueError("timing record and snapshots must identify the same capture window")
+    if timing["trial_id"] != start["trial_id"] or end_snapshot["trial_id"] != timing["trial_id"]:
+        raise ValueError("timing record and snapshots must identify the same trial")
+    board_ms = (end_snapshot["sampled_ms"] - start["sampled_ms"]) & MASK
+    if not 0 < board_ms < (1 << 31):
+        raise ValueError("board sample time did not advance or the pair is out of order")
+    for key, source in (("decoded_sha256", "raw"), ("capture_sha256", "line_samples"),
+                        ("start_snapshot_sha256", "start"), ("end_snapshot_sha256", "end")):
+        if timing[key] != inputs[source]["sha256"]:
+            raise ValueError(f"{key}: does not match the supplied input")
+
+    values = {}
+    for field in ("sample_rate_hz", "first_start_sample", "last_stop_end_sample",
+                  "baud_start_sample", "baud_end_sample", "baud_bits"):
+        value = timing[field]
+        if type(value) is not int or not 0 <= value < (1 << 63):
+            raise ValueError(f"{field}: expected a nonnegative sample index or count")
+        values[field] = value
+    rate = values["sample_rate_hz"]
+    bits = values["baud_bits"]
+    first, end = values["first_start_sample"], values["last_stop_end_sample"]
+    baud_start, baud_end = values["baud_start_sample"], values["baud_end_sample"]
+    if not (rate > 0 and bits > 0 and first <= baud_start < baud_end <= end):
+        raise ValueError("invalid sample rate, bit count or timing interval")
+    duration = Fraction(end - first, rate)
+    baud = Fraction(bits * rate, baud_end - baud_start)
+    decoded_bytes = byte_report["expected"]["data_bytes"]
+    bytes_per_second = decoded_bytes / duration
+    # Two percent is the field plan's line-rate tolerance. Apply its lower
+    # bound to effective throughput as well, so a gapped replay cannot pass.
+    lower = Fraction(nominal * 98, 100)
+    upper = Fraction(nominal * 102, 100)
+    failures = []
+    if not lower <= baud <= upper:
+        failures.append("measured baud outside tolerance")
+    if not lower <= 10 * bytes_per_second <= upper:
+        failures.append("effective 8N1 throughput outside tolerance")
+    # The snapshots enclose the line capture. Allow two percent relative
+    # clock tolerance plus two ticks for the millisecond endpoints.
+    if board_ms + 2 < 980 * duration:
+        failures.append("board snapshots do not cover the line activity interval")
+    if nominal == 115200 and (duration < 60 or decoded_bytes < 691200):
+        failures.append("115200 workload shorter than 60 s or smaller than 691200 bytes")
+    if nominal == 921600 and (
+        decoded_bytes != MC02_THROUGHPUT_FRAMES * 22
+        or byte_report["expected"]["referee_state_frames"] != MC02_THROUGHPUT_FRAMES
+    ):
+        failures.append("921600 workload must contain 251345 state frames of 22 bytes")
+    elif nominal == 921600 and any(sequence != index % 256 for index, sequence in enumerate(data[3::22])):
+        failures.append("921600 state frames must follow the replay sequence from zero")
+    if byte_report["result"] != "PASS":
+        failures.append("stable byte and frame reconciliation failed")
+    return {
+        "profile": profile,
+        "board": board,
+        "trial_id": timing["trial_id"],
+        "window": timing["window"],
+        "calculation_result": "FAIL" if failures else "PASS",
+        "failures": failures,
+        "timing": values,
+        "nominal_baud": nominal,
+        "measured_baud": float(baud),
+        "activity_seconds": float(duration),
+        "board_window_ms": board_ms,
+        "bytes_per_second": float(bytes_per_second),
+        "full_line_bytes_per_second": nominal / 10,
+        "deviation_percent": float(100 * (10 * bytes_per_second / nominal - 1)),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("protocol", choices=("dbus", "referee"))
@@ -123,24 +208,66 @@ def main():
     parser.add_argument("start", type=Path)
     parser.add_argument("end", type=Path)
     parser.add_argument("--source", required=True, choices=("line-capture", "synthetic-replay"))
+    parser.add_argument("--throughput", choices=THROUGHPUT_BAUD,
+                        help="apply the selected sustained referee RX criteria")
+    parser.add_argument("--line-timing", type=Path, help="sample-index timing record for the same capture")
+    parser.add_argument("--line-samples", type=Path, help="original analyzer capture used by the timing record")
     args = parser.parse_args()
+    if args.throughput:
+        if args.protocol != "referee" or args.source != "line-capture" or not (args.line_timing and args.line_samples):
+            parser.error("--throughput requires referee line-capture, --line-timing and --line-samples")
+    elif args.line_timing or args.line_samples:
+        parser.error("--line-timing and --line-samples require --throughput")
     report = {"protocol": args.protocol, "source": args.source, "inputs": {}}
     inputs = {}
     try:
-        for name in ("raw", "start", "end"):
+        paths = ("raw", "start", "end", "line_timing") if args.throughput else ("raw", "start", "end")
+        for name in paths:
             path = getattr(args, name)
             report["inputs"][name] = {"path": str(path)}
             inputs[name] = path.read_bytes()
             report["inputs"][name].update(
                 bytes=len(inputs[name]), sha256=hashlib.sha256(inputs[name]).hexdigest()
             )
-        start = read_snapshot(inputs["start"], args.protocol)
-        end = read_snapshot(inputs["end"], args.protocol)
+        require_trial = args.throughput is not None
+        start = read_snapshot(inputs["start"], args.protocol, require_trial=require_trial)
+        end = read_snapshot(inputs["end"], args.protocol, require_trial=require_trial)
         report.update(reconcile(args.protocol, inputs["raw"], start, end))
+        if args.throughput:
+            digest = hashlib.sha256()
+            size = 0
+            with args.line_samples.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    size += len(chunk)
+                    digest.update(chunk)
+            if not size:
+                raise ValueError("original analyzer capture is empty")
+            report["inputs"]["line_samples"] = {
+                "path": str(args.line_samples), "bytes": size, "sha256": digest.hexdigest(),
+            }
+            report["byte_result"] = report["result"]
+            report["throughput"] = throughput(args.throughput, json.loads(inputs["line_timing"]),
+                                              report["inputs"], report, inputs["raw"])
+            report["evidence_binding"] = {
+                "status": "PENDING_INDEPENDENT_REVIEW",
+                "trial_id": report["throughput"]["trial_id"],
+                "window": report["throughput"]["window"],
+                "artifacts": {
+                    key: report["inputs"][key]["sha256"]
+                    for key in ("line_samples", "raw", "start", "end")
+                },
+                "review_required": (
+                    "Manually supplied IDs and matching hashes do not prove one physical run. "
+                    "An independent reviewer must verify the original waveform, decoded export, "
+                    "and both firmware snapshots belong to this same acquisition window."
+                ),
+            }
+            calculation_result = report["throughput"]["calculation_result"]
+            report["result"] = "HARDWARE_VERIFICATION_PENDING" if calculation_result == "PASS" else "FAIL"
     except (OSError, ValueError, KeyError, TypeError) as error:
         report.update(result="INVALID", error=str(error))
     print(json.dumps(report, indent=2, ensure_ascii=True))
-    return {"PASS": 0, "FAIL": 1, "INVALID": 2}[report["result"]]
+    return {"PASS": 0, "FAIL": 1, "INVALID": 2, "HARDWARE_VERIFICATION_PENDING": 3}[report["result"]]
 
 
 if __name__ == "__main__":
