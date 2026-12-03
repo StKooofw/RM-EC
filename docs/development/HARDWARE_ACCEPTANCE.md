@@ -4,7 +4,7 @@
 
 | Issue / 工作流 | 当前状态与前置条件 | 执行步骤与判定 |
 | --- | --- | --- |
-| [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | **NOT TESTED**。Board C 当前以 Horco 序列号和 STM32F407 身份识别，Windows 当前映射 COM5；COM11 对应另一只 H7 探针。接入两板真实 DBUS、裁判对端和采样链路后再验收。MC02 新镜像写入受 #18 门禁约束，保持 **BLOCKED**。 | 锁定下文登记的 UART RX 专用候选。Board C 新路径 Sector 0/1 各两份全量读回及当前候选预期见下文。正式写入前按双板流程核对备份、恢复及目标现场条件。真实输入验收记录发送与接收、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
+| [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | **NOT TESTED**。Board C 当前以 Horco 序列号和 STM32F407 身份识别，Windows 设备父节点核验为 COM11，MC02 对应 COM5。接入两板真实 DBUS、裁判对端和采样链路后再验收。MC02 新镜像写入受 #18 门禁约束，保持 **BLOCKED**。 | 锁定下文登记的 UART RX 专用候选。Board C 新路径 Sector 0/1 各两份全量读回及当前候选预期见下文。正式写入前按双板流程核对备份、恢复及目标现场条件。真实输入验收记录发送与接收、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
 | [#15 CAN](https://github.com/StKooofw/RM-EC/issues/15) | **NOT TESTED**。两板需隔离总线、端接、真实活动对端和抓帧设备。锁定下文登记的 CAN 实例候选。 | 对端核验帧和 ACK。分别记录发送终态、定序接收、接受和拒绝的过滤帧、FIFO 溢出以及硬件报告的 Bus-Off。恢复后重新验证新帧和 ACK。 |
 | [#16 RS485](https://github.com/StKooofw/RM-EC/issues/16) | **NOT TESTED**。MC02 P4 新候选受 #18 约束。确认真实对端、终端、差分采样和 P4 模式。使用下文登记的异步 P4 候选，基线已含 #35 的 V1/异步所有权收敛。 | 先同步采集 DE/RE 与 A/B，测外部末位、线路释放和半双工周转。精确 USART2 内部 TC 到 A/B 释放的延迟需经同步校验的观测链路，保持待验，见 [RS485 工装判据](rs485-p4-bench-validation.md)。用真实对端验证应答、部分发送、中止和超时，恢复后对账一条独立的新应答。 |
 | [#18 MC02 Flash 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | 独立路径 **NOT TESTED / BLOCKED**，写入 **BLOCKED**。独立有线探针、实际线束和供电待确认。 | 按双板验收流程核对 MCU 身份、两次完整只读备份、哈希及恢复载荷。RA-02 取证附录由专项负责人受控提供。现场准入与写入门禁分别记录。 [双板验收流程](dual-board-validation.md#身份备份下载与恢复) |
@@ -12,19 +12,21 @@
 
 ## 2026-12-03 Board C CAN 内环回实测
 
-Issue #15 的 Board C CAN 控制器内环回已在真实 STM32F407 上使用 Horco 序列号 `8147221232`、FW 2.1.0、SWD 250 kHz 完成 Debug 与 Release 候选验证。当前 Windows 将该探针枚举为 COM5。验证时 MCU ID 为 `0x100f6413`，Flash 1024 KiB。另一只 Horco 序列号 `0340448332` 当前枚举为 COM11，只读识别为 Cortex-M7、DBGMCU ID `0x10016483`。COM 号与旧记录中的板卡映射不同，后续以探针序列号、调试 ID 和芯片身份三者核验。现场负责人确认 Board C 已供电且外设和执行器断开，但本轮没有记录 VTref/3.3 V 数值。测试镜像来自源码提交 `151eb6d9b9280b7207611f55700011abea9b2f7e`，验证工具来自 PR #87 head `7ca816e862b37aac756839668f501588e25f6a94`。Debug HEX SHA-256 `4ddbcf4a48268ea4cfcbb3fe8a10d8e0cec72eb3ed5eda0a37316dab335701da`，Release HEX SHA-256 `6a7a8ae86dd3f8c7ed27b65fcfc312dd4bef9f0a5a0476819ade244b67c023e8`。两者均只影响 Sector 0/1，执行器与外设断开。
+Issue #15 的 Board C CAN 控制器内环回已在真实 STM32F407 上使用 Horco 序列号 `8147221232`、FW 2.1.0、SWD 250 kHz 完成 Debug 与 Release 候选验证。Windows 设备父节点核验为 COM11。验证时 MCU ID 为 `0x100f6413`，Flash 1024 KiB。另一只 Horco 序列号 `0340448332` 由 Windows 设备父节点核验为 COM5，只读识别为 Cortex-M7、DBGMCU ID `0x10016483`。SWD 目标由探针序列号和 MCU ID 双重确认。现场负责人确认 Board C 已供电且外设和执行器断开，但本轮没有记录 VTref/3.3 V 数值。测试镜像来自源码提交 `151eb6d9b9280b7207611f55700011abea9b2f7e`，验证工具来自 PR #87 head `7ca816e862b37aac756839668f501588e25f6a94`。Debug HEX SHA-256 `4ddbcf4a48268ea4cfcbb3fe8a10d8e0cec72eb3ed5eda0a37316dab335701da`，Release HEX SHA-256 `6a7a8ae86dd3f8c7ed27b65fcfc312dd4bef9f0a5a0476819ade244b67c023e8`。两者均只影响 Sector 0/1，执行器与外设断开。
 
 两种配置的 command 2 内环回各完成 16/16 发送终态和 16/16 接收，`command_status=OK`、`restore_status=OK`、`tx_errors=0`、`tx_failed=0`、`tx_unconfirmed=0`、`tx_cancelled=0`、`tx_fault=0`、`bus_off_detected=false`，之后恢复静默模式。对应完整板端报告二进制 SHA-256 分别为 Debug `1d3feaaf3944efe21b6b46cde5921c3979be8e30a61b4718928ed9a95c1e34ad` 和 Release `075e14f88abb314fd2d4cf6ac1194246d11a0c4b220196158f0c2e4cc190c49a`。
 
-Debug 写入后的两次全扇区读回均与候选 S0/S1 预期逐字节相同，S2 均与既有保全副本相同。随后恢复正式 Robot Release，S0/S1 两次读回与 Robot 候选及写前归档一致，S2 未改变，并完成静默运行采样。之后为补做 Release CAN 台架，Release 镜像已写入并通过 HEX Verify 与工具返回成功。第一次完整读回出现 Horco CMSIS-DAP 传输计数/命令不匹配，第二次完整读回干净匹配 Release 预期和 S2 归档。该异常原始日志保留，原因 **UNKNOWN**。Release CAN 工装报告通过，但此前已观察到的传输异常意味着本轮不再执行进一步 Flash 写入。当前板上保留已验证的 Release CAN bench 静默镜像。
+Debug 写入后的两次全扇区读回均与候选 S0/S1 预期逐字节相同，S2 均与既有保全副本相同。随后恢复正式 Robot Release，S0/S1 两次读回与 Robot 候选及写前归档一致，S2 未改变，并完成静默运行采样。之后为补做 Release CAN 台架，Release 镜像已写入并通过 HEX Verify 与工具返回成功。首轮完整读回匹配，第二轮因 Horco CMSIS-DAP 传输计数与命令不匹配中断。重连复读完整匹配。异常原始日志和短读文件已保留，根因 **UNKNOWN**。随后以独立的非停机 MEM-AP 会话再次逐扇区对账，S0/S1 匹配 Release，S2 匹配保全副本，HAL 和 RTOS 时基各推进 648 ms，CAN1 保持静默，采样时 CFSR/HFSR 均为零。当前运行 CAN bench Release。后续 Flash 写入前复核链路及恢复副本。
 
-上述是板载控制器内部环回，不验证外部收发器、连接器、电气终端、物理 ACK、真实对端过滤行为或 Bus-Off 恢复。Issue #15 整体仍 **HARDWARE VERIFICATION PENDING**。外部总线测试待 CAN 对端、端接与 ACK 槽采样设备齐备。完整日志、三扇区读回、候选镜像、写入/恢复命令和比较文件保存在外置 `D:/RM-EC-evidence/2026-12-03-dual-board-live-20261203-103454/` 与 `D:/RM-EC-evidence/2026-12-03-can-active-tx-audit/`。现场报告 SHA-256 `6dc9560ebfd6e1dca8f2cd68ecc569c6695a663eb002c27bdc2128f17571b718`，逐扇区比较 SHA-256 `58b18faa6cd997268ccb2dd801500a791341169db5fb9ae5e29d11ad50f8cdd9`，证据清单 SHA-256 `c73ede388a392a37fe27c343fe5d98ebf4bde5b4e9d78347e05ac156a4c7c3e0`。当前 PnP 枚举 SHA-256 `b18a065b295e2291f7e94b47d0431f51dc9426c77202978c0efa3c81f284b9a0`，COM11 H7 只读识别日志 SHA-256 `0e1496e9ff5c701e12dba71b14253afc545be0c9e44a02ab8f8ad02a25532386`。
+Horco 读回若发生传输中断，保留该会话和短读文件，退出 OpenOCD，再用新会话重读整个扇区。校验完整长度、原生日志和逐字节内容后才登记完整读回。若写入会话中断，先用只读会话核对实际扇区，再依据已保全的恢复副本处理。板端功能按实际运行采样判定。
+
+上述是板载控制器内部环回，不验证外部收发器、连接器、电气终端、物理 ACK、真实对端过滤行为或 Bus-Off 恢复。Issue #15 整体仍 **HARDWARE VERIFICATION PENDING**。外部总线测试待 CAN 对端、端接与 ACK 槽采样设备齐备。完整日志、三扇区读回、候选镜像、写入/恢复命令和比较文件保存在外置 `D:/RM-EC-evidence/2026-12-03-dual-board-live-20261203-103454/` 与 `D:/RM-EC-evidence/2026-12-03-can-active-tx-audit/`。现场报告 SHA-256 `6dc9560ebfd6e1dca8f2cd68ecc569c6695a663eb002c27bdc2128f17571b718`，逐扇区比较 SHA-256 `58b18faa6cd997268ccb2dd801500a791341169db5fb9ae5e29d11ad50f8cdd9`，证据清单 SHA-256 `c73ede388a392a37fe27c343fe5d98ebf4bde5b4e9d78347e05ac156a4c7c3e0`。追加核验在 `2026-12-03-dual-board-live-20261203-103454/readonly-closeout-20261203-141725/`，其中 `closeout.md` 校正旧报告的串口推断、CAN Release 写前镜像和读回顺序，`ports.json` 保留 USB 设备父节点，`sha256.csv` 的 SHA-256 为 `8510d4d6a065c6181589cb65146925aa496671f72987a29aef3daefb8a552971`。
 
 双板 Topic 工装见 [PR #21](https://github.com/StKooofw/RM-EC/pull/21)。独立 RTOS 镜像中核对双订阅者的合并通知、过期和新消息恢复，保存两路调试结果和导出的 timeout、recover 日志。双板 **NOT TESTED**，MC02 受 #18 门禁。
 
 ## 2026-12-01 现场接线
 
-2026-12-01 现场记录：两板各接一只 Horco，Windows 枚举 COM5 与 COM11。该日记录将 COM11 关联 Board C。2026-12-03 新一轮按 USB 序列号重新核验，结果为序列号 `8147221232` 当前映射 COM5 且目标为 STM32F407，序列号 `0340448332` 当前映射 COM11 且目标为 Cortex-M7/H7。后续现场操作不沿用 COM 号作为板卡身份，须使用稳定探针序列号及 MCU ID 检查。
+2026-12-01 现场记录：两板各接一只 Horco，Windows 枚举 COM5 与 COM11。该日记录将 COM11 关联 Board C。2026-12-03 新一轮按 USB 序列号重新核验，结果为Windows 设备父节点把序列号 `8147221232` 映射到 COM11、序列号 `0340448332` 映射到 COM5。SWD 分别读到 STM32F407 和 STM32H723 的调试 ID，与现场板卡对应。
 
 Board C 使用指定 USB 探针的 Horco FW 2.1.0、250 kHz 和 MEM-AP，只读确认 STM32F407、Flash 1024 KiB 及保护状态匹配。Sector 0 和 1 各采集两次完整读回，每份 16384 字节，各自与可信归档逐字节一致。新读回共享同一探针和线束。按当前 UART 与 CAN 候选 HEX 生成逐扇区写后与恢复预期，原始日志、读回及比对见外置证据目录 `2026-12-01-target-integration/board-c-horco-readiness/`。本轮未擦写或复位。正式上板测试前仍须现场核实执行器隔离、目标供电和对应台架信号源。
 
