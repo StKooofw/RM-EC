@@ -1,11 +1,9 @@
-set(deps "${PROJECT_SOURCE_DIR}/out/deps/dmmc02")
+include("${PROJECT_SOURCE_DIR}/tools/setup/dmmc02-deps.cmake")
+set(deps "${rmec_h7_sdk}")
 set(device "${deps}/device")
 set(hal "${deps}/hal")
 set(startup "${device}/Source/Templates/gcc/startup_stm32h723xx.s")
 set(linker_script "${CMAKE_CURRENT_SOURCE_DIR}/stm32h723vg.ld")
-if(NOT EXISTS "${startup}" OR NOT EXISTS "${hal}/Inc/stm32h7xx_hal_flash_ex.h")
-    message(FATAL_ERROR "DM-MC02 SDK missing. Run cmake -P tools/setup/dmmc02-deps.cmake")
-endif()
 
 option(RMEC_DMMC02_RTOS "Build the separate DM-MC02 FreeRTOS candidate" OFF)
 option(RMEC_RS485_ECHO_BENCH "Enable the addressed RS485 acceptance fixture" OFF)
@@ -237,9 +235,6 @@ find_program(arm_objcopy NAMES arm-none-eabi-objcopy PATHS "${gnu_bin}" NO_DEFAU
 if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT)
     if(NOT RMEC_DMMC02_RTOS)
         message(FATAL_ERROR "The CAN application requires DM-MC02 FreeRTOS")
-    endif()
-    if(NOT EXISTS "${hal}/Src/stm32h7xx_hal_fdcan.c")
-        message(FATAL_ERROR "Run cmake -P tools/setup/dmmc02-deps.cmake to prepare FDCAN")
     endif()
     target_compile_definitions(${target} PRIVATE HAL_FDCAN_MODULE_ENABLED)
     target_sources(${target} PRIVATE stm32h7_can.c "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_can.c"
