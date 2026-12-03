@@ -64,3 +64,17 @@ python tests/diagnostics/ra03g/reconcile.py referee out/wire.bin out/start.json 
 115200 改用 `--throughput referee-115200`。输出分别报告字节对账结果、实测波特率、线路首尾时长、有效 B/s、满线 B/s 和偏差。两个速率分别按标称值 ±2% 判定，时长和工作量也必须满足选定档位。两份快照的板端 `sampled_ms` 按 32 位回绕求差，差值必须大于 0 且小于 `2^31` 毫秒，并覆盖线路活动时长（留 2% 相对时基差和 2 ms 端点容差）。921600 还验证全部 251345 个合法状态帧、总计 5529590 字节及 8 位回放序号（从 0 开始循环）。该结果仅覆盖该次诊断接收窗口。真实裁判设备、溢出、故障恢复和正式 Robot 链路继续分项验收。
 
 总控的 `release-a83c338` 外置证据中，`ra03g-delivery-20261201/sha256.json` 绑定源码提交 `a83c3386989d243076fc24eea2e52023edaf335d` 及三份候选镜像，`board-c-uart-offline/images.json` 记录 Board C Sector 0／1 的离线写后和恢复预期。双板实测为 **NOT TESTED**，MC02 新镜像写入仍受 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 门禁约束。
+
+## 接收故障与恢复对账
+
+在同一次线端采集和同一次板卡启动中，为三份快照填写相同的 `trial_id` 和 `window`。同运行代次的线路 GAP 或缓冲溢出使用注入前已排空的稳定 `RUNNING` 快照作为 `interruption.json`。端口重启使用诊断快照中实际观测到的 `FAULTED` 状态。长时间断流、协议 CRC 拒绝和 Robot 业务重新有效按现场矩阵分别记录。
+
+恢复并排空后，获取 `start.json`。接收新的测试数据并排空后，获取 `end.json`。`wire-after.bin` 只包含这两个快照之间从仪器解码得到的新字节。保留覆盖故障和恢复的完整原始波形及三份快照的原件。
+
+```powershell
+python tests/diagnostics/ra03g/reconcile.py referee out/wire-after.bin out/start.json out/end.json --source line-capture --recovery-from out/interruption.json --line-samples out/original.capture > out/recovery.json
+```
+
+三份快照的发布轮次与板端毫秒时钟必须正向推进。`same-run-gap` 要求驱动 GAP 数和 RX 代次同步推进，至少一个 GAP 已交给消费者。驱动多次 GAP 可以合并成一个消费事件。`fault-restart` 要求 `FAULTED` 快照、运行代次和 RX 代次推进。驱动损失计数可在释放时清零，跨运行代次的 `loss_deltas` 为 `null`。两个模式都要求恢复后的稳定窗口处于 `RUNNING`，新字节及适用的解析计数通过已有对账。
+
+定量通过返回退出码 `3` 和 `HARDWARE_VERIFICATION_PENDING`。复核者仍须核对波形、试验注入及快照确属同次采集，并分别登记故障原因、恢复耗时及业务输入有效性。

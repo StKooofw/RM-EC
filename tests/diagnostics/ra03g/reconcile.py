@@ -12,6 +12,7 @@ from replay import byte_hash, crc
 
 MASK = 0xFFFFFFFF
 RUNNING = 2  # RMEC_UART_ASYNC_RUNNING
+FAULTED = 3  # RMEC_UART_ASYNC_FAULTED
 COUNTERS = ("data_bytes", "gap_events", "rx_gaps", "rx_known_dropped", "rx_unknown_loss_events")
 FRAME_COUNTERS = ("referee_state_frames", "referee_power_frames")
 PARSER_REJECTED = "referee_parser_rejected"
@@ -124,6 +125,39 @@ def reconcile(protocol, data, start, end):
     }
 
 
+def recovery(before, byte_report):
+    start, end = (byte_report["snapshots"][side] for side in ("start", "end"))
+    if any(before[key] != start[key] or start[key] != end[key] for key in ("trial_id", "window")):
+        raise ValueError("recovery snapshots must identify the same trial and window")
+    for earlier, later in ((before, start), (start, end)):
+        if any(not 0 < ((later[key] - earlier[key]) & MASK) < (1 << 31) for key in ("polls", "sampled_ms")):
+            raise ValueError("recovery snapshot polls and sample time must advance")
+
+    run_delta = (start["run_generation"] - before["run_generation"]) & MASK
+    rx_delta = (start["rx_generation"] - before["rx_generation"]) & MASK
+    if run_delta >= (1 << 31) or rx_delta >= (1 << 31):
+        raise ValueError("UART generations are out of order")
+    failures = []
+    gaps = None
+    if run_delta:
+        transition = "fault-restart"
+        if before["state"] != FAULTED or not rx_delta:
+            failures.append("restart requires a prior FAULTED snapshot and a new RX generation")
+        # Driver loss counters are reset by deinit. Do not subtract across runs.
+    else:
+        transition = "same-run-gap"
+        gaps = {key: (start[key] - before[key]) & MASK for key in COUNTERS[1:]}
+        if before["state"] != RUNNING or not (0 < gaps["gap_events"] <= gaps["rx_gaps"] == rx_delta):
+            failures.append("same-run recovery requires an observed GAP and matching RX generation advance")
+    if byte_report["result"] != "PASS":
+        failures.append("post-recovery bytes did not reconcile in a stable RUNNING window")
+    return {
+        "transition": transition, "run_generation_delta": run_delta, "rx_generation_delta": rx_delta,
+        "loss_deltas": gaps, "before": before, "failures": failures,
+        "calculation_result": "FAIL" if failures else "PASS",
+    }
+
+
 def throughput(profile, timing, inputs, byte_report, data):
     nominal = THROUGHPUT_BAUD[profile]
     board = timing["board"]
@@ -210,30 +244,36 @@ def main():
     parser.add_argument("--source", required=True, choices=("line-capture", "synthetic-replay"))
     parser.add_argument("--throughput", choices=THROUGHPUT_BAUD,
                         help="apply the selected sustained referee RX criteria")
+    parser.add_argument("--recovery-from", type=Path, help="snapshot before a GAP or during a UART fault")
     parser.add_argument("--line-timing", type=Path, help="sample-index timing record for the same capture")
-    parser.add_argument("--line-samples", type=Path, help="original analyzer capture used by the timing record")
+    parser.add_argument("--line-samples", type=Path, help="original analyzer capture for this trial")
     args = parser.parse_args()
+    if args.throughput and args.recovery_from:
+        parser.error("--throughput and --recovery-from are mutually exclusive")
     if args.throughput:
         if args.protocol != "referee" or args.source != "line-capture" or not (args.line_timing and args.line_samples):
             parser.error("--throughput requires referee line-capture, --line-timing and --line-samples")
+    elif args.recovery_from:
+        if args.source != "line-capture" or not args.line_samples or args.line_timing:
+            parser.error("--recovery-from requires line-capture and --line-samples")
     elif args.line_timing or args.line_samples:
-        parser.error("--line-timing and --line-samples require --throughput")
+        parser.error("--line-timing and --line-samples require an evidence mode")
     report = {"protocol": args.protocol, "source": args.source, "inputs": {}}
     inputs = {}
     try:
-        paths = ("raw", "start", "end", "line_timing") if args.throughput else ("raw", "start", "end")
-        for name in paths:
+        extra = ("line_timing",) if args.throughput else ("recovery_from",) if args.recovery_from else ()
+        for name in ("raw", "start", "end", *extra):
             path = getattr(args, name)
             report["inputs"][name] = {"path": str(path)}
             inputs[name] = path.read_bytes()
             report["inputs"][name].update(
                 bytes=len(inputs[name]), sha256=hashlib.sha256(inputs[name]).hexdigest()
             )
-        require_trial = args.throughput is not None
+        require_trial = bool(extra)
         start = read_snapshot(inputs["start"], args.protocol, require_trial=require_trial)
         end = read_snapshot(inputs["end"], args.protocol, require_trial=require_trial)
         report.update(reconcile(args.protocol, inputs["raw"], start, end))
-        if args.throughput:
+        if require_trial:
             digest = hashlib.sha256()
             size = 0
             with args.line_samples.open("rb") as stream:
@@ -246,24 +286,31 @@ def main():
                 "path": str(args.line_samples), "bytes": size, "sha256": digest.hexdigest(),
             }
             report["byte_result"] = report["result"]
-            report["throughput"] = throughput(args.throughput, json.loads(inputs["line_timing"]),
-                                              report["inputs"], report, inputs["raw"])
+            if args.throughput:
+                check = throughput(args.throughput, json.loads(inputs["line_timing"]), report["inputs"],
+                                   report, inputs["raw"])
+                report["throughput"] = check
+                extra_artifacts = ()
+            else:
+                before = read_snapshot(inputs["recovery_from"], args.protocol, require_trial=True)
+                check = recovery(before, report)
+                report["recovery"] = check
+                extra_artifacts = ("recovery_from",)
             report["evidence_binding"] = {
                 "status": "PENDING_INDEPENDENT_REVIEW",
-                "trial_id": report["throughput"]["trial_id"],
-                "window": report["throughput"]["window"],
+                "trial_id": start["trial_id"],
+                "window": start["window"],
                 "artifacts": {
                     key: report["inputs"][key]["sha256"]
-                    for key in ("line_samples", "raw", "start", "end")
+                    for key in ("line_samples", "raw", "start", "end", *extra_artifacts)
                 },
                 "review_required": (
                     "Manually supplied IDs and matching hashes do not prove one physical run. "
                     "An independent reviewer must verify the original waveform, decoded export, "
-                    "and both firmware snapshots belong to this same acquisition window."
+                    "and all firmware snapshots belong to this same acquisition window."
                 ),
             }
-            calculation_result = report["throughput"]["calculation_result"]
-            report["result"] = "HARDWARE_VERIFICATION_PENDING" if calculation_result == "PASS" else "FAIL"
+            report["result"] = "HARDWARE_VERIFICATION_PENDING" if check["calculation_result"] == "PASS" else "FAIL"
     except (OSError, ValueError, KeyError, TypeError) as error:
         report.update(result="INVALID", error=str(error))
     print(json.dumps(report, indent=2, ensure_ascii=True))

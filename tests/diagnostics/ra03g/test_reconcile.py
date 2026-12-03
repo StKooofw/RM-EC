@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from reconcile import MC02_THROUGHPUT_FRAMES, reconcile, read_snapshot, referee_counts, throughput
+from reconcile import MC02_THROUGHPUT_FRAMES, reconcile, read_snapshot, recovery, referee_counts, throughput
 from replay import byte_hash, crc, referee
 
 # Published vectors from rmec_robot_serial_test.c.
@@ -79,6 +79,78 @@ def check_throughput(profile, timing, data, size, *, frames=0, result="PASS",
 
 
 class ReconcileTest(unittest.TestCase):
+    def test_recovery_same_run_wrap_and_a_clean_post_gap_window(self):
+        before, start, end = snapshot(0xFFFFFFFF), snapshot(1), snapshot(
+            2, size=1, hash_value=int(byte_hash(b"a"), 16),
+        )
+        for record, tick, rx, gaps in ((before, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF),
+                                       (start, 1, 0, 0), (end, 3, 0, 0)):
+            record["trial_id"] = "test-recovery"
+            capture = record["capture"]
+            capture["sampled_ms"] = tick
+            capture["dbus"]["gap_events"] = gaps
+            capture["dbus"]["status"].update(rx_generation=rx, rx_gaps=gaps)
+        decoded = [read_snapshot(json.dumps(record), "dbus", require_trial=True)
+                   for record in (before, start, end)]
+        report = recovery(decoded[0], reconcile("dbus", b"a", *decoded[1:]))
+        self.assertEqual(report["calculation_result"], "PASS")
+        self.assertEqual(report["loss_deltas"]["rx_gaps"], 1)
+        self.assertEqual(report["transition"], "same-run-gap")
+        self.assertEqual(report["rx_generation_delta"], 1)
+        missing_gap = {**decoded[0], "gap_events": 0}
+        self.assertEqual(recovery(missing_gap, reconcile("dbus", b"a", *decoded[1:]))["calculation_result"], "FAIL")
+
+    def test_fault_restart_cli_requires_new_generation_and_new_bytes(self):
+        before, start, end = snapshot(10), snapshot(11), snapshot(
+            12, size=1, hash_value=int(byte_hash(b"a"), 16),
+        )
+        for record, tick, state, generation, gaps in ((before, 30, 3, 1, 8), (start, 130, 2, 2, 0),
+                                                       (end, 134, 2, 2, 0)):
+            record["trial_id"] = "test-recovery"
+            record["capture"]["sampled_ms"] = tick
+            record["capture"]["dbus"]["status"].update(
+                state=state, run_generation=generation, rx_generation=generation, rx_gaps=gaps,
+            )
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            paths = {name: base / name for name in ("before", "start", "end", "wire", "capture")}
+            paths["wire"].write_bytes(b"a")
+            paths["capture"].write_bytes(b"fixture capture")
+            for name, record in (("before", before), ("start", start), ("end", end)):
+                paths[name].write_text(json.dumps(record), encoding="utf-8")
+            command = [
+                sys.executable, str(Path(__file__).with_name("reconcile.py")), "dbus",
+                str(paths["wire"]), str(paths["start"]), str(paths["end"]),
+                "--source", "line-capture", "--recovery-from", str(paths["before"]),
+                "--line-samples", str(paths["capture"]),
+            ]
+
+            def run(code):
+                result = subprocess.run(command, capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, code, result.stderr or result.stdout)
+                return json.loads(result.stdout)
+
+            report = run(3)
+            self.assertEqual(report["result"], "HARDWARE_VERIFICATION_PENDING")
+            self.assertEqual(report["recovery"]["transition"], "fault-restart")
+            self.assertIsNone(report["recovery"]["loss_deltas"])
+            self.assertEqual(report["evidence_binding"]["artifacts"]["recovery_from"],
+                             hashlib.sha256(paths["before"].read_bytes()).hexdigest())
+            paths["wire"].write_bytes(b"b")
+            self.assertIn("post-recovery bytes did not reconcile in a stable RUNNING window",
+                          run(1)["recovery"]["failures"])
+            paths["wire"].write_bytes(b"a")
+            before["capture"]["dbus"]["status"]["state"] = 2
+            paths["before"].write_text(json.dumps(before), encoding="utf-8")
+            self.assertIn("restart requires a prior FAULTED snapshot and a new RX generation",
+                          run(1)["recovery"]["failures"])
+            before["capture"]["sampled_ms"] = 130
+            paths["before"].write_text(json.dumps(before), encoding="utf-8")
+            self.assertIn("sample time must advance", run(2)["error"])
+            before["trial_id"] = "other-trial"
+            paths["before"].write_text(json.dumps(before), encoding="utf-8")
+            self.assertIn("same trial and window", run(2)["error"])
+
     def test_hash_continues_from_start_and_poll_and_data_counts_wrap(self):
         start = snapshot(0xFFFFFFFF, size=0xFFFFFFFF, hash_value=int(byte_hash(b"a"), 16))
         end = snapshot(1, size=1, hash_value=0x1A47E90B)  # FNV-1a 32 of b"abc".
