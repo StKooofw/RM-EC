@@ -27,7 +27,7 @@
 
 | 交付 | 当前状态 | 退出判据与后续条件 |
 |---|---|---|
-| 1 双板应用入口 | 软件 PASS，已集成 | 两板 Robot Debug/Release、入口、默认静默与启动门禁通过。正式实板行为仍需按 #14–#16 证据验收。 |
+| 1 双板应用入口 | 软件 PASS，已集成，实板 PARTIAL | 两板 Robot Debug/Release、入口、默认静默与启动门禁通过。Board C 的 `216eed9` 静默 Debug 和 Release 已实测。真实输入和总线仍需按 #14–#16 验收。 |
 | 2 两板启动与通信 | 软件 PASS，实板 PARTIAL | CAN、异步 UART、V1 兼容和 MC02 RS485 候选均已集成。真实对端、持续通信、错误及恢复仍 NOT TESTED。 |
 | 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。#69/#70 的两种协议消费者组合通过本地回归，待团队审查和同 SHA CI。 |
 | 4 外设剩余覆盖 | 部分软件 PASS | SPI2 DMA、I2C、ADC、PWM 等有实现和专项回归。具体物理信号、DMA 线侧数据与定时资源仍分项验收。 |
@@ -39,8 +39,8 @@
 | 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
 |---|---|---|
 | 调试与备份 | Board C Horco 序列号 `8147221232` 取得 STM32F407 ID `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。2026-12-03 Windows 设备父节点核验该探针为 COM11，H7 Horco `0340448332` 为 COM5 | MC02 当前条件仅有 Horco。独立探针只读复核及 Flash 写路径复核待可用硬件 |
-| 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 当前双板 Robot 候选 **NOT TESTED**，MC02 新镜像实测依赖 #18 |
-| Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
+| 正式固件 | Board C 历史 Robot Debug/Release 与 `216eed9` 静默 Robot／BMI088 Debug/Release 均有实板启动证据。`216eed9` 的两批测试均核验三个受影响扇区及完整回退 | Board C 真实 I/O 和带执行器整车待验。MC02 新镜像实测依赖 #18 |
+| Components | 2026-12-04 Board C `216eed9` 静默 Robot／BMI088 Debug/Release 的启动和持续采样实测 PASS。板载 ADC 和 I2C3 地址 NACK 恢复有历史证据 | MC02 新候选、Board C 姿态夹具及当前候选故障恢复待实板验收 |
 | Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | Board C 当前 Debug/Release 的 bxCAN 控制器内环回各通过 16/16。双板 CAN 外部线路和 MC02 P4 RS485 仍 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
 | Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |
 

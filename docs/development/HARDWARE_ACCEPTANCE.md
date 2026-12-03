@@ -72,7 +72,7 @@ Issue #15 的 Board C CAN 控制器内环回已在真实 STM32F407 上使用 Hor
 
 Debug 写入后的两次全扇区读回均与候选 S0/S1 预期逐字节相同，S2 均与既有保全副本相同。随后恢复正式 Robot Release，恢复会话内 S0/S1 整扇区 Verify 通过。另起会话取得一轮完整 S0–S2 原始转储，S0/S1 匹配 Robot Release 预期，S2 匹配保全副本。随后完成静默运行采样。之后为补做 Release CAN 台架，Release 镜像已写入并通过 HEX Verify 与工具返回成功。首轮完整读回匹配，第二轮因 Horco CMSIS-DAP 传输计数与命令不匹配中断。重连复读完整匹配。异常原始日志和短读文件已保留，根因 **UNKNOWN**。随后以独立的非停机 MEM-AP 会话再次逐扇区对账，S0/S1 匹配 Release，S2 匹配保全副本，HAL 和 RTOS 时基各推进 648 ms，CAN1 保持静默，采样时 CFSR/HFSR 均为零。当前运行 CAN bench Release。后续 Flash 写入前复核链路及恢复副本。
 
-Horco 读回若发生传输中断，保留该会话和短读文件，退出 OpenOCD，再用新会话重读整个扇区。校验完整长度、原生日志和逐字节内容后才登记完整读回。若写入会话中断，先用只读会话核对实际扇区，再依据已保全的恢复副本处理。板端功能按实际运行采样判定。
+Board C 沿用已验证的 Horco 250 kHz 和指定探针序列号。读回遇到传输中断时，保留原始日志和短读文件，退出 OpenOCD，再用新会话复核目标身份并重读完整扇区。完整长度、会话日志和逐字节内容均核对通过后，可继续当次验收。写入会话中断时，先用新的只读会话核对全部涉写扇区，再依据实读结果及已核验的恢复副本处置。遇到反复中断、身份或保护状态变化、内容不匹配时，暂停当次写入环节并定位链路问题。板端功能按对应测试的运行证据判定。Issue #18 继续按独立探针准入执行。
 
 上述是板载控制器内部环回，不验证外部收发器、连接器、电气终端、物理 ACK、真实对端过滤行为或 Bus-Off 恢复。Issue #15 整体仍 **HARDWARE VERIFICATION PENDING**。外部总线测试待 CAN 对端、端接与 ACK 槽采样设备齐备。完整日志、三扇区读回、候选镜像、写入/恢复命令和比较文件保存在外置 `D:/RM-EC-evidence/2026-12-03-dual-board-live-20261203-103454/` 与 `D:/RM-EC-evidence/2026-12-03-can-active-tx-audit/`。现场报告 SHA-256 `6dc9560ebfd6e1dca8f2cd68ecc569c6695a663eb002c27bdc2128f17571b718`，逐扇区比较 SHA-256 `58b18faa6cd997268ccb2dd801500a791341169db5fb9ae5e29d11ad50f8cdd9`，证据清单 SHA-256 `c73ede388a392a37fe27c343fe5d98ebf4bde5b4e9d78347e05ac156a4c7c3e0`。追加核验在 `2026-12-03-dual-board-live-20261203-103454/readonly-closeout-20261203-141725/`，其中 `closeout.md` 校正旧报告的串口推断、CAN Release 写前镜像和读回顺序，`ports.json` 保留 USB 设备父节点，`sha256.csv` 的 SHA-256 为 `8510d4d6a065c6181589cb65146925aa496671f72987a29aef3daefb8a552971`。
 
@@ -80,7 +80,7 @@ Horco 读回若发生传输中断，保留该会话和短读文件，退出 Open
 
 ## 轮式 Robot 与 BMI088 组合观测
 
-两板 **HARDWARE VERIFICATION PENDING**。使用同一组合版本的 ELF、HEX 和哈希清单。启用 `RMEC_BMI088_EXAMPLE=ON` 的 Release 现场候选编译时保留优化和 NDEBUG，另加 `-g` 供 GDB 读取成员类型。若从既有 Release 补建带类型的 ELF，必须逐字节比对 HEX，再将新的 ELF 哈希与原装载载荷登记为同一候选。GDB 使用该 ELF 加载符号。Board C 继续保全 Sector 1，MC02 Flash 写入按 Issue #18 保持 **BLOCKED**。
+Board C 的 `216eed9` 静默 Debug 和 Release 启动、连续采样及回退均已通过下述实板验证。姿态夹具精度和真实 I/O 仍为 **HARDWARE VERIFICATION PENDING**，DM-MC02 新候选亦待验。现场使用同一组合版本的 ELF、HEX 和哈希清单。启用 `RMEC_BMI088_EXAMPLE=ON` 的 Release 现场候选编译时保留优化和 NDEBUG，另加 `-g` 供 GDB 读取成员类型。若从既有 Release 补建带类型的 ELF，必须逐字节比对 HEX，再将新的 ELF 哈希与原装载载荷登记为同一候选。GDB 使用该 ELF 加载符号。Board C 继续保全 Sector 1，MC02 Flash 写入按 Issue #18 保持 **BLOCKED**。
 
 在确认板卡、供电、探针、接线、执行器隔离、当前镜像和写前恢复预期后，按双板规程准备。用 GDB 连接获准的现场候选。在任务完成至少一次周期后暂停目标，把以下命令输出保存在同一 UTF-8 原始日志。启用 GDB 输出日志时保留完整内容。
 
@@ -101,6 +101,22 @@ python tools/team/imu_field_audit.py board-c-gdb.log --manifest candidate-sha256
 ```
 
 退出 0 表示快照检查通过，退出 1 表示已读出有效记录但有判据失败，退出 2 表示证据不完整。每条记录包含 GDB 所加载 ELF 的 SHA-256、两次暂停时目标 HEX 地址范围内实际读回的 SHA-256、MCU 身份及同一会话标记。只接受 V3 日志，旧版 V1 无镜像身份，V2 可能仅绑定 GDB 进程，均须重新采集。报告校验这些字段及目标计时运行窗、累计超预算次数增量、累计最大周期执行时间、任务栈记录余量和最新单位向上向量。最大执行时间自启动累计，两个端点的暂停不能替代板端连续时序和独立线侧证据。夹具精度、写后读回和主动执行器验收继续使用专用证据。
+
+## 2026-12-04 Board C 静默 Robot／BMI088 Release 实板复测
+
+Board C 的 **静默运行及 BMI088 持续采样 PASS**。现场时间 UTC+08:00。候选源码 `216eed9c6555194a9fb50f4925da9713d35fd75c`，Release HEX SHA-256 `03f84c58e56bf6c9615f2455b256bc1804a9aa91392b0ebb27205e50fc9d881e`。通过 Horco COM11、FW 2.1.0 及 250 kHz SWD 连接到目标 `0x100f6413`、1024 KiB。现场确认供电和隔离，未采集电压数值。
+
+写前 S0/S1/S2 各两次完整读回，均匹配事前归档。候选 Verify、三个整扇区逐字节检查和复位均成功。两次 GDB V3 快照绑定同一连接、实读载荷与候选 ELF。11.264 秒内 Robot 任务完成 3,755 个周期，BMI088 新增 536 个有效样本，超预算次数增量为零。记录的最大周期执行时间为 1 ms，预算 2 ms，栈余量 370 words，末次姿态样本龄 12 ms。V3 六项判据通过。Robot 诊断导出没有记录。姿态精度、外部通信及带执行器整车仍待验收。
+
+恢复 CAN bench Release 后，S0/S1/S2 完整读回与当次写前数据逐字节一致。复位后 HAL 和 RTOS 时基分别推进 644 ms 和 643 ms。CAN1 静默，环回位清零，CFSR/HFSR 均为零。原始采证、完整扇区、候选与恢复件保存在 `E:/RM-EC-evidence/board-c-imu-live-20261204-000215/`，第二份副本在 `H:/rm27/outputs/board-c-imu-live-20261204-000215/`。证据清单 SHA-256 为 `c2af65a43b4cb512321f4e70ece06f9169f62d1679d84a3f38a96b4ef4304523`。MC02 新镜像写入按 Issue #18 保持 **BLOCKED**。
+
+## 2026-12-04 Board C 静默 Robot／BMI088 Debug 实板补测
+
+同源码 `216eed9c6555194a9fb50f4925da9713d35fd75c` 的 Debug 静默运行及 BMI088 持续采样 **PASS**。使用 `f407-robot-debug-bmi088`，HEX SHA-256 `9c3cc3c6a4ef2a8847b90f1ad7d824285adff76307df0c1c4fd7e82b6da8c900`。沿用现场确认的供电与外设隔离，通过 Horco COM11、FW 2.1.0 和 250 kHz SWD 核对 STM32F407 身份。S0/S1/S2 各通过写前双读、候选写后单独会话完整读回和回退后完整读回。
+
+V3 两次同连接快照通过六项判据。11.267 秒内完成 3,755 个 Robot 周期，新增 536 个 BMI088 有效样本，新增超预算次数为零，栈余量 368 words，末次姿态龄 12 ms。周期执行时间计数为 0 ms，受时基分辨率限制。CAN bench Release 回退后复位并通过静默运行核验，HAL 和 RTOS 时基均推进 646 ms，故障寄存器读值为零。
+
+原始证据保存在 `E:/RM-EC-evidence/board-c-imu-debug-live-20261204-002053/`，对照副本位于 `H:/rm27/outputs/board-c-imu-debug-live-20261204-002053/`。证据清单 SHA-256 为 `b7eb077e780390250abb08fd442a32d62ff80537cedff33a0f8895cc98312060`。姿态夹具、真实线侧和整车仍待验收。MC02 新镜像按 #18 保持 **BLOCKED**。
 
 ## 2026-12-01 现场接线
 

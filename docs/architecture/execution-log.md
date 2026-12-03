@@ -231,3 +231,9 @@ Debug 和 Release 两个 CAN 候选分别执行板端 command 2 内环回，每�
 CAN Release 写后的首轮读回完整匹配。第二轮遇到 CMSIS-DAP transfer count/command mismatch，在 S0 中断。重连后复读逐字节匹配预期 S0/S1 及保全的 S2，原始失败日志和短读备查，根因 **UNKNOWN**。收尾用三个独立的非停机 MEM-AP 会话复查 S0/S1/S2，结果一致。运行时 HAL 和 RTOS 时基各推进 648 ms，CAN1_BTR 为 `0x80290002`，CFSR/HFSR 为零。Board C 当前运行 CAN bench Release 静默镜像。
 
 此项只验证 MCU bxCAN 控制器内环回，不是外部 CAN 线路、物理 ACK 或真实设备验收。Board C 外部 CAN **HARDWARE VERIFICATION PENDING**，MC02 新镜像写入仍按 Issue #18 **BLOCKED**。所有原始日志、候选 ELF/MAP/HEX、完整扇区读回、比较 JSON、报告快照及命令配置位于外置 `D:/RM-EC-evidence/2026-12-03-dual-board-live-20261203-103454/` 和 `D:/RM-EC-evidence/2026-12-03-can-active-tx-audit/`。
+
+## 2026-12-04 Board C 静默 Robot／BMI088 Release
+
+现场时间 UTC+08:00。Horco COM11 重连后完成 `216eed9c6555194a9fb50f4925da9713d35fd75c` Release 的写前双读、部署、整扇区读回、实板运行和回退。V3 证据记录 11.264 秒内 3,755 个 Robot 周期、536 个新增 BMI088 有效样本，超预算次数增量为零。回退到 CAN bench Release 后，S0/S1/S2 全量匹配写前数据，静默运行核验通过。 [原始证据索引](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-release-实板复测)
+
+同一源码的 Debug 配置随后完成同样的写入、逐扇区核验和回退。V3 实板记录为 11.267 秒内 3,755 个 Robot 周期、536 个新增 BMI088 有效样本，超预算次数增量为零。再次回到 CAN bench Release 静默运行。 [Debug 原始证据索引](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-debug-实板补测)
