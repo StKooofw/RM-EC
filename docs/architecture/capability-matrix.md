@@ -19,7 +19,7 @@
 | 输入协议与算法 | `rmec_dbus.h`、`rmec_referee.h`、PID/Filter/CRC 头文件 | CRC、断流、积压、回绕、控制计算 | Robot 消费 DBUS 和 Referee，921600 构建。真实 UART 对端待验 | 同一解析和算法。真实 UART 对端待验 |
 | 服务与诊断 | `rmec_services.h`、`rmec_task_registry.h`、`rmec_diagnostics.h`、消息与 RTOS 通知 | 多订阅、失联、静态服务、诊断与计数饱和 | Robot 与 RTOS 中链接。新版应用负载待验 | Robot 与 RTOS 中链接。历史调度负载、通知恢复等独立候选实测 |
 | 轮式应用 | `rmec_chassis.h`、`robot_ports.h`、`robots/wheeled/assembly.c` | 默认及合成装配、限幅、失联与重使能 | 同一正式控制应用 Debug/Release，默认静默。实体整机待验 | 同一正式控制应用 Debug/Release，默认静默。实体整机待验 |
-| 构建交付 | `CMakePresets.json`、`tools/team`、CI、VS Code | 双板验收基线 89/89 | 裸机、RTOS 和 Robot Debug/Release | 裸机、RTOS 和 Robot Debug/Release |
+| 构建交付 | `CMakePresets.json`、`tools/team`、CI、VS Code | 当前 `develop` `ec2c37f` 源码包 Host 155/155，源码 ZIP 清单验证和空目录复建通过 | 裸机、RTOS 和 Robot Debug/Release；当前源码包发布 ARM 预设 10/10 | 裸机、RTOS 和 Robot Debug/Release；当前源码包发布 ARM 预设 10/10 |
 
 关键证据为 `out/phase083/phase083-report.md`、`out/phase103/phase103-report.md`、`out/phase14/phase14-report.md`、`out/board-c-swd-review/report.md`、`out/peripheral-closeout/report.md`、`out/m3508-12rpm/report.md`、`out/m3508-drop/report.md`、`out/m3508-position-retest/report.md`、`out/topic-board/report.md`、`out/can-freshness/report.md` 和 `out/a-layer-acceptance/report.md`。当前实施与本轮验证见[执行日志](execution-log.md)。
 
@@ -32,5 +32,7 @@ C 板 SWD 恢复后，当前两种 Robot 固件静默启动、BMI088 连续样�
 后续批次纳入 #10 双板 CAN 专用台架、#11 MC02 P4 异步工装和 #32 UART 现场准备记录。Board C 与 MC02 的新增线侧验收仍为 **NOT TESTED**。见[执行日志](execution-log.md#2026-12-01-develop-软件集成)。
 
 2026-12-01 更新。Board C 的 Horco 只读已验证，Sector 0/1 保全与 Sector 2 对账均有新证据。双板 UART 三份 Debug 诊断候选离线验明中断向量、缓冲区及 HEX。UART、CAN、RS485 和 Robot 线侧仍 **NOT TESTED**。合并基线 `97845a44687864395ee0101ae9c9d7f06b13ed2c` 的 Host 139/139，双板 Robot ARM Debug/Release 4/4。见[执行日志](execution-log.md#board-c-horco-与当前验收基线)。
+
+2026-12-02 更新。远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 的源码包从新目录复建，Host CTest 155/155、发布 ARM 预设 10/10。30 个 ELF/MAP/HEX 已校验，10 份 HEX 与同一 ELF 的独立重导出逐字节一致。此为软件复建证据。Board C/MC02 通信及整车现场验收仍未通过，MC02 Flash 写入受 Issue #18 **BLOCKED**。见[当前源码包复建](execution-log.md#2026-12-02-develop-ec2c37f-干净源码包复建)。
 
 2026-12-01 更新。CAN 静默 RX 聚合对账及 MC02 P4 离线事务关联工具已进入 develop。工具不代替 ACK、Bus-Off、差分释放或设备业务验收。两板 Robot/CAN、MC02 RS485 及 BMI088/DMA 新线侧项目仍 **NOT TESTED**。MC02 Flash 写入继续 **BLOCKED**。当前软件基线 `5860a01ae68a778dd6cffb2ab535bfc17667de88` 的 #58 合并后 Host 150/150、工程 Python 28/28、P4 测试 10/10。见[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md)和[执行日志](execution-log.md)。
