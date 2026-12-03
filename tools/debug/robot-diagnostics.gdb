@@ -12,16 +12,33 @@ define rmec-robot-log
   if $rmec_writing
     printf "Robot log write in progress. Resume and halt outside the log writer.\n"
   else
-    set $rmec_i = (unsigned int)(rmec_robot_diag.count - $rmec_left)
-    while $rmec_left > 0
-      set $rmec_slot = $rmec_i % $rmec_capacity
-      set $rmec_j = 0
-      while $rmec_j < rmec_robot_diag.lines[$rmec_slot].length && $rmec_j < sizeof(rmec_robot_diag.lines[$rmec_slot].bytes)
-        printf "%c", rmec_robot_diag.lines[$rmec_slot].bytes[$rmec_j]
-        set $rmec_j = $rmec_j + 1
+    if $rmec_left > $rmec_capacity
+      printf "Robot log retained count exceeds ring capacity. Log export skipped.\n"
+    else
+      set $rmec_first = (unsigned int)(rmec_robot_diag.count - $rmec_left)
+      set $rmec_row = 0
+      set $rmec_valid = 1
+      while $rmec_row < $rmec_left && $rmec_valid
+        set $rmec_slot = (unsigned int)($rmec_first + $rmec_row) % $rmec_capacity
+        if rmec_robot_diag.lines[$rmec_slot].length > sizeof(rmec_robot_diag.lines[$rmec_slot].bytes)
+          set $rmec_valid = 0
+        end
+        set $rmec_row = $rmec_row + 1
       end
-      set $rmec_i = (unsigned int)($rmec_i + 1)
-      set $rmec_left = $rmec_left - 1
+      if $rmec_valid
+        set $rmec_row = 0
+        while $rmec_row < $rmec_left
+          set $rmec_slot = (unsigned int)($rmec_first + $rmec_row) % $rmec_capacity
+          set $rmec_j = 0
+          while $rmec_j < rmec_robot_diag.lines[$rmec_slot].length
+            printf "%c", rmec_robot_diag.lines[$rmec_slot].bytes[$rmec_j]
+            set $rmec_j = $rmec_j + 1
+          end
+          set $rmec_row = $rmec_row + 1
+        end
+      else
+        printf "Robot log record length exceeds capacity. Log export skipped.\n"
+      end
     end
   end
 end
