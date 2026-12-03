@@ -23,6 +23,8 @@
 
 2026-12-04（UTC+08:00）Board C 恢复连接后，`216eed9` 的静默 Robot／BMI088 Debug 和 Release 均通过实板验收。两批分别核验 S0/S1/S2 并恢复测试前的 CAN bench Release 静默镜像。真实输入、外部通信和整车验收仍待完成。MC02 Issue #18 写入仍 **BLOCKED**。 [Release 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-release-实板复测) · [Debug 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-debug-实板补测)
 
+同日追加 Board C 水平、竖直及放回水平的姿态响应实测。三个 V3 运行窗口均通过，夹具精度和 PCB 安装轴仍需实物基准。 [三姿态实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-bmi088-三姿态响应)
+
 ### #13 通用诊断输出验证
 
 #64 已将双板 Topic 和 INFRA 的通用服务接入 `rmec_middleware`。仓库内 `rmec_middleware_dji` 的直接消费者是 Host 旧服务测试和独立 ARM 验证，Board C CAN capture/drop 仍使用旧服务源码。旧 C 接口保留。
