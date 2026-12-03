@@ -112,7 +112,7 @@ python tools/team/rs485_p4_audit.py board-windows.json peer-windows.json --board
 
 输出记录两个输入窗和原始输入的 SHA-256。省略 `--board-raw` 时，缺少复读的试次保留为 `UNKNOWN`。当对端采集器直接生成 JSON 窗时可省略 `--peer-raw`。整理时标注的窗边界和对端字节由现场记录者对照原件核实。退出码 `0` 表示全部记录一致，`1` 表示 `MISMATCH` 或 `UNKNOWN`，`2` 表示输入错误。
 
-对端有原始采集和独立解码导出时，可追加 `--peer-records peer-records.json`。此模式要求 `--peer-raw`，并按下列结构核对试次边界、字节及事务顺序。`original_sha256` 填写原始采集文件的 64 位小写摘要。`begin_record` 是 `begin` 标记在 `records` 中的零基下标。`end_record` 是 `end` 标记的下标加一。例如下方试次的 `begin_record=0`、`end_record=5`。
+对端有原始采集和独立解码导出时，可追加 `--peer-records peer-records.json`。此模式要求 `--peer-raw` 指向单独保存的非空原始采集文件，并按下列结构核对试次边界、字节及事务顺序。`original_sha256` 填写原始采集文件的 64 位小写摘要。`begin_record` 是 `begin` 标记在 `records` 中的零基下标。`end_record` 是 `end` 标记的下标加一。例如下方试次的 `begin_record=0`、`end_record=5`。
 
 ```json
 {
