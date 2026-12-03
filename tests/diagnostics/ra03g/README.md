@@ -75,6 +75,6 @@ python tests/diagnostics/ra03g/reconcile.py referee out/wire.bin out/start.json 
 python tests/diagnostics/ra03g/reconcile.py referee out/wire-after.bin out/start.json out/end.json --source line-capture --recovery-from out/interruption.json --line-samples out/original.capture > out/recovery.json
 ```
 
-三份快照的发布轮次与板端毫秒时钟必须正向推进。`same-run-gap` 要求驱动 GAP 数和 RX 代次同步推进，至少一个 GAP 已交给消费者。驱动多次 GAP 可以合并成一个消费事件。`fault-restart` 要求 `FAULTED` 快照、运行代次和 RX 代次推进。驱动损失计数可在释放时清零，跨运行代次的 `loss_deltas` 为 `null`。两个模式都要求恢复后的稳定窗口处于 `RUNNING`，新字节及适用的解析计数通过已有对账。
+三份快照的发布轮次与板端毫秒时钟必须正向推进。`same-run-gap` 要求驱动 GAP 数和 RX 代次同步推进，至少一个 GAP 已交给消费者。驱动多次 GAP 可以合并成一个消费事件。每个驱动 GAP 至多对应一次未知损失事件，已知丢弃字节的模 32 位增量须小于 `2^31`。`fault-restart` 要求 `FAULTED` 快照及运行代次推进，每次成功重启至少推进一次 RX 代次。驱动损失计数可在释放时清零，跨运行代次的 `loss_deltas` 为 `null`。两个模式都要求恢复后的稳定窗口处于 `RUNNING`，新字节及适用的解析计数通过已有对账。
 
 定量通过返回退出码 `3` 和 `HARDWARE_VERIFICATION_PENDING`。复核者仍须核对波形、试验注入及快照确属同次采集，并分别登记故障原因、恢复耗时及业务输入有效性。

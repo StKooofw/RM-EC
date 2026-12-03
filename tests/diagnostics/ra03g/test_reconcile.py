@@ -99,6 +99,18 @@ class ReconcileTest(unittest.TestCase):
         self.assertEqual(report["rx_generation_delta"], 1)
         missing_gap = {**decoded[0], "gap_events": 0}
         self.assertEqual(recovery(missing_gap, reconcile("dbus", b"a", *decoded[1:]))["calculation_result"], "FAIL")
+        wrap_losses = {**decoded[0], "rx_known_dropped": 0xFFFFFFFF, "rx_unknown_loss_events": 0xFFFFFFFF}
+        report = recovery(wrap_losses, reconcile("dbus", b"a", *decoded[1:]))
+        self.assertEqual(report["calculation_result"], "PASS")
+        self.assertEqual(report["loss_deltas"]["rx_known_dropped"], 1)
+        self.assertEqual(report["loss_deltas"]["rx_unknown_loss_events"], 1)
+        impossible_losses = {**decoded[0], "rx_known_dropped": 1, "rx_unknown_loss_events": 0xFFFFFFFE}
+        report = recovery(impossible_losses, reconcile("dbus", b"a", *decoded[1:]))
+        self.assertEqual(report["calculation_result"], "FAIL")
+        self.assertEqual(report["failures"], [
+            "unknown loss events exceed the number of driver GAPs",
+            "known dropped byte count is out of order or exceeds the recovery window range",
+        ])
 
     def test_fault_restart_cli_requires_new_generation_and_new_bytes(self):
         before, start, end = snapshot(10), snapshot(11), snapshot(
@@ -140,9 +152,14 @@ class ReconcileTest(unittest.TestCase):
             self.assertIn("post-recovery bytes did not reconcile in a stable RUNNING window",
                           run(1)["recovery"]["failures"])
             paths["wire"].write_bytes(b"a")
+            before["capture"]["dbus"]["status"]["run_generation"] = 0
+            paths["before"].write_text(json.dumps(before), encoding="utf-8")
+            self.assertIn("RX generation must advance at least once per UART restart",
+                          run(1)["recovery"]["failures"])
+            before["capture"]["dbus"]["status"]["run_generation"] = 1
             before["capture"]["dbus"]["status"]["state"] = 2
             paths["before"].write_text(json.dumps(before), encoding="utf-8")
-            self.assertIn("restart requires a prior FAULTED snapshot and a new RX generation",
+            self.assertIn("restart requires a prior FAULTED snapshot",
                           run(1)["recovery"]["failures"])
             before["capture"]["sampled_ms"] = 130
             paths["before"].write_text(json.dumps(before), encoding="utf-8")
