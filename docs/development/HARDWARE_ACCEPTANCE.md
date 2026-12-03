@@ -76,7 +76,9 @@ Board C 沿用已验证的 Horco 250 kHz 和指定探针序列号。读回遇到
 
 上述是板载控制器内部环回，不验证外部收发器、连接器、电气终端、物理 ACK、真实对端过滤行为或 Bus-Off 恢复。Issue #15 整体仍 **HARDWARE VERIFICATION PENDING**。外部总线测试待 CAN 对端、端接与 ACK 槽采样设备齐备。完整日志、三扇区读回、候选镜像、写入/恢复命令和比较文件保存在外置 `D:/RM-EC-evidence/2026-12-03-dual-board-live-20261203-103454/` 与 `D:/RM-EC-evidence/2026-12-03-can-active-tx-audit/`。现场报告 SHA-256 `6dc9560ebfd6e1dca8f2cd68ecc569c6695a663eb002c27bdc2128f17571b718`，逐扇区比较 SHA-256 `58b18faa6cd997268ccb2dd801500a791341169db5fb9ae5e29d11ad50f8cdd9`，证据清单 SHA-256 `c73ede388a392a37fe27c343fe5d98ebf4bde5b4e9d78347e05ac156a4c7c3e0`。追加核验在 `2026-12-03-dual-board-live-20261203-103454/readonly-closeout-20261203-141725/`，其中 `closeout.md` 校正旧报告的串口推断、CAN Release 写前镜像和读回顺序，`ports.json` 保留 USB 设备父节点，`sha256.csv` 的 SHA-256 为 `8510d4d6a065c6181589cb65146925aa496671f72987a29aef3daefb8a552971`。
 
-双板 Topic 工装见 [PR #21](https://github.com/StKooofw/RM-EC/pull/21)。独立 RTOS 镜像中核对双订阅者的合并通知、过期和新消息恢复，保存两路调试结果和导出的 timeout、recover 日志。双板 **NOT TESTED**，MC02 受 #18 门禁。
+双板 Topic 工装见 [PR #21](https://github.com/StKooofw/RM-EC/pull/21)。2026-12-04（UTC+08:00）Board C 使用 `216eed9c6555194a9fb50f4925da9713d35fd75c` 的 `f407-topic-debug` 实测 **PASS**。HEX SHA-256 为 `d3d45d590ac19a60500bc2830adf26dec92bb1e9537f9bb66faab2d307ed080a`。两路订阅者均读到合并通知后的最新值 11，随后报告过期和超时，最终重新收到值 29。HAL 时基的超时与恢复记录分别为 91 ms 和 171 ms，两路错误计数均为零。
+
+写入及 Verify 覆盖 S0/S1，独立会话整扇区核对了候选内容和保全的 S2。回退到 CAN bench Release 后，S0–S2 与本次写前数据一致，复位后确认静默运行。原始证据保留了 GDB 字符编码告警和完整的两路记录。证据清单 SHA-256 为 `efe0c6b0f0a84375ac0e440c8776f3fb6a96bf8fb06d47d1cf45a36410f07977`。Board C Topic Release 和 MC02 Topic **NOT TESTED**，MC02 写入按 #18 保持 **BLOCKED**。
 
 ## 轮式 Robot 与 BMI088 组合观测
 
