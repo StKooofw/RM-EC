@@ -1,12 +1,12 @@
 #ifndef RMEC_ROBOT_PORTS_H
 #define RMEC_ROBOT_PORTS_H
-#include "rmec_can.h"
+#include "rmec_can_instance.h"
 #include "rmec_time.h"
 #include "rmec_uart_async.h"
 #include "robot_control.h"
 typedef struct {
     const rmec_time_source_t *time;
-    const rmec_can_port_t *can;
+    const rmec_can_binding_t *can;
     rmec_uart_async_t *dbus, *referee;
     rmec_uart_async_profile_t dbus_profile, referee_profile;
 } rmec_robot_ports_t;

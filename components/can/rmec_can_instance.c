@@ -217,6 +217,7 @@ static rmec_status_t update(rmec_can_instance_t *instance, uint32_t now_ms, bool
     if (instance->diagnostics.state != RMEC_CAN_RUNNING) { return RMEC_ERROR_HARDWARE; }
     check_timeout(instance, now_ms);
     if (instance->diagnostics.state != RMEC_CAN_RUNNING) { return RMEC_ERROR_HARDWARE; }
+    if (events != 0U) { return RMEC_ERROR_HARDWARE; }
     if (enqueue && instance->tx_pending && !instance->tx_result.controller_enqueued) {
         const rmec_can_binding_t *binding = instance->binding;
         const rmec_status_t posted = binding->backend->enqueue(binding->context, &instance->tx_frame);
@@ -232,7 +233,7 @@ static rmec_status_t update(rmec_can_instance_t *instance, uint32_t now_ms, bool
             return RMEC_ERROR_HARDWARE;
         }
     }
-    return events != 0U ? RMEC_ERROR_HARDWARE : RMEC_OK;
+    return RMEC_OK;
 }
 
 rmec_status_t rmec_can_instance_submit(rmec_can_instance_t *instance, const rmec_can_frame_t *frame,
