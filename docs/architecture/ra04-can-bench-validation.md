@@ -24,7 +24,9 @@ set variable rmec_can_validation_command = 2
 
 测试数据使用 DLC 8，格式为 `52 4d ec 04` 后接小端 32 位序号。对端用 `0x6a1` 发送带序号帧。混合 `0x6a0` 和 `0x6a1` 的过滤样本时，用这两类预期接受帧共用连续序号。保存对端原始记录、ACK 槽及板端报告。用于闭合软件 ACK 证据的对端应独立供电和采时，线路上只保留被测机、指定 ACK 对端与高阻监听器。测量前核实总线终端与共地。主动场景使用无电机或执行器的隔离总线。
 
-`rx_probe` 和 `rx_peer` 按匹配 ID 计数，匹配 ID 的坏载荷另计入 `rx_bad_payload`。每条命令用第一条有效载荷帧建立序号起点和 `rx_first_ms`，后续有效帧才检查序号是否连续。确认该命令已有有效帧可检查 `rx_probe + rx_peer - rx_bad_payload`，RTOS tick 回绕时 `rx_first_ms` 可以为 0。
+`rx_probe` 和 `rx_peer` 按匹配 ID 计数，匹配 ID 的坏载荷另计入 `rx_bad_payload`。每条命令把首条有效帧的序号和观测时刻保存在 `rx_first_sequence` 与 `rx_first_ms`，后续有效帧更新末帧字段并检查序号连续性。确认该命令已有有效帧可检查 `rx_probe + rx_peer - rx_bad_payload`。首帧序号和 RTOS 时刻都可以为 0。
+
+命令 4 读空后和命令 6 进入新代次后，分别发送一批与故障前序号不同的连续测试帧。用同一条命令的稳定报告将 `rx_first_sequence` 和 `rx_last_sequence` 与外部捕获逐项核对，同时检查有效帧数和 `rx_out_of_order`。命令 6 还须核对 `recovery_rx_frames`、`recovery_rx_first_ms` 以及对应代次。线侧时间仍以外部采集为准。
 
 ### 命令 1 静默过滤离线对账
 

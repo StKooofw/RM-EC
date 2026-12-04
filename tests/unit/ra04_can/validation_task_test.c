@@ -116,11 +116,13 @@ void vTaskDelay(TickType_t ticks)
             recovery_bad_sent = true;
         } else if (evidence.rx_bad_payload == 1U && evidence.recovery_rx_frames == 0U) {
             post_peer(12U);
+        } else if (evidence.recovery_rx_frames == 1U) {
+            post_peer(13U);
         }
     } else if (!evidence.running && evidence.command == RECOVER && stage == 10U &&
                evidence.command_status == RMEC_ERROR_BUSY && !repeated_recovery_rx_sent) {
         CHECK(!rx_pending);
-        post_peer(13U);
+        post_peer(14U);
         repeated_recovery_rx_sent = true;
     }
     if (evidence.running) {
@@ -188,7 +190,7 @@ void vTaskDelay(TickType_t ticks)
         ++stage;
         break;
     case 6:
-        CHECK(evidence.rx_peer == 1U && evidence.rx_last_sequence == 10U);
+        CHECK(evidence.rx_peer == 1U && evidence.rx_first_sequence == 10U && evidence.rx_last_sequence == 10U);
         inject_bus_off = true;
         issue(ACTIVE_FAULT_WINDOW);
         break;
@@ -205,7 +207,7 @@ void vTaskDelay(TickType_t ticks)
         issue(RECOVER);
         break;
     case 9:
-        if (evidence.recovery_rx_frames == 0U) {
+        if (evidence.recovery_rx_frames < 2U) {
             CHECK(rx_pending);
             break;
         }
@@ -217,9 +219,10 @@ void vTaskDelay(TickType_t ticks)
         CHECK(evidence.recovery_tracking);
         CHECK(evidence.recovery_generation == evidence.can.generation);
         CHECK(evidence.recovery_duration_ms == evidence.finished_ms - evidence.started_ms);
-        CHECK(evidence.recovery_rx_frames == 1U && evidence.rx_peer == 2U && evidence.rx_bad_payload == 1U);
-        CHECK(evidence.rx_last_sequence == 12U && evidence.recovery_rx_first_ms == evidence.rx_last_ms);
-        CHECK(evidence.rx_last_ms != 0U && evidence.rx_first_ms == evidence.rx_last_ms);
+        CHECK(evidence.recovery_rx_frames == 2U && evidence.rx_peer == 3U && evidence.rx_bad_payload == 1U);
+        CHECK(evidence.rx_first_sequence == 12U && evidence.rx_last_sequence == 13U);
+        CHECK(evidence.recovery_rx_first_ms == evidence.rx_first_ms);
+        CHECK(evidence.rx_last_ms - evidence.rx_first_ms == 1U);
         CHECK(evidence.rx_out_of_order == 0U);
         successful_recovery_generation = evidence.recovery_generation;
         issue(RECOVER);
@@ -232,7 +235,7 @@ void vTaskDelay(TickType_t ticks)
             CHECK(rx_pending && repeated_recovery_rx_sent);
             break;
         }
-        CHECK(evidence.rx_peer == 1U && evidence.rx_last_sequence == 13U);
+        CHECK(evidence.rx_peer == 1U && evidence.rx_first_sequence == 14U && evidence.rx_last_sequence == 14U);
         CHECK(evidence.recovery_rx_frames == 0U && evidence.recovery_rx_first_ms == 0U);
         issue(ACTIVE_ONCE);
         break;
