@@ -36,7 +36,7 @@
 
 | 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
 |---|---|---|
-| 调试与备份 | Board C 的 COM11 Horco 取得 `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。MC02 Horco 历史复读匹配普通固件 | MC02 当前条件仅有 Horco。独立探针只读复核及 Flash 写路径复核待可用硬件 |
+| 调试与备份 | 两板用各自的 Horco 核验目标身份。Board C 的 S0–S2 和 MC02 的 S0/S1 分别完成双读。MC02 S0 匹配可信归档与从恢复 HEX 重建的整扇区 | MC02 按 #18 的 Horco 单工具路径准入。首次写入待记录实测供电、测点与执行器隔离。 [当前阻塞记录](../development/BLOCKERS.md) |
 | 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 当前双板 Robot 候选 **NOT TESTED**，MC02 新镜像实测依赖 #18 |
 | Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
 | Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | 当前双板 CAN 和 MC02 P4 RS485 候选 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |

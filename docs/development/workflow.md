@@ -36,7 +36,7 @@ cmake --build --preset dmmc02-bmi088-debug
 | 基础构建 | Git、CMake 3.21+、Ninja，CTest 随 CMake 安装 |
 | 主机测试 | 支持 C11 的 MSVC、Clang 或 GCC |
 | 板端构建 | STM32CubeMX、匹配平台的 STM32Cube 固件包、ARM GNU Toolchain |
-| 板端调试 | CMSIS-DAP、OpenOCD、ARM GDB 和 Cortex-Debug |
+| 板端调试 | Horco CMSIS-DAP、OpenOCD、ARM GDB 和 Cortex-Debug |
 
 使用 MSVC 时，打开 **Developer PowerShell for VS 2022**，切换到仓库根目录，再运行 `code .`。如果 VS Code 已在其他终端启动，先关闭原实例再启动，让任务继承开发环境。使用 Clang 或 GCC 时，确保其命令和所需的本机 SDK、链接器在当前 shell 中可用。需要明确选择主机编译器时，在首次配置前设置 `CC`，更换编译器时重新建立对应的构建缓存。
 
@@ -53,4 +53,4 @@ ARM GCC 默认从 PATH 查找。多版本并存时，可将 `$env:ARM_GNU_TOOLCH
 
 ### VS Code C/C++ 的 OpenOCD TCP 入口
 
-在仓库根目录用 `$env:RMEC_OPENOCD` 启动对应探针的服务器。Board C 使用 `-f tools/debug/board-c-tcp.cfg`，DM-MC02 使用 `-f tools/debug/dmmc02-tcp.cfg`。设置 `ARM_GNU_TOOLCHAIN_BIN` 后，从 VS Code 的 Run and Debug 选择对应的 `OpenOCD TCP` 配置。端口为本机 3333，同一时间只运行一个服务器。BMI088 示例需先依项目门禁下载并核对匹配 ELF。Board C 普通固件入口连接后复位并继续运行，可在 `main()` 设置断点。调试会话会暂停目标，DM-MC02 只读门禁期间继续使用 MEM-AP 读回路径。
+在仓库根目录用 `$env:RMEC_OPENOCD` 启动默认 Horco 服务器。多探针时设置各板的 USB 序列号。 [探针配置](../../tools/debug/README.md)Board C 使用 `-f tools/debug/board-c-tcp.cfg`，DM-MC02 使用 `-f tools/debug/dmmc02-tcp.cfg`。设置 `ARM_GNU_TOOLCHAIN_BIN` 后，从 VS Code 的 Run and Debug 选择对应的 `OpenOCD TCP` 配置。端口为本机 3333，同一时间只运行一个服务器。BMI088 示例需先依项目门禁下载并核对匹配 ELF。Board C 普通固件入口连接后复位并继续运行，可在 `main()` 设置断点。调试会话会暂停目标，DM-MC02 只读门禁期间继续使用 MEM-AP 读回路径。
