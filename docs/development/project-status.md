@@ -1,22 +1,29 @@
 # RM-EC 项目台账
 
-## 2026-12-02 当前远端状态
+## 2026-12-03 当前远端状态
 
 以下为 GitHub 远端核验快照。本文后续较早日期的记录保留历史上下文，当前阶段映射和交付状态以[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)及本节为准。
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
-| `develop` | `2d6ebf94898d92a7de7d58ff24061ae8c92515dc` | PR #66 合并提交。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544) |
+| `develop` | `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` | 远端实时核验；该 SHA 的 push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46741828815) 通过。 |
 | `main` | `93ec76f6d7b449d34475d98623d6636725d0ed80` | 发布分支未推进。该 SHA 的最近 Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46260443299) 通过。 |
 | PR #60 / Issue #17 | PR #60 已独立复审 APPROVE，合入 `develop` 的 `08f95631f59f723bf907ef20c90ca60fadc518c9`。[Issue #17](https://github.com/StKooofw/RM-EC/issues/17) 现为 **OPEN**，待 `main` 发布核验。 | System Core 软件验收及 `develop` 集成已通过。板端新验证仍按硬件 Issue 单独追踪。 |
 | PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。此前对 `dc47030` 的试合并在双板验收指南发生冲突。#18 **OPEN**。 | MC02 独立探针与新镜像写入均 **BLOCKED**。 |
 | PR #5、#6 | 两个草稿 PR 仍 OPEN，分别基于 `codex/ra-04-shared-contract`。 | 实现 head 已经由 #7 集成至 `develop`，不应重复合并。对应线侧 CAN、RS485 仍 NOT TESTED。 |
 | PR #12 | 仍 OPEN 且与旧 UART 功能分支冲突。 | 等价 Board C 启动修复已随 PR #4 合并，不应再次集成。 |
 | Issue #13 / PR #64 | #13 **OPEN**。通用 Middleware 与 DJI 兼容服务已解耦并合入 `develop`。 | Topic、Daemon 和诊断使用通用 `rmec_middleware`。Robot 显式链接 L4 `rmec_dji_motor`，旧 DJI 服务使用 `rmec_middleware_dji`。候选实板 **NOT TESTED**。[PR #64](https://github.com/StKooofw/RM-EC/pull/64) |
-| Issue #14、#15、#16 | 均 **OPEN**。 | UART、CAN、RS485 的真实对端与当前固件线侧验收 **NOT TESTED**。 |
+| Issue #14、#15、#16 | 均 **OPEN**。 | UART、CAN、RS485 的真实输入/对端线侧验收仍待完成。Board C CAN 控制器内环回仅覆盖板内功能，不视为外部线路验收。 |
+| PR #87 / Issue #15 | PR #87 OPEN，base `develop`，head `codex/can-active-tx-audit`，SHA `7ca816e862b37aac756839668f501588e25f6a94`。[Push Actions 29/29](https://github.com/StKooofw/RM-EC/actions/runs/47036361646)，[PR Actions 29/29](https://github.com/StKooofw/RM-EC/actions/runs/47036369757)。 | Board C CAN Debug/Release 控制器内环回各完成 16/16。外部总线 ACK、过滤、FIFO 溢出、Bus-Off 和恢复仍 **HARDWARE VERIFICATION PENDING**。Release 写后出现一次 Horco 传输计数/命令错误，干净完整读回重试与候选匹配，根因 **UNKNOWN**；本轮后续 Flash 写入暂停复核。 |
 | 干净源码包 | `b02fd4f` 源码包由总控独立空目录复建。 | Host 151/151，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。见下方 #63 集成记录。 |
 
 2026-12-02 03:37:30（UTC+08:00），PowerShell `Get-PnpDevice -PresentOnly` 被动枚举到两个 Horco USB 复合设备，串口 COM5 与 COM11 均为 **OK**。本次仅采集主机 PnP 状态，未开启 OpenOCD 或 SWD 会话。板卡映射、目标供电和执行器隔离均为 **NOT VERIFIED**。#18 的 DM-MC02 独立探针访问路径为 **NOT TESTED**，Flash 写入为 **BLOCKED**。外置证据 `2026-12-02-system-convergence/current-pnp-enumeration.json` 的 SHA-256 为 `0eba528b388f3d9bf0352a2b5bbc96ed44493e8baf3c244f21b7922c198605e7`。
+
+2026-12-03 通过 Horco 序列号 `8147221232`（Windows 设备父节点核验为 COM11）识别 Board C 的 STM32F407，Flash 为 1 MiB。现场确认供电且执行器和外设断开，VTref/3.3 V 数值未采集。另一只序列号 `0340448332`（Windows 设备父节点核验为 COM5）只读识别为 Cortex-M7/H7。CAN bench Debug 与 Release 均在实体 bxCAN 控制器执行内环回 command 2，16/16 TX 终态与 16/16 RX，零软件报告错误并恢复静默。Issue #15 保持开放，待采集外部 CAN 对端、端接及 ACK 槽证据。Release 写后一次读回中断，另起会话的完整读回匹配，根因为 UNKNOWN。详情见[硬件验收记录](HARDWARE_ACCEPTANCE.md#2026-12-03-board-c-can-内环回实测)及[执行日志](../architecture/execution-log.md#2026-12-03-board-c-can-控制器内环回)。
+
+2026-12-04（UTC+08:00）Board C 恢复连接后，`216eed9` 的静默 Robot／BMI088 Debug 和 Release 均通过实板验收。两批分别核验 S0/S1/S2 并恢复测试前的 CAN bench Release 静默镜像。真实输入、外部通信和整车验收仍待完成。MC02 Issue #18 写入仍 **BLOCKED**。 [Release 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-release-实板复测) · [Debug 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-debug-实板补测)
+
+同日追加 Board C 水平、竖直及放回水平的姿态响应实测。三个 V3 运行窗口均通过，夹具精度和 PCB 安装轴仍需实物基准。 [三姿态实板记录](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-bmi088-三姿态响应)
 
 ### #13 通用诊断输出验证
 
@@ -63,7 +70,8 @@ Board C 和 DM-MC02 的软件开发可以继续。MC02 Flash 准入、通信实�
 | [#24 ARM Middleware 门禁](https://github.com/StKooofw/RM-EC/pull/24) `93c3db077447bd92e72714e7ecbb6003ad4a48ae` | 双板 Robot Release 作业实际链接独立验证目标的 Debug/Release 4/4。旧 #22 快照触发链接失败，当前门禁通过独立复审。[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46280512544) |
 | [#25 H723 I2C](https://github.com/StKooofw/RM-EC/pull/25) `f03ba112a17242c67f2ff611fd6a11d82715e4c9` | 正式组合读中途超时、需重建、重试及 I2C2 隔离通过正负向。Host 91/91、ARM 6/6，裸机与 RTOS 新用例均在 [PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46280699090) 实际运行。独立复审通过。 |
 | [#26 ADC 启动恢复](https://github.com/StKooofw/RM-EC/pull/26) `81c88504062331561715219bad411d4ba9bd5e0d` | ADCAL、ADRDY 超时后仅清理本次获取的 ADC12 组资源；Host 94/94、双板 ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46281432867)，独立复审通过。 |
-| [#27 Board C RGB PWM](https://github.com/StKooofw/RM-EC/pull/27) `84092225d7d4c6b16bcb4cbd4777f17c049027b8` | TIM5 RGB 三路静态绑定，PSC/ARR 共享、通道独立、UART 所有权保护。Host 90/90、ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46282672970)，独立复审通过；波形 NOT TESTED。 |
+| [#27 Board C RGB PWM](https://github.com/StKooofw/RM-EC/pull/27) `84092225d7d4c6b16bcb4cbd4777f17c049027b8` | TIM5 RGB 三路静态绑定，PSC/ARR 共享、通道独立、UART 所有权保护。Host 90/90、ARM 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46282672970)，独立复审通过。 |
+| [#88 Board C RGB 板端预检](https://github.com/StKooofw/RM-EC/pull/88) | 2026-12-04，组合候选 `9ab49ca` 的独立 Debug/Release 通过 TIM5 三路配置、引脚释放与 S0–S2 完整回退。波形 **HARDWARE VERIFICATION PENDING**，纳入[集中示波器批次](HARDWARE_ACCEPTANCE.md#rgb-示波器验收卡)。 |
 | [#28 Motor Supervision 设计](https://github.com/StKooofw/RM-EC/pull/28) `a6446aa739854b3b5d2a9b5a826a761705865468` | 明确 L6 所有权、无协议依赖的独立链接目标、旧样本拒绝及断流恢复边界。双架构 C11 声明检查、15 个文档链接和 [PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46294216399) 通过。独立设计复审通过，PR 开放。 |
 | [#29 Motor Supervision 首包](https://github.com/StKooofw/RM-EC/pull/29) `97ca1d0c530d4a4b117b266714e8362e7ee40f96` | 独立监督模块和两条实际 Host 消费夹具已完成软件验证。达妙故障周期撤销旧请求、PWM 重使能后等待新命令均通过负向对照。分支 Host 93/93、双板独立链接 Debug/Release 4/4、[PR CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296337669) 与 [push CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46296332670) 通过。独立对话复审 **PASS**。GitHub Review 未提交，PR 以 #28 为基线且开放、未合并。实板 **NOT TESTED**。 |
 | [#3 离线安全说明](https://github.com/StKooofw/RM-EC/pull/3) `965255fd1853d9d69ba136159526e4f98423a31c` | 双板验收指南在包内保留 #18 只读与写入门禁、Board C Sector 1 保全。独立增量复审通过，[CI 9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297514411)。 |

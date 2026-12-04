@@ -151,3 +151,32 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。两板 Tick、UART 和 PWM 的 Timer 所有权各自明确。Board C 的 UART V1 读 HAL TIM7 时基，RGB PWM 使用 TIM5 三个通道。MC02 的 UART V1 私有 TIM5、HAL TIM23 与 PWM TIM12 具有各自的配置和释放约束。本包使用已注册的 `RMEC_ADC_BENCH` 诊断入口。
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
+
+## 2026-12-03 Board C CAN 控制器内环回
+
+基线与来源：
+
+- 当前 `develop`：`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。
+- 板端 CAN Debug/Release 固件源码：`151eb6d9b9280b7207611f55700011abea9b2f7e`。
+- 试验与 ACK 证据工具：PR #87 head `7ca816e862b37aac756839668f501588e25f6a94`，base `develop`，PR 仍 OPEN。
+- 探针：Board C Horco 序列号 `8147221232`（Windows 设备父节点核验为 COM11）、CMSIS-DAP FW 2.1.0、250 kHz。板卡身份 STM32F407、1 MiB，现场执行器和外设断开。另一个 Horco 序列号 `0340448332` 经 Windows 设备父节点核验为 COM5，SWD 只读检测为 Cortex-M7/H7。
+
+CAN Debug HEX SHA-256 为 `4ddbcf4a48268ea4cfcbb3fe8a10d8e0cec72eb3ed5eda0a37316dab335701da`，Release HEX 为 `6a7a8ae86dd3f8c7ed27b65fcfc312dd4bef9f0a5a0476819ade244b67c023e8`。两候选仅覆盖 Sector 0/1。写前先对照逐扇区恢复镜像；Debug 写入后的两轮全量 S0/S1 读回均与 Debug 候选逐字节一致，S2 与保全副本一致。Robot Release 恢复会话内 S0/S1 整扇区 Verify 通过，随后一轮完整 S0–S2 原始转储匹配 Robot Release 预期及 S2 保全副本。另完成 1.2 s 静默运行采样。
+
+Debug 和 Release 两个 CAN 候选分别执行板端 command 2 内环回，每项 16/16 TX accepted/enqueued/controller-terminal/sent 和 16/16 RX。报告均为 `command_status=OK`、`restore_status=OK`、零 TX error/failure/unconfirmed/cancelled/fault，无 Bus-Off，并回到 silent。板端报告 SHA-256：Debug `1d3feaaf3944efe21b6b46cde5921c3979be8e30a61b4718928ed9a95c1e34ad`，Release `075e14f88abb314fd2d4cf6ac1194246d11a0c4b220196158f0c2e4cc190c49a`。
+
+CAN Release 写后的首轮读回完整匹配。第二轮遇到 CMSIS-DAP transfer count/command mismatch，在 S0 中断。重连后复读逐字节匹配预期 S0/S1 及保全的 S2，原始失败日志和短读备查，根因 **UNKNOWN**。收尾用三个独立的非停机 MEM-AP 会话复查 S0/S1/S2，结果一致。运行时 HAL 和 RTOS 时基各推进 648 ms，CAN1_BTR 为 `0x80290002`，CFSR/HFSR 为零。Board C 当前运行 CAN bench Release 静默镜像。
+
+此项只验证 MCU bxCAN 控制器内环回，不是外部 CAN 线路、物理 ACK 或真实设备验收。Board C 外部 CAN **HARDWARE VERIFICATION PENDING**，MC02 新镜像写入仍按 Issue #18 **BLOCKED**。所有原始日志、候选 ELF/MAP/HEX、完整扇区读回、比较 JSON、报告快照及命令配置位于外置 `D:/RM-EC-evidence/2026-12-03-dual-board-live-20261203-103454/` 和 `D:/RM-EC-evidence/2026-12-03-can-active-tx-audit/`。
+
+## 2026-12-04 Board C 静默 Robot／BMI088 Release
+
+现场时间 UTC+08:00。Horco COM11 重连后完成 `216eed9c6555194a9fb50f4925da9713d35fd75c` Release 的写前双读、部署、整扇区读回、实板运行和回退。V3 证据记录 11.264 秒内 3,755 个 Robot 周期、536 个新增 BMI088 有效样本，超预算次数增量为零。回退到 CAN bench Release 后，S0/S1/S2 全量匹配写前数据，静默运行核验通过。 [原始证据索引](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-release-实板复测)
+
+同一源码的 Debug 配置随后完成同样的写入、逐扇区核验和回退。V3 实板记录为 11.267 秒内 3,755 个 Robot 周期、536 个新增 BMI088 有效样本，超预算次数增量为零。再次回到 CAN bench Release 静默运行。 [Debug 原始证据索引](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-静默-robotbmi088-debug-实板补测)
+
+同一 Release 镜像完成三姿态响应采证，水平至竖直变化 89.57°，放回水平与首次水平相差 1.56°。已通过候选写后整扇区核验及 CAN bench Release 完整回退。 [三姿态实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-bmi088-三姿态响应)
+
+## 2026-12-04 Board C 独立 RGB PWM
+
+组合源码 `9ab49cad94bf81e38622bb6659bb4402d110a79c` 的 Debug/Release 均采得 TIM5 三路配置与引脚释放快照。每次只擦写 S0，候选读回和回退后 S0–S2 均按对应预期逐字节一致。末次回退后 Board C 运行 CAN bench Release 静默镜像。实际频率、占空比及启停波形留待集中示波器验收。 [候选、原始证据索引与验收卡](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检)

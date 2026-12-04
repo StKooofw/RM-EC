@@ -70,6 +70,7 @@ PWM1 内部高电平计数为 `round(duty_permyriad × (ARR + 1) / 10000)`，半
 | Phase 10.1 ARM 与静态检查 | PWM 裸机/RTOS Debug/Release 4 项及既有 26 项均 PASS，66 对历史 HEX 逐字节一致 |
 | Phase 10.1 PB15 实板数字 | 5,000、2,400、3,300 Hz 请求期间观察到高低状态。停用、重复停用和反初始化后 IDR 均读低 |
 | Phase 10.2 P11 仪器 | PA0／TIM2 CH1 独立诊断共 21 组。5 kHz／25% 首笔为 5,000 Hz、25.00%，高电平 3.20 V。最大频率自动读数偏差 0.364%，最大占空比偏差 0.38 个百分点。恒高结束后记录窗内保持低电平，导出间隔约 1 µs，仪器校准 UNKNOWN |
+| Board C 独立 RGB | `9ab49ca` Debug/Release 实测 TIM5 三路配置、引脚低电平释放与整扇区回退。三路波形仍为 **HARDWARE VERIFICATION PENDING**。见[原始证据索引和现场步骤](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检) |
 | 系统运行与恢复 | 10.1、10.2 均留有 Horco 双备份、Verify 与完整 Sector 0 恢复读回证据。恢复后 131,072 B 与可信基线一致，FreeRTOS、HAL 和 System Core 时基推进，Fault 和 Error Manager 均为零 |
 
 TIM12 CH2／PB15 AF2 作为 DM-MC02 板载蜂鸣器 PWM V1 资源 **ACCEPTED**。直接波形及瞬态测量仍为 **NOT TESTED**，PCB Revision 仍为 **UNKNOWN**，两项均为非阻塞。后续复核以可复现的蜂鸣器功能异常、板卡修订差异或实际电气问题为触发条件。原始记录见本机 `out/phase101/phase101-report.md`、`out/phase102/phase102-report.md`，收尾归档见 `out/phase103/phase103-report.md`。
