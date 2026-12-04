@@ -34,6 +34,8 @@ static unsigned int can_starts, startup_delays, input_starts;
 static uint32_t offset;
 static bool silent, expires, hardware_error, pending_nonzero;
 static bool observation_only;
+static bool fail_task_create;
+static unsigned int task_create_calls;
 static bool recover_can_start, recover_can_runtime, fault_during_tx;
 static bool unconfirmed_zero;
 static bool inject_cancel_overrun, inject_service_overrun, cancel_overrun_seen;
@@ -388,6 +390,10 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
                                StaticTask_t *storage) {
   CHECK(strcmp(name, "Robot control") == 0 && words == 512 && priority == 1 &&
         !arg && stack && storage);
+  ++task_create_calls;
+  if (fail_task_create) {
+    return NULL;
+  }
   task_entry = entry;
   return storage;
 }
@@ -579,7 +585,22 @@ int main(int argc, char **argv) {
   const rmec_can_binding_t can = {.claim = &claim, .backend = &backend};
   const rmec_time_source_t time = {.now_ms = now, .delay_ms = delay};
   const rmec_robot_ports_t ports = {.time = &time, .can = &can};
+  const bool recover_create = strcmp(argv[1], "create-retry") == 0;
+  if (recover_create) {
+    rmec_robot_config_t invalid = *config;
+    invalid.radius = 0.0f;
+    CHECK(!rmec_robot_create_task(&ports, &invalid, silent));
+    CHECK(task_create_calls == 0U);
+    fail_task_create = true;
+    CHECK(!rmec_robot_create_task(&ports, config, silent));
+    CHECK(task_create_calls == 1U && task_entry == NULL);
+    fail_task_create = false;
+  }
   CHECK(rmec_robot_create_task(&ports, config, silent));
+  if (recover_create) {
+    CHECK(!rmec_robot_create_task(&ports, &rmec_robot_bench_config, true));
+    CHECK(task_create_calls == 2U);
+  }
   CHECK(rmec_robot_can_status == RMEC_ERROR_NOT_INITIALIZED);
   rmec_robot_arm = 1U;
   if (setjmp(finished) == 0) {
