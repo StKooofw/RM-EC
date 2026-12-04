@@ -110,6 +110,12 @@ def reconcile(before, after, min_window_ms):
     advances = (after['samples'] - before['samples']) & UINT32_MAX
     if advances > UINT32_MAX // 2:
         raise ValueError('sample counter went backwards; check for reset')
+    tilt_offset = (after['tilt_ms'] - before['tick']) & UINT32_MAX
+    tilt_advance = (after['tilt_sequence'] - before['samples']) & UINT32_MAX
+    # The Robot can consume the latest publication before the sampler updates
+    # its debugger-visible counter. At most one publication can be in flight.
+    tilt_consumed_in_window = (after['tilt_valid'] and 0 < tilt_offset <= window
+                               and 0 < tilt_advance <= advances + 1)
     checks = {
         'completed_robot_cycles': runs > 0,
         'new_bmi088_samples': advances > 0,
@@ -117,6 +123,7 @@ def reconcile(before, after, min_window_ms):
         'recorded_max_within_budget': after['execution_ms'] <= after['budget_ms'],
         'stack_has_headroom_at_snapshot': after['stack_free_words'] > 0,
         'fresh_unit_up_at_final_snapshot': bool(orientation),
+        'tilt_consumed_in_window': bool(tilt_consumed_in_window),
     }
     return {'window_ms': window, 'robot_cycles': runs, 'new_samples': advances,
             'new_overruns': overruns, 'tilt_age_ms': age if after['tilt_valid'] else None,
