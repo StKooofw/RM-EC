@@ -272,7 +272,7 @@ target_link_libraries(rmec_robot_supervision_integration_test PRIVATE rmec_motor
     rmec_middleware rmec_dji_motor rmec_dbus rmec_referee rmec_motor rmec_system_core)
 foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent observation-only
     output-overrun active-overrun early-overrun wrap-overrun finish-overrun
-    start-retry start-fatal start-busy)
+    start-retry start-fatal start-busy create-retry)
     add_test(NAME rmec_robot_supervision_cycle_${scenario}
         COMMAND rmec_robot_supervision_integration_test ${scenario})
     set_tests_properties(rmec_robot_supervision_cycle_${scenario} PROPERTIES TIMEOUT 5)
