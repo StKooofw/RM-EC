@@ -1,4 +1,6 @@
 #include "robot_control.h"
+#include <float.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); return 1; } } while (0)
@@ -32,8 +34,38 @@ static void referee(rmec_robot_control_t *robot, uint32_t now)
     for (size_t i = 0; i < sizeof power; ++i) { accepted |= rmec_referee_feed(&parser, power[i], now); }
     rmec_robot_publish_referee(robot, &parser, accepted, now);
 }
+
+static int verify_invalid_geometry(void)
+{
+    rmec_robot_control_t robot;
+    rmec_robot_config_t config = rmec_robot_bench_config;
+    config.radius = INFINITY;
+    CHECK(!rmec_robot_init(&robot, &config));
+    config = rmec_robot_bench_config;
+    config.forward_scale = NAN;
+    CHECK(!rmec_robot_init(&robot, &config));
+
+    config = rmec_robot_bench_config;
+    config.forward_scale = FLT_MAX;
+    CHECK(rmec_robot_init(&robot, &config));
+    CHECK(rmec_robot_remote(&robot, dbus, 1U) && motors(&robot, 1U));
+    referee(&robot, 1U);
+    rmec_robot_poll(&robot, 1U, false);
+    rmec_can_frame_t frames[2];
+    CHECK(!rmec_robot_step(&robot, 1U, 3U, true, frames) && robot.inhibit);
+    for (unsigned int wheel = 0; wheel < 4U; ++wheel) {
+        CHECK(robot.target_rpm[wheel] == 0 && !robot.wheel_motor[wheel].enabled);
+        CHECK(robot.motors.requests[wheel] == 0);
+    }
+    const uint8_t zeros[8] = {0};
+    CHECK(memcmp(frames[0].data, zeros, sizeof zeros) == 0);
+    CHECK(memcmp(frames[1].data, zeros, sizeof zeros) == 0);
+    return 0;
+}
+
 int main(void)
 {
+    if (verify_invalid_geometry() != 0) { return 1; }
     rmec_robot_control_t robot;
     CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
     rmec_can_frame_t tx[2];

@@ -32,4 +32,8 @@ bool rmec_chassis_targets(rmec_chassis_t *chassis, uint32_t now, int16_t rpm[4])
 void rmec_chassis_mix(const rmec_robot_command_t *command, int16_t rpm[4]);
 void rmec_chassis_mix_geometry(const rmec_robot_command_t *command, float radius,
                                float half_length, float half_width, float reduction, int16_t rpm[4]);
+/* Returns false and clears all targets if the kinematics cannot be evaluated safely. */
+bool rmec_chassis_mix_geometry_checked(const rmec_robot_command_t *command, float radius,
+                                       float half_length, float half_width, float reduction,
+                                       int16_t rpm[4]);
 #endif
