@@ -673,6 +673,71 @@ static int test_startup_retries(unsigned int occupied, bool tick_suspended)
     return 0;
 }
 
+static int test_referee_constraints_survive_resync(void)
+{
+    CHECK(rmec_wheeled_robot_create_task());
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+#ifndef STM32F407xx
+    uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+    tick = UINT32_MAX - 1U;
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(motor_feedback());
+    rmec_robot_poll(&robot, tick, false);
+    rmec_can_frame_t commands[2];
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+
+    /* A bad outer CRC exposes both complete inner frames on the final byte. */
+    const uint8_t state_header[] = {0xa5, 0x2a, 0, 0, 0x3d};
+    const uint8_t disabled[] = {
+        0xa5, 13, 0, 1, 0x8d, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0x67, 0xd9
+    };
+    const uint8_t state_footer[] = {0xf5, 0x7c};
+    ++tick;
+    data(REFEREE, state_header, sizeof state_header);
+    data(REFEREE, disabled, sizeof disabled);
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    ++tick;
+    data(REFEREE, state_footer, sizeof state_footer);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(robot.referee.enabled && robot.referee_status.last_ms == tick - 1U);
+    CHECK(input.referee_parser.rejected == 1U);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+
+    ++tick;
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, false, commands) && zero_output(commands));
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+
+    const uint8_t power_header[] = {0xa5, 0x30, 0, 0, 0x1d};
+    const uint8_t empty_buffer[] = {
+        0xa5, 16, 0, 1, 0xd7, 2, 2, 0, 0, 0, 0, 0, 0, 0xb4, 0x42, 0, 0, 0, 0, 0, 0, 0, 0, 0x59, 0xfa
+    };
+    const uint8_t power_footer[] = {0x84, 0x7a};
+    ++tick;
+    data(REFEREE, power_header, sizeof power_header);
+    data(REFEREE, empty_buffer, sizeof empty_buffer);
+    data(REFEREE, power, sizeof power);
+    data(REFEREE, power_footer, sizeof power_footer);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(robot.referee.buffer_j == 10U && robot.referee_power.last_ms == tick);
+    CHECK(input.referee_parser.rejected == 2U);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+    rmec_robot_stop_input(ports);
+    return 0;
+}
+
 static int test_permanent_startup_error(void)
 {
     CHECK(rmec_wheeled_robot_create_task());
@@ -699,7 +764,8 @@ int main(void)
     if (test_profiles_and_dbus() || test_referee_gaps() || test_referee_vectors_and_backlog() ||
         test_runtime_recovery() || test_stop_and_restart()) { return 1; }
     rmec_robot_stop_input(ports);
-    return test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
+    return test_referee_constraints_survive_resync() ||
+           test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
            test_startup_retries(3U, false) || test_startup_retries(0U, true) ||
            test_permanent_startup_error();
 }
