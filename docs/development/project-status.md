@@ -1,5 +1,13 @@
 # RM-EC 项目台账
 
+## 2026-12-04 实板窗口
+
+核验基线 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。Board C 组合候选 `303b77c` 静默 Debug/Release 启动和完整回退 **PASS**。MC02 历史普通 RTOS Debug 运行与读回核验 **PASS**。独立有线证据继续由架构与工程工作流跟进，#18 破坏性操作 **BLOCKED**。真实 UART、CAN 和 RS485 对端及当前候选功能仍 **HARDWARE VERIFICATION PENDING**。下一现场批次使用已归档的双板通信与轮式故障恢复工装，集中记录接线、输入、线侧时标与恢复。 [集中验收](HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核) · [准入跟踪](BLOCKERS.md#issue-18-独立准入逐项跟踪)
+
+## 2026-12-03 实板现场核验
+
+本轮远端 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。Board C 的 `develop` Robot Release 实际写入，S0/S1 两轮完整读回匹配预期，S2 不变。板卡纯复位后的静默启动通过。编程会话报 Horco 传输与 CRC 算法错误，后续写入和恢复待独立链路对照。DM-MC02 已在现有 Horco 路径取得普通 RTOS 镜像匹配和双时基推进证据。#18 仍 **BLOCKED**，#14–#16 真实线侧仍 **NOT TESTED**。 [集中硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)
+
 ## 2026-12-02 当前远端状态
 
 以下为 GitHub 远端核验快照。本文后续较早日期的记录保留历史上下文，当前阶段映射和交付状态以[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)及本节为准。

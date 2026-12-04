@@ -1,5 +1,11 @@
 # RM-EC 执行日志
 
+## 2026-12-04 双板运行与 Flash 复核
+
+- 以 USB 父节点和指定探针的 SWD 会话确认 COM11 为 Board C，COM5 为 DM-MC02。两板均使用 FW 2.1.0 的 Horco 和 xPack OpenOCD，SWD 250 kHz。MC02 使用 MEM-AP，只读探测和采样期间未请求停核或复位。
+- Board C 三份 `303b77c` 候选通过 S0–S2 预检。现场分别使用静默 Release 和同源码静默 Debug，各自重新锁定写前双读后，依次完成写入 Verify、三扇区独立会话读回、复位、运行采样、原镜像回退和回退后重新采样。第一次运行脚本用了错误的任务统计偏移，保留原日志。按 ARM 结构布局修正后 Robot 周期计数持续推进。
+- MC02 S0/S1 分别两轮双读，S0 与 Phase 09.2W 普通镜像完整归档匹配，并使用该 ELF 对应符号观察运行。一次读到 Bootstrap 工作阶段，其余样本为等待阶段，System Core 与两条时基持续运行。两板最新实测不改变真实通信与外设验收状态。 [集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核)
+
 ## 2026-11-28 基线
 
 - 基线在 `out/architecture-audit-20261128-203805/`，包含 355 个项目文件的快照、SHA-256、Git 状态和 83 份历史报告索引。
@@ -151,3 +157,15 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。两板 Tick、UART 和 PWM 的 Timer 所有权各自明确。Board C 的 UART V1 读 HAL TIM7 时基，RGB PWM 使用 TIM5 三个通道。MC02 的 UART V1 私有 TIM5、HAL TIM23 与 PWM TIM12 具有各自的配置和释放约束。本包使用已注册的 `RMEC_ADC_BENCH` 诊断入口。
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
+
+## 2026-12-03 双板现场窗口
+
+Board C 由 COM11 Horco 2.1.0 在 250 kHz 读到 DPIDR `0x2ba01477`、AP `0x24770011`、MCU `0x100f6413`、Flash 1024 KiB 与 OPTCR `0x0fffaaed`，六份完整写前读回匹配可信归档。`f407-robot-release` 源码为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，HEX SHA-256 为 `db77a98bc53f9c991d696068112439fa8752888be7f14ab92d470ccd837c86d4`，装载 32137 字节，涉及 S0/S1。写入会话记录传输计数 `expected 2, got 54`、轮询重新检查及目标 CRC 算法错误，随后仍发出程序校验哨兵。因此分别登记工具会话异常及内容比对。另起六个 MEM-AP 会话的读回均无原生错误，S0/S1 逐字节匹配整扇区候选，S2 匹配原备份。读回期间核心处于暂停态。
+
+独立复核按镜像段补齐日志和命令顺序，将异常定位在写入操作之前的预校验阶段，具体命令和根因未知。另从 HEX 重算 S0/S1 全扇区后写预期，并确认 S1 未被 HEX 覆盖的 624 个非擦除原始字节均可从现有完整恢复件取回。恢复还依赖实板验证。后续写前优先用 MEM-AP 采集整扇区并在主机比较，避免把目标侧 CRC 算法回退误认作无错误的写入会话。
+
+保持执行器与外设物理隔离。基于两轮实际写后内容核对，独立会话只执行 `reset run`，并用 MEM-AP 采集三份运行端点。HAL `1471 → 2560`，RTOS `1471 → 2561`，Robot 任务 `482 → 846`，剩余栈 370 words，`arm=0`，CAN、DBUS 和裁判 UART 初始化状态为 OK，CFSR/HFSR 均为零。后续时基超过 128 秒时再次确认 `silent_mode=1` 与 CAN `monitor_only=1`，Robot 任务继续推进到 43445。静默启动 **PASS**，此步骤未擦写 Flash。Debug、真实数据链、故障恢复、实车和原镜像恢复仍待验。
+
+DM-MC02 由 COM5 Horco 2.1.0 在 250 kHz 核对 DPIDR `0x6ba02477`、AP `0x84770001`、MCU `0x10016483`、Flash 1024 KiB，以及历史保护状态。完整 S0 131072 B 与普通 RTOS Debug 恢复归档相同，SHA-256 为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`。HAL tick `36205986 → 36206248`，RTOS tick `36205989 → 36206251`，采样 CFSR/HFSR 为零。未执行复位、暂停、新镜像写入或独立路径读回。Issue #18 保持 **BLOCKED**。
+
+离线复建 BMI088 DMA Debug/Release、P4 RX Debug 与 P4 Echo Release，四份 MC02 HEX 均限制在 S0，并与相应 ELF 独立重导一致。原始日志及恢复件存放于受控外置目录 `2026-12-03-dual-board-live-20261203-103454`。 [集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)

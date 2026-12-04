@@ -11,6 +11,8 @@
 
 ## 五阶段与六项交付映射
 
+2026-12-03 现场进展。Board C 的 `develop` Robot Release 已写入，完整扇区读回和静默启动通过。编程会话的传输异常仍待独立链路复核，Phase 2/4 的当前真实应用和通信验收仍待执行。DM-MC02 只读确认普通 RTOS 镜像与归档一致、双时基推进，Issue #18 的独立路径与写入准入继续 **BLOCKED**。见[双板现场窗口](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)。
+
 五阶段路线来自原始方案，六项交付是本仓库当前的验收拆分。阶段映射交叉覆盖，不代表前一阶段已经达到发布成熟度。
 
 | 原始阶段 | 对应六项交付 | IMPLEMENTED | SOFTWARE VERIFIED | INDEPENDENTLY REVIEWED | INTEGRATED | HARDWARE VERIFIED | RELEASED | 尚未满足的阶段退出条件 |
@@ -37,7 +39,7 @@
 | 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
 |---|---|---|
 | 调试与备份 | Board C 的 COM11 Horco 取得 `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。MC02 Horco 历史复读匹配普通固件 | MC02 当前条件仅有 Horco。独立探针只读复核及 Flash 写路径复核待可用硬件 |
-| 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 当前双板 Robot 候选 **NOT TESTED**，MC02 新镜像实测依赖 #18 |
+| 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | Board C `303b77c` 静默 Debug/Release 启动与回退 **PASS**。两板真实输入与完整闭环 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入依赖 #18 |
 | Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
 | Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | 当前双板 CAN 和 MC02 P4 RS485 候选 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
 | Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |
