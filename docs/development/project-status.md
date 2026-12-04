@@ -1,20 +1,37 @@
 # RM-EC 项目台账
 
-## 2026-12-02 当前远端状态
+## 2026-12-05 系统验证与交付入口（UTC+08:00）
 
-以下为 GitHub 远端核验快照。本文后续较早日期的记录保留历史上下文，当前阶段映射和交付状态以[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)及本节为准。
+系统验证分支 `codex/reviewed-system-reconciliation` 为 `6b239a8ea339f02dde40daf92cb3f41821845648`，包含 Robot 创建回滚、BMI088 观察窗核对、故障码更新和链路日志导出。组合 Actions 35/35，工程 Python 67/67。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。系统验证分支的证据属于候选阶段。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47399913610)
+
+| 合入主线的入口 | 核对的 PR 及依赖 |
+| --- | --- |
+| 轮式 CAN 恢复 | #69 `eef61a82673244203a583e897e5400669794a9db` 进入 `develop` 后，#73 `12117b5c154c3a7b16592ac76c6b0cd47d11d8df` 及 #74 `ef5ec74d2f4cb5cb03ce19a2ba809b24e6a2fc52` 按顺序核对 base、差集、CI 和团队审阅。 [#69](https://github.com/StKooofw/RM-EC/pull/69) · [#73](https://github.com/StKooofw/RM-EC/pull/73) · [#74](https://github.com/StKooofw/RM-EC/pull/74) |
+| BMI088 与混合构建 | #78 `18113c0edc68f8e8ad7821af6dbdcbcf78ca787b` 后接 #79、#80、#81。#82 的采证工具与 #83 的构建门禁均依赖 #81。 [#78](https://github.com/StKooofw/RM-EC/pull/78) · [#82](https://github.com/StKooofw/RM-EC/pull/82) · [#83](https://github.com/StKooofw/RM-EC/pull/83) |
+| 源码复建 | #72 `4187ceee879c52dbbea0a25c68a05ecef3d40611` 是 #84 的基线。启用双板 Robot＋BMI088 复建选项另需 #83 的隔离配置。 [#72](https://github.com/StKooofw/RM-EC/pull/72) · [#84](https://github.com/StKooofw/RM-EC/pull/84) |
+
+主线合入待团队非作者审阅。团队交接包 `RM-EC-team-handoff-6b239a8.zip` 固定 `6b239a8ea339f02dde40daf92cb3f41821845648`，ZIP SHA-256 `5ffce78a668f5d5024aa5e254bedb8ebb7074d9a1c96a4c8ff19b4a83a666b87`。两次本机空目录离线复建均为 Host 180/180、ARM 16/16，两轮的 16 份 HEX 逐字节一致。团队独立接手待队员提交复建回执、JUnit 和日志。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
+
+UART/CAN/P4、Robot 故障恢复及 Robot＋BMI088 三份现场包绑定 `6b239a8`。双板外部通信、实际停机及姿态精度均为 **HARDWARE VERIFICATION PENDING**。MC02 首次新镜像写入仍待记录实测电压、测点和执行器隔离。完整车型工作包还需实际车型物料、连接、机构与负载参数，以确定云台、发射机构、视觉通信和功率管理的验收对象。 [现场入口](HARDWARE_ACCEPTANCE.md#可用现场包) · [车型工作包](../architecture/implementation-plan.md#交付与起点) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
+## 2026-12-02 远端状态历史快照
+
+以下为当时的 GitHub 远端核验记录。当前交付查阅[系统验证与交付入口](#2026-12-05-系统验证与交付入口utc0800)，阶段映射查阅[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)，现行 MC02 Flash 准入查阅 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
-| `develop` | `2d6ebf94898d92a7de7d58ff24061ae8c92515dc` | PR #66 合并提交。[合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544) |
+| `develop` | `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` | PR #67 合并提交。[合并 Actions 29/29](https://github.com/StKooofw/RM-EC/actions/runs/46741828815) |
 | `main` | `93ec76f6d7b449d34475d98623d6636725d0ed80` | 发布分支未推进。该 SHA 的最近 Actions [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46260443299) 通过。 |
 | PR #60 / Issue #17 | PR #60 已独立复审 APPROVE，合入 `develop` 的 `08f95631f59f723bf907ef20c90ca60fadc518c9`。[Issue #17](https://github.com/StKooofw/RM-EC/issues/17) 现为 **OPEN**，待 `main` 发布核验。 | System Core 软件验收及 `develop` 集成已通过。板端新验证仍按硬件 Issue 单独追踪。 |
 | PR #3 / Issue #18 | PR #3 仍 OPEN，base 为 `develop`、head `965255fd1853d9d69ba136159526e4f98423a31c`。此前对 `dc47030` 的试合并在双板验收指南发生冲突。#18 **OPEN**。 | MC02 独立探针与新镜像写入均 **BLOCKED**。 |
 | PR #5、#6 | 两个草稿 PR 仍 OPEN，分别基于 `codex/ra-04-shared-contract`。 | 实现 head 已经由 #7 集成至 `develop`，不应重复合并。对应线侧 CAN、RS485 仍 NOT TESTED。 |
 | PR #12 | 仍 OPEN 且与旧 UART 功能分支冲突。 | 等价 Board C 启动修复已随 PR #4 合并，不应再次集成。 |
-| Issue #13 / PR #64 | #13 **OPEN**。通用 Middleware 与 DJI 兼容服务已解耦并合入 `develop`。 | Topic、Daemon 和诊断使用通用 `rmec_middleware`。Robot 显式链接 L4 `rmec_dji_motor`，旧 DJI 服务使用 `rmec_middleware_dji`。候选实板 **NOT TESTED**。[PR #64](https://github.com/StKooofw/RM-EC/pull/64) |
-| Issue #14、#15、#16 | 均 **OPEN**。 | UART、CAN、RS485 的真实对端与当前固件线侧验收 **NOT TESTED**。 |
+| Issue #13 / PR #64、#68–#70 | #13 **OPEN**。PR #64 已合并。PR #68/#69/#70 当前均 OPEN、base `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`、GitHub 可合并。三者同 SHA push/PR Actions 均 success，head 分别为 `9058658e92b32e70f0b4e046d0060071905b2aaa`、`eef61a82673244203a583e897e5400669794a9db`、`004072610ef1f1d3060771a6ff23292e86710cd1`。 | Middleware、DJI adapter 和 DM-listener 候选均未因 PR open 状态视为集成。实板 **NOT TESTED**。详见 [PR #64](https://github.com/StKooofw/RM-EC/pull/64)、[#68](https://github.com/StKooofw/RM-EC/pull/68)、[#69](https://github.com/StKooofw/RM-EC/pull/69)、[#70](https://github.com/StKooofw/RM-EC/pull/70)。 |
+| Issue #14、#15、#16 | 均 **OPEN**。 | 当前 develop `ec2c37f` 的七份 UART/CAN/RS485 Debug 候选已离线构建并登记 ELF/MAP/HEX SHA。Board C UART/CAN 为 **HARDWARE VERIFICATION PENDING**，等待外部对端与供电/隔离现场核验。MC02 UART/CAN/RS485 候选只做离线准备，Flash 写入受 #18 阻断。全部线侧实测 **NOT TESTED**。测试步骤与批次见 [集中硬件验收](HARDWARE_ACCEPTANCE.md)。 |
+| PR #71 / 现场验收包 | PR #71 OPEN，base `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。独立复审最初 REQUEST CHANGES，随后对修订 head `3f428a23336ba3e76fe75aaefb07205843c48841` 复审 APPROVE；该 SHA 的 push 和 PR Actions 均 29/29。 | 工作包规定开发与现场验收分离，并将七份当前基线候选的哈希和测试批次写入集中验收。PR 未合并。 [PR #71](https://github.com/StKooofw/RM-EC/pull/71) |
 | 干净源码包 | `b02fd4f` 源码包由总控独立空目录复建。 | Host 151/151，ARM 10/10，10 份 HEX 与各自 ELF 重导出一致。见下方 #63 集成记录。 |
+
+2026-12-02 远端复核：`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，其 push Actions 29/29；`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，最近同 SHA Actions 9/9。PR #68/#69/#70 均指向该 develop 基线且未合并。PR #71 的四项独立复审意见已修复并获 APPROVE，结论绑定于 head `3f428a23336ba3e76fe75aaefb07205843c48841`。当前现场候选、批次和外置证据标识见[集中硬件验收](HARDWARE_ACCEPTANCE.md)及 `2026-12-02-hardware-batch/current-develop-candidates/` 下的 SHA-256 清单。Board C 线侧仍 **HARDWARE VERIFICATION PENDING**，MC02 写入仍 **BLOCKED**。
 
 2026-12-02 03:37:30（UTC+08:00），PowerShell `Get-PnpDevice -PresentOnly` 被动枚举到两个 Horco USB 复合设备，串口 COM5 与 COM11 均为 **OK**。本次仅采集主机 PnP 状态，未开启 OpenOCD 或 SWD 会话。板卡映射、目标供电和执行器隔离均为 **NOT VERIFIED**。#18 的 DM-MC02 独立探针访问路径为 **NOT TESTED**，Flash 写入为 **BLOCKED**。外置证据 `2026-12-02-system-convergence/current-pnp-enumeration.json` 的 SHA-256 为 `0eba528b388f3d9bf0352a2b5bbc96ed44493e8baf3c244f21b7922c198605e7`。
 
@@ -97,7 +114,7 @@ Board C 和 DM-MC02 的软件开发可以继续。MC02 Flash 准入、通信实�
 | [#15 CAN](https://github.com/StKooofw/RM-EC/issues/15) | CAN 工作流 `01a22689-8c77-7742-99a5-a795ac090686` | `feature/can-bench-validation`，[PR #10](https://github.com/StKooofw/RM-EC/pull/10)，实现 [#5](https://github.com/StKooofw/RM-EC/pull/5) 随 [#7](https://github.com/StKooofw/RM-EC/pull/7) 统一集成 | 已发往执行对话。离线核对端接、独立对端、ACK、过滤、溢出及 Bus-Off 恢复判据。Board C 等总控交接。MC02 实测受 #18 约束。线侧 NOT TESTED。 |
 | [#16 RS485](https://github.com/StKooofw/RM-EC/issues/16) | RS485 工作流 `01a22689-c339-79c0-bb94-71cf81bd3f5c` | `feature/rs485-bench-validation`，[PR #11](https://github.com/StKooofw/RM-EC/pull/11)，实现 [#6](https://github.com/StKooofw/RM-EC/pull/6) 随 [#7](https://github.com/StKooofw/RM-EC/pull/7) 统一集成 | 已发往执行对话。离线准备 P4 对端、端接和差分采样。DE/RE、TC、周转、真实应答及故障恢复验收依赖 #18 和实物链路，NOT TESTED。 |
 | [#17 System Core](https://github.com/StKooofw/RM-EC/issues/17) | 架构与工程工作流 `01a22347-f7ba-7d11-bb17-a4e3c6d641dc` | `feature/system-core-boundary-design`，[PR #19](https://github.com/StKooofw/RM-EC/pull/19) 以 `develop` 为 base，核对 [#4](https://github.com/StKooofw/RM-EC/pull/4)、[#12](https://github.com/StKooofw/RM-EC/pull/12)、[#7](https://github.com/StKooofw/RM-EC/pull/7) 已交付的差集 | 设计修订已通过独立复审。生产安全门禁及实施等候设计 PR 合并和总控确认组合起点。 |
-| [#18 MC02 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | 架构与工程工作流 `01a22347-f7ba-7d11-bb17-a4e3c6d641dc` | `codex/ra-02-flash-offline`，[PR #3](https://github.com/StKooofw/RM-EC/pull/3) 记录证据 | 已分发现场准备。独立有线探针、目标线束和供电仍待实物确认。写入保持 BLOCKED。条件满足后由总控安排两次独立会话整扇区只读。 |
+| [#18 MC02 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | 架构与工程工作流 `01a22347-f7ba-7d11-bb17-a4e3c6d641dc` | `codex/ra-02-flash-offline`，[PR #3](https://github.com/StKooofw/RM-EC/pull/3) 保存历史取证 | 现行 Horco 单工具路径已完成 S0/S1 各两次整扇区只读对照。写入 **BLOCKED**，待实测电压、测点及执行器隔离。每次写入另行核对备份、恢复预期及写后整扇区读回。 |
 
 优先审 #12 并处理 #4 的启动阻塞，同时开展 #17 设计和 #18 只读准备。UART、CAN、RS485 离线准备可并行，实板窗口按板卡和探针串行分配。#4 入 `develop` 后承接 #7 和 #9。#7 入目标分支后再复核 #10、#11 的差异和目标。保留原始五阶段路线和六层职责。
 
@@ -197,9 +214,9 @@ Codex 在归档时清理了九个托管检出。已按原路径、原分支和�
 
 `#4 → #7 → #9 → #10 → #11` 的实时 head 顺序回放无树冲突。#5 的 CAN 实现和 #6 的 RS485 实现已是 #7 祖先，不再另行重复叠加。#12 的修复等价包含在 #4；单独预演 #12→#4 会与 `tests/unit/uart_board_c/FreeRTOS.h` 冲突。离线最终候选 `128ed7f4eba635c1e7202fe9e363ba5fd7544117` Host 111/111，十个板级 ARM Debug/Release 或台架构建通过，30 个 ELF/MAP/HEX 均生成，HEX 与 ELF 重导出的 Intel HEX 一致。ARM 编译警告 0。Host 存在既有 MSVC C4819，Robot CMake preset 另有既有未使用变量警告。
 
-候选提交没有推送，没有 PR，也没有合并。它只证明当前通信栈差集可以组合与构建，不代表独立审查门禁、线上集成或实板通过。实板状态继续 NOT TESTED，Issue #18 写入 BLOCKED。逐 PR 文件差集和 merge-base 记录、完整原始日志及 30 个产物 SHA-256 索引见主控外置证据目录 `E:/RM-EC-evidence/2026-11-30-pr-stack-retarget/`。
+候选提交没有推送，没有 PR，也没有合并。它只证明当前通信栈差集可以组合与构建，不代表独立审查门禁、线上集成或实板通过。实板状态继续 NOT TESTED，Issue #18 写入 BLOCKED。逐 PR 文件差集和 merge-base 记录、完整原始日志及 30 个产物 SHA-256 索引见主控外置证据包 `2026-11-30-pr-stack-retarget/`。
 
-PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd013201d28a54220a46f4e84c3d70b629ae78`。Push 与 PR Actions 均 10/10。独立审查 **REQUEST CHANGES**，待修复增量重链、归档成员同构建来源校验、直接目标构建 post-link 覆盖、缓存 profile 切换和 runtime include 对账五项。该审查快照中 PR 保持开放，基线为 #7。该实现是受限 profile 切片，不代表完整 626 候选矩阵或旧诊断路径全覆盖。双板硬件 NOT TESTED，Issue #18 写入 BLOCKED。源码包复建证据见外置 `E:/RM-EC-evidence/2026-12-01-system-core-python-readability/` 和 `E:/RM-EC-evidence/2026-12-01-system-core-release-ndebug/`。
+PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd013201d28a54220a46f4e84c3d70b629ae78`。Push 与 PR Actions 均 10/10。独立审查 **REQUEST CHANGES**，待修复增量重链、归档成员同构建来源校验、直接目标构建 post-link 覆盖、缓存 profile 切换和 runtime include 对账五项。该审查快照中 PR 保持开放，基线为 #7。该实现是受限 profile 切片，不代表完整 626 候选矩阵或旧诊断路径全覆盖。双板硬件 NOT TESTED，Issue #18 写入 BLOCKED。源码包复建证据见外置证据包 `2026-12-01-system-core-python-readability/` 和 `2026-12-01-system-core-release-ndebug/`。
 
 ## 2026-12-01 develop 集成批次
 
@@ -241,6 +258,20 @@ PR #51 经独立技术复审批准，合入 `develop` 的 `8b16d2a7e3275546617c8
 PR #53 经独立技术复审批准，合入 `develop` 的 `0aed109ba196a5b60788fb05abca3b873b78fd55`。合并基线 Host 149/149、#52 对账回归 8/8，双板 Robot 和六个 BMI088 ARM 构建共 10/10。两板独立 BMI088 示例及 DM-MC02 专用 SPI2 DMA 示例已纳入运行时门禁。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 24/24](https://github.com/StKooofw/RM-EC/actions/runs/46643389099)
 
 PR #54 经独立技术复审批准，合入 `develop` 的 `f91654bcdba400487e6d213a0622e2d0c07e5a79`。合并基线 Host 150/150、UART 专项 8/8、ARM 10/10。DM-MC02 独立 RTOS UART V1 Debug/Release 已纳入运行时门禁。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 26/26](https://github.com/StKooofw/RM-EC/actions/runs/46645903401)
+
+## 双板通信与诊断组合候选 `5fd1fd7`
+
+`codex/reviewed-system-reconciliation` 已快进到 `5fd1fd739bb6873f84e07f2154ab62d77519a140`。它包含 #71 的通信现场包索引和 #90 的日志导出修订。远端 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。组合源码包核验 519 个归档成员，Host 173/173、ARM 16/16，包含六套 Robot/BMI088 混合配置。复建中断后从同一解包目录补验三套 MC02 混合配置，两套使用新构建目录。16 份 HEX 与对应 ELF 重导及上一候选逐字节一致。外置证据 `robot-log-field-5fd1fd7/` 包含原始复建与续跑日志、产物摘要及远端状态。[组合 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47258696448)
+
+CAN 恢复栈按 #69 → #73 → #74 集成。#69 面向 `develop` 并等待团队非作者审阅，#73 和 #74 保持草稿。源码包发布栈按 #72 → #84 集成。#71 与 #90 仍开放。现场使用[组合通信包](HARDWARE_ACCEPTANCE.md#双板通信组合现场包)所列源码和镜像，UART、CAN、RS485 线侧及当前 Robot SWD 日志导出为 **HARDWARE VERIFICATION PENDING**。MC02 Flash 写入受 Issue #18 门禁约束，保持 **BLOCKED**。
+
+## 2026-12-04 组合验证与现场准入
+
+系统验证候选 `f21a5e04cff2b6b62e7bfa56d7378bfe62a0e2c2` 包含 UART 恢复回归 #97、CAN 首帧报告 #98 和 RS485 恢复对账 #93。组合 Host 178/178、工程 Python 65/65、Actions 35/35。三项均通过独立技术复审，团队非作者审阅仍待完成。核验时 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47307470713)
+
+团队离线交接包 `RM-EC-team-handoff-9a02f7e.zip` 固定 `9a02f7e58bbf2f6f472dbc46f78ef18b1c09107d`。本机空目录复建通过 Host 178/178、双板 ARM 16/16，并比对 16 份 HEX 与基准摘要。团队换手以接手者提交的回执、JUnit 和日志为准。 [交接记录 PR #84](https://github.com/StKooofw/RM-EC/pull/84)
+
+双板外部 UART、CAN 和 MC02 P4 继续按现场批次采证。CAN 新增带类型的 Release 调试 ELF，P4 使用更新后的离线对账工具。MC02 写入准入待记录实测电压、测点和执行器隔离。 [集中验收](HARDWARE_ACCEPTANCE.md#can-恢复采证与-p4-对端对账) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
 ## 2026-12-01 集成状态（延续记录）
 
