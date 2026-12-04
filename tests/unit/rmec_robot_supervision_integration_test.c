@@ -36,6 +36,7 @@ static bool silent, expires, hardware_error, pending_nonzero;
 static bool observation_only;
 static bool recover_can_start, recover_can_runtime, fault_during_tx;
 static bool unconfirmed_zero;
+static enum { NO_INPUT_TIMEOUT, REMOTE_TIMEOUT, REFEREE_STATE_TIMEOUT, REFEREE_POWER_TIMEOUT } late_input;
 static unsigned int isolation_calls;
 static const void *initial_owner;
 static rmec_can_hw_tx_t controller_tx;
@@ -69,7 +70,7 @@ static bool output_overrun(void) {
 }
 
 static bool inhibits_at_boundary(void) {
-  return expires || hardware_error || output_overrun();
+  return expires || late_input != NO_INPUT_TIMEOUT || hardware_error || output_overrun();
 }
 
 static bool zero_frame(const rmec_can_frame_t *frame) {
@@ -140,7 +141,8 @@ static rmec_status_t receive(void *context, rmec_can_frame_t *frame) {
     return RMEC_OK;
   }
   const bool initial_batch = cycle == 2;
-  if (!initial_batch && cycle != 12 && cycle != 13 && cycle != 14 &&
+  if (!initial_batch && !(late_input != NO_INPUT_TIMEOUT && cycle == boundary - 1U) &&
+      cycle != 12 && cycle != 13 && cycle != 14 &&
       cycle != 17) {
     return RMEC_ERROR_BUSY;
   }
@@ -249,7 +251,7 @@ static uint32_t now(void) {
         (overrun_case == EARLY_OVERRUN && clock_reads >= 2U) ||
         (overrun_case == FINISH_OVERRUN && clock_reads == 5U)) {
       stamp += clock_reads == 5U ? 4U : 3U;
-    } else if (expires && clock_reads == 4U) {
+    } else if ((expires || late_input != NO_INPUT_TIMEOUT) && clock_reads == 4U) {
       stamp += 1U;
     }
   } else if (overrun_case != NO_OVERRUN && cycle == boundary + 1U &&
@@ -338,7 +340,7 @@ static void delay(uint32_t ms) {
   if (inhibits_at_boundary() && cycle == boundary) {
     CHECK(rmec_robot_arm == 0);
     for (unsigned int wheel = 0; wheel < 4; ++wheel) {
-      CHECK(!observed_robot->wheel_motor[wheel].online);
+      CHECK(observed_robot->wheel_motor[wheel].online == (late_input != NO_INPUT_TIMEOUT));
       CHECK(!observed_robot->wheel_motor[wheel].enabled);
       CHECK(observed_robot->motors.requests[wheel] == 0);
     }
@@ -428,15 +430,20 @@ void rmec_robot_read_input(rmec_robot_input_t *input,
 }
 
 static void publish_input(rmec_robot_control_t *robot, uint32_t stamp) {
+  const uint32_t output_boundary = offset + cycle_ms[boundary] + 1U;
+  const uint32_t remote_stamp = cycle == 0U && late_input == REMOTE_TIMEOUT
+                                    ? output_boundary - RMEC_REMOTE_TIMEOUT_MS : stamp;
   const rmec_referee_t referee = {
       .enabled = true,
       .limit_w = 80,
       .power_w = 50,
       .buffer_j = 25,
-      .state_ms = stamp,
-      .power_ms = stamp,
+      .state_ms = cycle == 0U && late_input == REFEREE_STATE_TIMEOUT
+                      ? output_boundary - RMEC_ROBOT_REFEREE_TIMEOUT_MS : stamp,
+      .power_ms = cycle == 0U && late_input == REFEREE_POWER_TIMEOUT
+                      ? output_boundary - RMEC_ROBOT_REFEREE_TIMEOUT_MS : stamp,
   };
-  CHECK(rmec_robot_remote(robot, dbus, stamp));
+  CHECK(rmec_robot_remote(robot, dbus, remote_stamp));
   rmec_robot_publish_referee(robot, &referee,
                              RMEC_REFEREE_STATE | RMEC_REFEREE_POWER, stamp);
 }
@@ -460,7 +467,8 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot,
         robot->motors.watchdogs[wheel].state = RMEC_LINK_OFFLINE;
     }
   }
-  if (cycle == 0U || ((hardware_error || overrun_case == EARLY_OVERRUN) &&
+  if (cycle == 0U || ((hardware_error || overrun_case == EARLY_OVERRUN ||
+                       late_input != NO_INPUT_TIMEOUT) &&
                       cycle == boundary + 1U) ||
       (recover_can_runtime && cycle == 15U)) {
     publish_input(robot, stamp);
@@ -531,6 +539,14 @@ int main(int argc, char **argv) {
   }
   if (strcmp(argv[1], "wrap") == 0 || strcmp(argv[1], "wrap-fresh") == 0) {
     offset = UINT32_MAX - 120U;
+  }
+  if (strcmp(argv[1], "late-remote-timeout") == 0) {
+    late_input = REMOTE_TIMEOUT;
+  } else if (strcmp(argv[1], "late-referee-state-timeout") == 0) {
+    late_input = REFEREE_STATE_TIMEOUT;
+  } else if (strcmp(argv[1], "late-referee-power-timeout") == 0) {
+    late_input = REFEREE_POWER_TIMEOUT;
+    offset = UINT32_MAX - cycle_ms[boundary];
   }
   if (recover_can_start) {
     offset = UINT32_MAX - 150U;
