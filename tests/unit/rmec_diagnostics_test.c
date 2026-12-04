@@ -203,6 +203,21 @@ static int test_infra_recovery_with_backlog(void)
     return 0;
 }
 
+static int test_fault_latest_code(void)
+{
+    rmec_fault_slot_t fault = {0};
+    CHECK(rmec_fault_report(&fault, 2, 3, RMEC_DIAG_ERROR, UINT32_MAX - 1U, 10));
+    CHECK(!rmec_fault_report(&fault, 2, 7, RMEC_DIAG_ERROR, 1, 10));
+    CHECK(fault.record.code == 7 && fault.record.emitted_ms == UINT32_MAX - 1U);
+    CHECK(rmec_fault_report(&fault, 2, 7, RMEC_DIAG_ERROR, 8, 10));
+    char expected[] = "00000003 00000002 00000007 fffffffe 00000008 00000003\r\n";
+    CHECK(rmec_fault_write(&fault.record, capture, expected));
+    CHECK(rmec_fault_recover(&fault, 9));
+    CHECK(rmec_fault_report(&fault, 2, 3, RMEC_DIAG_WARNING, 10, 10));
+    CHECK(fault.record.code == 3 && fault.record.count == 1 && fault.record.first_ms == 10);
+    return 0;
+}
+
 int main(void)
 {
     rmec_fault_slot_t fault = {0};
@@ -236,6 +251,8 @@ int main(void)
         CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == i);
     }
     CHECK(!rmec_isr_diag_pop(&queue, &event));
+    const int latest = test_fault_latest_code();
+    if (latest != 0) { return latest; }
     const int retention = test_fault_retention_under_saturation();
     if (retention != 0) { return retention; }
     const int output = test_infra_fault_output();
