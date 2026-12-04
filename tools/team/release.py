@@ -81,6 +81,8 @@ def rebuild_mixed(rebuild, variants):
         run('cmake', '--preset', variant['preset'], '-B', str(build), *variant['options'], cwd=rebuild)
         run('cmake', '--build', str(build), '--parallel', '2', cwd=rebuild)
         hashes = mixed_output_hashes(build, variant)
+        if verify_arm_artifacts(build) != hashes['hex']:
+            raise ValueError(f'{build}: rebuilt firmware differs from the System Core report')
         if variant['config'] == 'Release':
             plain = release_hex.setdefault(variant['board'], hashes['hex'])
             if hashes['hex'] != plain:
@@ -94,6 +96,29 @@ def run(*args, cwd=ROOT):
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def verify_arm_artifacts(build):
+    images = sorted(build.rglob('*.elf'))
+    if len(images) != 1:
+        raise ValueError(f'{build}: expected exactly one firmware ELF, found {len(images)}')
+    elf = images[0]
+    ihex = elf.with_suffix('.hex')
+    for artifact in (elf, elf.with_suffix('.map'), ihex):
+        if not artifact.is_file() or artifact.stat().st_size == 0:
+            raise ValueError(f'{build}: missing or empty firmware artifact {artifact.name}')
+
+    cache = (build / 'CMakeCache.txt').read_text(encoding='utf-8')
+    objcopy = re.search(r'^CMAKE_OBJCOPY:FILEPATH=(.+)$', cache, re.MULTILINE)
+    if objcopy is None or not Path(objcopy[1]).is_file():
+        raise ValueError(f'{build}: CMake objcopy is unavailable')
+    expected = ihex.read_bytes()
+    with tempfile.TemporaryDirectory(prefix='rmec-hex-') as scratch:
+        exported = Path(scratch) / 'firmware.hex'
+        run(objcopy[1], '-O', 'ihex', str(elf), str(exported), cwd=build)
+        if exported.read_bytes() != expected:
+            raise ValueError(f'{build}: firmware HEX differs from the ELF re-export')
+    return sha(expected)
 
 
 def source_names(data):
@@ -227,6 +252,9 @@ def verify(package, rebuild, host_only=False, check_commit=None):
         run('cmake','--build','--preset',preset,'--parallel','2',cwd=rebuild)
         if preset == 'host-debug':
             run('ctest', '--preset', preset, '--no-tests=error', cwd=rebuild)
+        else:
+            digest = verify_arm_artifacts(rebuild.resolve() / 'out' / 'build' / preset)
+            print(f'verified {preset} HEX SHA-256 {digest}', flush=True)
     if variants and not host_only:
         rebuild_mixed(rebuild.resolve(), variants)
 
