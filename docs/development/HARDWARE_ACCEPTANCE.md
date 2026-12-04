@@ -264,11 +264,13 @@ ZIP SHA-256 为 `cb61ee0a0d439b77f93504def2841a5e0530f208cb44e07abf9ef485200ccbb
 
 ## 轮式 Robot 电机监督
 
-当前轮式底盘验收包 `RM-EC-robot-recovery-020ba60.zip` 固定源码 `020ba6006401f7aa104d86d305503fcf0d594994`。两板各有静默对照和隔离台架的 Debug、Release 镜像，两份台架 Release 另附同载荷调试 ELF。归档 SHA-256 为 `e3723991e12c3fb23ce53335178801a38d6d3f104ef836346bf761e71acd9743`。外置证据批次 `robot-recovery-field-020ba60` 保存 `firmware.csv`、各镜像的 `flash.json` 和包内 `FIELD.md`，分别用于核对产物、扇区和试验步骤。
+当前轮式底盘验收包 `RM-EC-robot-recovery-8340085.zip` 固定源码 `8340085cc32d13b7e3d083a00772c24c39ee1a70`，包含 PR #95 的 DBUS 同批撤销修复。两板各有静默对照和隔离台架的 Debug、Release 镜像，两份台架 Release 另附同载荷调试 ELF。归档 SHA-256 为 `d5c188ce70c19b25867bce3116b05c72028315636f391b0d1eee5ffda575625c`。外置证据批次 `robot-recovery-field-8340085` 保存 `firmware.csv`、各镜像的 `flash.json` 和包内 `FIELD.md`。
 
-10 个构建配置通过，63 个归档成员逐项校验。现场按包内判据分别验证 DBUS、裁判状态与功率超时，核对 RX 溢出时旧发送请求的终态、两组零帧确认及重新使能。两板线侧验收为 **HARDWARE VERIFICATION PENDING**。Board C 镜像覆盖 S0–S2，MC02 仅覆盖 S0，写入按 Issue #18 的供电与隔离准入执行。 [底盘同周期撤销回归](https://github.com/StKooofw/RM-EC/pull/74) · [组合候选 CI 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47278146958)
+10 个构建配置通过，63 个归档成员逐项校验。现场增加 DBUS 撤销帧与后续使能帧由同一次任务 drain 消费的判据，并继续验证各路输入超时、旧发送请求终态、两组零帧及重新使能。两板线侧验收为 **HARDWARE VERIFICATION PENDING**。Board C 镜像覆盖 S0–S2，MC02 仅覆盖 S0，写入按 Issue #18 的供电与隔离准入执行。 [DBUS 修复](https://github.com/StKooofw/RM-EC/pull/95) · [组合候选 CI 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47280869427)
 
 ### 历史验收包
+
+`RM-EC-robot-recovery-020ba60.zip` 对应源码 `020ba6006401f7aa104d86d305503fcf0d594994`，归档 SHA-256 为 `e3723991e12c3fb23ce53335178801a38d6d3f104ef836346bf761e71acd9743`。该包的 RX 溢出与撤销台架早于 PR #95。 [组合候选 CI](https://github.com/StKooofw/RM-EC/actions/runs/47278146958)
 
 组合候选 `303b77cd0dc39e06d48248d49c7dcbfedb43d6ec` 的轮式底盘验收包位于团队外置证据 `robot-recovery-field-303b77c/`。`RM-EC-robot-recovery-303b77c.zip` 的 SHA-256 为 `750ac20cb6bcb245e6ad9deb146b388006c2cbb6e33427055b18bf1ee47c8d07`。空目录逐文件核验 44 项，包含双板静默 Release 对照、双组台架 Debug/Release 和两个与标准 Release 载荷相同的调试 ELF。`firmware.csv` SHA-256 为 `62029d37cb9ada4a9bd96b68e1a46d50fdcda5182a7624326ba1c07f5decb031`。镜像覆盖 Board C S0–S2、DM-MC02 S0。现场按包内 `FIELD.md` 验证 DBUS、裁判状态和裁判功率分别超时、挂起非零帧撤销、两组零帧确认与显式重新使能。隔离台架须断开实际执行器。双板状态为 **HARDWARE VERIFICATION PENDING**，MC02 写入保持 **BLOCKED**。 [组合 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47261924164)
 
