@@ -51,7 +51,8 @@ define rmec-robot-link-log
   else
     set $rmec_links = &robot.log
     set $rmec_link_capacity = sizeof($rmec_links->records) / sizeof($rmec_links->records[0])
-    if $rmec_links->count > $rmec_link_capacity || $rmec_links->next >= $rmec_link_capacity
+    set $rmec_link_partial_mismatch = $rmec_links->count < $rmec_link_capacity && $rmec_links->next != $rmec_links->count
+    if $rmec_links->count > $rmec_link_capacity || $rmec_links->next >= $rmec_link_capacity || $rmec_link_partial_mismatch
       printf "Robot link log metadata is invalid. Export skipped.\n"
     else
       set $rmec_link_first = ($rmec_links->next + $rmec_link_capacity - $rmec_links->count) % $rmec_link_capacity
