@@ -106,6 +106,14 @@ CAN 现场仍 **HARDWARE VERIFICATION PENDING**。需使用隔离且无执行器
 4. 本台架以中段 10 个完整周期判定频率为 990–1010 Hz，蓝/绿/红占空比分别为 9–11%、19–21%、29–31%。同时保留启停边沿，确认启动前测点处于稳态低电平、输出只出现在一次启动指示窗内，释放后至少 10 ms 无新脉冲。记录首末脉宽与窗口长度，启停观测窗口以仪器实际采样为准。每配置保留原始波形和截图，并登记测点照片、采样设置、实测值、镜像摘要与判定。
 5. 完成或中止后按已锁定的 S0 恢复载荷回退，验证 S0–S2 全量匹配当次写前读回，并记录复位后的静默运行及故障寄存器。
 
+## 2026-12-04 Board C CAN 组合候选重复内环回
+
+组合源码 `b3f5771b8559c209b52ff0c5148994fcfae799ad` 的 Board C CAN 台架启用 `RMEC_CAN_INSTANCE_VALIDATION=ON`。Debug HEX SHA-256 `6b41a361ff9a97a6d30ef888b686f7151764ea2f4b4ec01992702870dbf60772`，Release `6cafda9a586ae13eb9f994c3bc96da1546b7039dc046b915e294877e2a532c5e`。两份均与对应 ELF 重导一致，只覆盖 S0/S1。Horco / COM11、250 kHz 确认 STM32F407 身份和保护状态。两次部署分别从双读的完整 S0–S2 准备，原镜像与可信回退归档逐字节一致。
+
+Debug 和 Release 各连续三次执行 command 2。每次均有 16 条 TX 终态与 16 条 RX，耗时 31 ms，错误、失序、额外接收及外部 ACK 计数均为零。每组的控制器运行代次按 `3 → 5 → 7` 推进，命令前后的 BTR 均为 `0x80290002`。写后完整读回比对了候选 S0/S1 及保全的 S2。每次试验结束恢复原镜像，S0–S2 完整读回与写前逐字节一致，复位后 HAL/RTOS 时基推进，CAN 静默，CFSR/HFSR 为零。
+
+当前结论为 Board C 控制器重复静默内环回 **PASS**。接线端收发、物理 ACK、线侧取消与 Bus-Off 恢复仍为 **HARDWARE VERIFICATION PENDING**。本批未采集电压数值。六份原始板端报告、S0–S2 转储和验证日志位于外置批次 `board-c-can-b3f5771`。证据清单 SHA-256 `fb2bcd7598b43eb97090f743e4b693aa08ae649741a8ebe4a5ce3e94e4034bd7`。 [Issue #15](https://github.com/StKooofw/RM-EC/issues/15)
+
 ## 2026-12-03 Board C CAN 内环回实测
 
 Issue #15 的 Board C CAN 控制器内环回已在真实 STM32F407 上使用 Horco 序列号 `8147221232`、FW 2.1.0、SWD 250 kHz 完成 Debug 与 Release 候选验证。Windows 设备父节点核验为 COM11。验证时 MCU ID 为 `0x100f6413`，Flash 1024 KiB。另一只 Horco 序列号 `0340448332` 由 Windows 设备父节点核验为 COM5，只读识别为 Cortex-M7、DBGMCU ID `0x10016483`。SWD 目标由探针序列号和 MCU ID 双重确认。现场负责人确认 Board C 已供电且外设和执行器断开，但本轮没有记录 VTref/3.3 V 数值。测试镜像来自源码提交 `151eb6d9b9280b7207611f55700011abea9b2f7e`，验证工具来自 PR #87 head `7ca816e862b37aac756839668f501588e25f6a94`。Debug HEX SHA-256 `4ddbcf4a48268ea4cfcbb3fe8a10d8e0cec72eb3ed5eda0a37316dab335701da`，Release HEX SHA-256 `6a7a8ae86dd3f8c7ed27b65fcfc312dd4bef9f0a5a0476819ade244b67c023e8`。两者均只影响 Sector 0/1，执行器与外设断开。
