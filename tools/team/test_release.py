@@ -209,7 +209,7 @@ class MixedReleaseTests(unittest.TestCase):
                 rebuilt = root / 'rebuilt'
                 with self.assertRaisesRegex(ValueError, 'missing firmware artifact'):
                     release.verify(package, rebuilt)
-                verify_artifacts.assert_called_once_with(rebuilt / 'out' / 'build' / release.ARM[0])
+                verify_artifacts.assert_called_once_with(rebuilt.resolve() / 'out' / 'build' / release.ARM[0])
 
     def test_reexport_rejects_missing_or_different_firmware(self):
         with tempfile.TemporaryDirectory() as tmp:
