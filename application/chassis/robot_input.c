@@ -211,9 +211,7 @@ static void drain_referee(rmec_robot_input_t *input, const rmec_robot_ports_t *p
             }
             const unsigned int accepted = rmec_referee_feed(parser, event->byte, event->timestamp_ms);
             input->referee_accepted |= accepted;
-            input->referee_inhibit |=
-                ((accepted & RMEC_REFEREE_STATE) && (!parser->enabled || parser->limit_w == 0U)) ||
-                ((accepted & RMEC_REFEREE_POWER) && parser->buffer_j == 0U);
+            input->referee_inhibit |= parser->feed_constraints != 0U;
         }
         if (count < capacity) { break; }
         event_left -= count;
