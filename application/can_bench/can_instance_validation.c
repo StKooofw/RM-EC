@@ -172,7 +172,7 @@ static void receive(bool capture)
             const bool valid = record_rx(&rx);
             if (valid && report.recovery_tracking && rx.generation == report.recovery_generation &&
                 report.recovery_rx_frames == 0U) {
-                report.recovery_rx_first_ms = now_ms();
+                report.recovery_rx_first_ms = report.rx_last_ms;
             }
             if (valid && report.recovery_tracking && rx.generation == report.recovery_generation) {
                 ++report.recovery_rx_frames;
