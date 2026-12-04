@@ -26,25 +26,23 @@ python tests/diagnostics/ra03g/board_c_images.py candidate.hex `
 
 ## 身份、备份、下载与恢复
 
-用支持相应 ST-LINK 或 CMSIS-DAP 驱动的 xPack OpenOCD。对同一目标仅接一只探针。Board C 当前使用 Horco，ST-LINK 属于历史链路。Board C 只读前先核实实物线束、目标供电和执行器隔离，并将对应的 USB 探针序列号显式传给 OpenOCD。擦除、写入或恢复 Board C Sector 1 前，须确认完整原始扇区归档和已核对的恢复预期，保全扇区内的既有数据。
+使用支持 Horco HID 的 xPack OpenOCD。每个目标仅接一只探针。记录探针、实际线束、供电和执行器隔离，多探针时显式指定目标 USB 序列号。Board C 每次按候选实际覆盖扇区锁定完整原始数据和回退预期。 [探针配置](../../tools/debug/README.md)
 
-**DM-MC02 的 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 约束新镜像写入、Flash 擦除和其他破坏性 Flash 操作。** 当前运行的历史固件可通过日常 Horco 链路执行非破坏性运行、通信、外设测试及状态采集。核对目标身份、接线与供电后，可只读检查保护状态和整扇区内容。根据现有镜像与匹配 ELF 选择可观测的用例。Board C 按自身备份、写入范围和恢复流程验证。
+MC02 的日常 Horco 可执行非破坏性运行、通信、外设测试及只读备份。新镜像、擦除及其他破坏性 Flash 操作按 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 的最新准入状态执行。使用备用 ST-LINK 时记录触发原因。两份历史取证附录和原始记录由专项负责人受控保管。
 
-#18 的独立路径复核等待可用的独立有线探针、实物 SWD 线束和供电实测。条件齐备后，通过两次独立会话采集完整受涉扇区，核对可信基线、实际尾部和恢复载荷。Horco 同路径复读归入重复性证据。身份、保护、链路或内容出现异常时，保留原件并进入专项诊断。总控逐项审查现场证据后另行评估写入准入。受控历史附录由专项负责人保管。
-
-以下命令示例用于已满足只读前置条件且已获现场准入的目标。DM-MC02 的 ST-LINK 示例仅适用于已核实的独立有线探针。从仓库根执行，路径和 Board C 探针序列号换成实际环境。
+以下默认使用 Horco。从仓库根执行，替换相应板卡的探针序列号并为每次读取使用新文件。
 
 ```powershell
 New-Item -ItemType Directory -Force -Path out/board-run | Out-Null
-& $env:RMEC_OPENOCD -l out/board-run/c-1.log -c 'set BOARD board_c' -c 'set PROBE horco' `
-    -c 'set PROBE_SERIAL {confirmed-board-c-usb-serial}' -c 'set OUTPUT out/board-run/c-1.bin' -f tools/debug/read-sector.cfg
-& $env:RMEC_OPENOCD -l out/board-run/h-1.log -c 'set BOARD dmmc02' -c 'set PROBE stlink' `
-    -c 'set OUTPUT out/board-run/h-1.bin' -f tools/debug/read-sector.cfg
+& $env:RMEC_OPENOCD -s . -l out/board-run/c-1.log -c 'set BOARD board_c' `
+    -c 'set PROBE_SERIAL {board-c-usb-serial}' -c 'set OUTPUT out/board-run/c-1.bin' -f tools/debug/read-sector.cfg
+& $env:RMEC_OPENOCD -s . -l out/board-run/h-1.log -c 'set BOARD dmmc02' `
+    -c 'set PROBE_SERIAL {mc02-usb-serial}' -c 'set OUTPUT out/board-run/h-1.bin' -f tools/debug/read-sector.cfg
 ```
 
-MC02 日常只读使用 `PROBE=horco` 并显式指定 `PROBE_SERIAL`，证据归入既有调试路径。每次使用新的日志和输出文件。脚本只建立 MEM-AP 目标并读取 DAP、MCU、容量、保护与核心状态，检查成功后转储完整扇区。默认读取 Sector 0，采集 Sector 1 时在 `-f` 前加 `-c 'set SECTOR 1'`。用 `python tools/debug/firmware_evidence.py compare-sector <board> <trusted.bin> <capture1.bin> <capture2.bin> --sector <n>` 记录每份 SHA-256 和逐字节差异。保存退出码和 `READ_COMPLETE`。文件匹配用于核对内容，物理独立性由探针、接线和会话记录确认。
+脚本只建立 MEM-AP 目标并读取 DAP、MCU、容量、保护与核心状态，检查成功后转储完整扇区。默认读取 Sector 0，采集 Sector 1 时在 `-f` 前加 `-c 'set SECTOR 1'`。用 `python tools/debug/firmware_evidence.py compare-sector <board> <trusted.bin> <capture1.bin> <capture2.bin> --sector <n>` 记录每份 SHA-256 和逐字节差异。保存退出码和 `READ_COMPLETE`。文件匹配用于核对内容，物理独立性由探针、接线和会话记录确认。
 
-以下写入及恢复流程仅适用于已获明确放行的目标。DM-MC02 新镜像写入仍为 **BLOCKED**。只有确认恢复载荷和每个扇区的原始内容后，才执行对应写入。在已确认的 Cortex 目标配置下，暂停并显式擦除已备份的扇区，执行 `flash write_image <HEX> 0 ihex` 和 `verify_image <HEX> 0 ihex`。在另一次会话读取完整扇区并与由候选及已核定擦除尾部得到的预期逐字节比对，随后复位运行。恢复归档普通镜像时按同样步骤执行。 [Flash 读回流程](../../.agents/skills/rmec-flash-readback/SKILL.md) · [历史验收结论](../architecture/execution-log.md)
+以下写入及恢复流程适用于已满足写入条件的目标。DM-MC02 按 Issue #18 及当次候选的准入结论操作。只有确认恢复载荷和每个扇区的原始内容后，才执行对应写入。在已确认的 Cortex 目标配置下，暂停并显式擦除已备份的扇区，执行 `flash write_image <HEX> 0 ihex` 和 `verify_image <HEX> 0 ihex`。在另一次会话读取完整扇区并与由候选及已核定擦除尾部得到的预期逐字节比对，随后复位运行。恢复归档普通镜像时按同样步骤执行。 [Flash 读回流程](../../.agents/skills/rmec-flash-readback/SKILL.md) · [历史验收结论](../architecture/execution-log.md)
 
 ## 正常启动与外设证据
 
