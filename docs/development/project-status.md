@@ -251,6 +251,14 @@ PR #54 经独立技术复审批准，合入 `develop` 的 `f91654bcdba400487e6d2
 
 CAN 恢复栈按 #69 → #73 → #74 集成。#69 面向 `develop` 并等待团队非作者审阅，#73 和 #74 保持草稿。源码包发布栈按 #72 → #84 集成。#71 与 #90 仍开放。现场使用[组合通信包](HARDWARE_ACCEPTANCE.md#双板通信组合现场包)所列源码和镜像，UART、CAN、RS485 线侧及当前 Robot SWD 日志导出为 **HARDWARE VERIFICATION PENDING**。MC02 Flash 写入受 Issue #18 门禁约束，保持 **BLOCKED**。
 
+## 2026-12-04 组合验证与现场准入
+
+系统验证候选 `f21a5e04cff2b6b62e7bfa56d7378bfe62a0e2c2` 包含 UART 恢复回归 #97、CAN 首帧报告 #98 和 RS485 恢复对账 #93。组合 Host 178/178、工程 Python 65/65、Actions 35/35。三项均通过独立技术复审，团队非作者审阅仍待完成。核验时 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47307470713)
+
+团队离线交接包 `RM-EC-team-handoff-9a02f7e.zip` 固定 `9a02f7e58bbf2f6f472dbc46f78ef18b1c09107d`。本机空目录复建通过 Host 178/178、双板 ARM 16/16，并比对 16 份 HEX 与基准摘要。团队换手以接手者提交的回执、JUnit 和日志为准。 [交接记录 PR #84](https://github.com/StKooofw/RM-EC/pull/84)
+
+双板外部 UART、CAN 和 MC02 P4 继续按现场批次采证。CAN 新增带类型的 Release 调试 ELF，P4 使用更新后的离线对账工具。MC02 写入准入待记录实测电压、测点和执行器隔离。 [集中验收](HARDWARE_ACCEPTANCE.md#can-恢复采证与-p4-对端对账) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
 ## 2026-12-01 集成状态（延续记录）
 
 该记录的原始基线为 `develop` `8a2677f4cc0e151066ec8ec8ba629683877a9520`，发布分支 `main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。

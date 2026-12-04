@@ -119,6 +119,12 @@ Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` �
 
 110 个成员均通过校验。独立解包后 UART 专项 14/14、CAN 与 RS485 专项 35/35。Board C 的两份 CAN HEX 与已通过三轮静默内环回的 Debug 和 Release 载荷逐字节一致。真实通信、物理 ACK、Bus-Off 和 P4 周转仍为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入继续按 Issue #18 的供电与隔离条件执行。 [组合候选 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47276983373)
 
+### CAN 恢复采证与 P4 对端对账
+
+FIFO 溢出和 Bus-Off 恢复首帧对账使用 `RM-EC-can-field-4055313-typed.zip`。该包固定源码 `40553132f576e6778673886a28c9ea9c85dcfda1`，含两板 Debug/Release 镜像及两份 Release 调试 ELF。使用 `firmware.json` 的 `debugger_elf` 项读取 Release 报告。GDB 已核对 `rx_first_sequence` 与 `recovery_rx_first_ms` 的类型，调试 ELF 重导的两份 HEX 分别与包内 Release 镜像逐字节一致。ZIP SHA-256 为 `84bd92a8cebc82f9bb95b76ff94bf88ed1975ea218412b234b30f5affb2f9238`。现场按包内 `FIELD.md` 采集同试次的稳定快照、对端记录和分析仪原始记录。线侧状态为 **HARDWARE VERIFICATION PENDING**。 [PR #98](https://github.com/StKooofw/RM-EC/pull/98) · [固件源码 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47305621868)
+
+P4 对端记录可用 `RM-EC-rs485-p4-audit-b92d4a6.zip` 中的工具核对，SHA-256 为 `bb64970f0776dd09e187fddebd9290503cb098394f2fd2f89d2582ceffd76e24`。故障后的恢复回显须保存 RX-only 重启、重新武装和新回显的板端快照。DE/TC 时序、差分释放与真实对端仍 **HARDWARE VERIFICATION PENDING**，MC02 新镜像写入按 #18 执行。 [PR #93](https://github.com/StKooofw/RM-EC/pull/93)
+
 ### 前一现场包归档
 
 `RM-EC-wire-field-bb9b9d3-typed.zip` 绑定组合源码 `bb9b9d33653e9b396820b8d8714c037158705f95`。包内包含三份 UART RX 专用 Debug 镜像、两板四份 CAN 实例验收 Debug/Release 镜像和 MC02 P4 四份 RX-only/Echo Debug/Release 镜像，以及同提交的离线对账工具。CAN 四份均开启 `RMEC_CAN_INSTANCE_VALIDATION=ON` 并验证报告及序号符号。四份 CAN/P4 Release 附带独立的 `*-symbols.elf`，其 HEX 重导与标准 Release 逐字节一致。
