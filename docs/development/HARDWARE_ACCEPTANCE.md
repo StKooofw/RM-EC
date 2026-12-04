@@ -123,6 +123,8 @@ ZIP SHA-256 为 `cb61ee0a0d439b77f93504def2841a5e0530f208cb44e07abf9ef485200ccbb
 
 ## 轮式 Robot 电机监督
 
+组合候选 `303b77cd0dc39e06d48248d49c7dcbfedb43d6ec` 的轮式底盘验收包位于团队外置证据 `robot-recovery-field-303b77c/`。`RM-EC-robot-recovery-303b77c.zip` 的 SHA-256 为 `750ac20cb6bcb245e6ad9deb146b388006c2cbb6e33427055b18bf1ee47c8d07`。空目录逐文件核验 44 项，包含双板静默 Release 对照、双组台架 Debug/Release 和两个与标准 Release 载荷相同的调试 ELF。`firmware.csv` SHA-256 为 `62029d37cb9ada4a9bd96b68e1a46d50fdcda5182a7624326ba1c07f5decb031`。镜像覆盖 Board C S0–S2、DM-MC02 S0。现场按包内 `FIELD.md` 验证 DBUS、裁判状态和裁判功率分别超时、挂起非零帧撤销、两组零帧确认与显式重新使能。隔离台架须断开实际执行器。双板状态为 **HARDWARE VERIFICATION PENDING**，MC02 写入保持 **BLOCKED**。 [组合 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47261924164)
+
 监督功能随 `a96b02bfa56fde6a9368afc029ee9c48231c81ab` 合入。两板静默和双组 Debug 候选使用源码 `17d09375497f6995a38dc027e834222628e0d416`。团队外置证据目录 `2026-12-01-target-integration/robot-acceptance-17d0937/` 的 `candidates.csv` 登记了构建选项、产物哈希和涉写扇区。四份 HEX 均与各自 ELF 重导出逐字节一致。两板实物验证 **NOT TESTED**。
 
 Board C 的这两份 Robot 候选涉及 Sector 0、1、2。部署前在两个独立会话中分别取得这三个扇区的完整写前读回，逐扇区比较两份原始数据及 SHA-256。按当前 HEX 和已核对的原始数据分别核对每个扇区的写后预期和恢复预期，保全 Sector 1 既有数据。UART/CAN 工装的 Sector 0/1 记录属于各自的历史候选。MC02 的两份候选涉及 Sector 0，独立读回和写入仍按 #18 保持 **BLOCKED**。
