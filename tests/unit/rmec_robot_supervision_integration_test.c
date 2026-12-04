@@ -36,7 +36,7 @@ static bool silent, expires, hardware_error, pending_nonzero;
 static bool observation_only;
 static bool recover_can_start, recover_can_runtime, fault_during_tx;
 static bool unconfirmed_zero;
-static bool inject_cancel_overrun, cancel_overrun_seen;
+static bool inject_cancel_overrun, inject_service_overrun, cancel_overrun_seen;
 static enum { NO_INPUT_TIMEOUT, REMOTE_TIMEOUT, REFEREE_STATE_TIMEOUT, REFEREE_POWER_TIMEOUT } late_input;
 static unsigned int isolation_calls;
 static const void *initial_owner;
@@ -71,7 +71,8 @@ static bool output_overrun(void) {
 }
 
 static bool inhibits_at_boundary(void) {
-  return expires || late_input != NO_INPUT_TIMEOUT || hardware_error || output_overrun();
+  return expires || late_input != NO_INPUT_TIMEOUT || hardware_error ||
+         output_overrun() || inject_service_overrun;
 }
 
 static bool zero_frame(const rmec_can_frame_t *frame) {
@@ -218,9 +219,9 @@ static bool quiesce(void *context) {
 
 static unsigned int events(void *context) {
   CHECK(context == NULL);
-  if (inject_cancel_overrun && !cancel_overrun_seen && cycle == boundary &&
-      clock_reads == 4U) {
-    CHECK(pending_nonzero && rmec_robot_arm == 0U);
+  if ((inject_cancel_overrun || inject_service_overrun) && !cancel_overrun_seen &&
+      cycle == boundary && clock_reads == 4U) {
+    CHECK(pending_nonzero && rmec_robot_arm == (inject_service_overrun ? 1U : 0U));
     cancel_overrun_seen = true;
     return RMEC_CAN_HW_RX_OVERRUN;
   }
@@ -346,9 +347,13 @@ static void delay(uint32_t ms) {
   }
   if (inhibits_at_boundary() && cycle == boundary) {
     CHECK(rmec_robot_arm == 0);
-    if (inject_cancel_overrun) {
+    if (inject_cancel_overrun || inject_service_overrun) {
       CHECK(cancel_overrun_seen && cancel_count == 1U && cancel_cycle == boundary);
       CHECK(!pending_nonzero);
+    }
+    if (inject_service_overrun) {
+      CHECK(rmec_robot_can_tx_fault.active && rmec_robot_can_tx_fault.record.count == 1U);
+      CHECK(rmec_robot_can_last_fault == RMEC_CAN_RX_OVERRUN);
     }
     for (unsigned int wheel = 0; wheel < 4; ++wheel) {
       CHECK(observed_robot->wheel_motor[wheel].online == (late_input != NO_INPUT_TIMEOUT));
@@ -481,6 +486,7 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot,
   if (cycle == 0U || ((hardware_error || overrun_case == EARLY_OVERRUN ||
                        late_input != NO_INPUT_TIMEOUT) &&
                       cycle == boundary + 1U) ||
+      (inject_service_overrun && cycle == boundary + 2U) ||
       (recover_can_runtime && cycle == 15U)) {
     publish_input(robot, stamp);
   }
@@ -552,6 +558,7 @@ int main(int argc, char **argv) {
     offset = UINT32_MAX - 120U;
   }
   inject_cancel_overrun = strcmp(argv[1], "late-remote-timeout-rx-overrun") == 0;
+  inject_service_overrun = strcmp(argv[1], "can-service-rx-overrun") == 0;
   if (inject_cancel_overrun || strcmp(argv[1], "late-remote-timeout") == 0) {
     late_input = REMOTE_TIMEOUT;
   } else if (strcmp(argv[1], "late-referee-state-timeout") == 0) {
