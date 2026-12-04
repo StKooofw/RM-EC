@@ -92,6 +92,21 @@ def peer_range_conflicts(peer):
     return conflicts
 
 
+def unassigned_peer_record_ranges(peer, record_count):
+    covered_end = 0
+    unassigned = []
+    by_start = sorted(peer.values(), key=lambda window: window["begin_record"])
+    for window in by_start:
+        start = min(window["begin_record"], record_count)
+        end = min(window["end_record"], record_count)
+        if start > covered_end:
+            unassigned.append({"begin_record": covered_end, "end_record": start})
+        covered_end = max(covered_end, end)
+    if covered_end < record_count:
+        unassigned.append({"begin_record": covered_end, "end_record": record_count})
+    return unassigned
+
+
 def check_peer_records(window, records, mismatch):
     start, end = window["begin_record"], window["end_record"]
     trial = window["trial"]
@@ -483,11 +498,17 @@ def audit(board_document, peer_document, board_raw=None, peer_records=None):
         trials.append({"trial_range": [last + 1, count], "status": "UNKNOWN",
                        "reasons": ["both trial windows missing"]})
     statuses = {trial["status"] for trial in trials}
-    return {"session": session, "expected_trials": count,
-            "status": "MISMATCH" if "MISMATCH" in statuses else "UNKNOWN" if "UNKNOWN" in statuses else "MATCH",
+    unassigned = unassigned_peer_record_ranges(peer, len(records)) if records is not None else []
+    status = "MATCH"
+    if unassigned or "MISMATCH" in statuses:
+        status = "MISMATCH"
+    elif "UNKNOWN" in statuses:
+        status = "UNKNOWN"
+    return {"session": session, "expected_trials": count, "status": status,
             "trials": trials, "peer_records": "CHECKED" if records is not None else "NOT_CHECKED",
+            "unassigned_peer_record_ranges": unassigned,
             "physical_evidence": {"de_timing": "NOT_ASSESSED", "tc_timing": "NOT_ASSESSED",
-                                                   "differential_release": "NOT_ASSESSED"}}
+                                  "differential_release": "NOT_ASSESSED"}}
 
 
 def main():

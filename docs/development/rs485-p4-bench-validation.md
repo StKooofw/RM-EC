@@ -128,7 +128,7 @@ python tools/team/rs485_p4_audit.py board-windows.json peer-windows.json --board
 }
 ```
 
-`request` 对应对端发起的回显请求，`received` 对应对端收到的板端字节，`probe` 对应板端发送结束后的单字节回送。同类记录可按采集顺序分段，工具按顺序拼接。完整的零字节窗使用相邻的 `begin`、`end` 标记。未采到的方向继续在窗口 JSON 里填 `null`。报告在 `peer_records` 标明是否执行此项核对，并记录导出文件摘要。在此模式下，`MATCH` 表示导出字节、窗口及板端事务记录相符。复核者仍需从原始采集核对导出过程和同次试验的关联，物理时序保持 `NOT_ASSESSED`。
+`request` 对应对端发起的回显请求，`received` 对应对端收到的板端字节，`probe` 对应板端发送结束后的单字节回送。同类记录可按采集顺序分段，工具按顺序拼接。完整的零字节窗使用相邻的 `begin`、`end` 标记。未采到的方向继续在窗口 JSON 里填 `null`。报告在 `peer_records` 标明是否执行此项核对，并记录导出文件摘要。启用此模式时，每条解码记录都须归入试次窗口。窗口外的记录范围在 `unassigned_peer_record_ranges` 中给出，会话判为 `MISMATCH`，各试次保留其核对结果。在此模式下，`MATCH` 表示导出字节、窗口及板端事务记录相符。复核者仍需从原始采集核对导出过程和同次试验的关联，物理时序保持 `NOT_ASSESSED`。
 
 `isolation_confirmed` 只可由强制隔离的 `FAULT` 终态置位。未获 TC 确认的装载尾部、缺窗和无法关联的首字节保留为未知。如果前一笔尚未确认的内容只涉及旧尾部和对端接收，且有完整的板端票据、已确认的强制隔离、TX/FAULT GAP 和连续的恢复检查点，可以单独得到新回显的 `MATCH`。旧试次和会话汇总仍为 `UNKNOWN`。缺少复读、票据或恢复记录时，恢复试次也保留为未知。工具只比较 MCU 的同域毫秒时序，DE、TC 和 A/B 释放的物理时序在报告中标为 `NOT_ASSESSED`。
 
