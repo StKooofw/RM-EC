@@ -134,6 +134,8 @@ python tools/team/rs485_p4_audit.py board-windows.json peer-windows.json --board
 
 ### 归档字段
 
+普通试次的起始 `tx_armed` 和 `run_status` 须延续上一试次的结束值。故障后恢复通信时，使用 `recovery_echo` 记录 RX-only 重启及重新武装两个检查点。若相邻普通试次之间出现未记录的武装或运行状态变化，核对工具输出 `MISMATCH`。
+
 原始采样、接线照片、串口日志、ELF/MAP/HEX 和 RAM 快照放在仓库外的同一试次目录。将下列字段填入记录，两个时钟域分别保存原始时间。
 
 | 记录项 | 应保存的字段 |

@@ -226,6 +226,18 @@ class P4AuditTest(unittest.TestCase):
         board["windows"][0]["after"]["terminal"]["isolation_confirmed"] = True
         self.assertEqual(audit_captured(board, peer)["status"], "MISMATCH")
 
+    def test_ordinary_echo_cannot_skip_recovery_after_a_fault(self):
+        fault = window(checkpoint(), 1, "timeout", probe=None)
+        previous = fault[0]["after"]
+        previous.update(tx_armed=False, run_status=7, gap_flags=8, rx_gaps=4)
+        previous["terminal"].update(tc_prefix=0, outcome="FAULT", rx_turnaround_observed=False,
+                                    isolation_confirmed=True, link=dict(de=1, usart_rx_enabled=False))
+        fault[1]["rx_hex"] = None
+        echo = window(dict(previous, tx_armed=True, run_status=0), 2, "echo", 0x72)
+        result = audit_captured(*documents(fault, echo))
+        self.assertEqual([row["status"] for row in result["trials"]], ["UNKNOWN", "MISMATCH"])
+        self.assertIn("unrecorded arm or run-state transition between trials", result["trials"][1]["reasons"])
+
     def test_recovery_can_match_with_a_previous_unconfirmed_tc_tail(self):
         fault = window(checkpoint(), 1, "timeout", probe=None)
         previous = fault[0]["after"]
