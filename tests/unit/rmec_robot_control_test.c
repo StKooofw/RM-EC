@@ -1,5 +1,7 @@
 #include "robot_control.h"
 #include "rmec_power_limit.h"
+#include <float.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); return 1; } } while (0)
@@ -79,9 +81,38 @@ static int verify_command_readers(void)
     return 0;
 }
 
+static int verify_invalid_geometry(void)
+{
+    rmec_robot_control_t robot;
+    rmec_robot_config_t config = rmec_robot_bench_config;
+    config.radius = INFINITY;
+    CHECK(!rmec_robot_init(&robot, &config));
+    config = rmec_robot_bench_config;
+    config.forward_scale = NAN;
+    CHECK(!rmec_robot_init(&robot, &config));
+
+    config = rmec_robot_bench_config;
+    config.forward_scale = FLT_MAX;
+    CHECK(rmec_robot_init(&robot, &config));
+    CHECK(rmec_robot_remote(&robot, dbus, 1U) && motors(&robot, 1U));
+    referee(&robot, 1U);
+    rmec_robot_poll(&robot, 1U, false);
+    rmec_can_frame_t frames[2];
+    CHECK(!rmec_robot_step(&robot, 1U, 3U, true, frames) && robot.inhibit);
+    for (unsigned int wheel = 0; wheel < 4U; ++wheel) {
+        CHECK(robot.target_rpm[wheel] == 0 && !robot.wheel_motor[wheel].enabled);
+        CHECK(robot.motors.requests[wheel] == 0);
+    }
+    const uint8_t zeros[8] = {0};
+    CHECK(memcmp(frames[0].data, zeros, sizeof zeros) == 0);
+    CHECK(memcmp(frames[1].data, zeros, sizeof zeros) == 0);
+    return 0;
+}
+
 int main(void)
 {
     CHECK(verify_command_readers() == 0);
+    CHECK(verify_invalid_geometry() == 0);
     rmec_robot_control_t robot;
     CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
     rmec_can_frame_t tx[2];
