@@ -321,6 +321,8 @@ def audit_window(board, peer, previous, seen_tickets, seen_sequences):
     elif previous is not None and any(
             before[field] != previous[field] for field in ("tx_accepted", "terminals", "commands", "rx_generation")):
         mismatch.append("unrecorded command, generation or transaction between trials")
+    elif previous is not None and any(before[field] != previous[field] for field in ("tx_armed", "run_status")):
+        mismatch.append("unrecorded arm or run-state transition between trials")
     elif previous is not None and any(before[field] != previous[field] for field in ("rx_bytes", "rx_gaps")):
         unknown.append("receiver traffic or GAP between recorded windows")
 
