@@ -2,7 +2,7 @@
 
 ## 2026-12-05 系统验证与交付入口（UTC+08:00）
 
-系统验证分支 `codex/reviewed-system-reconciliation` 为 `de6014eb05d55676ac740caf3f260a6b4251c710`，包含 Robot 创建回滚、BMI088 观察窗核对、故障码更新和链路日志导出。组合 Actions 35/35，工程 Python 67/67。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。系统验证分支的证据属于候选阶段。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47394426075)
+系统验证分支 `codex/reviewed-system-reconciliation` 为 `6b239a8ea339f02dde40daf92cb3f41821845648`，包含 Robot 创建回滚、BMI088 观察窗核对、故障码更新和链路日志导出。组合 Actions 35/35，工程 Python 67/67。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。系统验证分支的证据属于候选阶段。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47399913610)
 
 | 合入主线的入口 | 核对的 PR 及依赖 |
 | --- | --- |
@@ -10,9 +10,9 @@
 | BMI088 与混合构建 | #78 `18113c0edc68f8e8ad7821af6dbdcbcf78ca787b` 后接 #79、#80、#81。#82 的采证工具与 #83 的构建门禁均依赖 #81。 [#78](https://github.com/StKooofw/RM-EC/pull/78) · [#82](https://github.com/StKooofw/RM-EC/pull/82) · [#83](https://github.com/StKooofw/RM-EC/pull/83) |
 | 源码复建 | #72 `4187ceee879c52dbbea0a25c68a05ecef3d40611` 是 #84 的基线。启用双板 Robot＋BMI088 复建选项另需 #83 的隔离配置。 [#72](https://github.com/StKooofw/RM-EC/pull/72) · [#84](https://github.com/StKooofw/RM-EC/pull/84) |
 
-主线合入待团队非作者审阅。团队交接包 `RM-EC-team-handoff-7d071d6.zip` 固定 `7d071d669b46288fbc3b5406dcf5a705a04c5748`，ZIP SHA-256 `fce7f4d69310675f48ca7c856bdb43ac52503a9b8e3acce9de7c124b64570499`。本机空目录离线复建 Host 180/180、ARM 16/16，16 份 HEX 与独立建立的基准逐字节一致。团队独立接手待队员提交复建回执、JUnit 和日志。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
+主线合入待团队非作者审阅。团队交接包 `RM-EC-team-handoff-6b239a8.zip` 固定 `6b239a8ea339f02dde40daf92cb3f41821845648`，ZIP SHA-256 `5ffce78a668f5d5024aa5e254bedb8ebb7074d9a1c96a4c8ff19b4a83a666b87`。两次本机空目录离线复建均为 Host 180/180、ARM 16/16，两轮的 16 份 HEX 逐字节一致。团队独立接手待队员提交复建回执、JUnit 和日志。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
 
-双板外部通信、实际停机及姿态精度按现场批次验收。MC02 首次新镜像写入仍待记录实测电压、测点和执行器隔离。完整车型工作包还需实际车型物料、连接、机构与负载参数，以确定云台、发射机构、视觉通信和功率管理的验收对象。 [现场入口](HARDWARE_ACCEPTANCE.md#可用现场包) · [车型工作包](../architecture/implementation-plan.md#交付与起点) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+UART/CAN/P4、Robot 故障恢复及 Robot＋BMI088 三份现场包绑定 `6b239a8`。双板外部通信、实际停机及姿态精度均为 **HARDWARE VERIFICATION PENDING**。MC02 首次新镜像写入仍待记录实测电压、测点和执行器隔离。完整车型工作包还需实际车型物料、连接、机构与负载参数，以确定云台、发射机构、视觉通信和功率管理的验收对象。 [现场入口](HARDWARE_ACCEPTANCE.md#可用现场包) · [车型工作包](../architecture/implementation-plan.md#交付与起点) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
 ## 2026-12-02 远端状态历史快照
 
