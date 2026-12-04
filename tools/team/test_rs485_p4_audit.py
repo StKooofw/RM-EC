@@ -286,6 +286,31 @@ class P4AuditTest(unittest.TestCase):
             self.assertEqual(run.returncode, 1)
             self.assertEqual(json.loads(run.stdout)["status"], "MISMATCH")
 
+    def test_ordered_export_reports_unassigned_records_before_and_between_trials(self):
+        first = window(checkpoint(), 1, "echo")
+        second = window(first[0]["after"], 2, "echo", sequence=0x72)
+        board, peer = documents(first, second)
+        records = [{"kind": "received", "hex": "ff"}]
+        for row in peer["windows"]:
+            row["begin_record"] = len(records)
+            records.extend([
+                {"kind": "begin", "trial": row["trial"]},
+                {"kind": "request", "hex": row["tx_hex"]},
+                {"kind": "received", "hex": row["rx_hex"]},
+                {"kind": "probe", "hex": row["probe_tx_hex"]},
+                {"kind": "end", "trial": row["trial"]},
+            ])
+            row["end_record"] = len(records)
+            if row["trial"] == 1:
+                records.append({"kind": "received", "hex": "ee"})
+        export = {"session": peer["session"], "records": records}
+        report = audit(board, peer, raw_reads(board), export)
+        self.assertEqual(report["status"], "MISMATCH")
+        self.assertEqual([trial["status"] for trial in report["trials"]], ["MATCH", "MATCH"])
+        self.assertEqual(report["unassigned_peer_record_ranges"], [
+            {"begin_record": 0, "end_record": 1}, {"begin_record": 6, "end_record": 7},
+        ])
+
     def test_cli_checks_peer_window_against_ordered_export(self):
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
@@ -327,6 +352,12 @@ class P4AuditTest(unittest.TestCase):
             self.assertEqual(report["inputs"]["peer_records"]["sha256"],
                              hashlib.sha256(export_path.read_bytes()).hexdigest())
             self.assertEqual(set(report["physical_evidence"].values()), {"NOT_ASSESSED"})
+
+            trailing = {**export, "records": [*export["records"], {"kind": "received", "hex": "ff"}]}
+            report = run(trailing, 1)
+            self.assertEqual(report["status"], "MISMATCH")
+            self.assertEqual(report["trials"][0]["status"], "MATCH")
+            self.assertEqual(report["unassigned_peer_record_ranges"], [{"begin_record": 6, "end_record": 7}])
 
             altered = copy.deepcopy(export)
             altered["records"][3]["hex"] = "7272"
