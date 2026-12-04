@@ -313,6 +313,10 @@ foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silen
     set_tests_properties(rmec_robot_supervision_cycle_${scenario} PROPERTIES TIMEOUT 5)
 endforeach()
 
+add_test(NAME rmec_robot_supervision_cycle_kinematics-overflow
+    COMMAND rmec_robot_supervision_integration_test kinematics-overflow)
+set_tests_properties(rmec_robot_supervision_cycle_kinematics-overflow PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_diagnostics_test rmec_diagnostics_test.c)
 target_link_libraries(rmec_diagnostics_test PRIVATE rmec_middleware)
 add_test(NAME rmec_diagnostics_fault_budget COMMAND rmec_diagnostics_test)
