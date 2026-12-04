@@ -294,14 +294,21 @@ static void run(void *argument) {
 
 bool rmec_robot_create_task(const rmec_robot_ports_t *ports,
                             const rmec_robot_config_t *config, bool silent) {
-  if (!rmec_robot_init(&robot, config)) {
+  if (!ports || !config ||
+      !rmec_task_register(&rmec_robot_tasks, 0, RMEC_TASK_PERIODIC, contract)) {
     return false;
   }
-  if (!rmec_task_register(&rmec_robot_tasks, 0, RMEC_TASK_PERIODIC, contract)) {
-    return false;
+  if (rmec_robot_init(&robot, config)) {
+    io = ports;
+    monitor_only = silent;
+    if (xTaskCreateStatic(run, "Robot control", 512U, NULL, 1U, stack,
+                          &storage) != NULL) {
+      return true;
+    }
+    io = NULL;
+    monitor_only = false;
   }
-  io = ports;
-  monitor_only = silent;
-  return xTaskCreateStatic(run, "Robot control", 512U, NULL, 1U, stack,
-                           &storage) != NULL;
+  /* The application owns this registry slot and no task was created. */
+  rmec_robot_tasks.slots[0] = (rmec_task_slot_t){0};
+  return false;
 }
