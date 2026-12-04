@@ -129,11 +129,13 @@ ZIP SHA-256 为 `cb61ee0a0d439b77f93504def2841a5e0530f208cb44e07abf9ef485200ccbb
 
 ## 轮式 Robot 电机监督
 
-当前轮式底盘验收包 `RM-EC-robot-recovery-8340085.zip` 固定源码 `8340085cc32d13b7e3d083a00772c24c39ee1a70`，包含 PR #95 的 DBUS 同批撤销修复。两板各有静默对照和隔离台架的 Debug、Release 镜像，两份台架 Release 另附同载荷调试 ELF。归档 SHA-256 为 `d5c188ce70c19b25867bce3116b05c72028315636f391b0d1eee5ffda575625c`。外置证据批次 `robot-recovery-field-8340085` 保存 `firmware.csv`、各镜像的 `flash.json` 和包内 `FIELD.md`。
+当前轮式底盘验收包 `RM-EC-robot-recovery-8556154.zip` 固定源码 `85561543dd5ab3669e781f3a3cb8447579b4ae23`，包含 DBUS 同批撤销、CAN 发送阶段取消和裁判重同步修复。两板各有静默对照和隔离台架的 Debug、Release 镜像，两份台架 Release 另附同载荷调试 ELF。归档 SHA-256 为 `4219d05eb0326199857d38419caa2095ea344b03a2e52bcf88d8c3ce751d0dd7`。外置批次 `robot-recovery-field-8556154` 保存镜像清单、扇区范围、两份裁判回放刺激及试验步骤。
 
-10 个构建配置通过，63 个归档成员逐项校验。现场增加 DBUS 撤销帧与后续使能帧由同一次任务 drain 消费的判据，并继续验证各路输入超时、旧发送请求终态、两组零帧及重新使能。两板线侧验收为 **HARDWARE VERIFICATION PENDING**。Board C 镜像覆盖 S0–S2，MC02 仅覆盖 S0，写入按 Issue #18 的供电与隔离准入执行。 [DBUS 修复](https://github.com/StKooofw/RM-EC/pull/95) · [组合候选 CI 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47280869427)
+10 个 ARM 构建配置通过，65 个归档成员逐项校验。裁判回放分别在损坏外帧后触发停用与零缓冲，试验须核对该周期使能清除、旧发送票据终态和后续零帧。两板线侧验收为 **HARDWARE VERIFICATION PENDING**。Board C 镜像覆盖 S0–S2，MC02 仅覆盖 S0，写入按 Issue #18 的供电与隔离准入执行。 [裁判重同步修复](https://github.com/StKooofw/RM-EC/pull/96) · [组合候选 CI 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47286325754)
 
 ### 历史验收包
+
+`RM-EC-robot-recovery-8340085.zip` 对应源码 `8340085cc32d13b7e3d083a00772c24c39ee1a70`，归档 SHA-256 为 `d5c188ce70c19b25867bce3116b05c72028315636f391b0d1eee5ffda575625c`。该包保留 PR #95 的 DBUS 同批撤销试验。 [组合候选 CI](https://github.com/StKooofw/RM-EC/actions/runs/47280869427)
 
 `RM-EC-robot-recovery-020ba60.zip` 对应源码 `020ba6006401f7aa104d86d305503fcf0d594994`，归档 SHA-256 为 `e3723991e12c3fb23ce53335178801a38d6d3f104ef836346bf761e71acd9743`。该包的 RX 溢出与撤销台架早于 PR #95。 [组合候选 CI](https://github.com/StKooofw/RM-EC/actions/runs/47278146958)
 
