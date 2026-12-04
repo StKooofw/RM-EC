@@ -210,7 +210,12 @@ static void run(void *argument) {
       rmec_robot_tx_trip(&tx);
       record_fault(&rmec_robot_can_tx_fault, 2, RMEC_ERROR_TIMEOUT, output_ms);
     }
-    const bool armed = requested && feedback_ready && !tx.faulted;
+    /* Inputs can reach their age limit during command calculation. */
+    const bool inputs_fresh =
+        output_ms - robot.command.received_ms < RMEC_REMOTE_TIMEOUT_MS &&
+        output_ms - robot.referee_status.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS &&
+        output_ms - robot.referee_power.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS;
+    const bool armed = requested && inputs_fresh && feedback_ready && !tx.faulted;
     if (requested && !armed) {
       rmec_robot_supervision_stop_output(&robot, command);
     }
