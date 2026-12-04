@@ -288,8 +288,11 @@ def main():
                     digest.update(chunk)
             if not size:
                 raise ValueError("original analyzer capture is empty")
+            capture_sha256 = digest.hexdigest()
+            if any(capture_sha256 == artifact["sha256"] for artifact in report["inputs"].values()):
+                raise ValueError("original analyzer capture must be separate from the evidence inputs")
             report["inputs"]["line_samples"] = {
-                "path": str(args.line_samples), "bytes": size, "sha256": digest.hexdigest(),
+                "path": str(args.line_samples), "bytes": size, "sha256": capture_sha256,
             }
             report["byte_result"] = report["result"]
             if args.throughput:
