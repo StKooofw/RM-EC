@@ -231,14 +231,19 @@ static void run(void *argument) {
       const rmec_status_t status =
           rmec_robot_tx_send(&tx, &can, command, robot.safe_motor_frames, output_ms);
       if (status != RMEC_OK && status != RMEC_ERROR_BUSY) {
+        rmec_robot_tx_trip(&tx);
+        rmec_robot_arm = 0;
+        was_armed = false;
+        /* Service can observe an RX overrun after the output decision. */
+        if (tx.pending && !tx.pending_safe &&
+            can_state() == RMEC_CAN_RUNNING) {
+          (void)rmec_can_instance_cancel(&can, tx.ticket, output_ms);
+        }
         can_down = can_state() == RMEC_CAN_FAULTED;
         if (can_down) {
           can_retry_at = output_ms;
           rmec_robot_can_status = status;
         }
-        rmec_robot_tx_trip(&tx);
-        rmec_robot_arm = 0;
-        was_armed = false;
         rx.empty_seen = false;
         (void)rmec_robot_supervision_check(&supervision, &robot, output_ms, true);
         rmec_robot_supervision_stop_output(&robot, command);
