@@ -22,6 +22,8 @@ python tools/debug/firmware_evidence.py inspect dmmc02 <candidate.hex>
 
 MC02 的日常 Horco 可执行非破坏性运行、通信、外设测试及只读备份。新镜像、擦除及其他破坏性 Flash 操作按 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 的最新准入状态执行。使用备用 ST-LINK 时记录触发原因。两份历史取证附录和原始记录由专项负责人受控保管。
 
+MC02 的受控写入使用同一 Horco 的两次独立进程整扇区读回。记录两份原件的 SHA-256，与可信镜像和已核实的尾部逐字节比对。独立有线探针用于需要备用链路或故障对照的场景。首次准入当前等待实测供电、测点与执行器隔离记录。 [现场准入状态](BLOCKERS.md)
+
 以下默认使用 Horco。从仓库根执行，替换相应板卡的探针序列号并为每次读取使用新文件。
 
 ```powershell

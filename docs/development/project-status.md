@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-04 MC02 Flash 准入更新
+
+Issue #18 已采用 Horco 单工具路径。MC02 的 S0/S1 各由同一探针的两次独立进程完成整扇区采集，各对样本逐字节一致。S0 还匹配历史可信恢复原件和恢复 HEX 重建结果。首次破坏性 Flash 操作仍 **BLOCKED**，待补实测供电、测点和执行器隔离记录。以下带日期的取证与故障记录使用各自发生时的准入条件。 [当前阻塞](BLOCKERS.md) · [双板操作流程](dual-board-validation.md) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
 ## 2026-12-02 当前远端状态
 
 以下为 GitHub 远端核验快照。本文后续较早日期的记录保留历史上下文，当前阶段映射和交付状态以[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)及本节为准。

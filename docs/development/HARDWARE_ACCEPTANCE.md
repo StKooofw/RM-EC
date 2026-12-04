@@ -1,6 +1,6 @@
 # 集中硬件验收
 
-Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-LINK 用于 Horco 不可用、操作不兼容或需要备用链路的场景，使用时记录原因。 每次记录探针型号、固件、USB 序列号、目标线束和速度。DM-MC02 写入按独立的 Issue #18 及每次写前检查执行。 [探针选择与证据](../../tools/debug/README.md)
+Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-LINK 用于 Horco 不可用、操作不兼容或需要备用链路的场景，使用时记录原因。每次记录探针型号、固件、USB 序列号、目标线束和速度。DM-MC02 使用独立的 Flash 准入流程，每次写入均核对相应条件。 [探针选择与证据](../../tools/debug/README.md) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
 此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。镜像构建、目标身份、备份和恢复使用[双板验收流程](dual-board-validation.md)。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
 
@@ -20,7 +20,7 @@ Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-L
 
 Board C 使用指定 USB 探针的 Horco FW 2.1.0、250 kHz 和 MEM-AP，只读确认 STM32F407、Flash 1024 KiB 及保护状态匹配。Sector 0 和 1 各采集两次完整读回，每份 16384 字节，各自与可信归档逐字节一致。新读回共享同一探针和线束。按当前 UART 与 CAN 候选 HEX 生成逐扇区写后与恢复预期，原始日志、读回及比对见外置证据目录 `2026-12-01-target-integration/board-c-horco-readiness/`。本轮未擦写或复位。正式上板测试前仍须现场核实执行器隔离、目标供电和对应台架信号源。
 
-真实 UART 输入、CAN 活动对端和 RS485 对端仍待接入。示波器可用于已有信号源的时序采证。MC02 独立有线探针、线束和供电准入证据待补齐，独立路径只读复核与写入保持 **BLOCKED**。
+当日真实 UART 输入、CAN 活动对端和 RS485 对端尚未接入，MC02 写入按当日门禁阻塞。现行准入见本页 Issue #18 条目。
 
 ## 2026-12-01 验收候选
 
