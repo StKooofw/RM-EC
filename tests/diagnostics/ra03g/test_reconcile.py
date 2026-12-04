@@ -148,6 +148,13 @@ class ReconcileTest(unittest.TestCase):
             self.assertIsNone(report["recovery"]["loss_deltas"])
             self.assertEqual(report["evidence_binding"]["artifacts"]["recovery_from"],
                              hashlib.sha256(paths["before"].read_bytes()).hexdigest())
+            original_index = command.index("--line-samples") + 1
+            command[original_index] = str(paths["wire"])
+            self.assertIn("original analyzer capture must be separate", run(2)["error"])
+            command[original_index] = str(paths["capture"])
+            paths["capture"].write_bytes(paths["wire"].read_bytes())
+            self.assertIn("original analyzer capture must be separate", run(2)["error"])
+            paths["capture"].write_bytes(b"fixture capture")
             paths["wire"].write_bytes(b"b")
             self.assertIn("post-recovery bytes did not reconcile in a stable RUNNING window",
                           run(1)["recovery"]["failures"])
@@ -389,6 +396,14 @@ class ReconcileTest(unittest.TestCase):
                 "start": record["start_snapshot_sha256"],
                 "end": record["end_snapshot_sha256"],
             })
+            original_index = command.index("--line-samples") + 1
+            command[original_index] = str(first)
+            timing.write_text(json.dumps({**record, "capture_sha256": record["start_snapshot_sha256"]}),
+                              encoding="utf-8")
+            reused = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(reused.returncode, 2, reused.stderr or reused.stdout)
+            self.assertIn("original analyzer capture must be separate", json.loads(reused.stdout)["error"])
+            command[original_index] = str(original)
             for changes, pattern in (({"decoded_sha256": "wrong"}, "decoded_sha256"),
                                      ({"capture_sha256": "wrong"}, "capture_sha256"),
                                      ({"start_snapshot_sha256": "wrong"}, "start_snapshot_sha256"),
