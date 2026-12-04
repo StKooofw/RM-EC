@@ -250,6 +250,12 @@ Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` �
 
 ## 双板通信组合现场包
 
+当前现场包 `RM-EC-wire-field-2e14459.zip` 固定源码 `2e144599eb1ca882266be172d63299734027459f`，包含三份 UART RX 工装、四份 CAN 实例工装、四份 MC02 P4 工装和四份 Release 调试 ELF。UART 原始采样检查和 RS485 解码记录覆盖检查随包交付。从 `FIELD.md` 进入，按 `firmware-sha256.csv` 锁定固件，按 `manifest.json` 核对其余文件。ZIP SHA-256 为 `e76ef8c486fe677dfc2dff844b4873433edf6688e00a87a43ef5fdd7a55ed76b`，外置证据批次为 `wire-field-2e14459`。
+
+110 个成员均通过校验。独立解包后 UART 专项 14/14、CAN 与 RS485 专项 35/35。Board C 的两份 CAN HEX 与已通过三轮静默内环回的 Debug 和 Release 载荷逐字节一致。真实通信、物理 ACK、Bus-Off 和 P4 周转仍为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入继续按 Issue #18 的供电与隔离条件执行。 [组合候选 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47276983373)
+
+### 前一现场包归档
+
 `RM-EC-wire-field-bb9b9d3-typed.zip` 绑定组合源码 `bb9b9d33653e9b396820b8d8714c037158705f95`。包内包含三份 UART RX 专用 Debug 镜像、两板四份 CAN 实例验收 Debug/Release 镜像和 MC02 P4 四份 RX-only/Echo Debug/Release 镜像，以及同提交的离线对账工具。CAN 四份均开启 `RMEC_CAN_INSTANCE_VALIDATION=ON` 并验证报告及序号符号。四份 CAN/P4 Release 附带独立的 `*-symbols.elf`，其 HEX 重导与标准 Release 逐字节一致。
 
 ZIP SHA-256 为 `cb61ee0a0d439b77f93504def2841a5e0530f208cb44e07abf9ef485200ccbb4`。外置证据目录 `wire-field-bb9b9d3/` 保留双副本。`firmware-sha256.csv`（`7755db878c3453e90bc3472594e0b875174d2256d79166949b1efa63e137d704`）登记构建参数及每份 ELF/MAP/HEX；`manifest.json`（`3dbb2f44de427abdb6ade5143bf26f088fc7d2732722c7f7627002986957c634`）索引压缩包的文件。空目录解包核验 110 个成员，6 个 CLI 入口、UART 专项 14/14 及 CAN/RS485 专项 34/34 通过。 [源码对应 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47196204253)
