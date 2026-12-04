@@ -222,11 +222,50 @@ static void busy_submit_at_deadline(void)
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
 }
 
+static void cancel_during_rx_overrun(void)
+{
+    rmec_can_instance_t dev = {0};
+    rmec_can_claim_t owner = {0};
+    mock_t mock = {.quiet = true, .on_abort = RMEC_CAN_HW_CANCELLED};
+    const rmec_can_binding_t binding = {&owner, &ops, &mock};
+    const rmec_can_frame_t frame = {.id = 0x200U, .length = 8U};
+    rmec_can_ticket_t ticket;
+    rmec_can_diagnostics_t diag;
+    rmec_can_rx_result_t rx;
+
+    CHECK(rmec_can_instance_init(&dev, &binding) == RMEC_OK);
+    CHECK(rmec_can_instance_start(&dev, &active) == RMEC_OK);
+    CHECK(rmec_can_instance_submit(&dev, &frame, 1U, 20U, &ticket) == RMEC_OK);
+    mock.events = RMEC_CAN_HW_RX_OVERRUN;
+    CHECK(rmec_can_instance_service(&dev, 2U) == RMEC_ERROR_HARDWARE && mock.posts == 0U);
+    mock.events = RMEC_CAN_HW_RX_OVERRUN;
+    CHECK(rmec_can_instance_cancel(&dev, ticket, 3U) == RMEC_OK);
+    const rmec_can_tx_result_t queued = take(&dev, ticket);
+    CHECK(queued.outcome == RMEC_CAN_TX_CANCELLED && queued.stop_reason == RMEC_CAN_TX_USER_CANCEL);
+    CHECK(!queued.controller_enqueued && mock.posts == 0U && mock.aborts == 0U);
+
+    CHECK(rmec_can_instance_submit(&dev, &frame, 4U, 20U, &ticket) == RMEC_OK);
+    CHECK(rmec_can_instance_service(&dev, 5U) == RMEC_OK && mock.posts == 1U);
+    mock.events = RMEC_CAN_HW_RX_OVERRUN;
+    CHECK(rmec_can_instance_cancel(&dev, ticket, 6U) == RMEC_OK && mock.aborts == 1U);
+    const rmec_can_tx_result_t posted = take(&dev, ticket);
+    CHECK(posted.outcome == RMEC_CAN_TX_CANCELLED && posted.stop_reason == RMEC_CAN_TX_USER_CANCEL);
+    CHECK(posted.controller_enqueued && posted.controller_terminal && !posted.link_ack);
+    CHECK(rmec_can_instance_diagnostics(&dev, &diag) == RMEC_OK);
+    CHECK(diag.state == RMEC_CAN_RUNNING && diag.last_fault == RMEC_CAN_RX_OVERRUN && diag.rx_overrun_events == 3U);
+    mock.rx_ready = true;
+    CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_NOT_INITIALIZED && !mock.rx_ready);
+    CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_BUSY);
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+}
+
 int main(void)
 {
     lifecycle_and_isolation();
     deadlines_and_recovery();
     enqueue_error();
     busy_submit_at_deadline();
+    cancel_during_rx_overrun();
     return 0;
 }
