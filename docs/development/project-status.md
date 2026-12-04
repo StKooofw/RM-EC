@@ -309,6 +309,12 @@ PR #53 经独立技术复审批准，合入 `develop` 的 `0aed109ba196a5b60788f
 
 PR #54 经独立技术复审批准，合入 `develop` 的 `f91654bcdba400487e6d213a0622e2d0c07e5a79`。合并基线 Host 150/150、UART 专项 8/8、ARM 10/10。DM-MC02 独立 RTOS UART V1 Debug/Release 已纳入运行时门禁。实板 **NOT TESTED**，Issue #18 写入 **BLOCKED**。[合并 Actions 26/26](https://github.com/StKooofw/RM-EC/actions/runs/46645903401)
 
+## 双板通信与诊断组合候选 `5fd1fd7`
+
+`codex/reviewed-system-reconciliation` 已快进到 `5fd1fd739bb6873f84e07f2154ab62d77519a140`。它包含 #71 的通信现场包索引和 #90 的日志导出修订。远端 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。组合源码包核验 519 个归档成员，Host 173/173、ARM 16/16，包含六套 Robot/BMI088 混合配置。复建中断后从同一解包目录补验三套 MC02 混合配置，两套使用新构建目录。16 份 HEX 与对应 ELF 重导及上一候选逐字节一致。外置证据 `robot-log-field-5fd1fd7/` 包含原始复建与续跑日志、产物摘要及远端状态。[组合 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47258696448)
+
+CAN 恢复栈按 #69 → #73 → #74 集成。#69 面向 `develop` 并等待团队非作者审阅，#73 和 #74 保持草稿。源码包发布栈按 #72 → #84 集成。#71 与 #90 仍开放。现场使用[组合通信包](HARDWARE_ACCEPTANCE.md#双板通信组合现场包)所列源码和镜像，UART、CAN、RS485 线侧及当前 Robot SWD 日志导出为 **HARDWARE VERIFICATION PENDING**。MC02 Flash 写入受 Issue #18 门禁约束，保持 **BLOCKED**。
+
 ## 2026-12-01 集成状态（延续记录）
 
 该记录的原始基线为 `develop` `8a2677f4cc0e151066ec8ec8ba629683877a9520`，发布分支 `main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
