@@ -456,6 +456,7 @@ static int test_runtime_recovery(void)
         before = current;
         CHECK(rmec_uart_async_get_status(ports->referee, &current) == RMEC_OK);
         CHECK(peer.run_generation == current.run_generation && stats.referee_recovery.attempts == 0U);
+        const uint32_t stale_before = stats.stale_bytes;
         /* The healthy UART can still hold complete frames across the cutoff. */
         data(REFEREE, status, sizeof status);
         data(REFEREE, power, sizeof power);
@@ -463,6 +464,8 @@ static int test_runtime_recovery(void)
         data(REFEREE, status, sizeof status);
         data(REFEREE, power, sizeof power);
         consume(false);
+        CHECK(input.referee_accepted == 0U);
+        CHECK(stats.stale_bytes - stale_before == 2U * (sizeof status + sizeof power));
         CHECK(robot.remote.state == RMEC_LINK_OFFLINE && robot.topic.sequence == sequence);
         CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
         ++tick;
