@@ -125,4 +125,6 @@ For a fast source-archive check from an empty directory, use `python tools/team/
 
 暂停目标后，在 GDB 执行固件同版本的 `source tools/debug/robot-diagnostics.gdb`。`rmec-task-profile` 导出任务名、占用和栈余量。正式机器人用 `rmec-robot-log` 按写入顺序导出最近 16 条完整记录，可交给 `engineering.py timeline`。收到 `Robot log write in progress` 时，恢复运行后重新暂停并导出。保留条数或记录长度超出缓冲区容量时，导出命令报告原因并跳过整次输出。诊断经 SWD 内存读取，可在 `robot.log` 检查离线和恢复状态转换。
 
+使用具有调试类型的 Robot ELF，在控制周期之间暂停并运行 `rmec-robot-link-log`。该命令按写入顺序导出 `robot.log` 的最近链路转换。来源 `0` 是遥控，`1–8` 是 CAN 电机 ID，`9` 是裁判状态，`10` 是裁判功率。`engineering.py timeline` 可将这些记录转成带在线状态和板端时标的事件。保留同次暂停的原始输出，并用外部采样核对实际停机时序。
+
 ADC 和 RS485 的独立候选、资源所有权及验证范围见 [ADC、TIM 与 RS485](docs/modules/adc_rs485.md)。`RMEC-MANIFEST.json` 的 `git_base` 是候选所基于的提交。候选身份由版本、源码清单及逐文件 SHA-256 共同确定。团队收到 ZIP 后可验证清单并在新目录构建。正式 tag 由团队发布流程创建。
