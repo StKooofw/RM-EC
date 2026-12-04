@@ -31,10 +31,10 @@ typedef struct {
 typedef struct {
     rmec_robot_rx_stream_t dbus, referee;
     rmec_referee_t referee_parser;
-    uint32_t cutoff_ms, dbus_byte_ms, dbus_frame_ms, referee_run_generation;
+    uint32_t cutoff_ms, dbus_byte_ms, dbus_frame_ms, dbus_disarm_ms, referee_run_generation;
     uint8_t dbus_candidate[18], dbus_frame[18], dbus_used;
     unsigned int referee_accepted;
-    bool dbus_aligned, dbus_ready, referee_inhibit, require_fresh_pair;
+    bool dbus_aligned, dbus_ready, dbus_disarm_seen, referee_inhibit, require_fresh_pair;
 } rmec_robot_input_t;
 void rmec_robot_start_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
                             rmec_robot_input_stats_t *stats);
