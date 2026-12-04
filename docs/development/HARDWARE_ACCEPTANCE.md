@@ -4,6 +4,20 @@ Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-L
 
 此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。双板镜像构建及 Board C 的身份核验、备份和恢复见[双板验收流程](dual-board-validation.md)。MC02 的写入准入、备份、恢复和中止条件以 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 为准。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
 
+## 可用现场包
+
+每项现场结果绑定对应包的源码、构建配置和 HEX SHA-256。按包内清单核对所选 ELF、HEX 和实际扇区范围。当前所列试次均为 **HARDWARE VERIFICATION PENDING**。
+
+| 现场任务 | 固定源码与包 | 需要采集的证据 |
+| --- | --- | --- |
+| 双板 UART 和 MC02 P4 通信 | `2e144599eb1ca882266be172d63299734027459f`，`RM-EC-wire-field-2e14459.zip`，SHA-256 `e76ef8c486fe677dfc2dff844b4873433edf6688e00a87a43ef5fdd7a55ed76b`。 [通信包记录](#双板通信组合现场包) | 真实 DBUS、裁判和 921600 RX。P4 保留对端数据、方向、TC 及差分周转的同基准采样。 |
+| 双板 CAN 首帧 | `40553132f576e6778673886a28c9ea9c85dcfda1`，`RM-EC-can-field-4055313-typed.zip`，SHA-256 `84bd92a8cebc82f9bb95b76ff94bf88ed1975ea218412b234b30f5affb2f9238`。 [CAN 包记录](#can-恢复采证与-p4-对端对账) | ACK、FIFO 溢出和 Bus-Off 恢复，使用配对 ELF 读取新代次首帧，再与对端抓帧对账。 |
+| 双板 Robot 故障恢复 | `7d071d669b46288fbc3b5406dcf5a705a04c5748`，`RM-EC-robot-recovery-7d071d6.zip`，SHA-256 `126c300dae63e6d1be962d7d7e039d04ca00b21f06c56264eb8003543bf691f9`。 [故障恢复包记录](https://github.com/StKooofw/RM-EC/pull/71) | 固定在断开实际执行器的隔离台架，关联输入断流、旧票据、零帧和新显式使能。 |
+| 双板 Robot＋BMI088 | `e5d97d7273cfba0729ce957dc9cb2e6f072c5a5c`，`RM-EC-robot-imu-field-e5d97d7.zip`，SHA-256 `c8b8bbba18ede49753d1e53398ec101039951344842a14a735772579887ac693`。 [BMI088 包记录](https://github.com/StKooofw/RM-EC/pull/82) | 两次同连接 V3 快照、有效样本时标和序号。姿态精度另记录板边、夹具角度和原始测量。 |
+| Board C 单电机定位 | `f0310c19e875b1829dd6d81b9daf8d51d5f9a4f0`，`RM-EC-board-c-position-f0310c1-audit.zip`，SHA-256 `66180ec4fd7504c1eabf6665e347ee15f5e00befad82c3b8210d53efd346f1f3`。 [定位复测记录](https://github.com/StKooofw/RM-EC/pull/71) | 复测 4096 转子计数目标、±256 计数及 100 ms 保持。保存板端原始结果、采样和停止记录。 |
+
+DM-MC02 破坏性 Flash 操作继续执行 Issue #18 的 Horco 准入，实测电压、测点及执行器隔离记录仍待补。现有镜像可继续非破坏性验证。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
 ## 2026-12-04 双板运行与 Flash 复核
 
 | 板卡与配置 | 当次结论 | 待验范围 |

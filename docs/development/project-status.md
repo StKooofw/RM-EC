@@ -1,5 +1,19 @@
 # RM-EC 项目台账
 
+## 2026-12-05 系统验证与交付入口（UTC+08:00）
+
+系统验证分支 `codex/reviewed-system-reconciliation` 为 `de6014eb05d55676ac740caf3f260a6b4251c710`，包含 Robot 创建回滚、BMI088 观察窗核对、故障码更新和链路日志导出。组合 Actions 35/35，工程 Python 67/67。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。系统验证分支的证据属于候选阶段。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47394426075)
+
+| 合入主线的入口 | 核对的 PR 及依赖 |
+| --- | --- |
+| 轮式 CAN 恢复 | #69 `eef61a82673244203a583e897e5400669794a9db` 进入 `develop` 后，#73 `12117b5c154c3a7b16592ac76c6b0cd47d11d8df` 及 #74 `ef5ec74d2f4cb5cb03ce19a2ba809b24e6a2fc52` 按顺序核对 base、差集、CI 和团队审阅。 [#69](https://github.com/StKooofw/RM-EC/pull/69) · [#73](https://github.com/StKooofw/RM-EC/pull/73) · [#74](https://github.com/StKooofw/RM-EC/pull/74) |
+| BMI088 与混合构建 | #78 `18113c0edc68f8e8ad7821af6dbdcbcf78ca787b` 后接 #79、#80、#81。#82 的采证工具与 #83 的构建门禁均依赖 #81。 [#78](https://github.com/StKooofw/RM-EC/pull/78) · [#82](https://github.com/StKooofw/RM-EC/pull/82) · [#83](https://github.com/StKooofw/RM-EC/pull/83) |
+| 源码复建 | #72 `4187ceee879c52dbbea0a25c68a05ecef3d40611` 是 #84 的基线。启用双板 Robot＋BMI088 复建选项另需 #83 的隔离配置。 [#72](https://github.com/StKooofw/RM-EC/pull/72) · [#84](https://github.com/StKooofw/RM-EC/pull/84) |
+
+主线合入待团队非作者审阅。团队交接包 `RM-EC-team-handoff-7d071d6.zip` 固定 `7d071d669b46288fbc3b5406dcf5a705a04c5748`，ZIP SHA-256 `fce7f4d69310675f48ca7c856bdb43ac52503a9b8e3acce9de7c124b64570499`。本机空目录离线复建 Host 180/180、ARM 16/16，16 份 HEX 与独立建立的基准逐字节一致。团队独立接手待队员提交复建回执、JUnit 和日志。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
+
+双板外部通信、实际停机及姿态精度按现场批次验收。MC02 首次新镜像写入仍待记录实测电压、测点和执行器隔离。完整车型工作包还需实际车型物料、连接、机构与负载参数，以确定云台、发射机构、视觉通信和功率管理的验收对象。 [现场入口](HARDWARE_ACCEPTANCE.md#可用现场包) · [车型工作包](../architecture/implementation-plan.md#交付与起点) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
 ## 2026-12-04 MC02 Flash 准入更新
 
 Issue #18 已采用 Horco 单工具路径。MC02 的 S0/S1 各由同一探针的两次独立进程完成整扇区采集，各对样本逐字节一致。S0 还匹配历史可信恢复原件和恢复 HEX 重建结果。首次破坏性 Flash 操作仍 **BLOCKED**，待补实测供电、测点和执行器隔离记录。以下带日期的取证与故障记录使用各自发生时的准入条件。 [当前阻塞](BLOCKERS.md) · [双板操作流程](dual-board-validation.md) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
@@ -14,9 +28,9 @@ Issue #18 已采用 Horco 单工具路径。MC02 的 S0/S1 各由同一探针的
 
 [#71 现场验收批次](https://github.com/StKooofw/RM-EC/pull/71) 记录 `develop` 历史快照的七份外设候选与现场分工。当前组合的 V3 IMU 采证与 Board C 完整扇区对账仍是 **HARDWARE VERIFICATION PENDING**。通用 Flash 指南已由 [#34](https://github.com/StKooofw/RM-EC/pull/34) 纳入 `develop`。#3 保留受控取证历史，Issue #18 独立只读复核和 MC02 Flash 写入继续 **BLOCKED**。
 
-## 2026-12-03 当前远端状态
+## 2026-12-03 远端状态历史快照
 
-以下为 GitHub 远端核验快照。本文后续较早日期的记录保留历史上下文，当前阶段映射和交付状态以[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)及本节为准。
+以下为当时的 GitHub 远端核验记录。当前交付查阅[系统验证与交付入口](#2026-12-05-系统验证与交付入口utc0800)，阶段映射查阅[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)，现行 MC02 Flash 准入查阅 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
