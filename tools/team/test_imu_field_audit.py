@@ -32,6 +32,23 @@ class ImuFieldAuditTest(unittest.TestCase):
         self.assertEqual(report['new_samples'], 453)
         self.assertEqual(report['tilt_age_ms'], 22)
 
+    def test_final_tilt_must_belong_to_capture_window(self):
+        before, after = snapshots(f'{snapshot(START)}\n{snapshot(END)}')
+        before['tick'] = 2960
+        for change in (
+            {'tilt_ms': 2959},  # Still fresh at the second snapshot.
+            {'tilt_ms': 2960},  # Ordering within one millisecond is unknown.
+            {'tilt_sequence': before['samples']},
+            {'tilt_sequence': 452},  # Beyond the producer counter and its possible pending update.
+        ):
+            with self.subTest(change=change):
+                report = reconcile(before, dict(after, **change), 1)
+                self.assertTrue(report['checks']['fresh_unit_up_at_final_snapshot'])
+                self.assertFalse(report['checks_pass'])
+        # The sampler publishes the Topic before updating the debugger counter.
+        report = reconcile(before, dict(after, tilt_sequence=451), 1)
+        self.assertTrue(report['checks_pass'])
+
     def test_incomplete_or_invalid_capture(self):
         start, end = snapshot(START), snapshot(END)
         for bad in (start, f'{start}\n{end}\n{end}', f'{start}\n{end[:-2]} nan',
