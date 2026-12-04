@@ -43,6 +43,42 @@ define rmec-robot-log
   end
 end
 
+# The Robot task owns robot.log. Read only after a completed control cycle.
+define rmec-robot-link-log
+  set $rmec_link_owner = &rmec_robot_tasks.slots[0]
+  if !$rmec_link_owner->occupied || $rmec_link_owner->running || !$rmec_link_owner->stats.runs
+    printf "Robot link log unavailable. Halt between completed Robot cycles.\n"
+  else
+    set $rmec_links = &robot.log
+    set $rmec_link_capacity = sizeof($rmec_links->records) / sizeof($rmec_links->records[0])
+    set $rmec_link_partial_mismatch = $rmec_links->count < $rmec_link_capacity && $rmec_links->next != $rmec_links->count
+    if $rmec_links->count > $rmec_link_capacity || $rmec_links->next >= $rmec_link_capacity || $rmec_link_partial_mismatch
+      printf "Robot link log metadata is invalid. Export skipped.\n"
+    else
+      set $rmec_link_first = ($rmec_links->next + $rmec_link_capacity - $rmec_links->count) % $rmec_link_capacity
+      set $rmec_link_row = 0
+      set $rmec_link_valid = 1
+      while $rmec_link_row < $rmec_links->count && $rmec_link_valid
+        set $rmec_link_event = &$rmec_links->records[($rmec_link_first + $rmec_link_row) % $rmec_link_capacity]
+        if $rmec_link_event->source > 10 || ($rmec_link_event->state != RMEC_LINK_ONLINE && $rmec_link_event->state != RMEC_LINK_OFFLINE)
+          set $rmec_link_valid = 0
+        end
+        set $rmec_link_row = $rmec_link_row + 1
+      end
+      if $rmec_link_valid
+        set $rmec_link_row = 0
+        while $rmec_link_row < $rmec_links->count
+          set $rmec_link_event = &$rmec_links->records[($rmec_link_first + $rmec_link_row) % $rmec_link_capacity]
+          printf "RMEC_ROBOT_LINK_V1 %u %u %u\n", $rmec_link_event->ms, $rmec_link_event->source, $rmec_link_event->state
+          set $rmec_link_row = $rmec_link_row + 1
+        end
+      else
+        printf "Robot link log contains an invalid event. Export skipped.\n"
+      end
+    end
+  end
+end
+
 define rmec-task-profile
   if (rmec_cpu_profile.generation & 1)
     printf "Snapshot being updated. Resume and halt outside the sampler.\n"

@@ -17,3 +17,19 @@ class EngineeringTests(unittest.TestCase):
         self.assertEqual(result['malformed'], 1)
         self.assertEqual([event['kind'] for event in result['events']], ['fault','drop','recover','timeout'])
         self.assertEqual(result['events'][0]['level'], 'FATAL')
+
+    def test_robot_link_events_keep_capture_order_across_tick_wrap(self):
+        result = timeline([
+            'RMEC_ROBOT_LINK_V1 4294967295 0 2',
+            'RMEC_ROBOT_LINK_V1 0 0 1',
+            'RMEC_ROBOT_LINK_V1 1 10 2',
+            'RMEC_ROBOT_LINK_V1 4294967296 0 2',
+            'RMEC_ROBOT_LINK_V1 2 11 1',
+            'RMEC_ROBOT_LINK_V1 2 0 0',
+        ])
+        self.assertEqual(result['malformed'], 3)
+        self.assertEqual(result['events'], [
+            dict(kind='robot_link', ms=4294967295, source=0, state='offline'),
+            dict(kind='robot_link', ms=0, source=0, state='online'),
+            dict(kind='robot_link', ms=1, source=10, state='offline'),
+        ])
