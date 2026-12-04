@@ -1,6 +1,6 @@
 # 集中硬件验收
 
-此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。镜像构建、目标身份、备份和恢复使用[双板验收流程](dual-board-validation.md)。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
+此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。双板镜像构建及 Board C 的身份核验、备份和恢复见[双板验收流程](dual-board-validation.md)。MC02 的写入准入、备份、恢复和中止条件以 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 为准。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
 
 ## 现场测试包与批次执行
 
@@ -44,7 +44,7 @@ Codex 负责准备并复核以上测试步骤与候选文件。用户按包执�
 | [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | **NOT TESTED**。Board C 探针已改为 Horco。COM11 探针映射和 Board C 只读已验证。现场核实供电与隔离后，接入两板真实 DBUS、裁判对端和采样链路。MC02 新镜像写入受 #18 门禁约束，保持 **BLOCKED**。 | 锁定下文登记的 UART RX 专用候选。Board C 新路径 Sector 0/1 各两份全量读回及当前候选预期见下文。正式写入前按双板流程核对备份、恢复及目标现场条件。真实输入验收记录发送与接收、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
 | [#15 CAN](https://github.com/StKooofw/RM-EC/issues/15) | **NOT TESTED**。两板需隔离总线、端接、真实活动对端和抓帧设备。锁定下文登记的 CAN 实例候选。 | 对端核验帧和 ACK。分别记录发送终态、定序接收、接受和拒绝的过滤帧、FIFO 溢出以及硬件报告的 Bus-Off。恢复后重新验证新帧和 ACK。 |
 | [#16 RS485](https://github.com/StKooofw/RM-EC/issues/16) | **NOT TESTED**。MC02 P4 新候选受 #18 约束。确认真实对端、终端、差分采样和 P4 模式。使用下文登记的异步 P4 候选，基线已含 #35 的 V1/异步所有权收敛。 | 先同步采集 DE/RE 与 A/B，测外部末位、线路释放和半双工周转。精确 USART2 内部 TC 到 A/B 释放的延迟需经同步校验的观测链路，保持待验，见 [RS485 工装判据](rs485-p4-bench-validation.md)。用真实对端验证应答、部分发送、中止和超时，恢复后对账一条独立的新应答。 |
-| [#18 MC02 Flash 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | Horco 单工具路径。S0/S1 已各完成两次只读并通过逐字节比对。写入 **BLOCKED**，待记录实测电压、测点和执行器隔离。 | 每次写前复核 MCU、保护状态、线束及全部涉写扇区，另起两次 Horco 进程采集整扇区，核对哈希、字节和恢复预期。写后保存 Verify 与新会话整扇区读回，匹配后复位并核实运行。 [双板验收流程](dual-board-validation.md#身份备份下载与恢复) |
+| [#18 MC02 Flash 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | Horco 单工具路径。S0/S1 已各完成两次只读并通过逐字节比对。写入 **BLOCKED**，待记录实测电压、测点和执行器隔离。 | 每次写前复核 MCU、保护状态、线束及全部涉写扇区，另起两次 Horco 进程采集整扇区，核对哈希、字节和恢复预期。写后保存 Verify 与新会话整扇区读回，匹配后复位并核实运行。按 Issue #18 执行异常中止和回退。 |
 | MC02 SPI2 DMA / BMI088 | **NOT TESTED**，当前新镜像受 #18 约束。锁定 DMA 候选、缓存配置及轮询对照。 | 对比同一传感器轮询与 DMA 的有效样本、超时、缓冲区内容和恢复后样本。负载窗口应记录缓存配置、可复现数据来源及错误计数。 |
 
 双板 Topic 工装见 [PR #21](https://github.com/StKooofw/RM-EC/pull/21)。独立 RTOS 镜像中核对双订阅者的合并通知、过期和新消息恢复，保存两路调试结果和导出的 timeout、recover 日志。双板 **NOT TESTED**，MC02 受 #18 门禁。
