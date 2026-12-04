@@ -2,6 +2,8 @@
 
 2026-12-03 新现场证据见[双板现场窗口](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)。Board C 的当前 `develop` Robot Release 已写入并完成同一路径整扇区内容对账，静默启动、HAL/RTOS 时基和 Robot 任务推进通过。DM-MC02 的通过项限于既有普通 RTOS 镜像的只读匹配和时基推进。当前双板真实输入、线侧和应用行为继续分项验收。
 
+2026-12-04 完成 Board C `303b77c` Robot 静默 Debug/Release 的写入、全扇区读回、运行和恢复。DM-MC02 在历史普通 RTOS Debug 上通过非破坏性镜像及运行状态复核。当前真实外设与通信对端仍按对应候选执行。 [本轮板端证据](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核)
+
 板端栏引用指定历史镜像或本轮读回。Host 表示对应合同或替身测试，ARM 表示代码编译链接，集成说明实际消费者。实板结果按配置和实测范围继承。`out/` 证据路径相对于仓库根。
 
 Board C 独立 RGB 的 `9ab49ca` Debug/Release 已通过板端寄存器与释放状态核验，示波器验收 **HARDWARE VERIFICATION PENDING**。见[实测记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检)。
@@ -12,7 +14,7 @@ Board C 独立 RGB 的 `9ab49ca` Debug/Release 已通过板端寄存器与释放
 | GPIO | `rmec_gpio.h`，`stm32h7_gpio.c`、`stm32f407_board_io.c` 与板级绑定 | 公共接口、H723 寄存器替身 | 板级按键，GPIO V1 候选，Phase 08.3 | PA0 候选和普通板级状态，Phase 14 启动电平，切换待验 |
 | UART | 同步 `rmec_uart.h` 和异步 `rmec_uart_async.h`，BSP 注入端口与 profile | 公共状态机、两板后端、初次启动失败及运行时恢复、陈旧输入拒绝 | Robot 异步 DBUS/裁判 RX。默认和 921600 配置构建通过。线侧 **NOT TESTED** | Robot 异步 DBUS/裁判 RX。TIM7 启动及故障恢复有 Host 回归。线侧 **NOT TESTED** |
 | SPI | `rmec_spi.h`，H723 SPI2 与 F407 SPI1 后端 | 通用传输、F407 资源替身、MC02 SPI2 DMA 中止和重试 | BMI088 正常示例和历史实测，DMA 异常恢复已集成，线侧 **NOT TESTED** | BMI088 正常示例和历史双片选实测 |
-| I2C | `rmec_i2c.h`，`stm32h7_i2c.c`、`stm32f407_i2c.c` | 状态机、后端恢复 | I2C1 选配，裸机和 RTOS Host 覆盖组合读超时、重建及 I2C2 隔离，新增线侧 **NOT TESTED**。I2C2 外接 VL53L0X 历史有测距和恢复 | I2C3 绑定、IST8310 候选。历史裸机/RTOS 含 NACK 恢复 |
+| I2C | `rmec_i2c.h`，`stm32h7_i2c.c`、`stm32f407_i2c.c` | 状态机、后端恢复 | I2C1 选配，裸机和 RTOS Host 覆盖组合读超时、重建及 I2C2 隔离，新增线侧 **NOT TESTED**。I2C2 外接 VL53L0X 历史有测距和恢复 | I2C3／IST8310 在两套 RTOS 传感器镜像上通过地址 NACK 后恢复。`303b77c` 复建 HEX 与原实板 HEX 逐字节相同。 [板端证据](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-i2c3-与传感器证据复核) |
 | PWM | `rmec_pwm.h`，H723 PWM 后端、F407 板级 I/O 后端 | 公共接口、H723 定时计算、Board C 真实 RGB 调用与部分资源释放 | TIM12 CH2 蜂鸣器候选运行，直接波形待验。TIM2 独立候选有历史波形 | TIM5 CH1/CH2/CH3 接蓝、绿、红。PR #68 候选的独立裸机 RGB 和 Sensor 任务共用 PWM V1 观察入口，Debug/Release 均构建通过。波形 **HARDWARE VERIFICATION PENDING** |
 | Timer | `rmec_time.h` 和两板专用 Tick、UART/PWM 定时后端 | 时间回绕与上下文 | RTOS SysTick、HAL TIM23、UART V1 私有 TIM5、PWM TIM12 各有所有者 | RTOS SysTick、HAL TIM7 和 PWM TIM5 各有所有者。UART V1 借用 HAL Tick 的读时接口 |
 | ADC | `rmec_adc.h`、两板 ADC 后端与 `RMEC_ADC_BENCH` 的 `rmec_adc_observe` | 换算、MC02 ADC12 资源清理、真实观察入口超时重试和外部占用 | ADC1 观察入口在启动超时后重试一次。Host 验证 ADC12 释放再获取、模拟引脚初始化和双通道采样。实板 PC4/PA5 **NOT TESTED** | 观察入口单次启动。PF10、温度通道和 VREFINT 有历史采样，物理标定待验 |

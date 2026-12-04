@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-04 实板窗口
+
+核验基线 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。Board C 组合候选 `303b77c` 静默 Debug/Release 启动和完整回退 **PASS**。MC02 历史普通 RTOS Debug 运行与读回核验 **PASS**。独立有线证据继续由架构与工程工作流跟进，#18 破坏性操作 **BLOCKED**。真实 UART、CAN 和 RS485 对端及当前候选功能仍 **HARDWARE VERIFICATION PENDING**。下一现场批次使用已归档的双板通信与轮式故障恢复工装，集中记录接线、输入、线侧时标与恢复。 [集中验收](HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核) · [准入跟踪](BLOCKERS.md#issue-18-独立准入逐项跟踪)
+
 ## 2026-12-03 候选集成复核
 
 #68–#83 已按实际远端 head 验证组合，交付和真实硬件证据分别记录。#72、#75–#78 指向 `develop` 并已进入团队待审；#73/#74 以及 #79–#83 继续按实际依赖堆叠。全部 PR 仍需非作者审阅与实际合并核验。`develop` 仍为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。

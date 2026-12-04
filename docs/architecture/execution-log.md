@@ -1,5 +1,11 @@
 # RM-EC 执行日志
 
+## 2026-12-04 双板运行与 Flash 复核
+
+- 以 USB 父节点和指定探针的 SWD 会话确认 COM11 为 Board C，COM5 为 DM-MC02。两板均使用 FW 2.1.0 的 Horco 和 xPack OpenOCD，SWD 250 kHz。MC02 使用 MEM-AP，只读探测和采样期间未请求停核或复位。
+- Board C 三份 `303b77c` 候选通过 S0–S2 预检。现场分别使用静默 Release 和同源码静默 Debug，各自重新锁定写前双读后，依次完成写入 Verify、三扇区独立会话读回、复位、运行采样、原镜像回退和回退后重新采样。第一次运行脚本用了错误的任务统计偏移，保留原日志。按 ARM 结构布局修正后 Robot 周期计数持续推进。
+- MC02 S0/S1 分别两轮双读，S0 与 Phase 09.2W 普通镜像完整归档匹配，并使用该 ELF 对应符号观察运行。一次读到 Bootstrap 工作阶段，其余样本为等待阶段，System Core 与两条时基持续运行。两板最新实测不改变真实通信与外设验收状态。 [集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核)
+
 ## 2026-12-03 CAN command 3 ACK 证据关联
 
 Issue #15 另增只读后处理工具，用同一 32 位试次序号核对板端 command 3 ticket、normal-mode 控制器终态、逐笔线路 TX/ACK 槽记录和指定对端 RX。command 3 支持由调试器在命令启动前设置序号，默认仍从零开始，既有静默与内部环回工装语义不变。8 个独立 Host 用例覆盖 ACK、重试、listen-only 负对照、缺帧/错序号、错误票据和窗口。
