@@ -22,3 +22,7 @@ cmake --build --preset dmmc02-dm-listen-debug
 ```
 
 两板在 CAN1 / FDCAN1 上选择标准数据帧的精确反馈 ID。台架启用控制器静默模式，仅配置接收管脚，公开端口只绑定 `start_listen` 和 `receive`。外部总线的 ACK 由其他活动节点提供。用调试器观察 `rmec_dm_listen_output` 中的启动状态、`supervision_status`、`supervision_state`、接收和拒绝计数、总线错误及 `motor.feedback`。Motor Supervision 是当前 DM 接收消费者的通用时效判定来源，只有监督接受可信 FIFO 批次时间戳后才提交暂存反馈到 `motor`。`motor.online` 与监督快照须同时为在线状态。`motor.feedback.time_ms` 取前一轮确认 FIFO 为空之前的任务时刻，作为硬件入队时刻的保守下界。首次采集、已检测的接收故障或超过配置时限后，先丢弃积压直至确认空队列。传输恢复后仍须接收严格晚于恢复屏障的新反馈。细节见 [CAN 接收时效](can_bench.md#can-rx-freshness)。
+
+双板现场包 `RM-EC-dm-listen-aa99996.zip` 固定组合源码 `aa9999676ee77444315017016161339855e608a8`。包内包含两板 Debug 和 Release 的 ELF、MAP、HEX，两份与标准 Release 载荷一致的调试 ELF，以及逐镜像的扇区范围和 `FIELD.md`。归档 SHA-256 为 `44b5e4eeec76d5321beac96b706c22ad87f9144b2286df27897195e523062234`，证据批次名为 `dm-listen-aa99996`。
+
+六套 ARM 构建和达妙、DJI 及通用监督的九项 Host 专项均通过。四份标准固件的反汇编记录了监听任务调用协议解析与通用监督的路径。双板实际对端、失联、溢出和恢复仍为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入按 Issue #18 的供电与执行器隔离准入执行。 [组合候选 CI](https://github.com/StKooofw/RM-EC/actions/runs/47288526052)
