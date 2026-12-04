@@ -46,6 +46,7 @@ typedef struct {
     rmec_can_mode_t mode;
     uint32_t start_generation, start_rx_epoch;
     uint32_t rx_probe, rx_peer, rx_unexpected, rx_bad_payload, rx_out_of_order;
+    uint32_t rx_first_sequence;
     uint32_t rx_last_sequence, rx_first_ms, rx_last_ms, rx_budget_hits;
     uint32_t rx_hardware_errors, rx_resync_steps, rx_last_empty_ms;
     uint32_t rx_read_paused_ms, rx_read_resumed_ms;
@@ -152,6 +153,7 @@ static bool record_rx(const rmec_can_rx_result_t *rx)
                               ((uint32_t)frame->data[6] << 16U) | ((uint32_t)frame->data[7] << 24U);
     const uint32_t received_ms = now_ms();
     if (!rx_sequence_initialized) {
+        report.rx_first_sequence = sequence;
         report.rx_first_ms = received_ms;
         rx_sequence_initialized = true;
     } else if (sequence != report.rx_last_sequence + 1U) {
@@ -173,7 +175,7 @@ static void receive(bool capture)
             const bool valid = record_rx(&rx);
             if (valid && report.recovery_tracking && rx.generation == report.recovery_generation &&
                 report.recovery_rx_frames == 0U) {
-                report.recovery_rx_first_ms = now_ms();
+                report.recovery_rx_first_ms = report.rx_last_ms;
             }
             if (valid && report.recovery_tracking && rx.generation == report.recovery_generation) {
                 ++report.recovery_rx_frames;
