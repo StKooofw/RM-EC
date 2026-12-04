@@ -359,6 +359,17 @@ static int test_referee_vectors_and_backlog(void)
 
 static int test_runtime_recovery(void)
 {
+    rmec_robot_stop_input(ports);
+    CHECK(rmec_wheeled_robot_create_task());
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+    tick = UINT32_MAX - 1U;
+#ifndef STM32F407xx
+    uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
+
     rmec_uart_async_status_t before, peer, current;
     CHECK(rmec_uart_async_get_status(ports->dbus, &before) == RMEC_OK);
     CHECK(rmec_uart_async_get_status(ports->referee, &peer) == RMEC_OK);
@@ -445,15 +456,41 @@ static int test_runtime_recovery(void)
         before = current;
         CHECK(rmec_uart_async_get_status(ports->referee, &current) == RMEC_OK);
         CHECK(peer.run_generation == current.run_generation && stats.referee_recovery.attempts == 0U);
+        const uint32_t stale_before = stats.stale_bytes;
+        /* The healthy UART can still hold complete frames across the cutoff. */
+        data(REFEREE, status, sizeof status);
+        data(REFEREE, power, sizeof power);
+        ++tick;
+        data(REFEREE, status, sizeof status);
+        data(REFEREE, power, sizeof power);
         consume(false);
+        CHECK(input.referee_accepted == 0U);
+        CHECK(stats.stale_bytes - stale_before == 2U * (sizeof status + sizeof power));
         CHECK(robot.remote.state == RMEC_LINK_OFFLINE && robot.topic.sequence == sequence);
+        CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
         ++tick;
         inject(DBUS, IDLE, 0);
         dbus_frame(remote, sizeof remote);
         consume(false);
         CHECK(robot.remote.state == RMEC_LINK_ONLINE && robot.remote.last_ms == tick);
         CHECK(robot.topic.sequence == sequence + 1U);
+        CHECK(motor_feedback());
+        rmec_robot_poll(&robot, tick, false);
+        CHECK(!rmec_robot_step(&robot, tick, 3U, true, command) && zero_output(command));
+
+        data(REFEREE, status, sizeof status);
+        consume(false);
+        CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_status.last_ms == tick);
+        CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE);
+        rmec_robot_poll(&robot, tick, false);
+        CHECK(!rmec_robot_step(&robot, tick, 3U, true, command) && zero_output(command));
+
+        data(REFEREE, power, sizeof power);
+        consume(false);
+        CHECK(robot.referee_power.state == RMEC_LINK_ONLINE && robot.referee_power.last_ms == tick);
+        rmec_robot_poll(&robot, tick, false);
         CHECK(!rmec_robot_step(&robot, tick, 3U, arm != 0U, command) && zero_output(command));
+        CHECK(rmec_robot_step(&robot, tick, 3U, true, command) && !zero_output(command));
     }
     return 0;
 }
@@ -461,6 +498,8 @@ static int test_runtime_recovery(void)
 static int test_stop_and_restart(void)
 {
     ++tick;
+    inject(REFEREE, ORE, 0); /* Establish a gap count in the run that will be restarted. */
+    consume(false);
     data(REFEREE, status, sizeof status);
     data(REFEREE, power, sizeof power);
     consume(false);
