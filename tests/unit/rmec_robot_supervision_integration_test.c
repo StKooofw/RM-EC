@@ -36,6 +36,7 @@ static bool silent, expires, hardware_error, pending_nonzero;
 static bool observation_only;
 static bool recover_can_start, recover_can_runtime, fault_during_tx;
 static bool unconfirmed_zero;
+static bool inject_cancel_overrun, cancel_overrun_seen;
 static enum { NO_INPUT_TIMEOUT, REMOTE_TIMEOUT, REFEREE_STATE_TIMEOUT, REFEREE_POWER_TIMEOUT } late_input;
 static unsigned int isolation_calls;
 static const void *initial_owner;
@@ -217,6 +218,12 @@ static bool quiesce(void *context) {
 
 static unsigned int events(void *context) {
   CHECK(context == NULL);
+  if (inject_cancel_overrun && !cancel_overrun_seen && cycle == boundary &&
+      clock_reads == 4U) {
+    CHECK(pending_nonzero && rmec_robot_arm == 0U);
+    cancel_overrun_seen = true;
+    return RMEC_CAN_HW_RX_OVERRUN;
+  }
   if (recover_can_runtime && cycle == 6U &&
       (!fault_during_tx || clock_reads >= 4U)) {
     return RMEC_CAN_HW_BUS_OFF;
@@ -339,6 +346,10 @@ static void delay(uint32_t ms) {
   }
   if (inhibits_at_boundary() && cycle == boundary) {
     CHECK(rmec_robot_arm == 0);
+    if (inject_cancel_overrun) {
+      CHECK(cancel_overrun_seen && cancel_count == 1U && cancel_cycle == boundary);
+      CHECK(!pending_nonzero);
+    }
     for (unsigned int wheel = 0; wheel < 4; ++wheel) {
       CHECK(observed_robot->wheel_motor[wheel].online == (late_input != NO_INPUT_TIMEOUT));
       CHECK(!observed_robot->wheel_motor[wheel].enabled);
@@ -540,7 +551,8 @@ int main(int argc, char **argv) {
   if (strcmp(argv[1], "wrap") == 0 || strcmp(argv[1], "wrap-fresh") == 0) {
     offset = UINT32_MAX - 120U;
   }
-  if (strcmp(argv[1], "late-remote-timeout") == 0) {
+  inject_cancel_overrun = strcmp(argv[1], "late-remote-timeout-rx-overrun") == 0;
+  if (inject_cancel_overrun || strcmp(argv[1], "late-remote-timeout") == 0) {
     late_input = REMOTE_TIMEOUT;
   } else if (strcmp(argv[1], "late-referee-state-timeout") == 0) {
     late_input = REFEREE_STATE_TIMEOUT;
@@ -604,6 +616,10 @@ int main(int argc, char **argv) {
   if (silent) {
     CHECK(sent_count == 0 && cancel_count == 0 && rmec_robot_arm == 0);
     return 0;
+  }
+  if (inject_cancel_overrun) {
+    CHECK(cancel_overrun_seen && rmec_robot_can_status == RMEC_OK);
+    CHECK(!rmec_robot_can_tx_fault.active && rmec_robot_can_tx_fault.record.count == 0U);
   }
   CHECK(sent_count == CYCLE_COUNT - (unsigned int)inhibits_at_boundary());
   compare_healthy_frames();
