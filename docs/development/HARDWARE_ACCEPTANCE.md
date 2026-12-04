@@ -2,6 +2,15 @@
 
 此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。镜像构建、目标身份、备份和恢复使用[双板验收流程](dual-board-validation.md)。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
 
+## 2026-12-04 双板运行与 Flash 复核
+
+| 板卡与配置 | 当次结论 | 待验范围 |
+| --- | --- | --- |
+| Board C，Robot 静默 Release，源码 `303b77cd0dc39e06d48248d49c7dcbfedb43d6ec`，HEX SHA-256 `e7f1289578eefc958a2dec71e11ad73e39ec87141b726c4b5af8e3d8657eb02c` | **PASS**。Horco / COM11、250 kHz 识别 STM32F407。S0–S2 两次写前整扇区读取与历史恢复件逐字节一致。候选写入和 Verify 完成，三扇区共 49,152 字节写后读回与完整预期一致。System Core 为 RUNNING，HAL/RTOS 时基各推进 3,196 ms，Robot 周期计数 `31952 → 33018`，七次采样均为 `arm=0`、CAN monitor-only 且硬件 `SILM=1`、CFSR/HFSR 为零。已恢复原 CAN 台架镜像，S0–S2 逐字节匹配写前归档，复位后双时基推进。 | 当前组合候选 Debug、真实 DBUS/裁判输入、CAN 对端及 ACK、恢复与重使能仍 **HARDWARE VERIFICATION PENDING**。RGB 实际波形安排到集中验收。 |
+| DM-MC02，历史普通 RTOS Debug，HEX SHA-256 `ea32d49c292a9c9d0418bf8e4aa71cc3ee9095e524463019acea25d6e63f8b73` | **PASS**，限历史镜像识别和非破坏性运行观察。Horco / COM5、250 kHz 识别 STM32H723，S0/S1 各两轮完整读取，逐字节一致。S0 与历史有线恢复原件一致。12 次采样中 HAL/RTOS 各推进 6,128 ms，System Core 持续为 RUNNING，Bootstrap 和 Idle 计数推进，CFSR/HFSR 为零。 | 历史镜像只有普通 RTOS 和外设弱向量，SPI2 时钟门保持关闭。当前 UART、CAN、P4 RS485、BMI088、SPI2 DMA、I2C 候选 **HARDWARE VERIFICATION PENDING**。当前有线独立路径 **NOT TESTED**，涉及 Flash 的破坏性操作 **BLOCKED**。 |
+
+实测 VTref 数值未采集。Board C 使用现场已确认的供电、隔离和接线。日志、回退镜像、完整扇区及哈希索引保存在受控外置批次 `dual-board-readonly-issue18-20261204-121033`。`evidence-manifest.csv` 的 SHA-256 为 `47451764cfac097ce353e448aab0f93d29037935ae153d8c665b951a36c07ca3`。 [执行日志](../architecture/execution-log.md#2026-12-04-双板运行与-flash-复核)
+
 ## 2026-12-03 双板现场窗口
 
 | 板卡 | 已取得的证据 | 当前限制 |
