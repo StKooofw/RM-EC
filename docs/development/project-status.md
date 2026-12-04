@@ -1,8 +1,12 @@
 # RM-EC 项目台账
 
+## 2026-12-04 MC02 Flash 准入更新
+
+Issue #18 已采用 Horco 单工具路径。MC02 的 S0/S1 各由同一探针的两次独立进程完成整扇区采集，各对样本逐字节一致。S0 还匹配历史可信恢复原件和恢复 HEX 重建结果。首次破坏性 Flash 操作仍 **BLOCKED**，待补实测供电、测点和执行器隔离记录。以下带日期的取证与故障记录使用各自发生时的准入条件。 [当前阻塞](BLOCKERS.md) · [双板操作流程](dual-board-validation.md) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
 ## 2026-12-04 实板窗口
 
-核验基线 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。Board C 组合候选 `303b77c` 静默 Debug/Release 启动和完整回退 **PASS**。MC02 历史普通 RTOS Debug 运行与读回核验 **PASS**。独立有线证据继续由架构与工程工作流跟进，#18 破坏性操作 **BLOCKED**。真实 UART、CAN 和 RS485 对端及当前候选功能仍 **HARDWARE VERIFICATION PENDING**。下一现场批次使用已归档的双板通信与轮式故障恢复工装，集中记录接线、输入、线侧时标与恢复。 [集中验收](HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核) · [准入跟踪](BLOCKERS.md#issue-18-独立准入逐项跟踪)
+核验基线 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。Board C 组合候选 `303b77c` 静默 Debug/Release 启动和完整回退 **PASS**。MC02 历史普通 RTOS Debug 运行与读回核验 **PASS**。#18 破坏性操作 **BLOCKED**，现行准入见上节。真实 UART、CAN 和 RS485 对端及当前候选功能仍 **HARDWARE VERIFICATION PENDING**。下一现场批次使用已归档的双板通信与轮式故障恢复工装，集中记录接线、输入、线侧时标与恢复。 [集中验收](HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核) · [准入跟踪](BLOCKERS.md#issue-18-horco-单工具准入)
 
 ## 2026-12-03 候选集成复核
 
