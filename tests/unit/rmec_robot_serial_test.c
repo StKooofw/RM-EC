@@ -671,6 +671,56 @@ static int test_startup_retries(unsigned int occupied, bool tick_suspended)
     return 0;
 }
 
+static int test_disarm_in_dbus_batch(void)
+{
+    CHECK(rmec_wheeled_robot_create_task());
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+#ifndef STM32F407xx
+    uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+    tick = UINT32_MAX - 2U;
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(motor_feedback());
+    rmec_robot_poll(&robot, tick, false);
+    rmec_can_frame_t commands[2];
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+
+    uint8_t disarm[sizeof remote];
+    memcpy(disarm, remote, sizeof disarm);
+    disarm[5] = (uint8_t)((disarm[5] & 0x3fU) | 0x80U);
+    ++tick;
+    dbus_frame(disarm, sizeof disarm);
+    tick = 0U;
+    dbus_frame(remote, sizeof remote);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(robot.remote.state == RMEC_LINK_ONLINE && robot.remote.last_ms == tick);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+
+    ++tick;
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, false, commands) && zero_output(commands));
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+
+    ++tick;
+    disarm[12] = 2U; /* Invalid mouse flag must not be recognized as a stop command. */
+    dbus_frame(disarm, sizeof disarm);
+    dbus_frame(remote, sizeof remote);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+    rmec_robot_stop_input(ports);
+    return 0;
+}
+
 static int test_permanent_startup_error(void)
 {
     CHECK(rmec_wheeled_robot_create_task());
@@ -697,7 +747,8 @@ int main(void)
     if (test_profiles_and_dbus() || test_referee_gaps() || test_referee_vectors_and_backlog() ||
         test_runtime_recovery() || test_stop_and_restart()) { return 1; }
     rmec_robot_stop_input(ports);
-    return test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
+    return test_disarm_in_dbus_batch() || test_startup_retries(1U, false) ||
+           test_startup_retries(2U, false) ||
            test_startup_retries(3U, false) || test_startup_retries(0U, true) ||
            test_permanent_startup_error();
 }
