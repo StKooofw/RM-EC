@@ -15,17 +15,36 @@ static unsigned int id, mask, mode, format, global_reject, started, tx_count;
 static rmec_can_frame_t wire;
 static bool pending;
 static bool loss_on_pop;
+static bool fail_controller_init;
+#if defined(RMEC_DM_LISTEN) && !defined(RMEC_CAN_BENCH_BOARD_C)
+static uint32_t simulated_tick;
+#endif
 
-void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *config) { gpio->value = config->Pin; }
-uint32_t HAL_RCC_GetPCLK1Freq(void) { return 42000000U; }
-uint32_t HAL_GetTick(void) { return 0; }
+void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *config)
+{
+    gpio->value = config->Pin;
+}
+uint32_t HAL_RCC_GetPCLK1Freq(void)
+{
+    return 42000000U;
+}
+uint32_t HAL_GetTick(void)
+{
+#if defined(RMEC_DM_LISTEN) && !defined(RMEC_CAN_BENCH_BOARD_C)
+    return simulated_tick++;
+#else
+    return 0;
+#endif
+}
 
 #ifdef RMEC_CAN_BENCH_BOARD_C
 int HAL_CAN_Init(CAN_HandleTypeDef *can)
 {
     mode = can->Init.Mode;
-    return mock_gpio.value == GPIO_PIN_0 && (CAN1->MCR & CAN_MCR_INRQ) != 0U &&
-           (CAN1->MCR & CAN_MCR_SLEEP) == 0U ? HAL_OK : 1;
+    return !fail_controller_init && mock_gpio.value == GPIO_PIN_0 &&
+                   (CAN1->MCR & CAN_MCR_INRQ) != 0U && (CAN1->MCR & CAN_MCR_SLEEP) == 0U
+               ? HAL_OK
+               : 1;
 }
 int HAL_CAN_ConfigFilter(CAN_HandleTypeDef *can, CAN_FilterTypeDef *filter)
 {
@@ -50,9 +69,19 @@ void mock_write(volatile uint32_t *reg, uint32_t value)
 uint32_t HAL_CAN_GetTxMailboxesFreeLevel(CAN_HandleTypeDef *can) { (void)can; return 3; }
 int HAL_CAN_AddTxMessage(CAN_HandleTypeDef *can, CAN_TxHeaderTypeDef *header, uint8_t *data, uint32_t *mailbox)
 { (void)can; (void)header; (void)data; (void)mailbox; ++tx_count; return HAL_OK; }
-int HAL_CAN_AbortTxRequest(CAN_HandleTypeDef *can, uint32_t value) { (void)can; (void)value; return HAL_OK; }
+int HAL_CAN_AbortTxRequest(CAN_HandleTypeDef *can, uint32_t value)
+{
+    (void)can;
+    (void)value;
+    return HAL_OK;
+}
 #else
-int HAL_FDCAN_Init(FDCAN_HandleTypeDef *can) { mode = can->Init.Mode; format = can->Init.FrameFormat == FDCAN_FRAME_CLASSIC; return HAL_OK; }
+int HAL_FDCAN_Init(FDCAN_HandleTypeDef *can)
+{
+    mode = can->Init.Mode;
+    format = can->Init.FrameFormat == FDCAN_FRAME_CLASSIC;
+    return fail_controller_init ? 1 : HAL_OK;
+}
 int HAL_FDCAN_ConfigFilter(FDCAN_HandleTypeDef *can, FDCAN_FilterTypeDef *filter)
 {
     (void)can;
@@ -106,24 +135,47 @@ int main(void)
 #ifdef RMEC_DM_LISTEN
     const rmec_dm_config_t config = {0x31, 0x19, 12.5f, 45.0f, 18.0f, 20};
     rmec_dm_listen_t bench;
+    const uint32_t baseline = UINT32_MAX - 12U;
     CHECK(can->start == NULL && can->send == NULL && can->cancel_tx == NULL);
     CHECK(can->start_listen(0x800) == RMEC_ERROR_INVALID_PARAM && started == 0);
-    CHECK(rmec_dm_listen_start(&bench, can, &config) == RMEC_OK && started == 1);
+    rmec_dm_config_t invalid_config = config;
+    invalid_config.feedback_timeout_ms = 0U;
+    CHECK(rmec_dm_listen_start(&bench, can, &invalid_config, baseline) ==
+              RMEC_ERROR_INVALID_PARAM &&
+          started == 0);
+#ifndef RMEC_CAN_BENCH_BOARD_C
+    mock_regs.CR &= ~RCC_CR_HSERDY;
+    CHECK(rmec_dm_listen_start(&bench, can, &config, baseline) == RMEC_ERROR_TIMEOUT);
+    CHECK(simulated_tick == 101U && started == 0U && mode == 0U && mock_gpio.value == 0U);
+    CHECK(!bench.supervision.initialized);
+    mock_regs.CR |= RCC_CR_HSERDY;
+#endif
+    fail_controller_init = true;
+    CHECK(rmec_dm_listen_start(&bench, can, &config, baseline) == RMEC_ERROR_HARDWARE);
+    CHECK(!bench.supervision.initialized && bench.start_status == RMEC_ERROR_HARDWARE &&
+          started == 0);
+    fail_controller_init = false;
+    CHECK(rmec_dm_listen_start(&bench, can, &config, baseline) == RMEC_OK && started == 1);
     CHECK(id == 0x19 && mask == 0x7ff && mock_gpio.value == GPIO_PIN_0 && mode == 1);
     inject(0x201, 8);
-    const uint32_t baseline = UINT32_MAX - 12U;
     rmec_dm_listen_step(&bench, can, baseline);
     CHECK(bench.accepted == 0 && !bench.motor.online);
+    CHECK(bench.supervision_state.state == RMEC_MOTOR_SUPERVISION_WAITING);
     inject(0x19, 8);
     rmec_dm_listen_step(&bench, can, UINT32_MAX - 9U);
     CHECK(bench.accepted == 1 && bench.motor.online && !bench.motor.enabled);
+    CHECK(bench.supervision_state.state == RMEC_MOTOR_SUPERVISION_ONLINE &&
+          bench.supervision_state.last_valid_sample_ms == baseline);
     CHECK(bench.motor.feedback.time_ms == baseline);
     CHECK(bench.motor.feedback.position_rad == 12.5f && bench.motor.feedback.torque_nm == 18.0f);
     inject(0x19, 7);
     rmec_dm_listen_step(&bench, can, 0);
     CHECK(bench.rejected == 1 && bench.motor.online);
+    CHECK(bench.supervision_state.state == RMEC_MOTOR_SUPERVISION_ONLINE);
     rmec_dm_listen_step(&bench, can, 10);
     CHECK(bench.rejected == 1 && !bench.motor.online && tx_count == 0);
+    CHECK(bench.supervision_state.state == RMEC_MOTOR_SUPERVISION_OFFLINE &&
+          bench.supervision_state.reason == RMEC_MOTOR_SUPERVISION_FEEDBACK_TIMEOUT);
     /* One frame reached FIFO just after the previous sweep, then the source
      * stopped while the task was delayed beyond the feedback deadline. */
     inject(0x19, 8);
@@ -134,7 +186,27 @@ int main(void)
     CHECK(!bench.motor.online);
     inject(0x19, 8);
     rmec_dm_listen_step(&bench, can, 32);
-    CHECK(bench.accepted == 2 && bench.motor.online && !bench.motor.enabled && bench.motor.feedback.time_ms == 31);
+    CHECK(bench.accepted == 2 && bench.motor.online && !bench.motor.enabled &&
+          bench.motor.feedback.time_ms == 31);
+    loss_on_pop = true;
+    inject(0x19, 8);
+    rmec_dm_listen_step(&bench, can, 33);
+    CHECK(bench.bus_errors == 1 && !bench.motor.online &&
+          bench.supervision_state.state == RMEC_MOTOR_SUPERVISION_OFFLINE &&
+          bench.supervision_state.reason == RMEC_MOTOR_SUPERVISION_TRANSPORT_LOST);
+    rmec_dm_listen_step(&bench, can, 34);
+    CHECK(!bench.motor.online && bench.supervision_state.state == RMEC_MOTOR_SUPERVISION_OFFLINE);
+    inject(0x19, 8);
+    rmec_dm_listen_step(&bench, can, 35);
+    CHECK(bench.accepted == 2 && bench.motor.feedback.time_ms == 31 &&
+          bench.supervision_state.state == RMEC_MOTOR_SUPERVISION_OFFLINE);
+    rmec_dm_listen_step(&bench, can, 36);
+    inject(0x19, 8);
+    rmec_dm_listen_step(&bench, can, 37);
+    CHECK(bench.accepted == 3 && bench.motor.online && !bench.motor.enabled &&
+          bench.motor.feedback.time_ms == 36 &&
+          bench.supervision_state.state == RMEC_MOTOR_SUPERVISION_ONLINE &&
+          bench.supervision_state.last_valid_sample_ms == 36);
 #else
     CHECK(can->start(true) == RMEC_OK && started == 1 && can->start_listen == NULL);
     CHECK(id == 0x200 && mask == 0x7f0 && mock_gpio.value == (GPIO_PIN_0 | GPIO_PIN_1) && mode == 1);

@@ -151,3 +151,23 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。两板 Tick、UART 和 PWM 的 Timer 所有权各自明确。Board C 的 UART V1 读 HAL TIM7 时基，RGB PWM 使用 TIM5 三个通道。MC02 的 UART V1 私有 TIM5、HAL TIM23 与 PWM TIM12 具有各自的配置和释放约束。本包使用已注册的 `RMEC_ADC_BENCH` 诊断入口。
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
+### Issue #13 DM listen consumer supervision
+
+基线为 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。两板只收达妙监听路径接入通用 Motor Supervision。一个监听任务拥有 `rmec_dm_motor_t`、CAN RX 时效收集器和监督实例。普通、可信 FIFO 空边界不清除在线状态。超时与接收错误使用监督原因和恢复屏障。反馈先在静态 motor 副本中解码，只有监督服务接受可信 FIFO 时标后才提交状态。该目标不具备 CAN 发送端口，监听路径仍静默。
+
+Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc02_dm` **2/2** 通过，覆盖静默精确过滤、启动/监督初始化失败清理、在线反馈、普通空 FIFO、反馈超时、接收错误、旧批次拒绝及恢复后新样本。两板 DM-listen Debug/Release ARM 镜像构建 **4/4**，并对账 ELF/MAP/HEX 及监督符号。profile 与 preset 显式采用参数为 `49/25`、量程 `12.5/45/18`、超时 20 ms 的软件测试夹具，该值不代表实际达妙设备配置。GNU Arm 13.3.1 的 hard-float 目标选项从对应固件继承到 supervision 静态库。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。实现提交 `2cd4d7cba3ccb1298399bca1dcc4826d8eb5ac50` 经两个独立证据提交后，首次推送到 `feature/dm-listen-supervision` 的 head 为 `e3eb24ad111ad7b408edac1dae9d4e456e8ed987`。关联 [PR #70](https://github.com/StKooofw/RM-EC/pull/70)、Issue #13。该 head Push Actions [31/31](https://github.com/StKooofw/RM-EC/actions/runs/46815326113) 与 PR Actions [31/31](https://github.com/StKooofw/RM-EC/actions/runs/46815426859) 均通过。独立复审待完成。干净源码包以实现提交为基准，SHA-256 `4ac0b8a12673099793c4af9a6827096a7c2a606dc9f2e579ef2b301ca2d334a5`，500 archive members，Host 155/155、标准 ARM release matrix 10/10。 |
+
+针对独立审查发现的 P2，`rmec_can_bench_create_task` 现在先创建静态 listener 任务，再在应用创建回调、调度器启动之前同步初始化监听。初始化错误返回 false，沿用 System Core 应用创建失败出口；RTOS 启动失败路径不会启动调度器，listener 循环不会运行。CAN 任务创建失败时不会调用 listener 初始化。修复提交 `b1c7edec6dc972f6e1357fff7cf52b6b88f2c443` 新增应用回调 Host 用例覆盖任务创建失败、CAN listener 硬件启动失败及成功启动。Host CTest **156/156**，工程 Python **32/32**，RA-03g UART 证据回归 **8/8**，生成配置及 628 个 System Core profile 检查通过。两板 DM-listener Debug/Release ARM clean build **4/4**，warnings **0**；四份 ELF/MAP/HEX 通过板卡地址/扇区检查，HEX 与 ELF 独立重导字节一致。原始构建日志和产物摘要保存在外置证据目录 `rmec-pr70-listener-start-arm`。
+
+该修复 SHA 的 Push Actions [46897812115](https://github.com/StKooofw/RM-EC/actions/runs/46897812115) 与 PR Actions [46897827683](https://github.com/StKooofw/RM-EC/actions/runs/46897827683) 均在 runner 分配前终止，30 个作业零步骤，远端 CI **未运行**，不能判为通过。修复后的独立审查待完成。PR #70 仍 OPEN，未合并。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。
+
+独立复审发现上述同步方案会在调度器启动前屏蔽 H7 TIM23 中断，HSE 等待因 HAL Tick 停滞而无法超时。该方案已由 `324d750e02d20d7eb53074c75dcdf92f1c12c6aa` 替代。后续修订保留任务内初始化，并将自动重试限制到 H7 在配置 FDCAN 前返回的 HSE 就绪超时，退避 100 ms。其他失败保留 `start_status`，任务进入长延时休眠。Host 回归在同一次任务派发中观察超时、退避和恢复后首次接收，并验证部分初始化可能发生的硬件错误不会触发重试。H7 CAN 后端替身验证了 HSE 超时在控制器初始化前返回。新增测试已纳入源码包清单。最终候选同 SHA 的远端验证以 PR #70 检查为准，实板 **HARDWARE VERIFICATION PENDING**，Issue #18 写入 **BLOCKED**。
+
+
+### 2026-12-02 PR #69/#70 Motor 软件集成候选复审
+
+PR #69 的实现提交 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad` 及文档审计 head `eef61a82673244203a583e897e5400669794a9db` 均已独立复审通过。最新 head Push/PR Actions `46820891848` / `46820898225` 均 29/29。PR #69 仍 OPEN，未合并。
+
+PR #70 的双板达妙只收监听实现具有 Host CTest 155/155、listener Host 2/2、工程 Python 32/32、RA-03g UART 8/8 和 listener Debug/Release ARM 4/4 证据。独立复审通过的最新审查快照 `676946a4b8e3c42ea9369fba2cca725f8120f7f7` 的 Push/PR Actions `46824000228` / `46824006391` 均 31/31。该消费者无 CAN 发送接口，真实对端仍 **NOT TESTED**，Issue #18 Flash 写入仍 **BLOCKED**。
+
+PR #69/#70 的真实代码范围独立，合成集成时 `docs/architecture/architecture-gap-analysis.md`、`docs/architecture/capability-matrix.md`、`docs/architecture/execution-log.md`、`docs/architecture/roadmap.md` 和 `docs/development/project-status.md` 出现文本冲突。冲突仅限共享状态文档，候选集成记录为本地验证，未推送、未合并。GitHub 非作者审查和团队合并门禁仍未满足，因此 `develop` 保持 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。Board C 与 DM-MC02 实板均 **NOT TESTED**。

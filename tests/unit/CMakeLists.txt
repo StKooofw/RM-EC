@@ -412,7 +412,7 @@ function(add_can_filter_test board platform profile)
         "${PROJECT_SOURCE_DIR}/bsp/${board}/${board}_can.c"
         "${PROJECT_SOURCE_DIR}/platform/${platform}/firmware/${platform}_can.c")
     target_include_directories(${target} PRIVATE can_filter_mock "${PROJECT_SOURCE_DIR}/application/can_bench")
-    target_link_libraries(${target} PRIVATE rmec_dm_motor)
+    target_link_libraries(${target} PRIVATE rmec_dm_motor rmec_motor_supervision)
     target_compile_definitions(${target} PRIVATE ${ARGN})
     add_test(NAME ${target} COMMAND ${target})
 endfunction()
@@ -420,6 +420,26 @@ add_can_filter_test(board_c stm32f407 dji RMEC_CAN_BENCH_BOARD_C)
 add_can_filter_test(board_c stm32f407 dm RMEC_CAN_BENCH_BOARD_C RMEC_DM_LISTEN)
 add_can_filter_test(dmmc02 stm32h7 dji)
 add_can_filter_test(dmmc02 stm32h7 dm RMEC_DM_LISTEN)
+
+add_executable(rmec_dm_listen_task_start_test
+    ra04_can/dm_listen_task_start_test.c
+    "${PROJECT_SOURCE_DIR}/application/can_bench/assembly.c"
+    "${PROJECT_SOURCE_DIR}/application/can_bench/dm_listen.c"
+    "${PROJECT_SOURCE_DIR}/application/can_bench/dm_listen_task.c")
+target_include_directories(rmec_dm_listen_task_start_test PRIVATE
+    ra04_can/task_mock "${PROJECT_SOURCE_DIR}/application/can_bench")
+target_compile_definitions(rmec_dm_listen_task_start_test PRIVATE
+    RMEC_CAN_BENCH_BOARD_C RMEC_DM_COMMAND_ID=49 RMEC_DM_FEEDBACK_ID=25
+    RMEC_DM_POSITION_MAX=12.5 RMEC_DM_VELOCITY_MAX=45 RMEC_DM_TORQUE_MAX=18
+    RMEC_DM_TIMEOUT_MS=20)
+target_link_libraries(rmec_dm_listen_task_start_test PRIVATE rmec_dm_motor rmec_motor_supervision)
+if(MSVC)
+    target_compile_options(rmec_dm_listen_task_start_test PRIVATE /W4 /WX)
+else()
+    target_compile_options(rmec_dm_listen_task_start_test PRIVATE -Wall -Wextra -Werror)
+endif()
+add_test(NAME rmec_dm_listen_task_start COMMAND rmec_dm_listen_task_start_test)
+set_tests_properties(rmec_dm_listen_task_start rmec_can_filter_dmmc02_dm PROPERTIES TIMEOUT 5)
 
 foreach(ra04_suite IN ITEMS ra04_can ra04_rs485)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${ra04_suite}/CMakeLists.txt")
