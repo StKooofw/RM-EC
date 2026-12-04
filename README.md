@@ -111,7 +111,7 @@ python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/te
 
 Use `python tools/team/engineering.py timeline capture.txt` for the six hexadecimal columns emitted by the diagnostic UART. The result keeps capture order and raw board millisecond values. The optional `drop`, `recover` and `timeout` lines carry externally observed counters or events, followed by decimal milliseconds and the observed value. UART fault lines alone cannot establish those events. Set `ARM_GNU_TOOLCHAIN_BIN` before rebuilding. The source archive includes a version manifest and file digests. Review the manifest before sharing a working-tree candidate.
 
-For a fast source-archive check from an empty directory, use `python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/team/unpacked-host --host-only`. This configures and builds `host-debug` and requires CTest to run at least one test. Use the full rebuild above to verify both boards before release.
+For a fast source-archive check from an empty directory, use `python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/team/unpacked-host --host-only`. This configures and builds `host-debug` and requires CTest to run at least one test. The full rebuild checks the ELF, MAP and HEX for each ARM configuration, re-exports the HEX using the build's `objcopy`, and requires an exact byte match.
 
 For a team release candidate, set `$sha` to the reviewed full Git commit from the handoff record. Run both commands from a checkout that has fetched that commit.
 
