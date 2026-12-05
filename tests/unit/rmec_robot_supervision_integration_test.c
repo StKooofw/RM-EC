@@ -37,7 +37,7 @@ static bool observation_only;
 static bool fail_task_create;
 static unsigned int task_create_calls;
 static bool recover_can_start, recover_can_runtime, fault_during_tx;
-static bool unconfirmed_zero;
+static bool unconfirmed_zero, restart_timeout;
 static bool inject_cancel_overrun, inject_service_overrun, cancel_overrun_seen;
 static enum { NO_INPUT_TIMEOUT, REMOTE_TIMEOUT, REFEREE_STATE_TIMEOUT, REFEREE_POWER_TIMEOUT } late_input;
 static unsigned int isolation_calls;
@@ -89,9 +89,14 @@ static rmec_status_t start(void *context, const rmec_can_config_t *profile) {
   const void *owner = atomic_load(&claim.owner);
   CHECK(rmec_robot_arm == 0U && owner != NULL);
   if (recover_can_runtime && can_starts != 0U) {
-    CHECK(can_starts == 1U && cycle == 13U && input_starts == 1U);
-    CHECK(owner == initial_owner && isolation_calls == 3U);
-    CHECK(!pending_nonzero);
+    CHECK(owner == initial_owner && input_starts == 1U && !pending_nonzero);
+    if (restart_timeout && can_starts == 1U) {
+      CHECK(cycle == 10U && isolation_calls == 2U);
+      ++can_starts;
+      return RMEC_ERROR_TIMEOUT;
+    }
+    CHECK(can_starts == (restart_timeout ? 2U : 1U));
+    CHECK(cycle == 13U && isolation_calls == 3U);
     controller_tx = RMEC_CAN_HW_PENDING;
     ++can_starts;
     return RMEC_OK;
@@ -206,11 +211,16 @@ static bool quiesce(void *context) {
   if (recover_can_runtime) {
     CHECK(atomic_load(&claim.owner) == initial_owner);
     ++isolation_calls;
+    if (restart_timeout && isolation_calls == 3U) {
+      /* The failed start is quiesced in the same retry, with no TX pending. */
+      CHECK(cycle == 10U && can_starts == 2U && !pending_nonzero);
+      return true;
+    }
     CHECK((isolation_calls == 1U && cycle == 6U) ||
           (isolation_calls == 2U && cycle == 10U) ||
           (isolation_calls == 3U && cycle == 13U));
     CHECK(pending_nonzero == !silent);
-    if (isolation_calls < 3U) {
+    if (isolation_calls < (restart_timeout ? 2U : 3U)) {
       return false;
     }
     pending_nonzero = false;
@@ -325,8 +335,14 @@ static void delay(uint32_t ms) {
         }
       }
       CHECK(rmec_robot_can_generation == (cycle < 13U ? 1U : 2U));
-      CHECK(rmec_robot_can_status == (cycle < 13U ? RMEC_ERROR_HARDWARE : RMEC_OK));
-      CHECK(rmec_robot_can_last_fault == RMEC_CAN_BUS_OFF);
+      const bool start_failed = restart_timeout && cycle >= 10U;
+      const rmec_status_t status = start_failed ? RMEC_ERROR_TIMEOUT : RMEC_ERROR_HARDWARE;
+      CHECK(rmec_robot_can_status == (cycle < 13U ? status : RMEC_OK));
+      CHECK(rmec_robot_can_last_fault == (start_failed ? RMEC_CAN_START_FAILED : RMEC_CAN_BUS_OFF));
+      if (restart_timeout && cycle >= 10U && cycle < 13U) {
+        CHECK(can_starts == 2U && sent_count == 6U);
+        CHECK(atomic_load(&claim.owner) == initial_owner);
+      }
     }
     if (++cycle == CYCLE_COUNT) {
       longjmp(finished, 1);
@@ -536,7 +552,8 @@ int main(int argc, char **argv) {
   recover_can_start = strcmp(argv[1], "start-retry") == 0;
   fault_during_tx = strcmp(argv[1], "runtime-tx-fault") == 0;
   unconfirmed_zero = strcmp(argv[1], "runtime-unconfirmed-zero") == 0;
-  recover_can_runtime = fault_during_tx || unconfirmed_zero ||
+  restart_timeout = strcmp(argv[1], "runtime-restart-timeout") == 0;
+  recover_can_runtime = fault_during_tx || unconfirmed_zero || restart_timeout ||
                         strcmp(argv[1], "runtime-recovery") == 0 ||
                         strcmp(argv[1], "runtime-silent") == 0;
   if (recover_can_runtime) {
@@ -612,7 +629,8 @@ int main(int argc, char **argv) {
   CHECK(cycle == CYCLE_COUNT);
   CHECK(input_starts == 1U);
   if (recover_can_runtime) {
-    CHECK(can_starts == 2U && isolation_calls == 3U && cancel_count == 0U);
+    CHECK(can_starts == (restart_timeout ? 3U : 2U));
+    CHECK(isolation_calls == 3U && cancel_count == 0U);
     if (silent) {
       CHECK(sent_count == 0U && rmec_robot_arm == 0U);
     } else {
