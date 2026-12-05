@@ -104,7 +104,7 @@ dump binary memory trial1-before-a.bin (char *)&rmec_rs485_bench_observation (ch
 dump binary memory trial1-before-b.bin (char *)&rmec_rs485_bench_observation (char *)(&rmec_rs485_bench_observation + 1)
 ```
 
-按试次编号和实际采集顺序拼接各个原始二进制转储。普通试次依次为 `before`、`after`，恢复试次依次为 `after_restart`、`before`、`after`。每个检查点的两份转储均须早于下一检查点的第一份转储。板端 JSON 顶层填写 `"snapshot_size": 108`。每项 `snapshot_reads` 以检查点名为键，值为两份转储在拼接文件中的字节起点，例如 `"before": [0, 108]`。工具检查窗内和跨窗顺序、复读字节一致性，以及解析字段与 JSON 的一致性。原始转储和会话日志提供独立采集的出处。两份相同字节只能证明观察到一致读数，无法建立原子快照。
+按试次编号和实际采集顺序拼接各个原始二进制转储。普通试次依次为 `before`、`after`，恢复试次依次为 `after_restart`、`before`、`after`。每个检查点的两份转储均须早于下一检查点的第一份转储。板端 JSON 顶层填写 `"snapshot_size": 108`。每项 `snapshot_reads` 以检查点名为键，值为两份转储在拼接文件中的字节起点，例如 `"before": [0, 108]`。工具检查窗内和跨窗顺序、复读字节一致性，以及解析字段与 JSON 的一致性。拼接文件只包含本轮索引的检查点转储。未索引的字节区间会在 `unassigned_board_byte_ranges` 中按零基起点及不含终点的形式报告，会话判为 `MISMATCH`。原始转储和会话日志提供独立采集的出处。两份相同字节只能证明观察到一致读数，无法建立原子快照。
 
 ```powershell
 python tools/team/rs485_p4_audit.py board-windows.json peer-windows.json --board-raw gdb-observation-reads.bin --peer-raw peer-capture.log > audit.json
