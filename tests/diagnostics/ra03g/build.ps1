@@ -1,7 +1,9 @@
 param(
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')]
     [string]$OutputName = 'ra03g-build',
-    [int]$Parallel = 4
+    [int]$Parallel = 4,
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Debug'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,10 +23,11 @@ try {
         cmake -P "tools/setup/$setup.cmake" *> "$output/$setup.log"
         if ($LASTEXITCODE) { throw "Dependency setup failed: $output/$setup.log" }
     }
+    $mode = $Configuration.ToLowerInvariant()
     $presets = [ordered]@{
-        'f407-robot-debug' = @('board_c', 'platform/stm32f407/firmware/rmec_board_c_rtos_robot')
-        'dmmc02-robot-debug' = @('dmmc02', 'rmec_dmmc02_rtos_robot')
-        'dmmc02-robot-referee-921600-debug' = @('dmmc02', 'rmec_dmmc02_rtos_robot')
+        "f407-robot-$mode" = @('board_c', 'platform/stm32f407/firmware/rmec_board_c_rtos_robot')
+        "dmmc02-robot-$mode" = @('dmmc02', 'rmec_dmmc02_rtos_robot')
+        "dmmc02-robot-referee-921600-$mode" = @('dmmc02', 'rmec_dmmc02_rtos_robot')
     }
     # External interrupt numbers from the pinned CMSIS device headers.
     $irqs = @{

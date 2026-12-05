@@ -1,5 +1,17 @@
 # RA-03g UART 离线对账
 
+## 构建采证固件
+
+在仓库根目录运行以下命令生成 Board C、DM-MC02 默认速率和 DM-MC02 921600 的 Release 采证固件。脚本也支持默认的 Debug 配置。
+
+```powershell
+pwsh -File tests/diagnostics/ra03g/build.ps1 -Configuration Release -OutputName ra03g-release
+```
+
+Release 采证 ELF 在 UART 探针源文件中保留 `ra03g_capture` 调试类型。选择同一构建目录的 ELF、MAP、HEX，并记录脚本输出的 SHA-256、Flash 地址范围、向量和缓冲区核对结果。现场按对应的 [UART 验收矩阵](../../../docs/development/uart-bench-validation.md#issue-14-验收矩阵)执行。MC02 写入按 Issue #18 准入。
+
+## 离线对账
+
 `replay.py` 生成合成回放字节。`reconcile.py` 对账一次稳定接收窗口，读取线端解码出的原始字节和窗口前后两份 `ra03g_capture` JSON 摘录，输出输入路径及 SHA-256、期望值、实测差值和差异字段。
 
 开始前先排空旧数据。裁判窗口应从完整帧边界开始和结束，并保证解析器起始对齐。结束发送并排空后再取结束快照。同一窗口的两份快照使用唯一且相同的 `window` 标识，并保留原始调试器读数。按顺序读取 `ra03g_capture_sequence`、`ra03g_capture`、`ra03g_capture_sequence`，逐值抄录。如两次序号不同或为奇数，重取该快照。确保两份快照来自同一板卡、同次启动和同一 UART 运行代次。
