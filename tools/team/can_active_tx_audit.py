@@ -218,6 +218,9 @@ def audit(analyzer_path, peer_path, board_path, raw_analyzer_path, raw_peer_path
             failures.append("named peer must receive exactly one matching frame")
         elif peer_frames[0]["elapsed_us"] < attempts[0]["elapsed_us"]:
             failures.append("peer receive precedes the first transmit attempt")
+        elif (dominant == 1 and attempts[-1]["ack_slot"] == "dominant"
+              and peer_frames[0]["elapsed_us"] < attempts[-1]["elapsed_us"]):
+            failures.append("peer receive precedes the acknowledged transmit attempt")
         if peer_frames and peer_frames[0]["data"] != analyzer_frames[0]:
             failures.append("peer receive bytes differ from the line-analyzer request")
     else:

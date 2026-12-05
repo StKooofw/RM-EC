@@ -76,12 +76,12 @@ class ActiveTxAuditTests(unittest.TestCase):
                                  "id_format": "standard", "frame_type": "data", "dlc": 8,
                                  "data_hex": data.hex(), "ack_slot": ack})
 
-    def write_peer(self, frames):
+    def write_peer(self, frames, first_us=200):
         with self.peer.open("w", encoding="utf-8", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=PEER_COLUMNS, lineterminator="\n")
             writer.writeheader()
             for index, data in enumerate(frames, start=1):
-                writer.writerow({"elapsed_us": 200 + index * 10, "origin": "peer-adapter-a", "can_id": "0x6a0",
+                writer.writerow({"elapsed_us": first_us + index * 10, "origin": "peer-adapter-a", "can_id": "0x6a0",
                                  "id_format": "standard", "frame_type": "data", "dlc": len(data),
                                  "data_hex": data.hex()})
 
@@ -102,10 +102,19 @@ class ActiveTxAuditTests(unittest.TestCase):
 
     def test_retransmissions_require_one_dominant_slot_and_one_peer_receive(self):
         self.write_analyzer([("recessive", frame(), 200), ("dominant", frame(), 300)])
+        for receive_us in (300, 310):
+            with self.subTest(receive_us=receive_us):
+                self.write_peer([frame()], first_us=receive_us - 10)
+                result = self.run_audit()
+                self.assertTrue(result["passed"])
+                self.assertEqual(result["analyzer_attempts"], 2)
+                self.assertEqual(result["dominant_ack_slots"], 1)
+
+    def test_rejects_peer_receipt_from_before_acknowledged_attempt(self):
+        self.write_analyzer([("recessive", frame(), 200), ("dominant", frame(), 300)])
         result = self.run_audit()
-        self.assertTrue(result["passed"])
-        self.assertEqual(result["analyzer_attempts"], 2)
-        self.assertEqual(result["dominant_ack_slots"], 1)
+        self.assertFalse(result["passed"])
+        self.assertIn("peer receive precedes the acknowledged transmit attempt", result["failures"])
 
     def test_rejects_retransmission_after_acknowledged_attempt(self):
         self.write_analyzer([("dominant", frame(), 200), ("recessive", frame(), 300)])
