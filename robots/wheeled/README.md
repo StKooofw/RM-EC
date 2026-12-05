@@ -4,7 +4,9 @@
 
 正式应用另有 `f407-robot-release` 和 `dmmc02-robot-release`。产物分别为 `rmec_board_c_rtos_robot.elf` 和 `rmec_dmmc02_rtos_robot.elf`，对应目录同时生成 MAP 和 HEX。板端 RTOS 调用 `rmec_wheeled_robot_create_task`，由装配把板级输入端口和整机参数交给 `rmec_robot_create_task`。
 
-控制任务在调度器运行后启动 CAN。`rmec_robot_can_status` 在完成启动前报告未就绪或实际启动错误。MC02 在配置 FDCAN 前发生的 HSE 就绪超时按 100 ms 退避重试。资源占用、HAL 初始化和配置错误进入停用等待，修正原因后复位。CAN 和反馈监督就绪后才启动 UART 输入并进入控制循环。启动过程中清除的输出授权必须重新提出，控制循环仍要求新的有效输入和反馈。该改动的实板结果为 **HARDWARE VERIFICATION PENDING**，运行期 Bus-Off 线侧验收另列。
+控制任务在调度器运行后独占 CAN 实例。`rmec_robot_can_status` 报告控制器启动或恢复结果，`rmec_robot_can_generation` 记录成功启动的代次，`rmec_robot_can_last_fault` 保留最近观测到的实例故障。初次启动超时且已确认隔离时按 100 ms 退避重试。资源占用、其他硬件初始化错误及配置错误保持停用。CAN 和反馈监督就绪后启动 UART 输入。
+
+运行期控制器故障撤销使能并清除反馈的有效边界。任务按至少 100 ms 间隔尝试恢复。成功隔离后取走旧发送终态，再释放并用同一实例重新认领和启动。FIFO 溢出按接收重同步处理。主动模式下，每个配置的发送组须取得该代次安全帧的控制器终态和总线 ACK。恢复输出还需可信空 FIFO 边界后的新反馈、有效输入和新的显式使能。实板状态为 **HARDWARE VERIFICATION PENDING**。
 
 | 用途 | Board C | DM-MC02 |
 |---|---|---|
@@ -23,4 +25,4 @@ DJI 反馈字段提取适配自 HNUYueLuRM/basic_framework `c1394f37123a36f58a02
 
 ## 装配选项
 
-正式 preset 使用 `robots/wheeled/assembly.c` 的台架配置。轮序为左前、右前、左后、右后。用独立构建目录配置 `-DRMEC_ROBOT_FIXTURE=ON` 可启用第二套合成验收夹具。夹具使用 ID `7, 2, 5, 4`、方向 `− + + −`、80 mm 半径、210 mm 半轴距、190 mm 半轮距和 12:1 减速比。夹具仅供软件验收，实际接线与实物尺寸应从装配记录取得。跨组装配按成功入队交替调度 `0x200` 和 `0x1FF`。默认镜像静默监听。
+正式 preset 使用 `robots/wheeled/assembly.c` 的台架配置。轮序为左前、右前、左后、右后。用独立构建目录配置 `-DRMEC_ROBOT_FIXTURE=ON` 可启用第二套合成验收夹具。夹具使用 ID `7, 2, 5, 4`、方向 `− + + −`、80 mm 半径、210 mm 半轴距、190 mm 半轮距和 12:1 减速比。实际接线与实物尺寸应从装配记录取得。跨组装配在上个票据终态取回后轮转 `0x200` 和 `0x1FF`，每组发送确认时限为 20 ms。默认镜像静默监听。

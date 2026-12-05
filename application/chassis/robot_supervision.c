@@ -72,12 +72,39 @@ static void accept_batch(rmec_motor_supervision_t *supervision,
     }
 }
 
+static rmec_status_t collect(rmec_can_instance_t *can, rmec_can_rx_t *rx,
+                             rmec_can_rx_batch_t *batch, uint32_t now) {
+  const bool trusted =
+      rx->empty_seen && now - rx->empty_ms < RMEC_ROBOT_FEEDBACK_TIMEOUT_MS;
+  batch->stamp = rx->empty_ms;
+  batch->count = 0;
+  rx->empty_seen = false;
+  for (unsigned int i = 0; i <= RMEC_CAN_RX_BATCH_LIMIT; ++i) {
+    rmec_can_rx_result_t sample;
+    const rmec_status_t status = rmec_can_instance_receive(can, &sample);
+    if (status == RMEC_ERROR_BUSY) {
+      rx->empty_ms = now;
+      rx->empty_seen = true;
+      batch->count = trusted ? i : 0;
+      return trusted ? RMEC_OK : RMEC_ERROR_NOT_INITIALIZED;
+    }
+    /* During resync, the instance uses the same status for an old frame
+     * and its first empty observation. Require a subsequent confirmed BUSY. */
+    if (status != RMEC_OK) {
+      return status;
+    }
+    if (i < RMEC_CAN_RX_BATCH_LIMIT && trusted) {
+      batch->frames[i] = sample.frame;
+    }
+  }
+  return RMEC_ERROR_TIMEOUT;
+}
+
 rmec_status_t rmec_robot_supervision_receive(
     rmec_motor_supervision_t *supervision, rmec_robot_control_t *robot,
-    const rmec_can_port_t *can, rmec_can_rx_t *rx, uint32_t now) {
+    rmec_can_instance_t *can, rmec_can_rx_t *rx, uint32_t now) {
   rmec_can_rx_batch_t batch;
-  const rmec_status_t status =
-      rmec_can_rx_collect(rx, can, now, RMEC_ROBOT_FEEDBACK_TIMEOUT_MS, &batch);
+  const rmec_status_t status = collect(can, rx, &batch, now);
   if (status == RMEC_OK) {
     if (batch.count != 0U) {
       accept_batch(supervision, robot, &batch, now);
