@@ -216,6 +216,24 @@ class P4AuditTest(unittest.TestCase):
         reversed_raw = raw[pair_size:] + raw[:pair_size]
         self.assertEqual(audit(board, peer, reversed_raw)["status"], "MISMATCH")
 
+    def test_unindexed_board_reads_reject_the_session(self):
+        for offset in (0, 108, 216, 432):
+            with self.subTest(offset=offset):
+                board, peer = documents(window(checkpoint(), 1, "echo"))
+                raw = raw_reads(board)
+                extra = raw[:108]
+                raw[offset:offset] = extra
+                reads = board["windows"][0]["snapshot_reads"]
+                for name, pair in reads.items():
+                    reads[name] = [position + len(extra) if position >= offset else position
+                                   for position in pair]
+                report = audit(board, peer, raw)
+                self.assertEqual(report["status"], "MISMATCH")
+                self.assertEqual(report["trials"][0]["status"], "MATCH")
+                self.assertEqual(report["unassigned_board_byte_ranges"], [
+                    {"begin_byte": offset, "end_byte": offset + len(extra)},
+                ])
+
     def test_impossible_terminal_even_with_matching_binary_reads(self):
         board, peer = documents(window(checkpoint(), 1, "echo"))
         board["windows"][0]["after"]["terminal"]["isolation_confirmed"] = True
