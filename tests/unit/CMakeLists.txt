@@ -306,7 +306,7 @@ endif()
 foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent observation-only
     output-overrun active-overrun early-overrun wrap-overrun finish-overrun
     start-retry start-fatal start-busy runtime-recovery runtime-silent runtime-tx-fault
-    runtime-unconfirmed-zero late-remote-timeout late-remote-timeout-rx-overrun
+    runtime-restart-timeout runtime-unconfirmed-zero late-remote-timeout late-remote-timeout-rx-overrun
     late-referee-state-timeout late-referee-power-timeout can-service-rx-overrun create-retry)
     add_test(NAME rmec_robot_supervision_cycle_${scenario}
         COMMAND rmec_robot_supervision_integration_test ${scenario})
