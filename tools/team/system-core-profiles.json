@@ -529,7 +529,7 @@
         "RMEC_CHASSIS_EXAMPLE",
         "RMEC_CPU_PROFILE"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -1226,7 +1226,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_DMMC02_RTOS"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -1301,7 +1301,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_DMMC02_RTOS"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -2992,7 +2992,7 @@
         "RMEC_CHASSIS_EXAMPLE",
         "RMEC_CPU_PROFILE"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
