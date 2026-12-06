@@ -222,6 +222,7 @@ target_include_directories(rmec_chassis_test PRIVATE "${PROJECT_SOURCE_DIR}/appl
     "${PROJECT_SOURCE_DIR}/application/can_bench" "${PROJECT_SOURCE_DIR}/components/dji_motor"
     "${PROJECT_SOURCE_DIR}/components/can" "${PROJECT_SOURCE_DIR}/components/system"
     "${PROJECT_SOURCE_DIR}/middleware/message_center")
+target_link_libraries(rmec_chassis_test PRIVATE rmec_dbus)
 add_test(NAME rmec_robot_command_chassis COMMAND rmec_chassis_test)
 set_tests_properties(rmec_robot_command_chassis PROPERTIES TIMEOUT 5)
 
