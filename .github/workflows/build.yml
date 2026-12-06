@@ -207,6 +207,20 @@ jobs:
             $images = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter "rmec_$($env:RMEC_CHASSIS_BOARD)_rtos_can_bench.elf")
             if ($images.Count -ne 1) { throw "Expected one chassis ELF in $build" }
             $elf = $images[0].FullName
+            $registration = @(Import-Csv -LiteralPath "$build/system-core-registration.tsv" -Delimiter "`t" -ErrorAction Stop)
+            $config = if ($build -eq $release) { 'Release' } else { 'Debug' }
+            if ($registration.Count -ne 1 -or $registration[0].mode -cne 'isolated' -or
+                $registration[0].board -cne $env:RMEC_CHASSIS_BOARD -or $registration[0].config -cne $config -or
+                $registration[0].target -cne $images[0].BaseName -or $registration[0].profile -cnotmatch '^sc-[0-9a-f]{12}$') {
+              throw "Expected isolated chassis runtime registration in $build"
+            }
+            $profile = $registration[0].profile
+            foreach ($stage in 'prelink', 'postlink') {
+              $report = Get-Content -LiteralPath "$build/system-core-gate/$profile-$stage.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+              if ($report.profile -cne $profile -or $report.stage -cne $stage -or $report.target -cne $images[0].BaseName) {
+                throw "Unexpected chassis System Core $stage evidence in $build"
+              }
+            }
             $symbols = & $nm --defined-only $elf
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             foreach ($symbol in 'rmec_dbus_decode', 'rmec_chassis_ingest', 'rmec_chassis_ingest_dbus') {
