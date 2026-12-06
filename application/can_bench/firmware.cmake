@@ -55,6 +55,9 @@ if(RMEC_CHASSIS_EXAMPLE)
     target_include_directories(${bench_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis"
         "${PROJECT_SOURCE_DIR}/middleware/message_center")
     target_sources(${bench_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/components/dbus" "${PROJECT_BINARY_DIR}/components/dbus")
+    target_compile_options(rmec_dbus PRIVATE $<TARGET_PROPERTY:${bench_target},COMPILE_OPTIONS>)
+    target_link_libraries(${bench_target} PRIVATE rmec_dbus)
 endif()
 
 option(RMEC_WHEELED_ROBOT "Use physical DBUS and referee UART input" OFF)
