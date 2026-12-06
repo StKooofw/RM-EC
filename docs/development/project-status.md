@@ -14,7 +14,7 @@
 | #85 `0fb60292d209afae17dcca75346b3ed8bef217bd` | 双板 UART Debug/Release 共 6 套采证构建。新增队列峰值、错误原因、消费暂停和重启统计。解包后 Python 17/17，GDB 用三份 Release ELF 的实际类型验证两种快照格式。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
 | #86 `7a588019ad23b559aea59bae2e2aa3a3287fc94c` | 两板现存镜像十次整扇区只读和运行观察完成，已独立复审。结果覆盖当次现存镜像。 [PR #86](https://github.com/StKooofw/RM-EC/pull/86) |
 
-已归档的单命令离线交接包 `RM-EC-team-handoff-c58da2d.zip` 固定 `c58da2d8c1a6edd421cd42c1c873046a26f3b8ce`，SHA-256 `7e8f8114219acde70805bb3fd242c81b80b43ba97d114e036b4c1d7380eeb792`。本机空目录复建通过 Host 181/181、ARM 20/20，覆盖四套隔离的静默底盘台架。新增主动台架使用 `3c669d1` 专用现场包。团队独立接手回执待取得。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
+已归档的单命令离线交接包 `RM-EC-team-handoff-c58da2d.zip` 固定 `c58da2d8c1a6edd421cd42c1c873046a26f3b8ce`，SHA-256 `7e8f8114219acde70805bb3fd242c81b80b43ba97d114e036b4c1d7380eeb792`。本机空目录复建通过 Host 181/181、ARM 20/20，覆盖四套隔离的静默底盘台架。主动台架使用 `3c669d1` 的 r2 现场包，包含两板 Release 配对符号和邮箱操作。两板原 HEX 未改变，归档成员 53 项及双盘副本通过哈希核验。单笔在途取消的控制器终态待现场采证。团队独立接手回执待取得。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
 
 UART、CAN、P4 补充件与实测条件见[现场索引](HARDWARE_ACCEPTANCE.md#现场包补充件)。实测为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入待实测供电、测点和执行器隔离记录。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
