@@ -144,15 +144,15 @@ Board C 与 MC02 默认速率候选通过 `tests/diagnostics/ra03g/build.ps1` �
 
 110 个成员均通过校验。独立解包后 UART 专项 14/14、CAN 与 RS485 专项 35/35。Board C 的两份 CAN HEX 与已通过三轮静默内环回的 Debug 和 Release 载荷逐字节一致。真实通信、物理 ACK、Bus-Off 和 P4 周转仍为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入继续按 Issue #18 的供电与隔离条件执行。 [组合候选 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47276983373)
 
-当前 `RM-EC-wire-field-6b239a8.zip` 从 `6b239a8ea339f02dde40daf92cb3f41821845648` 重建 15 套 ARM 配置，包含 11 份镜像及四份与 Release HEX 逐字节一致的调试 ELF。与 `2e14459` 对比，三份 UART 与四份 CAN HEX 均有变化，四份 P4 HEX 逐字节一致。新包包含该 SHA 对应的 P4 对账工具。Board C 镜像覆盖 S0/S1，DM-MC02 镜像覆盖 S0。按 `FIELD.md`、`firmware-sha256.csv` 和逐镜像的 `flash.json` 核对现场试次。 [组合 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47399913610)
+当前 `RM-EC-wire-field-6b239a8.zip` 从 `6b239a8ea339f02dde40daf92cb3f41821845648` 重建 15 套 ARM 配置，包含 11 份镜像及四份与 Release HEX 逐字节一致的调试 ELF。与 `2e14459` 对比，三份 UART 与四份 CAN HEX 均有变化，四份 P4 HEX 逐字节一致。该归档保留当时版本的对账工具。新试次的 CAN 命令 3 和 P4 对账按[现场包补充件](#现场包补充件)选用更新后的工具。Board C 镜像覆盖 S0/S1，DM-MC02 镜像覆盖 S0。按 `FIELD.md`、`firmware-sha256.csv` 和逐镜像的 `flash.json` 核对现场试次。 [组合 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47399913610)
 
 ### CAN 恢复采证与 P4 对端对账
 
-现行试次从 `RM-EC-wire-field-6b239a8.zip` 的 `firmware-sha256.csv` 选择对应板卡和 Release 配置，按 `symbols_elf` 加载调试 ELF，并用 `symbols_elf_sha256` 核对文件。使用当前组合包的 `FIELD.md` 采集同试次的稳定快照、对端记录和分析仪原始记录。线侧状态为 **HARDWARE VERIFICATION PENDING**。
+现行试次从 `RM-EC-wire-field-6b239a8.zip` 的 `firmware-sha256.csv` 选择对应板卡和 Release 配置，按 `symbols_elf` 加载调试 ELF，并用 `symbols_elf_sha256` 核对文件。使用组合包的 `FIELD.md` 采集同试次的稳定快照、对端记录和分析仪原始记录。CAN 命令 3 的对账使用 `RM-EC-can-ack-audit-ebb0b09.zip` 中的工具和说明。线侧状态为 **HARDWARE VERIFICATION PENDING**。
 
 历史 FIFO 溢出和 Bus-Off 恢复首帧工装 `RM-EC-can-field-4055313-typed.zip` 固定源码 `40553132f576e6778673886a28c9ea9c85dcfda1`，含两板 Debug/Release 镜像及两份 Release 调试 ELF。历史对账使用该包 `firmware.json` 的 `debugger_elf` 项读取 Release 报告。GDB 已核对 `rx_first_sequence` 与 `recovery_rx_first_ms` 的类型，调试 ELF 重导的两份 HEX 分别与包内 Release 镜像逐字节一致。ZIP SHA-256 为 `84bd92a8cebc82f9bb95b76ff94bf88ed1975ea218412b234b30f5affb2f9238`。[PR #98](https://github.com/StKooofw/RM-EC/pull/98) · [固件源码 Actions 35/35](https://github.com/StKooofw/RM-EC/actions/runs/47305621868)
 
-P4 现场使用当前组合包内的对账工具。历史独立工具归档 `RM-EC-rs485-p4-audit-b92d4a6.zip` 的 SHA-256 为 `bb64970f0776dd09e187fddebd9290503cb098394f2fd2f89d2582ceffd76e24`。故障后的恢复回显须保存 RX-only 重启、重新武装和新回显的板端快照。DE/TC 时序、差分释放与真实对端仍 **HARDWARE VERIFICATION PENDING**，MC02 新镜像写入按 #18 执行。 [PR #93](https://github.com/StKooofw/RM-EC/pull/93)
+P4 现场使用 `RM-EC-wire-field-6b239a8.zip` 的镜像和 `RM-EC-p4-audit-0ad7049.zip` 的对账工具及指南。历史独立工具归档 `RM-EC-rs485-p4-audit-b92d4a6.zip` 的 SHA-256 为 `bb64970f0776dd09e187fddebd9290503cb098394f2fd2f89d2582ceffd76e24`。故障后的恢复回显须保存 RX-only 重启、重新武装和新回显的板端快照。DE/TC 时序、差分释放与真实对端仍 **HARDWARE VERIFICATION PENDING**，MC02 新镜像写入按 #18 执行。 [PR #93](https://github.com/StKooofw/RM-EC/pull/93)
 
 ### 前一现场包归档
 
