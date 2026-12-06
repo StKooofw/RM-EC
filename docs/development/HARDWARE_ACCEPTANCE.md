@@ -15,6 +15,16 @@
 
 三份双板包的 `FIELD.md` 对应本次候选，证据目录依次为 `wire-field-6b239a8/`、`robot-recovery-field-6b239a8/` 和 `imu-field-6b239a8/`。三份归档均已完成文件摘要及另一块物理磁盘上的副本核验。Board C 单电机定位保留专用试次及其源码 SHA。
 
+### 现场包补充件
+
+| 用途 | 固定来源、归档及 SHA-256 | 使用范围 |
+| --- | --- | --- |
+| 双板 UART Release | `58686e4766f2ab082f44fc775cca7e59bfa019a3`，`RM-EC-uart-release-58686e4.zip`，`44af6e01ea9217a144d73e46667efa2944b7cb2438389b469a0b7d15934c3a2f` | 两板裁判 115200 与 MC02 921600。配对 ELF 可读取采证结构。原 `6b239a8` Debug HEX 已复建且逐字节一致。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
+| CAN 命令 3 对账 | `ebb0b09689cae294b375f004c322bcd1f2a32479`，`RM-EC-can-ack-audit-ebb0b09.zip`，`4f7ac31e019dd8af5cfc7040f4bc5dfd47dea0d3cc52257f46475a3ceae1654f` | 使用 `6b239a8` CAN 镜像，按补充件核对对端时间是否对应获显性 ACK 的发送。保留原始采集及解码的对应证据。 [PR #87](https://github.com/StKooofw/RM-EC/pull/87) |
+| MC02 P4 转储对账 | `0ad70494f3bc6b55548180b41fec6eed3fd6228e`，`RM-EC-p4-audit-0ad7049.zip`，`f8016e6b80f396757fa273b1f97938eda8fa4c659979b55f3c3d246e0dc52500` | 使用 `6b239a8` P4 镜像，按补充件核对板端拼接文件的未索引字节。物理方向和周转仍须线侧采证。 [PR #93](https://github.com/StKooofw/RM-EC/pull/93) |
+
+以上试次均为 **HARDWARE VERIFICATION PENDING**。每次按实际使用的固件包与补充件记录对应摘要。
+
 DM-MC02 破坏性 Flash 操作继续执行 Issue #18 的 Horco 准入，实测电压、测点及执行器隔离记录仍待补。现有镜像可继续非破坏性验证。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
 ## 现场测试包与批次执行
