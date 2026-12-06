@@ -209,6 +209,25 @@ jobs:
           cmake "-DNM=$nm" "-DV1_OBJECT=$($v1[0].FullName)" "-DASYNC_OBJECT=$($async[0].FullName)" `
             -P tests/unit/ra04_rs485/check_h7_objects.cmake
           exit $LASTEXITCODE
+      - name: Link standalone middleware verification
+        if: ${{ matrix.middleware_board }}
+        shell: pwsh
+        env:
+          RMEC_VERIFY_BOARD: ${{ matrix.middleware_board }}
+        run: |
+          $toolchain = (Resolve-Path -LiteralPath 'cmake/toolchains/arm-none-eabi.cmake').Path
+          foreach ($config in 'Debug', 'Release') {
+            $build = "out/build/middleware-verify-$env:RMEC_VERIFY_BOARD-$config"
+            cmake -S middleware/verify -B $build -G Ninja "-DRMEC_BOARD=$env:RMEC_VERIFY_BOARD" "-DCMAKE_BUILD_TYPE=$config" "-DCMAKE_TOOLCHAIN_FILE=$toolchain"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $build --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $common = "$build-common"
+            cmake -S middleware/verify -B $common -G Ninja "-DRMEC_BOARD=$env:RMEC_VERIFY_BOARD" "-DCMAKE_BUILD_TYPE=$config" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DMIDDLEWARE_VERIFY_DJI_COMPAT=OFF
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $common --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Build and check asynchronous P4 field fixtures
         if: ${{ matrix.rs485 == true }}
         shell: pwsh
@@ -239,23 +258,4 @@ jobs:
               if ($sectors.Count -ne 1 -or $sectors[0].index -ne 0) { throw "P4 fixture must fit in sector 0: $image.hex" }
               Write-Host "Async P4 field fixture verified: $mode $config"
             }
-          }
-      - name: Link standalone middleware verification
-        if: ${{ matrix.middleware_board }}
-        shell: pwsh
-        env:
-          RMEC_VERIFY_BOARD: ${{ matrix.middleware_board }}
-        run: |
-          $toolchain = (Resolve-Path -LiteralPath 'cmake/toolchains/arm-none-eabi.cmake').Path
-          foreach ($config in 'Debug', 'Release') {
-            $build = "out/build/middleware-verify-$env:RMEC_VERIFY_BOARD-$config"
-            cmake -S middleware/verify -B $build -G Ninja "-DRMEC_BOARD=$env:RMEC_VERIFY_BOARD" "-DCMAKE_BUILD_TYPE=$config" "-DCMAKE_TOOLCHAIN_FILE=$toolchain"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            cmake --build $build --parallel 2
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $common = "$build-common"
-            cmake -S middleware/verify -B $common -G Ninja "-DRMEC_BOARD=$env:RMEC_VERIFY_BOARD" "-DCMAKE_BUILD_TYPE=$config" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DMIDDLEWARE_VERIFY_DJI_COMPAT=OFF
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            cmake --build $common --parallel 2
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
