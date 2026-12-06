@@ -195,6 +195,12 @@ jobs:
               throw "Unexpected 921600 Release $stage report"
             }
           }
+      - name: Build and check dual-board UART capture images
+        if: ${{ matrix.preset == 'dmmc02-robot-referee-921600-release' }}
+        shell: pwsh
+        run: |
+          ./tests/diagnostics/ra03g/build.ps1 -Configuration Debug -OutputName ra03g-ci-debug -Parallel 2
+          ./tests/diagnostics/ra03g/build.ps1 -Configuration Release -OutputName ra03g-ci-release -Parallel 2
       - name: Check MC02 RS485 backend object dependencies
         if: ${{ matrix.rs485 == true }}
         shell: pwsh
