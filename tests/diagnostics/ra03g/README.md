@@ -24,7 +24,7 @@ source tests/diagnostics/ra03g/capture_snapshot.py
 rmec-uart-snapshot referee mc02-trial-01 window-01 out/start.json
 ```
 
-命令只读取采证变量并导出到本机。仍需独立锁定目标、固件、接线、时基和原始波形，确认快照与线路采集属于同一次试验。
+导出的 JSON 同时保留单帧计数、轮询最大间隔、消费暂停起止、队列峰值、分原因错误计数和所选端口的重启统计。`reconcile.py` 沿用原有对账字段。执行双路峰值试验时分别导出 `dbus` 和 `referee`，并记录同次暂停。命令只读取采证变量并导出到本机。仍需独立锁定目标、固件、接线、时基和原始波形，确认快照与线路采集属于同一次试验。
 
 下面是 DBUS 起始快照的格式示例。字段值均为 JSON 十进制整数。裁判将 `capture.dbus` 换为 `capture.referee`，并在 `capture` 下填写 `referee_state_frames`、`referee_power_frames` 和 `referee_parser_rejected`。两个裁判快照都需要这三个字段。
 

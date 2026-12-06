@@ -80,16 +80,32 @@ def check_throughput(profile, timing, data, size, *, frames=0, result="PASS",
 
 
 class CaptureSnapshotTest(unittest.TestCase):
+    @staticmethod
+    def probe(polls, protocol):
+        fixture = snapshot(polls)["capture"]
+        port = fixture.pop("dbus")
+        port.update(idle_events=0, last_data_ms=0, last_gap_ms=0, last_gap_generation=0)
+        port["status"].update(rx_high_water=0, fault_status=0, last_gap_reasons=0,
+                              gap_counts=dict(overrun=0, framing=0, noise=0, parity=0,
+                                              overflow=0, ambiguous=0, hardware=0))
+        fixture.update(max_poll_interval_ms=3, hold_start_ms=0, hold_end_ms=0)
+        fixture[protocol] = port
+        fixture["input"] = {"drain_limit_hits": 0, f"{protocol}_start": 0,
+                            f"{protocol}_recovery": dict(attempts=0, restarts=0, fault=0, last_result=0)}
+        if protocol == "dbus":
+            fixture.update(dbus_frames=0, dbus_last_frame_ms=0, dbus_used_generation=0)
+        else:
+            fixture.update(referee_state_frames=3, referee_power_frames=4,
+                           referee_last_frame_ms=28, referee_parser_rejected=1)
+        return fixture
+
     def test_export_is_accepted_by_reconciler(self):
-        fixture = snapshot(0x80000000)["capture"]
-        fixture.update({field: value for field, value in (
-            ("referee_state_frames", 3), ("referee_power_frames", 4), ("referee_parser_rejected", 1),
-        )})
-        fixture["referee"] = fixture["dbus"]
         for protocol in ("dbus", "referee"):
             with self.subTest(protocol=protocol):
+                fixture = self.probe(0x80000000, protocol)
                 values = {"ra03g_capture_sequence": 0, "ra03g_capture": fixture}
                 result = capture_snapshot(values.__getitem__, protocol, "trial-1", "window-1")
+                self.assertEqual(result["capture"], fixture)
                 decoded = read_snapshot(json.dumps(result), protocol, require_trial=True)
                 self.assertEqual(decoded["polls"], 0x80000000)
                 self.assertEqual(decoded["run_generation"], 1)
@@ -100,8 +116,26 @@ class CaptureSnapshotTest(unittest.TestCase):
                     self.assertEqual(decoded["referee_power_frames"], 4)
                     self.assertEqual(decoded["referee_parser_rejected"], 1)
 
-    def test_odd_changed_and_inconsistent_sequences_are_rejected(self):
+    def test_export_retains_metrics_required_by_the_field_matrix(self):
         fixture = snapshot(2)["capture"]
+        fixture.update(max_poll_interval_ms=61, hold_start_ms=0xFFFFFFF0, hold_end_ms=44,
+                       dbus_frames=7, dbus_last_frame_ms=20, dbus_used_generation=3)
+        fixture["input"] = dict(drain_limit_hits=4, dbus_start=0,
+                                dbus_recovery=dict(attempts=3, restarts=1, fault=7, last_result=0))
+        fixture["dbus"].update(idle_events=8, last_data_ms=24, last_gap_ms=18,
+                               last_gap_generation=3)
+        fixture["dbus"]["status"].update(
+            rx_high_water=63, fault_status=0, last_gap_reasons=16,
+            gap_counts=dict(overrun=1, framing=2, noise=3, parity=4, overflow=5,
+                            ambiguous=6, hardware=7),
+        )
+        values = {"ra03g_capture_sequence": 4, "ra03g_capture": fixture}
+        result = capture_snapshot(values.__getitem__, "dbus", "trial-1", "window-1")
+        self.assertEqual(result["capture"], fixture)
+        self.assertEqual(read_snapshot(json.dumps(result), "dbus")["polls"], 2)
+
+    def test_odd_changed_and_inconsistent_sequences_are_rejected(self):
+        fixture = self.probe(2, "dbus")
         for before, after in ((3, 3), (4, 6), (6, 6)):
             with self.subTest(before=before, after=after):
                 values = iter((before, fixture, after))

@@ -2,10 +2,22 @@
 
 import json
 
-PORT_FIELDS = ("data_bytes", "byte_hash", "gap_events")
-STATUS_FIELDS = ("state", "run_generation", "rx_generation", "rx_gaps",
-                 "rx_known_dropped", "rx_unknown_loss_events")
-REFEREE_FIELDS = ("referee_state_frames", "referee_power_frames", "referee_parser_rejected")
+CAPTURE_FIELDS = ("polls", "sampled_ms", "max_poll_interval_ms", "hold_start_ms", "hold_end_ms")
+PORT_FIELDS = ("data_bytes", "byte_hash", "idle_events", "gap_events", "last_data_ms",
+               "last_gap_ms", "last_gap_generation")
+STATUS_FIELDS = ("state", "run_generation", "rx_generation", "rx_gaps", "rx_known_dropped",
+                 "rx_unknown_loss_events", "rx_high_water", "fault_status", "last_gap_reasons")
+GAP_FIELDS = ("overrun", "framing", "noise", "parity", "overflow", "ambiguous", "hardware")
+PROTOCOL_FIELDS = {
+    "dbus": ("dbus_frames", "dbus_last_frame_ms", "dbus_used_generation"),
+    "referee": ("referee_state_frames", "referee_power_frames", "referee_last_frame_ms",
+                "referee_parser_rejected"),
+}
+RECOVERY_FIELDS = ("attempts", "restarts", "fault", "last_result")
+
+
+def integer_fields(record, fields):
+    return {field: int(record[field]) for field in fields}
 
 
 def capture_snapshot(evaluate, protocol, trial, window):
@@ -15,13 +27,15 @@ def capture_snapshot(evaluate, protocol, trial, window):
     if before & 1:
         raise ValueError("snapshot publication in progress; resume and retry")
     capture = evaluate("ra03g_capture")
-    result = {key: int(capture[key]) for key in ("polls", "sampled_ms")}
+    result = integer_fields(capture, CAPTURE_FIELDS + PROTOCOL_FIELDS[protocol])
     port = capture[protocol]
     status = port["status"]
-    result[protocol] = {key: int(port[key]) for key in PORT_FIELDS}
-    result[protocol]["status"] = {key: int(status[key]) for key in STATUS_FIELDS}
-    if protocol == "referee":
-        result.update({key: int(capture[key]) for key in REFEREE_FIELDS})
+    result[protocol] = integer_fields(port, PORT_FIELDS)
+    result[protocol]["status"] = integer_fields(status, STATUS_FIELDS)
+    result[protocol]["status"]["gap_counts"] = integer_fields(status["gap_counts"], GAP_FIELDS)
+    recovery = f"{protocol}_recovery"
+    result["input"] = integer_fields(capture["input"], ("drain_limit_hits", f"{protocol}_start"))
+    result["input"][recovery] = integer_fields(capture["input"][recovery], RECOVERY_FIELDS)
     after = int(evaluate("ra03g_capture_sequence"))
     if not before == after == (2 * result["polls"]) & 0xFFFFFFFF:
         raise ValueError("snapshot sequence changed or disagrees with polls; resume and retry")
