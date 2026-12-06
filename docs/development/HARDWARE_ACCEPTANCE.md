@@ -12,6 +12,17 @@
 
 实测 VTref 数值未采集。Board C 使用现场已确认的供电、隔离和接线。日志、回退镜像、完整扇区及哈希索引保存在受控外置批次 `dual-board-readonly-issue18-20261204-121033`。`evidence-manifest.csv` 的 SHA-256 为 `58d33f807c73de20ae185197efcfd740883b992ddc3d2553b9d60551438f1244`。 [执行日志](../architecture/execution-log.md#2026-12-04-双板运行与-flash-复核)
 
+## 2026-12-06 双板现存镜像只读复核
+
+两只 Horco FW 2.1.0 分别按 USB 序列绑定，SWD 250 kHz。COM11 对应 Board C STM32F407，COM5 对应 DM-MC02 STM32H723。两板均识别为 1024 KiB，保护快照匹配可信归档。使用 `3cc265e831cf0e1974c648aabcdb1e401d6c235f` 中的 MEM-AP 只读入口，共十个独立进程。采集未暂停或复位核心，未执行 Flash 写入、擦除或保护配置修改。
+
+| 板卡 | 完整扇区复核 | 已安装镜像运行观察 |
+| --- | --- | --- |
+| Board C | S0–S2 各读两份，每份 16,384 B，与 2026-12-04 恢复的 CAN 台架镜像逐字节一致。S2 保留读回原件。 | 三次快照中 HAL、RTOS 各推进 636 ms。CAN BTR `0x80290002` 保持静默，CFSR/HFSR 为零。 |
+| DM-MC02 | S0/S1 各读两份，每份 131,072 B。S0 匹配可信历史 09.2W 恢复件，S1 匹配既有完整归档。 | 普通 RTOS 历史镜像十二次快照中 HAL、RTOS 各推进 6,141 ms，Bootstrap 增加 61，Idle 计数推进。CFSR/HFSR 为零。 |
+
+本批只读镜像身份、保护及上述运行观测 **PASS**。双板真实 UART、CAN 和 P4 线侧及当前候选仍为 **HARDWARE VERIFICATION PENDING**。数字 SWD 连接和 PWR 寄存器只覆盖其观测范围。MC02 新镜像写入 **BLOCKED**，待取得现场供电实测、测点及执行器物理隔离记录。原始日志、整扇区、逐字节对账及运行摘要批次 `dual-board-readonly-refresh-20261206` 已镜像到另一块物理磁盘。`sha256.csv` SHA-256 `fac1c2d625d4e1c4b63e6c0d0c7a7ccc6957be067b7f90bba013277661dee854`。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
 ## 2026-12-03 双板现场窗口
 
 | 板卡 | 已取得的证据 | 当前限制 |
