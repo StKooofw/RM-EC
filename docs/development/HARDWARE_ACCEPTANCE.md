@@ -23,7 +23,7 @@ Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-L
 | 用途 | 固定来源、归档及 SHA-256 | 使用范围 |
 | --- | --- | --- |
 | 双板 UART Release | `58686e4766f2ab082f44fc775cca7e59bfa019a3`，`RM-EC-uart-release-58686e4.zip`，`44af6e01ea9217a144d73e46667efa2944b7cb2438389b469a0b7d15934c3a2f` | 两板裁判 115200 与 MC02 921600。配对 ELF 可读取采证结构。原 `6b239a8` Debug HEX 已复建且逐字节一致。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
-| UART GDB 快照导出 | `9eb8b89c06b34a0ea885977b3f26f6829429c4f8`，`RM-EC-uart-snapshot-9eb8b89.zip`，`16594586d059d8ce2a80325f3e818a6be98fb806211ae052577fccdcae68b207` | 保留上列配对 Release ELF/HEX，用补充件导出 DBUS 和裁判的对账 JSON。按包内 README 采窗口边界并留存 GDB 会话和原始线路数据。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
+| UART GDB 快照导出 | `0fb60292d209afae17dcca75346b3ed8bef217bd`，`RM-EC-uart-snapshot-0fb6029.zip`，`138d1a612371e478043f3ff564a3c493148c2b0fafacb28a68ca17cb107dc1f0` | 保留上列配对 Release ELF/HEX，用补充件导出 DBUS 和裁判的对账 JSON，保留队列峰值、分原因 GAP 计数、暂停起止和重启统计。按包内 README 采窗口边界并留存 GDB 会话和原始线路数据。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
 | CAN 命令 3 对账 | `ebb0b09689cae294b375f004c322bcd1f2a32479`，`RM-EC-can-ack-audit-ebb0b09.zip`，`4f7ac31e019dd8af5cfc7040f4bc5dfd47dea0d3cc52257f46475a3ceae1654f` | 使用 `6b239a8` CAN 镜像，按补充件核对对端时间是否对应获显性 ACK 的发送。保留原始采集及解码的对应证据。 [PR #87](https://github.com/StKooofw/RM-EC/pull/87) |
 | MC02 P4 转储对账 | `0ad70494f3bc6b55548180b41fec6eed3fd6228e`，`RM-EC-p4-audit-0ad7049.zip`，`f8016e6b80f396757fa273b1f97938eda8fa4c659979b55f3c3d246e0dc52500` | 使用 `6b239a8` P4 镜像，按补充件核对板端拼接文件的未索引字节。物理方向和周转仍须线侧采证。 [PR #93](https://github.com/StKooofw/RM-EC/pull/93) |
 
