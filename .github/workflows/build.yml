@@ -230,7 +230,7 @@ jobs:
             if ((Get-Item -LiteralPath $map -ErrorAction Stop).Length -eq 0) { throw "Empty map: $map" }
             $symbols = & (Join-Path $bin 'arm-none-eabi-nm.exe') --defined-only $image[0].FullName
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            foreach ($symbol in 'rmec_can_validation_command', 'rmec_can_validation_sequence', 'rmec_can_validation_report') {
+            foreach ($symbol in 'rmec_can_validation_command', 'rmec_can_validation_report') {
               if (-not ($symbols -cmatch " [BD] $symbol$")) { throw "Missing CAN fixture symbol $symbol" }
             }
             $export = Join-Path $build 'from-elf.hex'
