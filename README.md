@@ -156,7 +156,7 @@ For a source candidate that includes the isolated Robot + BMI088 profiles, add `
 
 任务登记表为固定八槽，支持周期、事件、后台三类。正常机器人入口登记控制周期并采集运行时间、栈余量及超预算数。跨任务消息包装用 FreeRTOS 临界区保护拷贝，通知位仅提示读取最新值。每个消费者保留自己的游标，通知可能合并。
 
-诊断台架的 UART 在六列故障记录之外发送 `drop`、`recover`、`timeout` 三种行。两种累计计数可合并到最新值，恢复保留最近一次待发记录。用 `python tools/team/engineering.py timeline capture.txt --html timeline.html` 生成可离线打开的时间线。运行 `tools/team/check-increment.ps1` 对选定增量执行 clang-format 和 Clang 静态分析。 [模块成熟度](docs/modules/maturity.md)
+诊断台架的 UART 在六列故障记录之外发送 `drop`、`recover`、`timeout` 三种行。两种累计计数可合并到最新值，恢复保留最近一次待发记录。用 `python tools/team/engineering.py timeline capture.txt --html timeline.html` 生成可离线打开的时间线。HTML 输出使用新文件路径，以保留原始采集和已有报告。运行 `tools/team/check-increment.ps1` 对选定增量执行 clang-format 和 Clang 静态分析。 [模块成熟度](docs/modules/maturity.md)
 
 ### RTOS 任务占用与机器人诊断导出
 
