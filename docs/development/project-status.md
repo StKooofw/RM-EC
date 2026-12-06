@@ -2,16 +2,17 @@
 
 ## 2026-12-06 系统验证与交付入口（UTC+08:00）
 
-系统验证候选 `58686e4766f2ab082f44fc775cca7e59bfa019a3` 的 Actions **35/35**。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#69 → #73 → #74、#78 → #79 → #80 → #81 和 #72 → #84 继续按下列依赖与团队审阅门禁推进。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47616007249)
+系统验证候选 `5966a0b2e0d3bddebb6f157543dc5018ff21aa77` 的 Actions **35/35**。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#69 → #73 → #74、#78 → #79 → #80 → #81 和 #72 → #84 继续按下列依赖与团队审阅门禁推进。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47648137563)
 
 | 当前增量 | 已核验的交付 |
 | --- | --- |
 | #74 `2098968aacf9282b007cb28dc1a48c09a7b96665` | Bus-Off 后首次重启超时的 Host 回归。分支 169/169，组合 `4069b21` 181/181。 [PR #74](https://github.com/StKooofw/RM-EC/pull/74) |
 | #93 `432464ce5e91c23e7be1a87ead7428118780f78d` | P4 原始转储覆盖对账，专项 14/14。 [PR #93](https://github.com/StKooofw/RM-EC/pull/93) |
 | #87 `2a9d64fc99a6f265c33d207969fa719c08c73599` | CAN ACK 收帧时序对账，专项 13/13。 [PR #87](https://github.com/StKooofw/RM-EC/pull/87) |
-| #85 `0bdc6e472634cdfac1c8a39770a9ad3e47563a78` | 双板 UART Debug/Release 共 6 套采证构建，解包后 Python 14/14。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
+| #85 `9eb8b89c06b34a0ea885977b3f26f6829429c4f8` | 双板 UART Debug/Release 共 6 套采证构建。解包后 Python 16/16，GDB 用三份 Release ELF 的实际类型验证两种快照格式。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
+| #86 `7a588019ad23b559aea59bae2e2aa3a3287fc94c` | 两板现存镜像十次整扇区只读和运行观察完成，已独立复审。结果覆盖当次现存镜像。 [PR #86](https://github.com/StKooofw/RM-EC/pull/86) |
 
-团队交接包 `RM-EC-team-handoff-af022a5.zip` 固定 `af022a5fd53b53c280b9341d22b0de1347a32b61`，SHA-256 `1cd745de14c8e8bc9aa66d9bbf0c55ca5abef47033dca4b3000687664410bc95`。最终 ZIP 空目录离线复建 Host 180/180、ARM 16/16。配套 `RM-EC-firmware-af022a5.zip` 的 64 个 ELF/MAP/HEX/BIN 已核验，SHA-256 `9b97161f8624fc855b7c7c76f88df2428038f5dc0264039f0be0aba1ba1fcdc1`。团队独立接手回执待取得。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
+团队交接包 `RM-EC-team-handoff-5966a0b.zip` 固定 `5966a0b2e0d3bddebb6f157543dc5018ff21aa77`，SHA-256 `3280146778a36c739a37ba1aff4fcb548da997ddb04ae4641c7ce45b2a5a6e64`。同包源码和依赖在本机空目录离线复建 Host 181/181、ARM 16/16。16 份 HEX 与 `af022a5` 基准逐字节一致。`RM-EC-firmware-af022a5.zip` 保留原提交的 64 个 ELF/MAP/HEX/BIN，SHA-256 `9b97161f8624fc855b7c7c76f88df2428038f5dc0264039f0be0aba1ba1fcdc1`。团队独立接手回执待取得。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
 
 UART、CAN、P4 补充件与实测条件见[现场索引](HARDWARE_ACCEPTANCE.md#现场包补充件)。实测为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入待实测供电、测点和执行器隔离记录。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 

@@ -13,6 +13,7 @@ Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-L
 | 双板 UART、CAN 与 MC02 P4 | `RM-EC-wire-field-6b239a8.zip`，SHA-256 `31472b19139ad15039ec4a84e14df91e4bc60c1521b165584a2634f8f936c5f1`。 [通信包记录](#双板通信组合现场包) | 真实 DBUS、裁判和 921600 RX。CAN 保存 ACK、FIFO 溢出、Bus-Off 及恢复后首帧。P4 保留对端数据、方向、TC 及差分周转的同基准采样。 |
 | 双板 Robot 故障恢复 | `RM-EC-robot-recovery-6b239a8.zip`，SHA-256 `3010f3c19e8a4858af7ca2f2b4cc1cfa0a8d0a6310e02c0b37ea7950b25081ba`。 [故障恢复包记录](https://github.com/StKooofw/RM-EC/pull/71) | 隔离台架断开实际执行器，关联输入断流、旧票据、零帧确认和新显式使能。 |
 | 双板 Robot＋BMI088 | `RM-EC-robot-imu-field-6b239a8.zip`，SHA-256 `fa35ef7e44117b3d7f707e2de46a478ac6a96d1845a37a9f03acc32a169e1c91`。 [BMI088 包记录](https://github.com/StKooofw/RM-EC/pull/71) | 两次同连接 V3 快照、有效样本时标和序号。姿态精度另记录板边、夹具角度和原始测量。 |
+| 双板达妙只收与 Motor Supervision | `aa9999676ee77444315017016161339855e608a8`，`RM-EC-dm-listen-aa99996.zip`，SHA-256 `44b5e4eeec76d5321beac96b706c22ad87f9144b2286df27897195e523062234`。 [PR #70](https://github.com/StKooofw/RM-EC/pull/70) | `5966a0b` 重建的两板 Debug/Release HEX 与归档逐字节一致。沿用原配对 ELF/HEX，按 `FIELD.md` 记录真实对端反馈、超时、FIFO 溢出及恢复。 |
 | Board C 单电机定位 | `f0310c19e875b1829dd6d81b9daf8d51d5f9a4f0`，`RM-EC-board-c-position-f0310c1-audit.zip`，SHA-256 `66180ec4fd7504c1eabf6665e347ee15f5e00befad82c3b8210d53efd346f1f3`。 [定位复测记录](https://github.com/StKooofw/RM-EC/pull/71) | 复测 4096 转子计数目标、±256 计数及 100 ms 保持。保存板端原始结果、采样和停止记录。 |
 
 三份双板包的 `FIELD.md` 对应本次候选，证据目录依次为 `wire-field-6b239a8/`、`robot-recovery-field-6b239a8/` 和 `imu-field-6b239a8/`。三份归档均已完成文件摘要及另一块物理磁盘上的副本核验。Board C 单电机定位保留专用试次及其源码 SHA。
@@ -22,10 +23,11 @@ Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-L
 | 用途 | 固定来源、归档及 SHA-256 | 使用范围 |
 | --- | --- | --- |
 | 双板 UART Release | `58686e4766f2ab082f44fc775cca7e59bfa019a3`，`RM-EC-uart-release-58686e4.zip`，`44af6e01ea9217a144d73e46667efa2944b7cb2438389b469a0b7d15934c3a2f` | 两板裁判 115200 与 MC02 921600。配对 ELF 可读取采证结构。原 `6b239a8` Debug HEX 已复建且逐字节一致。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
+| UART GDB 快照导出 | `9eb8b89c06b34a0ea885977b3f26f6829429c4f8`，`RM-EC-uart-snapshot-9eb8b89.zip`，`16594586d059d8ce2a80325f3e818a6be98fb806211ae052577fccdcae68b207` | 保留上列配对 Release ELF/HEX，用补充件导出 DBUS 和裁判的对账 JSON。按包内 README 采窗口边界并留存 GDB 会话和原始线路数据。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
 | CAN 命令 3 对账 | `ebb0b09689cae294b375f004c322bcd1f2a32479`，`RM-EC-can-ack-audit-ebb0b09.zip`，`4f7ac31e019dd8af5cfc7040f4bc5dfd47dea0d3cc52257f46475a3ceae1654f` | 使用 `6b239a8` CAN 镜像，按补充件核对对端时间是否对应获显性 ACK 的发送。保留原始采集及解码的对应证据。 [PR #87](https://github.com/StKooofw/RM-EC/pull/87) |
 | MC02 P4 转储对账 | `0ad70494f3bc6b55548180b41fec6eed3fd6228e`，`RM-EC-p4-audit-0ad7049.zip`，`f8016e6b80f396757fa273b1f97938eda8fa4c659979b55f3c3d246e0dc52500` | 使用 `6b239a8` P4 镜像，按补充件核对板端拼接文件的未索引字节。物理方向和周转仍须线侧采证。 [PR #93](https://github.com/StKooofw/RM-EC/pull/93) |
 
-以上试次均为 **HARDWARE VERIFICATION PENDING**。每次按实际使用的固件包与补充件记录对应摘要。
+以上试次均为 **HARDWARE VERIFICATION PENDING**。每次按实际使用的固件包与补充件记录对应摘要。Board C UART Release 已按 `feb59f800d5ea6dc19e21215cd0b4dbfd9773621e0fd18ec714ddf9a68a47169` 准备 S0/S1 写后预期及恢复件，S2 保留完整副本。现场按双板流程确认供电、隔离和当次读回，再开始测试。
 
 DM-MC02 破坏性 Flash 操作继续执行 Issue #18 的 Horco 准入，实测电压、测点及执行器隔离记录仍待补。现有镜像可继续非破坏性验证。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
