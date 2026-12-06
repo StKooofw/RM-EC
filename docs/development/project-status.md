@@ -1,12 +1,27 @@
 # RM-EC 项目台账
 
-## 2026-12-05 系统验证与交付入口（UTC+08:00）
+## 2026-12-06 系统验证与交付入口（UTC+08:00）
+
+系统验证候选 `58686e4766f2ab082f44fc775cca7e59bfa019a3` 的 Actions **35/35**。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#69 → #73 → #74、#78 → #79 → #80 → #81 和 #72 → #84 继续按下列依赖与团队审阅门禁推进。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47616007249)
+
+| 当前增量 | 已核验的交付 |
+| --- | --- |
+| #74 `2098968aacf9282b007cb28dc1a48c09a7b96665` | Bus-Off 后首次重启超时的 Host 回归。分支 169/169，组合 `4069b21` 181/181。 [PR #74](https://github.com/StKooofw/RM-EC/pull/74) |
+| #93 `432464ce5e91c23e7be1a87ead7428118780f78d` | P4 原始转储覆盖对账，专项 14/14。 [PR #93](https://github.com/StKooofw/RM-EC/pull/93) |
+| #87 `2a9d64fc99a6f265c33d207969fa719c08c73599` | CAN ACK 收帧时序对账，专项 13/13。 [PR #87](https://github.com/StKooofw/RM-EC/pull/87) |
+| #85 `0bdc6e472634cdfac1c8a39770a9ad3e47563a78` | 双板 UART Debug/Release 共 6 套采证构建，解包后 Python 14/14。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
+
+团队交接包 `RM-EC-team-handoff-af022a5.zip` 固定 `af022a5fd53b53c280b9341d22b0de1347a32b61`，SHA-256 `1cd745de14c8e8bc9aa66d9bbf0c55ca5abef47033dca4b3000687664410bc95`。最终 ZIP 空目录离线复建 Host 180/180、ARM 16/16。配套 `RM-EC-firmware-af022a5.zip` 的 64 个 ELF/MAP/HEX/BIN 已核验，SHA-256 `9b97161f8624fc855b7c7c76f88df2428038f5dc0264039f0be0aba1ba1fcdc1`。团队独立接手回执待取得。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
+
+UART、CAN、P4 补充件与实测条件见[现场索引](HARDWARE_ACCEPTANCE.md#现场包补充件)。实测为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入待实测供电、测点和执行器隔离记录。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+
+## 2026-12-05 系统验证与交付快照（UTC+08:00）
 
 系统验证分支 `codex/reviewed-system-reconciliation` 为 `6b239a8ea339f02dde40daf92cb3f41821845648`，包含 Robot 创建回滚、BMI088 观察窗核对、故障码更新和链路日志导出。组合 Actions 35/35，工程 Python 67/67。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。系统验证分支的证据属于候选阶段。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47399913610)
 
 | 合入主线的入口 | 核对的 PR 及依赖 |
 | --- | --- |
-| 轮式 CAN 恢复 | #69 `eef61a82673244203a583e897e5400669794a9db` 进入 `develop` 后，#73 `12117b5c154c3a7b16592ac76c6b0cd47d11d8df` 及 #74 `ef5ec74d2f4cb5cb03ce19a2ba809b24e6a2fc52` 按顺序核对 base、差集、CI 和团队审阅。 [#69](https://github.com/StKooofw/RM-EC/pull/69) · [#73](https://github.com/StKooofw/RM-EC/pull/73) · [#74](https://github.com/StKooofw/RM-EC/pull/74) |
+| 轮式 CAN 恢复 | #69 `eef61a82673244203a583e897e5400669794a9db` 进入 `develop` 后，#73 `12117b5c154c3a7b16592ac76c6b0cd47d11d8df` 及 #74（现行 head 见上表）按顺序核对 base、差集、CI 和团队审阅。 [#69](https://github.com/StKooofw/RM-EC/pull/69) · [#73](https://github.com/StKooofw/RM-EC/pull/73) · [#74](https://github.com/StKooofw/RM-EC/pull/74) |
 | BMI088 与混合构建 | #78 `18113c0edc68f8e8ad7821af6dbdcbcf78ca787b` 后接 #79、#80、#81。#82 的采证工具与 #83 的构建门禁均依赖 #81。 [#78](https://github.com/StKooofw/RM-EC/pull/78) · [#82](https://github.com/StKooofw/RM-EC/pull/82) · [#83](https://github.com/StKooofw/RM-EC/pull/83) |
 | 源码复建 | #72 `4187ceee879c52dbbea0a25c68a05ecef3d40611` 是 #84 的基线。启用双板 Robot＋BMI088 复建选项另需 #83 的隔离配置。 [#72](https://github.com/StKooofw/RM-EC/pull/72) · [#84](https://github.com/StKooofw/RM-EC/pull/84) |
 
@@ -30,7 +45,7 @@ Issue #18 已采用 Horco 单工具路径。MC02 的 S0/S1 各由同一探针的
 
 ## 2026-12-03 远端状态历史快照
 
-以下为当时的 GitHub 远端核验记录。当前交付查阅[系统验证与交付入口](#2026-12-05-系统验证与交付入口utc0800)，阶段映射查阅[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)，现行 MC02 Flash 准入查阅 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。
+以下为当时的 GitHub 远端核验记录。当前交付查阅[系统验证与交付入口](#2026-12-06-系统验证与交付入口utc0800)，阶段映射查阅[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)，现行 MC02 Flash 准入查阅 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。
 
 | 对象 | 远端状态 | 验收状态 |
 |---|---|---|
