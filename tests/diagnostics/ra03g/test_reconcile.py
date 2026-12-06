@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from capture_snapshot import capture_snapshot
 from reconcile import MC02_THROUGHPUT_FRAMES, reconcile, read_snapshot, recovery, referee_counts, throughput
 from replay import byte_hash, crc, referee
 
@@ -76,6 +77,36 @@ def check_throughput(profile, timing, data, size, *, frames=0, result="PASS",
         "expected": {"data_bytes": size, "referee_state_frames": frames},
     }
     return throughput(profile, timing, inputs, report, data)
+
+
+class CaptureSnapshotTest(unittest.TestCase):
+    def test_export_is_accepted_by_reconciler(self):
+        fixture = snapshot(0x80000000)["capture"]
+        fixture.update({field: value for field, value in (
+            ("referee_state_frames", 3), ("referee_power_frames", 4), ("referee_parser_rejected", 1),
+        )})
+        fixture["referee"] = fixture["dbus"]
+        for protocol in ("dbus", "referee"):
+            with self.subTest(protocol=protocol):
+                values = {"ra03g_capture_sequence": 0, "ra03g_capture": fixture}
+                result = capture_snapshot(values.__getitem__, protocol, "trial-1", "window-1")
+                decoded = read_snapshot(json.dumps(result), protocol, require_trial=True)
+                self.assertEqual(decoded["polls"], 0x80000000)
+                self.assertEqual(decoded["run_generation"], 1)
+                self.assertEqual(decoded["trial_id"], "trial-1")
+                self.assertEqual(decoded["window"], "window-1")
+                if protocol == "referee":
+                    self.assertEqual(decoded["referee_state_frames"], 3)
+                    self.assertEqual(decoded["referee_power_frames"], 4)
+                    self.assertEqual(decoded["referee_parser_rejected"], 1)
+
+    def test_odd_changed_and_inconsistent_sequences_are_rejected(self):
+        fixture = snapshot(2)["capture"]
+        for before, after in ((3, 3), (4, 6), (6, 6)):
+            with self.subTest(before=before, after=after):
+                values = iter((before, fixture, after))
+                with self.assertRaisesRegex(ValueError, "resume and retry"):
+                    capture_snapshot(lambda _: next(values), "dbus", "trial-1", "window-1")
 
 
 class ReconcileTest(unittest.TestCase):

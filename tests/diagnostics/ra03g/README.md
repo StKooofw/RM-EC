@@ -14,7 +14,17 @@ Release 采证 ELF 在 UART 探针源文件中保留 `ra03g_capture` 调试类�
 
 `replay.py` 生成合成回放字节。`reconcile.py` 对账一次稳定接收窗口，读取线端解码出的原始字节和窗口前后两份 `ra03g_capture` JSON 摘录，输出输入路径及 SHA-256、期望值、实测差值和差异字段。
 
-开始前先排空旧数据。裁判窗口应从完整帧边界开始和结束，并保证解析器起始对齐。结束发送并排空后再取结束快照。同一窗口的两份快照使用唯一且相同的 `window` 标识，并保留原始调试器读数。按顺序读取 `ra03g_capture_sequence`、`ra03g_capture`、`ra03g_capture_sequence`，逐值抄录。如两次序号不同或为奇数，重取该快照。确保两份快照来自同一板卡、同次启动和同一 UART 运行代次。
+开始前先排空旧数据。裁判窗口应从完整帧边界开始和结束，并保证解析器起始对齐。结束发送并排空后再取结束快照。同一窗口的两份快照使用唯一且相同的 `window` 标识，并保留原始调试器读数。手工采证时，按顺序读取 `ra03g_capture_sequence`、`ra03g_capture`、`ra03g_capture_sequence`，逐值抄录。如两次序号不同或为奇数，重取该快照。确保两份快照来自同一板卡、同次启动和同一 UART 运行代次。
+
+建议用支持 Python 的 GDB 导出同一格式。用与板上固件匹配的 RX 采证 ELF 连入调试器，保持 all-stop 模式和 `trust-readonly-sections off`。在每个窗口边界暂停后执行命令，记录 GDB 原始会话，随后恢复运行。吞吐窗口内保持目标连续运行。起始、结束及故障快照使用同一试次和窗口标识，每次写入新的文件。发布序号为奇数或变动时恢复运行后再采。
+
+```gdb
+set trust-readonly-sections off
+source tests/diagnostics/ra03g/capture_snapshot.py
+rmec-uart-snapshot referee mc02-trial-01 window-01 out/start.json
+```
+
+命令只读取采证变量并导出到本机。仍需独立锁定目标、固件、接线、时基和原始波形，确认快照与线路采集属于同一次试验。
 
 下面是 DBUS 起始快照的格式示例。字段值均为 JSON 十进制整数。裁判将 `capture.dbus` 换为 `capture.referee`，并在 `capture` 下填写 `referee_state_frames`、`referee_power_frames` 和 `referee_parser_rejected`。两个裁判快照都需要这三个字段。
 
