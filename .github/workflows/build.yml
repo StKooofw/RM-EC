@@ -128,6 +128,12 @@ jobs:
           - preset: dmmc02-robot-release
             deps: dmmc02-deps
             middleware_board: dmmc02
+          - preset: f407-chassis-debug
+            deps: board-c-deps
+            chassis_board: board_c
+          - preset: dmmc02-chassis-debug
+            deps: dmmc02-deps
+            chassis_board: dmmc02
           - preset: dmmc02-robot-referee-921600-release
             deps: dmmc02-deps
           - preset: f407-dm-listen-debug
@@ -233,6 +239,40 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($symbol in 'rmec_bmi088_example_create_task','rmec_wheeled_robot_create_task','rmec_wheeled_imu_publish','rmec_wheeled_imu_observe') {
             if (-not ($disassembly -match "\bbl(?:x)?\b.*<$symbol>")) { throw "Missing call to $symbol" }
+          }
+      - name: Verify shared DBUS linkage in both chassis configurations
+        if: ${{ matrix.chassis_board }}
+        shell: pwsh
+        env:
+          RMEC_CHASSIS_PRESET: ${{ matrix.preset }}
+          RMEC_CHASSIS_BOARD: ${{ matrix.chassis_board }}
+        run: |
+          $release = "out/build/$($env:RMEC_CHASSIS_PRESET -replace '-debug$', '-release')"
+          cmake --preset $env:RMEC_CHASSIS_PRESET -B $release -DCMAKE_BUILD_TYPE=Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $nm = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-nm.exe'
+          $objcopy = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-objcopy.exe'
+          foreach ($build in "out/build/$env:RMEC_CHASSIS_PRESET", $release) {
+            $images = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter "rmec_$($env:RMEC_CHASSIS_BOARD)_rtos_can_bench.elf")
+            if ($images.Count -ne 1) { throw "Expected one chassis ELF in $build" }
+            $elf = $images[0].FullName
+            $symbols = & $nm --defined-only $elf
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            foreach ($symbol in 'rmec_dbus_decode', 'rmec_chassis_ingest', 'rmec_chassis_ingest_dbus') {
+              if (-not ($symbols -cmatch " T $symbol$")) { throw "Missing $symbol in $build" }
+            }
+            $map = [IO.Path]::ChangeExtension($elf, '.map')
+            if ((Get-Item -LiteralPath $map -ErrorAction Stop).Length -eq 0) { throw "Empty map: $map" }
+            $hex = [IO.Path]::ChangeExtension($elf, '.hex')
+            $export = Join-Path $build 'chassis-from-elf.hex'
+            & $objcopy -O ihex $elf $export
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ((Get-FileHash -LiteralPath $hex -ErrorAction Stop).Hash -ne (Get-FileHash -LiteralPath $export -ErrorAction Stop).Hash) {
+              throw "Chassis HEX differs from ELF export: $hex"
+            }
+            Write-Host "Chassis DBUS linkage verified: $build"
           }
       - name: Check MC02 921600 Release isolation evidence
         if: ${{ matrix.preset == 'dmmc02-robot-referee-921600-release' }}
