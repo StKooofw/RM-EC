@@ -22,7 +22,7 @@ Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-L
 
 | 用途 | 固定来源、归档及 SHA-256 | 使用范围 |
 | --- | --- | --- |
-| 双板底盘台架 DBUS 邮箱 | `8682163062a1afedb049305639204b37589892e5`，`RM-EC-chassis-dbus-field-8682163.zip`，`ae968b2b531ee2824be375677597deeed842f8b8d0da1389c5061cace36de87d` | 两板默认静默 Debug/Release。使用配对 Debug ELF 与合成邮箱向量，核对有效帧、非法鼠标标志拒绝和零发送。真实 DBUS 另按 #14 采证。Board C 涉及 S0/S1，DM-MC02 涉及 S0，按 #18 准入。 [PR #101](https://github.com/StKooofw/RM-EC/pull/101) |
+| 双板底盘台架 DBUS 邮箱 | `ca1d634f59e48dc5a4e92b8786e055a1554734eb`，`RM-EC-chassis-core-field-ca1d634.zip`，`7091425759ace0f9ba2c2313cbeb600cd6fe7076362be61266ea64b1280be2be` | 两板默认静默 Debug/Release 已通过 System Core 隔离门禁。使用配对 Debug ELF 与合成邮箱向量，核对有效帧、非法鼠标标志拒绝和零发送。真实 DBUS 按 #14 采证。Board C 涉及 S0/S1，DM-MC02 涉及 S0，写入按 #18 准入。历史 `8682163` 台架镜像按原包追溯。 [PR #102](https://github.com/StKooofw/RM-EC/pull/102) |
 | 双板 UART Release | `58686e4766f2ab082f44fc775cca7e59bfa019a3`，`RM-EC-uart-release-58686e4.zip`，`44af6e01ea9217a144d73e46667efa2944b7cb2438389b469a0b7d15934c3a2f` | 两板裁判 115200 与 MC02 921600。配对 ELF 可读取采证结构。原 `6b239a8` Debug HEX 已复建且逐字节一致。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
 | UART GDB 快照导出 | `0fb60292d209afae17dcca75346b3ed8bef217bd`，`RM-EC-uart-snapshot-0fb6029.zip`，`138d1a612371e478043f3ff564a3c493148c2b0fafacb28a68ca17cb107dc1f0` | 保留上列配对 Release ELF/HEX，用补充件导出 DBUS 和裁判的对账 JSON，保留队列峰值、分原因 GAP 计数、暂停起止和重启统计。按包内 README 采窗口边界并留存 GDB 会话和原始线路数据。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
 | CAN 命令 3 对账 | `ebb0b09689cae294b375f004c322bcd1f2a32479`，`RM-EC-can-ack-audit-ebb0b09.zip`，`4f7ac31e019dd8af5cfc7040f4bc5dfd47dea0d3cc52257f46475a3ceae1654f` | 使用 `6b239a8` CAN 镜像，按补充件核对对端时间是否对应获显性 ACK 的发送。保留原始采集及解码的对应证据。 [PR #87](https://github.com/StKooofw/RM-EC/pull/87) |

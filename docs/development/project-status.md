@@ -2,18 +2,19 @@
 
 ## 2026-12-06 系统验证与交付入口（UTC+08:00）
 
-系统验证候选 `8682163062a1afedb049305639204b37589892e5` 的 Actions **35/35**。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#69 → #73 → #74、#78 → #79 → #80 → #81 和 #72 → #84 继续按下列依赖与团队审阅门禁推进。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47668126360)
+系统验证候选 `ca1d634f59e48dc5a4e92b8786e055a1554734eb` 的 Actions **37/37**。`develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#69 → #73 → #74、#78 → #79 → #80 → #81、#72 → #84 及 #101 → #102 按各自依赖和团队审阅门禁推进。 [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47677436696)
 
 | 当前增量 | 已核验的交付 |
 | --- | --- |
-| #101 `9f65916342f29fa6094e2943308b349e9bfabcd3` | 双板底盘台架和正式轮式 Robot 共用 DBUS 解码器。独立技术审查通过，候选 Host 181/181，双板底盘台架和 Robot Debug/Release 8/8。已进入系统验证分支，`develop` 待团队审阅。 [PR #101](https://github.com/StKooofw/RM-EC/pull/101) |
+| #102 `f26e595964e155b80f391e7857763c65972f04c4` | 两板四套默认静默底盘台架进入 System Core 隔离门禁。独立技术复审通过，组合 Host 181/181、台架 ARM 4/4。已进入系统验证分支。目标分支合入依赖 #101 和团队审阅。 [PR #102](https://github.com/StKooofw/RM-EC/pull/102) |
+| #101 `4d000d727982d10d334df93fb7e3ef834220fecc` | 双板底盘台架和正式轮式 Robot 共用 DBUS 解码器。两板 Debug/Release 台架已纳入 CI，独立技术复审通过。已进入系统验证分支，`develop` 待团队审阅。 [PR #101](https://github.com/StKooofw/RM-EC/pull/101) |
 | #74 `2098968aacf9282b007cb28dc1a48c09a7b96665` | Bus-Off 后首次重启超时的 Host 回归。分支 169/169，组合 `4069b21` 181/181。 [PR #74](https://github.com/StKooofw/RM-EC/pull/74) |
 | #93 `432464ce5e91c23e7be1a87ead7428118780f78d` | P4 原始转储覆盖对账，专项 14/14。 [PR #93](https://github.com/StKooofw/RM-EC/pull/93) |
 | #87 `2a9d64fc99a6f265c33d207969fa719c08c73599` | CAN ACK 收帧时序对账，专项 13/13。 [PR #87](https://github.com/StKooofw/RM-EC/pull/87) |
 | #85 `0fb60292d209afae17dcca75346b3ed8bef217bd` | 双板 UART Debug/Release 共 6 套采证构建。新增队列峰值、错误原因、消费暂停和重启统计。解包后 Python 17/17，GDB 用三份 Release ELF 的实际类型验证两种快照格式。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
 | #86 `7a588019ad23b559aea59bae2e2aa3a3287fc94c` | 两板现存镜像十次整扇区只读和运行观察完成，已独立复审。结果覆盖当次现存镜像。 [PR #86](https://github.com/StKooofw/RM-EC/pull/86) |
 
-已归档的团队交接包 `RM-EC-team-handoff-3db5257.zip` 固定 `3db5257dc3a1be0558bee5f80edc6dd91405cd27`，SHA-256 `cb5a86e97a5ce5b6e665b4d43f4d129a413b14dc534a718119f4ab4980330324`。该版本在本机空目录离线复建通过 Host 181/181 和双板 ARM 16/16，另有 14 套通信采证镜像与现场归档逐字节一致。#101 增量使用上表所列系统候选验证。团队独立接手回执待取得。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
+已归档的单命令离线交接包 `RM-EC-team-handoff-a15dcbd-20-arm.zip` 固定 `a15dcbd431a74b03a00be894d7637e539ced05ef`，SHA-256 `7feb56d3115c3030b28c73e1d1fdfe4fca6f52345b6c9e05546bd2bf6a99aaa0`。本机空目录复建通过 Host 181/181、ARM 20/20，独立技术复核通过。#102 的隔离台架镜像使用当前候选的专用现场包。团队独立接手回执待取得。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84)
 
 UART、CAN、P4 补充件与实测条件见[现场索引](HARDWARE_ACCEPTANCE.md#现场包补充件)。实测为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入待实测供电、测点和执行器隔离记录。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
