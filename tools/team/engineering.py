@@ -141,7 +141,9 @@ def main():
             if args.debugger_fault:
                 report['debugger_snapshot'] = debugger_fault(args.debugger_fault)
             if args.html:
-                args.html.write_text(render_timeline(report), encoding="utf-8")
+                html = render_timeline(report)
+                with args.html.open('x', encoding='utf-8') as output:
+                    output.write(html)
             print(json.dumps(report, indent=2))
         else:
             print(json.dumps(performance(args.captures), indent=2))
