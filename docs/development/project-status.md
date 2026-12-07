@@ -6,6 +6,7 @@
 
 | 当前增量 | 已核验的交付 |
 | --- | --- |
+| #103 `b761ef26c4f55ab6f6da81011e2aee21f8d67fb3` | INFRA 在恢复前输出限频期间更新的最终故障汇总。Host 155/155，双板 INFRA Debug/Release 4/4，独立复审通过。已进入系统候选 `679f302`，Actions 37/37。现场包及串口采证要求见[现场索引](HARDWARE_ACCEPTANCE.md#现场包补充件)。实板待验。 [PR #103](https://github.com/StKooofw/RM-EC/pull/103) |
 | #102 `3bc8fdd48591706d4f59cf7e1956e8498d075faf` | 两板默认静默和显式启用主动模式的 Debug/Release 共八套台架通过 System Core 隔离门禁。独立技术复审通过，组合台架 ARM 8/8。已进入系统验证分支。目标分支合入依赖 #101 和团队审阅。 [PR #102](https://github.com/StKooofw/RM-EC/pull/102) |
 | #101 `4d000d727982d10d334df93fb7e3ef834220fecc` | 双板底盘台架和正式轮式 Robot 共用 DBUS 解码器。两板 Debug/Release 台架已纳入 CI，独立技术复审通过。已进入系统验证分支，`develop` 待团队审阅。 [PR #101](https://github.com/StKooofw/RM-EC/pull/101) |
 | #74 `2098968aacf9282b007cb28dc1a48c09a7b96665` | Bus-Off 后首次重启超时的 Host 回归。分支 169/169，组合 `4069b21` 181/181。 [PR #74](https://github.com/StKooofw/RM-EC/pull/74) |
