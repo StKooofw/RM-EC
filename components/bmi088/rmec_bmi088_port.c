@@ -1,4 +1,5 @@
 #include "rmec_bmi088_port.h"
+#include "rmec_bmi088_binding.h"
 
 rmec_status_t rmec_bmi088_device_start(rmec_bmi088_device_t *device, const rmec_bmi088_port_t *port)
 {
@@ -8,6 +9,9 @@ rmec_status_t rmec_bmi088_device_start(rmec_bmi088_device_t *device, const rmec_
     }
     if (device->port) {
         return RMEC_ERROR_BUSY;
+    }
+    if (!rmec_bmi088_binding_valid(&port->sensor)) {
+        return RMEC_ERROR_INVALID_PARAM;
     }
     rmec_status_t status = port->start_bus();
     if (status != RMEC_OK) {

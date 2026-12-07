@@ -96,6 +96,7 @@ components/bmi088/rmec_bmi088_port.h
 components/bmi088/rmec_bmi088_port.c
 components/bmi088/rmec_bmi088.c
 components/bmi088/rmec_bmi088.h
+components/bmi088/rmec_bmi088_binding.h
 components/bmi088/rmec_imu.c
 components/bmi088/rmec_imu.h
 components/can/firmware.cmake
