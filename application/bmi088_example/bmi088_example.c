@@ -63,7 +63,10 @@ static void sample_task(void *argument)
                 }
             } else {
                 if (errors++ == 0U) { first_error_ms = now; }
-                if (errors >= ERROR_LIMIT || !retryable_start(sampled)) { startup = sampled; }
+                if (errors >= ERROR_LIMIT || now - first_error_ms >= MAX_AGE_MS ||
+                    !retryable_start(sampled)) {
+                    startup = sampled;
+                }
             }
         }
         if (startup != RMEC_OK) {
