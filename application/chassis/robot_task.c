@@ -266,9 +266,9 @@ static void run(void *argument) {
         rmec_robot_tx_trip(&tx);
       }
     }
+    const uint32_t stack_free_words = uxTaskGetStackHighWaterMark(NULL);
     const uint32_t finish_ms = rmec_time_now_ms(io->time);
-    (void)rmec_task_finish(&rmec_robot_tasks, 0, finish_ms,
-                           uxTaskGetStackHighWaterMark(NULL));
+    (void)rmec_task_finish(&rmec_robot_tasks, 0, finish_ms, stack_free_words);
     /* Classify the cycle once. Preserve the output timestamp when it was
      * already late. */
     if (output_deadline_missed || finish_ms - now > contract.budget_ms) {

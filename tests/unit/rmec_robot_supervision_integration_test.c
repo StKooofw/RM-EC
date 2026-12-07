@@ -66,6 +66,7 @@ typedef enum {
   FINISH_OVERRUN
 } overrun_case_t;
 static overrun_case_t overrun_case;
+static bool stack_probe_overrun, stack_probe_finished;
 static unsigned int timeout_events, deadline_recoveries;
 
 static bool output_overrun(void) {
@@ -271,7 +272,8 @@ static uint32_t now(void) {
   if (cycle == boundary) {
     if ((output_overrun() && clock_reads >= 4U) ||
         (overrun_case == EARLY_OVERRUN && clock_reads >= 2U) ||
-        (overrun_case == FINISH_OVERRUN && clock_reads == 5U)) {
+        (overrun_case == FINISH_OVERRUN && clock_reads == 5U &&
+         (!stack_probe_overrun || stack_probe_finished))) {
       stamp += clock_reads == 5U ? 4U : 3U;
     } else if ((expires || late_input != NO_INPUT_TIMEOUT) && clock_reads == 4U) {
       stamp += 1U;
@@ -438,6 +440,9 @@ void vTaskDelay(TickType_t ticks) {
 
 UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task) {
   CHECK(!task);
+  if (stack_probe_overrun && cycle == boundary) {
+    stack_probe_finished = true;
+  }
   return 512;
 }
 
@@ -592,8 +597,10 @@ int main(int argc, char **argv) {
   } else if (strcmp(argv[1], "wrap-overrun") == 0) {
     overrun_case = WRAP_OVERRUN;
     offset = UINT32_MAX - 150U;
-  } else if (strcmp(argv[1], "finish-overrun") == 0) {
+  } else if (strcmp(argv[1], "finish-overrun") == 0 ||
+             strcmp(argv[1], "stack-probe-overrun") == 0) {
     overrun_case = FINISH_OVERRUN;
+    stack_probe_overrun = strcmp(argv[1], "stack-probe-overrun") == 0;
   }
   if (strcmp(argv[1], "wrap") == 0 || strcmp(argv[1], "wrap-fresh") == 0) {
     offset = UINT32_MAX - 120U;
