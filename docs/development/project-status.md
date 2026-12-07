@@ -6,6 +6,7 @@
 
 | 当前增量 | 已核验的交付 |
 | --- | --- |
+| #106 `8ae3d261663def48bf518fb1ab4d60613c85e4d4` | 双组 Robot 线侧离线对账核对两组零帧 ACK 早于重新使能、撤权窗无新非零尝试。独立复审通过。工程 Python 分支 53/53、组合 78/78，系统 `8d26d16` Actions 37/37。依赖 #87，实板待验。 [PR #106](https://github.com/StKooofw/RM-EC/pull/106) |
 | #105 `abeef09d7b6cf8b949d85e89212c05302194bff3` | 两板主动双组 Robot Debug/Release 四项使用隔离运行时，并纳入 CI。分支 Host 155/155，组合 Host 182/182，双板主动 ARM 各 4/4，独立复审通过。系统 `a4cd471` Actions 37/37。新镜像与旧包分开登记。实板待验。 [PR #105](https://github.com/StKooofw/RM-EC/pull/105) |
 | #104 `debc12eca510315b3b28602318bff8903d90a7e9` | 周期尾段超预算时，当轮撤销 Robot 使能、请求取消待发非零票据，并重新核验输入与反馈。独立复审通过，分支 Host 170/170，组合 Host 182/182、双板 Robot Debug/Release 4/4。系统候选 `437489a` Actions 37/37。合入 `develop` 依赖 #74 和团队审阅。实板待验。 [PR #104](https://github.com/StKooofw/RM-EC/pull/104) |
 | #103 `b761ef26c4f55ab6f6da81011e2aee21f8d67fb3` | INFRA 在恢复前输出限频期间更新的最终故障汇总。Host 155/155，双板 INFRA Debug/Release 4/4，独立复审通过。已进入系统候选 `679f302`，Actions 37/37。现场包及串口采证要求见[现场索引](HARDWARE_ACCEPTANCE.md#现场包补充件)。实板待验。 [PR #103](https://github.com/StKooofw/RM-EC/pull/103) |
