@@ -17,7 +17,9 @@
 | #85 `0fb60292d209afae17dcca75346b3ed8bef217bd` | 双板 UART Debug/Release 共 6 套采证构建。新增队列峰值、错误原因、消费暂停和重启统计。解包后 Python 17/17，GDB 用三份 Release ELF 的实际类型验证两种快照格式。 [PR #85](https://github.com/StKooofw/RM-EC/pull/85) |
 | #86 `7a588019ad23b559aea59bae2e2aa3a3287fc94c` | 两板现存镜像十次整扇区只读和运行观察完成，已独立复审。结果覆盖当次现存镜像。 [PR #86](https://github.com/StKooofw/RM-EC/pull/86) |
 
-当前离线交接包 `RM-EC-team-handoff-3c669d1.zip` 固定源码 `3c669d11b184b92ddfc2bda786dee68e10855c1a`，SHA-256 `fb24ef0757361898c6b7af69997536f33030d4c07cd86c485aa7b0267721f801`。本机空目录复建通过 Host 181/181、ARM 24/24，覆盖八套双板底盘 Debug/Release 配置。24 份 HEX 匹配参考值，72 个构建产物匹配回执，包经独立技术复核。复建使用 D 盘新目录、CMake 3.31.6-msvc6 和 Ninja 1.13.2。队员独立接手回执待取得。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84) · [团队换手流程](team_workflow.md#换手回执)
+当前离线交接包 `RM-EC-team-handoff-fba6c58.zip` 固定源码 `fba6c58aeb4c6f06a79c6a58bd3ee56dd54a82cf`，SHA-256 `8ba03763464d9f6b4b09b323fdfc9eb59125954033ef59ae3e6a2a21b127ae2f`。本机空目录离线复建通过 Host 182/182、ARM 34/34，34 份 HEX 匹配参考值，102 个产物匹配回执。新增双板 INFRA 四套、主动双组 Robot 四套和主动 Release 调试配对两套。六份主动及配对 HEX 与 `a4cd471` 现场包一致。团队独立接手回执待取得。 [交接 PR #84](https://github.com/StKooofw/RM-EC/pull/84) · [候选 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47879429199) · [团队换手流程](team_workflow.md#换手回执)
+
+上一离线交接包 `RM-EC-team-handoff-3c669d1.zip` 固定源码 `3c669d11b184b92ddfc2bda786dee68e10855c1a`，SHA-256 `fb24ef0757361898c6b7af69997536f33030d4c07cd86c485aa7b0267721f801`。本机空目录复建通过 Host 181/181、ARM 24/24，覆盖八套双板底盘 Debug/Release 配置。24 份 HEX 匹配参考值，72 个构建产物匹配回执，包经独立技术复核。复建使用 D 盘新目录、CMake 3.31.6-msvc6 和 Ninja 1.13.2。队员独立接手回执待取得。 [交接记录](https://github.com/StKooofw/RM-EC/pull/84) · [团队换手流程](team_workflow.md#换手回执)
 
 前一版 `RM-EC-team-handoff-c58da2d.zip` 按原源码与 20 套 ARM 的回执保留。主动台架使用 `3c669d1` 的 r2 现场包，包含两板 Release 配对调试 ELF。单笔在途取消的控制器终态待现场采证。 [现场包索引](HARDWARE_ACCEPTANCE.md#现场包补充件)
 
