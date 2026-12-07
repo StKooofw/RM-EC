@@ -24,6 +24,8 @@
 
 前一版 `RM-EC-team-handoff-c58da2d.zip` 按原源码与 20 套 ARM 的回执保留。主动台架使用 `3c669d1` 的 r2 现场包，包含两板 Release 配对调试 ELF。单笔在途取消的控制器终态待现场采证。 [现场包索引](HARDWARE_ACCEPTANCE.md#现场包补充件)
 
+首轮集中回执已固定 Board C 三套及 DM-MC02 五套现场候选，共用六份已核对的原现场归档。接手者可直接使用预填镜像清单、单试次回执和 MC02 供电记录表。现场数据尚待取得。 [集中回执](HARDWARE_ACCEPTANCE.md#首轮集中回执)
+
 UART、CAN、P4 补充件与实测条件见[现场索引](HARDWARE_ACCEPTANCE.md#现场包补充件)。实测为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入待实测供电、测点和执行器隔离记录。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
 ## 2026-12-05 系统验证与交付快照（UTC+08:00）

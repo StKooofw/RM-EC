@@ -45,6 +45,10 @@ DM-MC02 破坏性 Flash 操作继续执行 Issue #18 的 Horco 准入，实测�
 | DM-MC02 通信批次 | 满足 #18 写入准入后，先按 UART 矩阵测试真实输入和 921600 RX，再按 [CAN Issue #15 台架流程](../architecture/ra04-can-bench-validation.md)测试静默 RX/过滤、物理 ACK、RX 溢出及 Bus-Off/恢复，最后按 RS485 P4 指南测试 RX-only、DE/RE/TC 周转、对端应答和恢复。CAN 需要活动对端、独立 ACK 槽监听/抓帧设备、正确终端与隔离总线；各工作包按对应工装命令和判据采原始数据。每次更换候选前按双板流程回退并核对镜像 | UART/DBUS 与裁判输入源；CAN 活动对端、端接和 ACK 槽监听器；RS485 对端、差分及 GPIO 同步采样设备；现场核对的线序和供电 | 新镜像写入 **BLOCKED**，待 #18 现场供电实测及执行器隔离记录。现有镜像可继续非破坏性验证 |
 | MC02 Flash 安全准入 | 核对 Horco 序列号、链路、MCU 身份、保护状态、线束、供电及隔离，复核备份和恢复件 | 同一 Horco 的两次独立进程整扇区采集、可信恢复载荷、实测电压与测点、执行器隔离记录 | 写入 **BLOCKED**。ST-LINK 用于备用或专项诊断，使用时记录原因 |
 
+### 首轮集中回执
+
+`RM-EC-concentrated-field-intake-5836891.zip` 将本页的现场包和试次回执汇在同一入口，SHA-256 `f345ca4915c0b627e4767f5a67e9de0444ff07386dfa34bc695c8862728e0275`。`TRIALS.csv` 预填八个配置的源码、镜像与配对 ELF 摘要及涉写扇区，每次试验另复制 `RECEIPT.md` 并保存原始采样。Board C 先完成 UART，再在相同隔离总线上依次安排 CAN 和主动双组 Robot；MC02 五项候选在 #18 写入准入后排队。`MC02-POWER.md` 可先记录实测电压、测点和执行器隔离。归档中的固件与工具继续使用各自原始 SHA，当前线侧验收为 **HARDWARE VERIFICATION PENDING**。
+
 ### 现场记录表
 
 每个试次复制一份并填写，不得只保留汇总结论。
