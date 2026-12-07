@@ -272,13 +272,34 @@ static void run(void *argument) {
         rmec_robot_tx_trip(&tx);
       }
     }
+    const uint32_t stack_free_words = uxTaskGetStackHighWaterMark(NULL);
     const uint32_t finish_ms = rmec_time_now_ms(io->time);
-    (void)rmec_task_finish(&rmec_robot_tasks, 0, finish_ms,
-                           uxTaskGetStackHighWaterMark(NULL));
+    (void)rmec_task_finish(&rmec_robot_tasks, 0, finish_ms, stack_free_words);
     /* Classify the cycle once. Preserve the output timestamp when it was
      * already late. */
     if (output_deadline_missed || finish_ms - now > contract.budget_ms) {
       const uint32_t fault_ms = output_deadline_missed ? output_ms : finish_ms;
+      if (was_armed) {
+        rmec_robot_tx_update_arm(&tx, &rmec_robot_arm, was_armed, false);
+        was_armed = false;
+        /* Leave the ticket pending until CAN supplies its terminal result. */
+        if (tx.pending && !tx.pending_safe) {
+          const rmec_status_t cancelled =
+              rmec_can_instance_cancel(&can, tx.ticket, finish_ms);
+          if (can_state() == RMEC_CAN_FAULTED) {
+            can_down = true;
+            can_retry_at = finish_ms;
+            rmec_robot_can_status = cancelled;
+            record_fault(&rmec_robot_can_tx_fault, 2, cancelled, finish_ms);
+          }
+        }
+        rx.empty_seen = false;
+        (void)rmec_robot_supervision_check(&supervision, &robot, finish_ms, true);
+        rmec_robot_invalidate_remote(&robot, finish_ms);
+        rmec_robot_invalidate_referee(&robot, finish_ms);
+        input.require_fresh_pair = true;
+        rmec_robot_supervision_stop_output(&robot, command);
+      }
       if (rmec_fault_report(&rmec_robot_deadline_fault, 3, RMEC_ERROR_TIMEOUT,
                             RMEC_DIAG_ERROR, fault_ms, 1000)) {
         (void)rmec_diag_event_write(RMEC_EVENT_TIMEOUT, fault_ms,

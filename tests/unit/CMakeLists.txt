@@ -305,7 +305,7 @@ if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(rmec_robot_supervision_integration_test PRIVATE /experimental:c11atomics)
 endif()
 foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent observation-only
-    output-overrun active-overrun early-overrun wrap-overrun finish-overrun
+    output-overrun active-overrun early-overrun wrap-overrun finish-overrun stack-probe-overrun
     start-retry start-fatal start-busy runtime-recovery runtime-silent runtime-tx-fault
     runtime-restart-timeout runtime-unconfirmed-zero late-remote-timeout late-remote-timeout-rx-overrun
     late-referee-state-timeout late-referee-power-timeout can-service-rx-overrun create-retry)
