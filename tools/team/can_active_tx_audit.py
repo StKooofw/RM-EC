@@ -78,6 +78,11 @@ def read_capture(path, columns, label, allow_empty=False, expected_origin=None):
                     if row["ack_slot"] not in ("dominant", "recessive"):
                         raise ValueError(f"{label} row {number} ACK slot must be dominant or recessive")
                     item["ack_slot"] = row["ack_slot"]
+                if "ack_us" in row:
+                    ack = row["ack_us"]
+                    if not re.fullmatch(r"(?:0|[1-9][0-9]*)", ack) or not stamp < int(ack) <= 0xFFFFFFFFFFFFFFFF:
+                        raise ValueError(f"{label} row {number} ACK slot must follow the frame start")
+                    item["ack_us"] = int(ack)
                 rows.append(item)
     except (OSError, UnicodeError, csv.Error) as error:
         raise ValueError(f"Cannot read {label} CSV: {error}") from error

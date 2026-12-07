@@ -209,6 +209,7 @@ docs/development/porting.md
 docs/development/rs485-p4-bench-validation.md
 docs/development/pr-dependencies.md
 docs/development/project-status.md
+docs/development/robot-can-line-audit.md
 docs/development/team_workflow.md
 docs/development/work-package-template.md
 docs/development/workflow.md
@@ -508,10 +509,12 @@ tools/team/system_core_gate_support.py
 tools/team/system_core_profiles.py
 tools/team/test_engineering.py
 tools/team/can_active_tx_audit.py
+tools/team/robot_can_recovery_audit.py
 tools/team/can_silent_audit.py
 tools/team/imu_field_audit.py
 tools/team/rs485_p4_audit.py
 tools/team/test_can_active_tx_audit.py
+tools/team/test_robot_can_recovery_audit.py
 tools/team/test_can_silent_audit.py
 tools/team/test_rs485_p4_audit.py
 tools/team/test_system_core_gate.py
