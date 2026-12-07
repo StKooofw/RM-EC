@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from can_active_tx_audit import ATTEMPT_COLUMNS, sha256_file
-from robot_can_recovery_audit import audit
+from can_active_tx_audit import sha256_file
+from robot_can_recovery_audit import COLUMNS, audit
 
 
 class RecoveryAuditTest(unittest.TestCase):
@@ -42,15 +42,17 @@ class RecoveryAuditTest(unittest.TestCase):
             (40, "0x200", False, "dominant"), (41, "0x1ff", False, "dominant"),
             (90, "0x200", True, "dominant"), (91, "0x1ff", True, "dominant"),
         ]
+        self.ack_times = {}
 
     def run_audit(self):
         self.markers.write_text(json.dumps(self.times), encoding="utf-8")
         with self.capture.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.writer(stream)
-            writer.writerow(ATTEMPT_COLUMNS)
+            writer.writerow(COLUMNS)
             for attempt, (stamp, group, nonzero, ack) in enumerate(sorted(self.rows), 1):
                 writer.writerow((attempt, stamp, group, "standard", "data", 8,
-                                 "0000000000000001" if nonzero else "00" * 8, ack))
+                                 "0000000000000001" if nonzero else "00" * 8, ack,
+                                 self.ack_times.get(stamp, stamp + 1)))
         return audit(self.manifest, "fixture", self.image, self.capture, self.raw,
                      self.markers, self.raw_markers)
 
@@ -77,6 +79,22 @@ class RecoveryAuditTest(unittest.TestCase):
                 self.rows[3] = (stamp, "0x1ff", False, ack)
                 self.assertIn("0x1ff: missing acknowledged inhibited zero frame",
                               self.run_audit()["failures"])
+
+    def test_ack_must_precede_rearm_even_when_zero_started_earlier(self):
+        for ack in (70, 71):
+            with self.subTest(ack=ack):
+                self.ack_times[41] = ack
+                result = self.run_audit()
+                self.assertEqual(result["groups"]["0x1ff"]["inhibited_acked_zero"], [])
+                self.assertFalse(result["passed"])
+
+    def test_invalid_ack_timestamps(self):
+        self.ack_times[41] = 41
+        with self.assertRaisesRegex(ValueError, "must follow the frame start"):
+            self.run_audit()
+        self.ack_times[41] = 101
+        with self.assertRaisesRegex(ValueError, "outside the declared capture"):
+            self.run_audit()
 
     def test_rejects_wrong_image_and_marker_binding(self):
         self.times["hex_sha256"] = "0" * 64

@@ -9,6 +9,7 @@ from pathlib import Path
 from can_active_tx_audit import ATTEMPT_COLUMNS, read_capture, sha256_file, uint
 
 GROUPS = (0x200, 0x1FF)
+COLUMNS = (*ATTEMPT_COLUMNS, "ack_us")
 MARKERS = ("capture_start_us", "withdrawal_earliest_us", "withdrawal_latest_us",
            "rearm_earliest_us", "rearm_latest_us", "capture_end_us")
 
@@ -67,13 +68,13 @@ def audit(manifest, profile, image, analyzer, raw_analyzer, markers, raw_markers
     if not start < off_min <= off_max < arm_min <= arm_max < end:
         raise ValueError("invalid or overlapping capture and marker bounds")
 
-    frames = read_capture(analyzer, ATTEMPT_COLUMNS, "Robot analyzer attempts")
+    frames = read_capture(analyzer, COLUMNS, "Robot analyzer attempts")
     observed = {}
     failures = []
     for frame in frames:
         if frame["can_id"] not in GROUPS or frame["dlc"] != 8:
             raise ValueError("expected only Robot command IDs 0x200 and 0x1ff with DLC 8")
-        if not start <= frame["elapsed_us"] <= end:
+        if not start <= frame["elapsed_us"] < frame["ack_us"] <= end:
             raise ValueError("command frame lies outside the declared capture")
     for group in GROUPS:
         selected = [frame for frame in frames if frame["can_id"] == group]
@@ -84,9 +85,9 @@ def audit(manifest, profile, image, analyzer, raw_analyzer, markers, raw_markers
             nonzero = any(frame["data"])
             if nonzero and off_min <= stamp <= arm_max:
                 prohibited.append(frame["attempt"])
-            elif nonzero and acked and stamp < off_min:
+            elif nonzero and acked and frame["ack_us"] < off_min:
                 before.append(frame["attempt"])
-            elif not nonzero and acked and off_max < stamp < arm_min:
+            elif not nonzero and acked and off_max < stamp and frame["ack_us"] < arm_min:
                 zero.append(frame["attempt"])
             elif nonzero and acked and stamp > arm_max:
                 after.append(frame["attempt"])
