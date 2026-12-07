@@ -364,6 +364,40 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             Write-Host "Classic CAN field fixture verified: $board $config"
           }
+      - name: Verify the active two-group Robot fixtures
+        if: ${{ matrix.middleware_board }}
+        shell: pwsh
+        env:
+          RMEC_FIXTURE_RELEASE: ${{ matrix.preset }}
+          RMEC_FIXTURE_BOARD: ${{ matrix.middleware_board }}
+        run: |
+          foreach ($config in 'Debug', 'Release') {
+            $preset = $env:RMEC_FIXTURE_RELEASE -replace '-release$', "-$($config.ToLowerInvariant())"
+            $build = "out/build/$preset-active-fixture"
+            cmake --preset $preset -B $build -DRMEC_CAN_BENCH_ACTIVE=ON -DRMEC_ROBOT_FIXTURE=ON
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $build --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $target = "rmec_$($env:RMEC_FIXTURE_BOARD)_rtos_robot"
+            $registration = @(Import-Csv -LiteralPath "$build/system-core-registration.tsv" -Delimiter "`t" -ErrorAction Stop)
+            if ($registration.Count -ne 1 -or $registration[0].mode -cne 'isolated' -or
+                $registration[0].config -cne $config -or $registration[0].board -cne $env:RMEC_FIXTURE_BOARD -or
+                $registration[0].target -cne $target -or $registration[0].profile -cnotmatch '^sc-[0-9a-f]{12}$') {
+              throw "Unexpected active Robot runtime registration in $build"
+            }
+            $options = $registration[0].effective -split ';'
+            if ($options -cnotcontains 'RMEC_ROBOT_FIXTURE' -or $options -cnotcontains 'RMEC_CAN_BENCH_ACTIVE') {
+              throw "Missing active two-group Robot options in $build"
+            }
+            $profile = $registration[0].profile
+            foreach ($stage in 'prelink', 'postlink') {
+              $record = Get-Content -LiteralPath "$build/system-core-gate/$profile-$stage.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+              if ($record.profile -cne $profile -or $record.stage -cne $stage -or $record.target -cne $target) {
+                throw "Unexpected active Robot $stage report in $build"
+              }
+            }
+            Write-Host "Active two-group Robot isolation verified in $build"
+          }
       - name: Link standalone middleware verification
         if: ${{ matrix.middleware_board }}
         shell: pwsh
