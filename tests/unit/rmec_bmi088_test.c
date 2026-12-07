@@ -22,6 +22,7 @@ static unsigned int bus_starts, bus_stops;
 static rmec_status_t bus_status, stop_status;
 static unsigned int transfer_calls, transfers_before_release_retry;
 static bool task_retries, task_fatal, task_runtime, task_busy, task_idle;
+static bool task_deadline_error;
 static unsigned int sampling_cycles;
 static unsigned int task_waits;
 static jmp_buf task_finished;
@@ -63,6 +64,9 @@ static void check_runtime_sample(void)
         if (task_busy && sampling_cycles == 3U) {
             failure = RMEC_OK;
             registers[0][3] = 0U;
+        }
+        if (task_deadline_error && sampling_cycles == 7U) {
+            failure = RMEC_ERROR_HARDWARE;
         }
         CHECK(sampling_cycles <= (task_busy ? 7U : 4U));
     }
@@ -160,6 +164,9 @@ void vTaskDelay(TickType_t interval)
               rmec_bmi088_example_output.sample.accel_m_s2[0] == 0.0f);
         CHECK(interval == pdMS_TO_TICKS(100U) && bus_starts == 1U && task_waits <= 2U);
         CHECK(sampling_cycles == (task_busy ? 8U : 5U));
+        if (task_deadline_error) {
+            CHECK(rmec_bmi088_example_output.status == RMEC_ERROR_HARDWARE);
+        }
         if (task_waits == 1U) {
             CHECK(bus_stops == 0U);
             stop_status = RMEC_ERROR_BUSY;
@@ -200,7 +207,8 @@ int main(int argc, char **argv)
     CHECK(rmec_bmi088_read(&sensor, &sample) == RMEC_ERROR_NOT_INITIALIZED);
     task_retries = strcmp(argv[1], "task-retry") == 0;
     task_fatal = strcmp(argv[1], "task-unsupported") == 0;
-    task_busy = strcmp(argv[1], "task-runtime-busy") == 0;
+    task_deadline_error = strcmp(argv[1], "task-runtime-deadline-error") == 0;
+    task_busy = task_deadline_error || strcmp(argv[1], "task-runtime-busy") == 0;
     task_runtime = task_busy || strcmp(argv[1], "task-runtime") == 0;
     task_idle = strcmp(argv[1], "task-data-pending") == 0;
     if (task_retries || task_fatal || task_runtime || task_idle) {
