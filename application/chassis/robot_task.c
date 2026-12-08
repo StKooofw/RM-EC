@@ -12,6 +12,7 @@
 static const rmec_robot_ports_t *io;
 static bool monitor_only;
 static rmec_robot_control_t robot;
+static rmec_can_instance_t can;
 static rmec_motor_supervision_t supervision;
 static rmec_robot_input_t input;
 static StaticTask_t storage;
@@ -25,8 +26,11 @@ static const rmec_task_contract_t contract = {.name = "Robot control",
 rmec_task_registry_t rmec_robot_tasks;
 rmec_fault_slot_t rmec_robot_can_rx_fault, rmec_robot_can_tx_fault,
     rmec_robot_deadline_fault;
-volatile rmec_status_t rmec_robot_can_status;
+volatile rmec_status_t rmec_robot_can_status = RMEC_ERROR_NOT_INITIALIZED;
+volatile rmec_can_fault_t rmec_robot_can_last_fault;
+volatile uint32_t rmec_robot_can_generation;
 rmec_robot_input_stats_t rmec_robot_input_stats;
+enum { CAN_RETRY_MS = 100 };
 
 static void record_recovery(rmec_fault_slot_t *fault, uint32_t now) {
   if (rmec_fault_recover(fault, now)) {
@@ -35,29 +39,101 @@ static void record_recovery(rmec_fault_slot_t *fault, uint32_t now) {
   }
 }
 
+static void record_fault(rmec_fault_slot_t *fault, uint16_t source,
+                         rmec_status_t status, uint32_t now) {
+  if (rmec_fault_report(fault, source, (uint16_t)status, RMEC_DIAG_ERROR, now,
+                        1000)) {
+    (void)rmec_fault_write(&fault->record, rmec_robot_record_line, NULL);
+  }
+}
+
+static rmec_can_state_t can_state(void) {
+  rmec_can_diagnostics_t diagnostics;
+  (void)rmec_can_instance_diagnostics(&can, &diagnostics);
+  rmec_robot_can_generation = diagnostics.generation;
+  if (diagnostics.last_fault != RMEC_CAN_NO_FAULT) {
+    rmec_robot_can_last_fault = diagnostics.last_fault;
+  }
+  return diagnostics.state;
+}
+
+static rmec_status_t start_can(const rmec_can_config_t *config) {
+  rmec_status_t status = rmec_can_instance_init(&can, io->can);
+  if (status == RMEC_OK) {
+    status = rmec_can_instance_start(&can, config);
+    (void)can_state();
+  }
+  return status;
+}
+
+static rmec_status_t release_can(void) {
+  if (can_state() == RMEC_CAN_UNINITIALIZED) {
+    return RMEC_OK;
+  }
+  rmec_status_t status = rmec_can_instance_stop(&can);
+  if (status != RMEC_OK) {
+    return status;
+  }
+  rmec_can_tx_result_t discarded;
+  status = rmec_can_instance_take_tx(&can, &discarded);
+  if (status != RMEC_OK && status != RMEC_ERROR_BUSY) {
+    return status;
+  }
+  return rmec_can_instance_deinit(&can);
+}
+
+static rmec_status_t restart_can(const rmec_can_config_t *config) {
+  const rmec_status_t status = release_can();
+  return status == RMEC_OK ? start_can(config) : status;
+}
+
 static void run(void *argument) {
   (void)argument;
   const bool silent = monitor_only;
+  const rmec_can_config_t config = {
+      .filter_id = 0x200U, .filter_mask = 0x7f0U,
+      .mode = silent ? RMEC_CAN_SILENT : RMEC_CAN_ACTIVE,
+  };
+  rmec_robot_arm = 0;
+  rmec_status_t startup = start_can(&config);
+  /* The instance classifies a start timeout as recoverable only when
+   * the backend has confirmed isolation. */
+  while (startup == RMEC_ERROR_TIMEOUT && can_state() == RMEC_CAN_STOPPED) {
+    rmec_robot_can_status = startup;
+    rmec_robot_arm = 0;
+    rmec_delay_ms(io->time, CAN_RETRY_MS);
+    rmec_robot_arm = 0;
+    startup = restart_can(&config);
+  }
+  uint32_t previous = 0;
+  if (startup == RMEC_OK) {
+    previous = rmec_time_now_ms(io->time);
+    if (!rmec_robot_supervision_start(&supervision, robot.config, previous)) {
+      startup = RMEC_ERROR_INTERNAL;
+    }
+  }
+  if (startup != RMEC_OK) {
+    rmec_robot_can_status = startup;
+    (void)release_can();
+    for (;;) {
+      rmec_robot_arm = 0;
+      vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+  }
   rmec_robot_start_input(&input, io, &rmec_robot_input_stats);
-  rmec_robot_can_status = io->can->start(silent);
-  uint32_t previous = rmec_time_now_ms(io->time);
-  if (rmec_robot_can_status == RMEC_OK &&
-      !rmec_robot_supervision_start(&supervision, robot.config, previous)) {
-    rmec_robot_can_status = RMEC_ERROR_INTERNAL;
-  }
-  if (rmec_robot_can_status != RMEC_OK) {
-    rmec_robot_stop_input(io);
-  }
+  rmec_robot_arm = 0;
+  rmec_robot_can_status = RMEC_OK;
   rmec_robot_tx_t tx = {
-      .last_queued = {previous, previous},
-      .groups = ((robot.motors.configured & 0x0fU) ? 1U : 0U) |
-                ((robot.motors.configured & 0xf0U) ? 2U : 0U),
+      .last_confirmed = {previous, previous},
+      .groups = rmec_dji_group_set_mask(&robot.motors.group_set),
   };
   bool was_armed = false;
   rmec_can_rx_t rx = {0};
+  bool can_down = false;
+  uint32_t can_retry_at = 0;
   uint32_t gap_report_ms = 0;
   bool gap_reported = false;
-  while (rmec_robot_can_status == RMEC_OK) {
+  for (;;) {
     const uint32_t now = rmec_time_now_ms(io->time);
     (void)rmec_task_start(&rmec_robot_tasks, 0, now);
 #ifdef RMEC_BMI088_EXAMPLE
@@ -75,16 +151,32 @@ static void run(void *argument) {
     robot.inhibit |= !previously_ready;
     const uint32_t previous_gaps = rmec_robot_input_stats.stream_gaps;
     rmec_robot_read_input(&input, io, now, gap, &rmec_robot_input_stats);
-    const rmec_status_t rx_status =
-        rmec_robot_supervision_receive(&supervision, &robot, io->can, &rx, now);
-    if (rx_status == RMEC_OK) {
-      record_recovery(&rmec_robot_can_rx_fault, now);
-    } else if (rx_status != RMEC_ERROR_NOT_INITIALIZED &&
-               rmec_fault_report(&rmec_robot_can_rx_fault, 1,
-                                 (uint16_t)rx_status, RMEC_DIAG_ERROR, now,
-                                 1000)) {
-      (void)rmec_fault_write(&rmec_robot_can_rx_fault.record,
-                             rmec_robot_record_line, NULL);
+    rmec_status_t rx_status = RMEC_ERROR_HARDWARE;
+    if (!can_down) {
+      rx_status =
+          rmec_robot_supervision_receive(&supervision, &robot, &can, &rx, now);
+      if (rx_status == RMEC_OK) {
+        record_recovery(&rmec_robot_can_rx_fault, now);
+      } else if (rx_status != RMEC_ERROR_NOT_INITIALIZED) {
+        record_fault(&rmec_robot_can_rx_fault, 1, rx_status, now);
+        if (can_state() == RMEC_CAN_FAULTED) {
+          can_down = true;
+          can_retry_at = now;
+          rmec_robot_can_status = RMEC_ERROR_HARDWARE;
+          rmec_robot_tx_trip(&tx);
+        }
+      }
+    }
+    if (!can_down && !silent && tx.pending) {
+      const bool recovering = tx.faulted;
+      const rmec_status_t status = rmec_robot_tx_collect(&tx, &can, now);
+      if (status == RMEC_OK && recovering && !tx.faulted) {
+        rmec_robot_arm = 0;
+        record_recovery(&rmec_robot_can_tx_fault, now);
+      } else if (status != RMEC_OK && status != RMEC_ERROR_BUSY) {
+        rmec_robot_arm = 0;
+        record_fault(&rmec_robot_can_tx_fault, 2, status, now);
+      }
     }
     const uint32_t rx_decision_ms = rmec_time_now_ms(io->time);
     if (rx_decision_ms - now > contract.budget_ms) {
@@ -110,7 +202,7 @@ static void run(void *argument) {
     }
     const bool requested = rmec_robot_control_step(
         &robot, input_decision_ms, elapsed,
-        !silent && rmec_robot_tx_arm_allowed(&tx, rmec_robot_arm), command);
+        !silent && !can_down && !tx.faulted && rmec_robot_arm == 1U, command);
     const uint32_t output_ms = rmec_time_now_ms(io->time);
     const bool output_deadline_missed = output_ms - now > contract.budget_ms;
     if (output_deadline_missed) {
@@ -118,39 +210,44 @@ static void run(void *argument) {
     }
     const bool feedback_ready = rmec_robot_supervision_check(
         &supervision, &robot, output_ms, !rx.empty_seen);
-    const bool tx_expired = !silent && rmec_robot_tx_expired(&tx, output_ms);
+    const bool tx_expired =
+        !silent && !can_down && rmec_robot_tx_expired(&tx, output_ms);
     if (tx_expired) {
-      rmec_robot_tx_trip(&tx, io->can);
+      rmec_robot_tx_trip(&tx);
+      record_fault(&rmec_robot_can_tx_fault, 2, RMEC_ERROR_TIMEOUT, output_ms);
     }
-    const bool armed = requested && feedback_ready && !tx.faulted;
+    /* Inputs can reach their age limit during command calculation. */
+    const bool inputs_fresh =
+        output_ms - robot.command.received_ms < RMEC_REMOTE_TIMEOUT_MS &&
+        output_ms - robot.referee_status.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS &&
+        output_ms - robot.referee_power.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS;
+    const bool armed = requested && inputs_fresh && feedback_ready && !tx.faulted;
     if (requested && !armed) {
       rmec_robot_supervision_stop_output(&robot, command);
     }
-    rmec_robot_tx_update_arm(&tx, io->can, &rmec_robot_arm, was_armed, armed);
+    rmec_robot_tx_update_arm(&tx, &rmec_robot_arm, was_armed, armed);
     was_armed = armed;
-    if (!silent) {
-      const bool recovering = tx.faulted;
+    if (!silent && !can_down) {
       const rmec_status_t status =
-          rmec_robot_tx_send(&tx, io->can, command, output_ms);
-      if (tx_expired &&
-          rmec_fault_report(&rmec_robot_can_tx_fault, 2, RMEC_ERROR_TIMEOUT,
-                            RMEC_DIAG_ERROR, output_ms, 1000)) {
-        (void)rmec_fault_write(&rmec_robot_can_tx_fault.record,
-                               rmec_robot_record_line, NULL);
-      }
-      if (status == RMEC_OK && !tx.faulted) {
-        if (recovering) {
-          rmec_robot_arm = 0;
-        }
-        record_recovery(&rmec_robot_can_tx_fault, output_ms);
-      } else if (status != RMEC_OK && status != RMEC_ERROR_BUSY) {
-        if (rmec_fault_report(&rmec_robot_can_tx_fault, 2, (uint16_t)status,
-                              RMEC_DIAG_ERROR, output_ms, 1000)) {
-          (void)rmec_fault_write(&rmec_robot_can_tx_fault.record,
-                                 rmec_robot_record_line, NULL);
-        }
+          rmec_robot_tx_send(&tx, &can, command, robot.safe_motor_frames, output_ms);
+      if (status != RMEC_OK && status != RMEC_ERROR_BUSY) {
+        rmec_robot_tx_trip(&tx);
         rmec_robot_arm = 0;
         was_armed = false;
+        /* Service can observe an RX overrun after the output decision. */
+        if (tx.pending && !tx.pending_safe &&
+            can_state() == RMEC_CAN_RUNNING) {
+          (void)rmec_can_instance_cancel(&can, tx.ticket, output_ms);
+        }
+        can_down = can_state() == RMEC_CAN_FAULTED;
+        if (can_down) {
+          can_retry_at = output_ms;
+          rmec_robot_can_status = status;
+        }
+        rx.empty_seen = false;
+        (void)rmec_robot_supervision_check(&supervision, &robot, output_ms, true);
+        rmec_robot_supervision_stop_output(&robot, command);
+        record_fault(&rmec_robot_can_tx_fault, 2, status, output_ms);
       }
     }
     if (rmec_robot_input_stats.stream_gaps != previous_gaps &&
@@ -162,13 +259,48 @@ static void run(void *argument) {
       gap_report_ms = now;
     }
     rmec_robot_recover_input(&input, io, &rmec_robot_input_stats);
+    /* A TX fault can be observed after the cycle's initial clock sample. */
+    if (can_down && output_ms - can_retry_at >= CAN_RETRY_MS) {
+      can_retry_at = output_ms;
+      const rmec_status_t status = restart_can(&config);
+      rmec_robot_can_status = status;
+      rmec_robot_arm = 0;
+      if (status == RMEC_OK) {
+        can_down = false;
+        rx.empty_seen = false;
+        tx.pending = false;
+        rmec_robot_tx_trip(&tx);
+      }
+    }
+    const uint32_t stack_free_words = uxTaskGetStackHighWaterMark(NULL);
     const uint32_t finish_ms = rmec_time_now_ms(io->time);
-    (void)rmec_task_finish(&rmec_robot_tasks, 0, finish_ms,
-                           uxTaskGetStackHighWaterMark(NULL));
+    (void)rmec_task_finish(&rmec_robot_tasks, 0, finish_ms, stack_free_words);
     /* Classify the cycle once. Preserve the output timestamp when it was
      * already late. */
     if (output_deadline_missed || finish_ms - now > contract.budget_ms) {
       const uint32_t fault_ms = output_deadline_missed ? output_ms : finish_ms;
+      if (was_armed) {
+        rmec_robot_tx_update_arm(&tx, &rmec_robot_arm, was_armed, false);
+        was_armed = false;
+        /* Leave the ticket pending until CAN supplies its terminal result. */
+        if (tx.pending && !tx.pending_safe) {
+          const rmec_status_t cancelled =
+              rmec_can_instance_cancel(&can, tx.ticket, finish_ms);
+          if (can_state() == RMEC_CAN_FAULTED) {
+            can_down = true;
+            can_retry_at = finish_ms;
+            rmec_robot_can_status = cancelled;
+            record_fault(&rmec_robot_can_tx_fault, 2, cancelled, finish_ms);
+          }
+        }
+        rx.empty_seen = false;
+        (void)rmec_robot_supervision_check(&supervision, &robot, finish_ms, true);
+        rmec_robot_supervision_stop_output(&robot, command);
+      }
+      /* An earlier output decision may already have revoked the arm request. */
+      rmec_robot_invalidate_remote(&robot, finish_ms);
+      rmec_robot_invalidate_referee(&robot, finish_ms);
+      input.require_fresh_pair = true;
       if (rmec_fault_report(&rmec_robot_deadline_fault, 3, RMEC_ERROR_TIMEOUT,
                             RMEC_DIAG_ERROR, fault_ms, 1000)) {
         (void)rmec_diag_event_write(RMEC_EVENT_TIMEOUT, fault_ms,
@@ -180,21 +312,25 @@ static void run(void *argument) {
     }
     rmec_delay_ms(io->time, 2U);
   }
-  for (;;) {
-    vTaskDelay(pdMS_TO_TICKS(1000));
-  }
 }
 
 bool rmec_robot_create_task(const rmec_robot_ports_t *ports,
                             const rmec_robot_config_t *config, bool silent) {
-  if (!rmec_robot_init(&robot, config)) {
+  if (!ports || !config ||
+      !rmec_task_register(&rmec_robot_tasks, 0, RMEC_TASK_PERIODIC, contract)) {
     return false;
   }
-  if (!rmec_task_register(&rmec_robot_tasks, 0, RMEC_TASK_PERIODIC, contract)) {
-    return false;
+  if (rmec_robot_init(&robot, config)) {
+    io = ports;
+    monitor_only = silent;
+    if (xTaskCreateStatic(run, "Robot control", 512U, NULL, 1U, stack,
+                          &storage) != NULL) {
+      return true;
+    }
+    io = NULL;
+    monitor_only = false;
   }
-  io = ports;
-  monitor_only = silent;
-  return xTaskCreateStatic(run, "Robot control", 512U, NULL, 1U, stack,
-                           &storage) != NULL;
+  /* The application owns this registry slot and no task was created. */
+  rmec_robot_tasks.slots[0] = (rmec_task_slot_t){0};
+  return false;
 }

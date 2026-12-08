@@ -52,8 +52,20 @@ int main(void)
     CHECK(!rmec_chassis_ingest(&chassis, packet, sizeof packet, 54));
     packet_for(packet, 1024, 1024, 1024, 2);
     CHECK(rmec_chassis_ingest(&chassis, packet, sizeof packet, 55) && !rmec_chassis_targets(&chassis, 55, rpm));
-    rmec_chassis_link(&chassis, 2, RMEC_LOST, 56);
-    rmec_chassis_link(&chassis, 2, RMEC_LOST, 57);
-    CHECK(chassis.next_event == 4 && chassis.events[3].source == 2 && chassis.events[3].ms == 56);
+    packet_for(packet, 1024, 1684, 1024, 1);
+    packet[12] = 2U;
+    CHECK(!rmec_chassis_ingest_dbus(&chassis, packet, 56));
+    CHECK(!rmec_chassis_targets(&chassis, 56, rpm) && rpm[0] == 0);
+    packet[12] = 0U;
+    packet[13] = 2U;
+    const uint16_t crc = rmec_remote_crc(packet, 18);
+    packet[18] = (uint8_t)crc;
+    packet[19] = (uint8_t)(crc >> 8);
+    CHECK(!rmec_chassis_ingest(&chassis, packet, sizeof packet, 57));
+    CHECK(!rmec_chassis_targets(&chassis, 57, rpm) && rpm[0] == 0);
+    CHECK(chassis.rejected == 4U && chassis.next_event == 3U);
+    rmec_chassis_link(&chassis, 2, RMEC_LOST, 58);
+    rmec_chassis_link(&chassis, 2, RMEC_LOST, 59);
+    CHECK(chassis.next_event == 4 && chassis.events[3].source == 2 && chassis.events[3].ms == 58);
     return 0;
 }

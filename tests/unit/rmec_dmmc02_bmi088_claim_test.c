@@ -10,7 +10,12 @@
 static unsigned int configs, prepares, releases;
 static rmec_status_t config_result, prepare_result, release_result;
 static uint32_t now(void) { return 0U; }
-const rmec_time_source_t dmmc02_platform_time = {.now_ms = now};
+static void delay(uint32_t duration_ms)
+{
+    (void)duration_ms;
+    CHECK(false); /* This claim fixture must not reach sensor transfers. */
+}
+const rmec_time_source_t dmmc02_platform_time = {.now_ms = now, .delay_ms = delay};
 
 static rmec_status_t context_status(bool transfer)
 {
