@@ -397,6 +397,7 @@ tests/unit/dmmc02_uart_mock/stm32h7xx_hal.h
 tests/unit/ra04_can/CMakeLists.txt
 tests/unit/ra04_can/backend_test.c
 tests/unit/ra04_can/check.h
+tests/unit/ra04_can/dm_listen_task_start_test.c
 tests/unit/ra04_can/instance_test.c
 tests/unit/ra04_can/mock/can_hal_mock.h
 tests/unit/ra04_can/mock/stm32f4xx_hal.h

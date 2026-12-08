@@ -148,6 +148,10 @@ jobs:
             chassis_board: dmmc02
           - preset: dmmc02-robot-referee-921600-release
             deps: dmmc02-deps
+          - preset: f407-dm-listen-debug
+            deps: board-c-deps
+          - preset: dmmc02-dm-listen-debug
+            deps: dmmc02-deps
           - preset: f407-topic-debug
             deps: board-c-deps
           - preset: f407-topic-release

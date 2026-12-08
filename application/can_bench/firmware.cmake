@@ -36,7 +36,10 @@ if(RMEC_DM_LISTEN)
     endforeach()
     target_sources(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/dm_listen.c"
         "${CMAKE_CURRENT_LIST_DIR}/dm_listen_task.c")
-    target_link_libraries(${bench_target} PRIVATE rmec_dm_motor)
+    include("${PROJECT_SOURCE_DIR}/middleware/motor_supervision.cmake")
+    target_compile_options(rmec_motor_supervision PRIVATE $<TARGET_PROPERTY:${bench_target},COMPILE_OPTIONS>
+        -ffunction-sections -fdata-sections -Wall -Wextra -Werror -fstack-usage)
+    target_link_libraries(${bench_target} PRIVATE rmec_dm_motor rmec_motor_supervision)
     return()
 endif()
 target_sources(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/can_bench.c"

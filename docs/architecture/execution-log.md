@@ -234,3 +234,15 @@ CAN Release 写后的首轮读回完整匹配。第二轮遇到 CMSIS-DAP transf
 ## 2026-12-04 Board C 独立 RGB PWM
 
 组合源码 `9ab49cad94bf81e38622bb6659bb4402d110a79c` 的 Debug/Release 均采得 TIM5 三路配置与引脚释放快照。每次只擦写 S0，候选读回和回退后 S0–S2 均按对应预期逐字节一致。末次回退后 Board C 运行 CAN bench Release 静默镜像。实际频率、占空比及启停波形留待集中示波器验收。 [候选、原始证据索引与验收卡](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检)
+
+### Issue #13 DM listen consumer supervision
+
+基线为 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。两板只收达妙监听路径接入通用 Motor Supervision。一个监听任务拥有 `rmec_dm_motor_t`、CAN RX 时效收集器和监督实例。普通、可信 FIFO 空边界不清除在线状态。超时与接收错误使用监督原因和恢复屏障。反馈先在静态 motor 副本中解码，只有监督服务接受可信 FIFO 时标后才提交状态。该目标不具备 CAN 发送端口，监听路径仍静默。
+
+Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc02_dm` **2/2** 通过，覆盖静默精确过滤、启动/监督初始化失败清理、在线反馈、普通空 FIFO、反馈超时、接收错误、旧批次拒绝及恢复后新样本。两板 DM-listen Debug/Release ARM 镜像构建 **4/4**，并对账 ELF/MAP/HEX 及监督符号。profile 与 preset 显式采用参数为 `49/25`、量程 `12.5/45/18`、超时 20 ms 的软件测试夹具，该值不代表实际达妙设备配置。GNU Arm 13.3.1 的 hard-float 目标选项从对应固件继承到 supervision 静态库。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。实现提交 `2cd4d7cba3ccb1298399bca1dcc4826d8eb5ac50` 经两个独立证据提交后，首次推送到 `feature/dm-listen-supervision` 的 head 为 `e3eb24ad111ad7b408edac1dae9d4e456e8ed987`。关联 [PR #70](https://github.com/StKooofw/RM-EC/pull/70)、Issue #13。该 head Push Actions [31/31](https://github.com/StKooofw/RM-EC/actions/runs/46815326113) 与 PR Actions [31/31](https://github.com/StKooofw/RM-EC/actions/runs/46815426859) 均通过。独立复审待完成。干净源码包以实现提交为基准，SHA-256 `4ac0b8a12673099793c4af9a6827096a7c2a606dc9f2e579ef2b301ca2d334a5`，500 archive members，Host 155/155、标准 ARM release matrix 10/10。 |
+
+针对独立审查发现的 P2，`rmec_can_bench_create_task` 现在先创建静态 listener 任务，再在应用创建回调、调度器启动之前同步初始化监听。初始化错误返回 false，沿用 System Core 应用创建失败出口；RTOS 启动失败路径不会启动调度器，listener 循环不会运行。CAN 任务创建失败时不会调用 listener 初始化。修复提交 `b1c7edec6dc972f6e1357fff7cf52b6b88f2c443` 新增应用回调 Host 用例覆盖任务创建失败、CAN listener 硬件启动失败及成功启动。Host CTest **156/156**，工程 Python **32/32**，RA-03g UART 证据回归 **8/8**，生成配置及 628 个 System Core profile 检查通过。两板 DM-listener Debug/Release ARM clean build **4/4**，warnings **0**；四份 ELF/MAP/HEX 通过板卡地址/扇区检查，HEX 与 ELF 独立重导字节一致。原始构建日志和产物摘要保存在外置证据目录 `rmec-pr70-listener-start-arm`。
+
+该修复 SHA 的 Push Actions [46897812115](https://github.com/StKooofw/RM-EC/actions/runs/46897812115) 与 PR Actions [46897827683](https://github.com/StKooofw/RM-EC/actions/runs/46897827683) 均在 runner 分配前终止，30 个作业零步骤，远端 CI **未运行**，不能判为通过。修复后的独立审查待完成。PR #70 仍 OPEN，未合并。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。
+
+独立复审发现上述同步方案会在调度器启动前屏蔽 H7 TIM23 中断，HSE 等待因 HAL Tick 停滞而无法超时。该方案已由 `324d750e02d20d7eb53074c75dcdf92f1c12c6aa` 替代。后续修订保留任务内初始化，并将自动重试限制到 H7 在配置 FDCAN 前返回的 HSE 就绪超时，退避 100 ms。其他失败保留 `start_status`，任务进入长延时休眠。Host 回归在同一次任务派发中观察超时、退避和恢复后首次接收，并验证部分初始化可能发生的硬件错误不会触发重试。H7 CAN 后端替身验证了 HSE 超时在控制器初始化前返回。新增测试已纳入源码包清单。最终候选同 SHA 的远端验证以 PR #70 检查为准，实板 **HARDWARE VERIFICATION PENDING**，Issue #18 写入 **BLOCKED**。
