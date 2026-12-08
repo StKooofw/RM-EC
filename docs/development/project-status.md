@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 当前执行范围
+
+RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写入、擦除等破坏性 Flash 操作，并按每次操作核验条件。现有镜像的非破坏性运行、通信、外设与状态采集，Board C 实板工作，以及不依赖该写入的软件开发和集成继续推进。#14–#16 的真实对端项目按各自缺少的现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
+
 ## 2026-12-08 系统验证与交接（UTC+08:00）
 
 轮式应用超预算恢复 [PR #111](https://github.com/StKooofw/RM-EC/pull/111) 的 `f3e43e8fc3e17b3123a62936a2e5a01c2fa4e2d4` 已独立复审并进入系统验证提交 `569a1de8e8659df1c87167096ba29caf9a359743`。当轮超预算后失效 DBUS、裁判状态与功率数据，下一轮按既有截止时标丢弃积压。旧实现复现四项失败，修复后超预算专项 8/8、Host 183/183、双板 ARM 6/6，六份 HEX 与 ELF 重导一致。当前候选实板待验，正式 `develop` 合入待依赖收敛和团队非作者审阅。 [组合 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47989604366)

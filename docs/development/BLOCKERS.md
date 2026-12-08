@@ -1,6 +1,6 @@
 # 阻塞记录
 
-软件待复审与集成依赖见[PR 依赖表](pr-dependencies.md)。现场采证步骤及通过判据集中在[硬件验收](HARDWARE_ACCEPTANCE.md)。
+软件待复审与集成依赖见[PR 依赖表](pr-dependencies.md)。现场采证步骤及通过判据集中在[硬件验收](HARDWARE_ACCEPTANCE.md)。本表按具体工作包登记限制，不代表 RM-EC 长期目标或整个项目停止。Issue #18 只限制 DM-MC02 新镜像写入、擦除等破坏性 Flash 操作；现有镜像的非破坏性运行测试、Board C 实测及其他软件开发和集成可继续。
 
 | 受影响工作 | 当前证据与解除条件 | 可继续工作 |
 | --- | --- | --- |
