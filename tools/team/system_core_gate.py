@@ -467,6 +467,56 @@ def verify_entry_address_binding(output, startup, binding):
         )
 
 
+def verify_custom_application_argument(arm_bin, board, elf):
+    startup = f"{board}_rtos_start"
+    argument = "$r2" if board == "board_c" else "$r0"
+    startup_address = f"((unsigned int)&{startup} & ~1)"
+    commands = [
+        "target sim",
+        "sim memory-region 0x08000000,0x100000",
+        "sim memory-region 0x20000000,0x20000",
+        "load",
+        "starti",
+        "set $pc = (unsigned int)&main & ~1",
+        "set $sp = 0x2001fff0",
+        "set $steps = 0",
+        f"while $pc != {startup_address} && $steps < 64",
+    ]
+    if board == "board_c":
+        # Stand in for successful System Core initialization, which needs the real board.
+        commands.extend([
+            "  if $pc == ((unsigned int)&rmec_system_init & ~1)",
+            "    set $pc = $lr & ~1",
+            "    set $r0 = 0",
+            "  else",
+            "    stepi",
+            "  end",
+        ])
+    else:
+        commands.append("  stepi")
+    commands.extend([
+        "  set $steps = $steps + 1",
+        "end",
+        f"if $pc == {startup_address}",
+        f'  printf "RMEC_APPLICATION_ARGUMENT %x %x\\n", {argument}, &rmec_application',
+        "end",
+    ])
+    with TemporaryDirectory(prefix="rmec-startup-") as directory:
+        script = Path(directory) / "application.gdb"
+        script.write_text("\n".join(commands) + "\n", encoding="ascii")
+        completed = subprocess.run(
+            [arm_bin / "arm-none-eabi-gdb.exe", "-nx", "-batch", elf, "-x", script],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=30,
+        )
+    observed = re.findall(r"^RMEC_APPLICATION_ARGUMENT ([0-9a-f]+) ([0-9a-f]+)$", completed.stdout, re.M)
+    if completed.returncode != 0 or len(observed) != 1:
+        raise ContractError(f"Could not observe the application argument at {startup}:\n{completed.stdout}")
+    actual, expected = (int(value, 16) for value in observed[0])
+    if actual != expected or expected == 0:
+        raise ContractError(f"{startup} received application argument {actual:#x}, expected {expected:#x}")
+    return f"{actual:#x}"
+
+
 def post_link(args, profile, runtime_record, entry_record, provider_reports, verified_members):
     nm = args.nm
     objdump = args.arm_bin / "arm-none-eabi-objdump.exe"
@@ -480,6 +530,7 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
         raise ContractError(f"MAP/runtime references mismatch missing={sorted(refs - set(mapped))}")
     main_refs = nm_symbols(nm, get_object(args.build, entry_record), "undefined")
     effective = set(profile["effective"])
+    application_argument = None
     verify_diagnostic_binding(nm, elf, effective, main_refs)
     if "RMEC_WHEELED_ROBOT" in effective:
         expected = "rmec_wheeled_robot_create_task"
@@ -491,6 +542,7 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
     elif "RMEC_CUSTOM_APPLICATION" in effective:
         if "rmec_application" not in nm_symbols(nm, elf, "defined"):
             raise ContractError("Custom application descriptor missing from linked image")
+        application_argument = verify_custom_application_argument(args.arm_bin, args.board, elf)
     else:
         concrete = {
             "rmec_wheeled_robot_create_task",
@@ -525,6 +577,8 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
         runtime_imports=provider_reports,
         archive_members=verified_members,
     )
+    if application_argument is not None:
+        result["application_argument"] = application_argument
     output = args.workdir / f"{profile['id']}-postlink.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
