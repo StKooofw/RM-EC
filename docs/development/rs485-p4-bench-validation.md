@@ -104,7 +104,7 @@ dump binary memory trial1-before-a.bin (char *)&rmec_rs485_bench_observation (ch
 dump binary memory trial1-before-b.bin (char *)&rmec_rs485_bench_observation (char *)(&rmec_rs485_bench_observation + 1)
 ```
 
-按试次编号和实际采集顺序拼接各个原始二进制转储。普通试次依次为 `before`、`after`，恢复试次依次为 `after_restart`、`before`、`after`。每个检查点的两份转储均须早于下一检查点的第一份转储。板端 JSON 顶层填写 `"snapshot_size": 108`。每项 `snapshot_reads` 以检查点名为键，值为两份转储在拼接文件中的字节起点，例如 `"before": [0, 108]`。工具检查窗内和跨窗顺序、复读字节一致性，以及解析字段与 JSON 的一致性。原始转储和会话日志提供独立采集的出处。两份相同字节只能证明观察到一致读数，无法建立原子快照。
+按试次编号和实际采集顺序拼接各个原始二进制转储。普通试次依次为 `before`、`after`，恢复试次依次为 `after_restart`、`before`、`after`。每个检查点的两份转储均须早于下一检查点的第一份转储。板端 JSON 顶层填写 `"snapshot_size": 108`。每项 `snapshot_reads` 以检查点名为键，值为两份转储在拼接文件中的字节起点，例如 `"before": [0, 108]`。工具检查窗内和跨窗顺序、复读字节一致性，以及解析字段与 JSON 的一致性。拼接文件只包含本轮索引的检查点转储。未索引的字节区间会在 `unassigned_board_byte_ranges` 中按零基起点及不含终点的形式报告，会话判为 `MISMATCH`。原始转储和会话日志提供独立采集的出处。两份相同字节只能证明观察到一致读数，无法建立原子快照。
 
 ```powershell
 python tools/team/rs485_p4_audit.py board-windows.json peer-windows.json --board-raw gdb-observation-reads.bin --peer-raw peer-capture.log > audit.json
@@ -112,9 +112,29 @@ python tools/team/rs485_p4_audit.py board-windows.json peer-windows.json --board
 
 输出记录两个输入窗和原始输入的 SHA-256。省略 `--board-raw` 时，缺少复读的试次保留为 `UNKNOWN`。当对端采集器直接生成 JSON 窗时可省略 `--peer-raw`。整理时标注的窗边界和对端字节由现场记录者对照原件核实。退出码 `0` 表示全部记录一致，`1` 表示 `MISMATCH` 或 `UNKNOWN`，`2` 表示输入错误。
 
+对端有原始采集和独立解码导出时，可追加 `--peer-records peer-records.json`。此模式要求 `--peer-raw` 指向单独保存的非空原始采集文件，并按下列结构核对试次边界、字节及事务顺序。`original_sha256` 填写原始采集文件的 64 位小写摘要。`begin_record` 是 `begin` 标记在 `records` 中的零基下标。`end_record` 是 `end` 标记的下标加一。例如下方试次的 `begin_record=0`、`end_record=5`。
+
+```json
+{
+  "session": "example-p4-boot",
+  "original_sha256": "<原始采集 SHA-256>",
+  "records": [
+    {"kind": "begin", "trial": 1},
+    {"kind": "request", "hex": "a55a5271"},
+    {"kind": "received", "hex": "a55a7271"},
+    {"kind": "probe", "hex": "81"},
+    {"kind": "end", "trial": 1}
+  ]
+}
+```
+
+`request` 对应对端发起的回显请求，`received` 对应对端收到的板端字节，`probe` 对应板端发送结束后的单字节回送。同类记录可按采集顺序分段，工具按顺序拼接。完整的零字节窗使用相邻的 `begin`、`end` 标记。未采到的方向继续在窗口 JSON 里填 `null`。报告在 `peer_records` 标明是否执行此项核对，并记录导出文件摘要。启用此模式时，每条解码记录都须归入试次窗口。窗口外的记录范围在 `unassigned_peer_record_ranges` 中给出，会话判为 `MISMATCH`，各试次保留其核对结果。在此模式下，`MATCH` 表示导出字节、窗口及板端事务记录相符。复核者仍需从原始采集核对导出过程和同次试验的关联，物理时序保持 `NOT_ASSESSED`。
+
 `isolation_confirmed` 只可由强制隔离的 `FAULT` 终态置位。未获 TC 确认的装载尾部、缺窗和无法关联的首字节保留为未知。如果前一笔尚未确认的内容只涉及旧尾部和对端接收，且有完整的板端票据、已确认的强制隔离、TX/FAULT GAP 和连续的恢复检查点，可以单独得到新回显的 `MATCH`。旧试次和会话汇总仍为 `UNKNOWN`。缺少复读、票据或恢复记录时，恢复试次也保留为未知。工具只比较 MCU 的同域毫秒时序，DE、TC 和 A/B 释放的物理时序在报告中标为 `NOT_ASSESSED`。
 
 ### 归档字段
+
+普通试次的起始 `tx_armed` 和 `run_status` 须延续上一试次的结束值。故障后恢复通信时，使用 `recovery_echo` 记录 RX-only 重启及重新武装两个检查点。若相邻普通试次之间出现未记录的武装或运行状态变化，核对工具输出 `MISMATCH`。
 
 原始采样、接线照片、串口日志、ELF/MAP/HEX 和 RAM 快照放在仓库外的同一试次目录。将下列字段填入记录，两个时钟域分别保存原始时间。
 
