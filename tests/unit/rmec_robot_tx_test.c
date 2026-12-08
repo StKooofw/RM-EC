@@ -1,121 +1,117 @@
+#include "rmec_can_backend.h"
 #include "robot_tx.h"
+
 #include <stdio.h>
 #include <string.h>
 
 #define CHECK(test) do { if (!(test)) { fprintf(stderr, "line %d: %s\n", __LINE__, #test); return 1; } } while (0)
-static rmec_status_t response[2];
-static rmec_can_frame_t attempted;
-static unsigned int cancellations;
+
+static rmec_can_hw_tx_t terminal;
+static unsigned int posts;
+static unsigned int events;
+static bool blocked;
+static rmec_can_frame_t posted;
 static const rmec_can_frame_t safe_frames[2] = {
     {.id = 0x200, .length = 4, .data = {0xa5, 0x5a}},
     {.id = 0x1ff, .length = 3, .data = {0x3c}},
 };
 
-static rmec_status_t send(const rmec_can_frame_t *frame)
-{
-    attempted = *frame;
-    return response[frame->id == 0x1ffU];
+static rmec_status_t start(void *context, const rmec_can_config_t *config) {
+  (void)context;
+  (void)config;
+  return RMEC_OK;
 }
 
-static void cancel(void) { ++cancellations; }
+static bool quiesce(void *context) { (void)context; return true; }
+static unsigned int poll_events(void *context) {
+  (void)context;
+  unsigned int result = events;
+  events = 0;
+  return result;
+}
+static rmec_status_t receive(void *context, rmec_can_frame_t *frame) {
+  (void)context;
+  (void)frame;
+  return RMEC_ERROR_BUSY;
+}
+static rmec_status_t post(void *context, const rmec_can_frame_t *frame) {
+  (void)context;
+  if (blocked) {
+    return RMEC_ERROR_BUSY;
+  }
+  posted = *frame;
+  terminal = RMEC_CAN_HW_PENDING;
+  ++posts;
+  return RMEC_OK;
+}
+static rmec_can_hw_tx_t tx_state(void *context) { (void)context; return terminal; }
+static void abort_tx(void *context) { (void)context; terminal = RMEC_CAN_HW_CANCELLED; }
 
-static bool same_frame(const rmec_can_frame_t *left, const rmec_can_frame_t *right)
-{
-    return left->id == right->id && left->length == right->length &&
-           memcmp(left->data, right->data, sizeof left->data) == 0;
+static bool same_frame(const rmec_can_frame_t *frame) {
+  return posted.id == frame->id && posted.length == frame->length &&
+         memcmp(posted.data, frame->data, sizeof posted.data) == 0;
 }
 
-static bool attempted_safe_frame(void)
-{
-    return same_frame(&attempted, &safe_frames[0]) || same_frame(&attempted, &safe_frames[1]);
-}
+int main(void) {
+  const rmec_can_backend_t backend = {
+      .start = start, .quiesce = quiesce, .events = poll_events, .receive = receive,
+      .enqueue = post, .tx_state = tx_state, .abort = abort_tx};
+  rmec_can_claim_t claim = {0};
+  const rmec_can_binding_t binding = {.claim = &claim, .backend = &backend};
+  const rmec_can_config_t config = {.mode = RMEC_CAN_ACTIVE};
+  rmec_can_instance_t can = {0};
+  CHECK(rmec_can_instance_init(&can, &binding) == RMEC_OK);
+  CHECK(rmec_can_instance_start(&can, &config) == RMEC_OK);
 
-int main(void)
-{
-    const rmec_can_port_t can = {.send = send, .cancel_tx = cancel};
-    const rmec_can_frame_t commands[2] = {{.id = 0x200, .length = 8, .data = {1}},
-                                         {.id = 0x1ff, .length = 8, .data = {2}}};
-    rmec_robot_tx_t tx = {.groups = 3};
-    response[0] = RMEC_ERROR_BUSY;
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 3) == RMEC_ERROR_BUSY &&
-          attempted.id == 0x200);
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 6) == RMEC_OK &&
-          attempted.id == 0x1ff);
-    response[0] = RMEC_OK;
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 9) == RMEC_OK &&
-          attempted.data[0] == 1);
-    CHECK(!rmec_robot_tx_expired(&tx, 19));
+  const rmec_can_frame_t command[2] = {
+      {.id = 0x200, .length = 8, .data = {1}}, {.id = 0x1ff, .length = 8, .data = {2}}};
+  const uint32_t start_ms = UINT32_MAX - 10U;
+  rmec_robot_tx_t tx = {.groups = 3, .last_confirmed = {start_ms, start_ms}};
+  blocked = true;
+  CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms) == RMEC_OK);
+  CHECK(posts == 0U && tx.pending);
+  blocked = false;
+  events = RMEC_CAN_HW_RX_OVERRUN;
+  CHECK(rmec_can_instance_service(&can, start_ms + 1U) == RMEC_ERROR_HARDWARE);
+  CHECK(posts == 0U);
+  CHECK(!rmec_robot_tx_expired(&tx, start_ms + 19U));
+  CHECK(rmec_robot_tx_expired(&tx, start_ms + 20U));
+  rmec_robot_tx_trip(&tx);
+  CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + 20U) == RMEC_OK);
+  CHECK(posts == 0U);
+  CHECK(rmec_robot_tx_collect(&tx, &can, start_ms + 20U) == RMEC_ERROR_TIMEOUT);
+  CHECK(tx.faulted && tx.pending_zero == 3U);
 
-    const uint32_t start = UINT32_MAX - 10U;
-    tx = (rmec_robot_tx_t){.groups = 3, .last_queued = {start, start}};
-    response[0] = response[1] = RMEC_ERROR_BUSY;
-    for (unsigned int age = 0; age < 20; age += 3) {
-        CHECK(!rmec_robot_tx_expired(&tx, start + age));
-        CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, start + age) == RMEC_ERROR_BUSY);
-    }
-    CHECK(rmec_robot_tx_expired(&tx, start + 20));
-    rmec_robot_tx_trip(&tx, &can);
-    CHECK(cancellations == 1 && tx.faulted && tx.pending_zero == 3);
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, start + 20) == RMEC_ERROR_BUSY &&
-          attempted_safe_frame());
-    response[0] = RMEC_OK;
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, start + 21) == RMEC_OK &&
-          attempted.id == 0x200 && attempted_safe_frame());
-    CHECK(tx.faulted && tx.pending_zero == 2);
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, start + 22) == RMEC_ERROR_BUSY &&
-          attempted.id == 0x1ff && attempted_safe_frame());
-    response[1] = RMEC_OK;
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, start + 23) == RMEC_OK &&
-          !tx.faulted && attempted_safe_frame());
-    CHECK(!rmec_robot_tx_expired(&tx, start + 42));
-    CHECK(rmec_robot_tx_expired(&tx, start + 43));
+  CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + 21U) == RMEC_OK);
+  CHECK(posts == 1U && same_frame(&safe_frames[1]));
+  CHECK(rmec_robot_tx_collect(&tx, &can, start_ms + 21U) == RMEC_ERROR_BUSY);
+  CHECK(tx.pending_zero == 3U);
+  terminal = RMEC_CAN_HW_SENT;
+  CHECK(rmec_can_instance_service(&can, start_ms + 22U) == RMEC_OK);
+  CHECK(rmec_robot_tx_collect(&tx, &can, start_ms + 22U) == RMEC_OK);
+  CHECK(tx.faulted && tx.pending_zero == 1U);
+  CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + 23U) == RMEC_OK);
+  CHECK(posts == 2U && same_frame(&safe_frames[0]));
+  terminal = RMEC_CAN_HW_UNCONFIRMED;
+  CHECK(rmec_can_instance_service(&can, start_ms + 24U) == RMEC_OK);
+  CHECK(rmec_robot_tx_collect(&tx, &can, start_ms + 24U) == RMEC_ERROR_HARDWARE);
+  CHECK(tx.faulted && tx.pending_zero == 3U);
 
-    tx = (rmec_robot_tx_t){.groups = 3};
-    rmec_robot_tx_trip(&tx, &can);
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 1) == RMEC_OK &&
-          tx.pending_zero == 2 && attempted_safe_frame());
-    response[1] = RMEC_ERROR_TIMEOUT;
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 2) == RMEC_ERROR_TIMEOUT &&
-          attempted_safe_frame());
-    CHECK(cancellations == 3 && tx.faulted && tx.pending_zero == 3);
-    response[1] = RMEC_OK;
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 3) == RMEC_OK &&
-          attempted_safe_frame());
-    CHECK(tx.faulted && tx.pending_zero == 2);
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 4) == RMEC_OK &&
-          attempted_safe_frame() && !tx.faulted);
-
-    tx = (rmec_robot_tx_t){.groups = 3};
-    response[0] = RMEC_ERROR_BUSY;
-    for (unsigned int age = 1; age < 20; ++age) {
-        CHECK(!rmec_robot_tx_expired(&tx, age));
-        (void)rmec_robot_tx_send(&tx, &can, commands, safe_frames, age);
-    }
-    CHECK(tx.last_queued[0] == 0 && tx.last_queued[1] == 18 && rmec_robot_tx_expired(&tx, 20));
-    tx = (rmec_robot_tx_t){.groups = 2};
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 18) == RMEC_OK &&
-          attempted.id == 0x1ff);
-    CHECK(!rmec_robot_tx_expired(&tx, 20));
-
-    tx = (rmec_robot_tx_t){.groups = 3};
-    const unsigned int cancelled_before = cancellations;
-    volatile uint32_t request = 1;
-    CHECK(rmec_robot_tx_arm_allowed(&tx, request));
-    rmec_robot_tx_update_arm(&tx, &can, &request, true, false);
-    CHECK(request == 0 && tx.pending_zero == 3 && cancellations == cancelled_before + 1);
-    request = 1; /* An early request while feedback has recovered. */
-    CHECK(!rmec_robot_tx_arm_allowed(&tx, request));
-    rmec_robot_tx_update_arm(&tx, &can, &request, false, false);
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 21) == RMEC_ERROR_BUSY &&
-          attempted_safe_frame());
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 22) == RMEC_OK &&
-          tx.pending_zero == 1 && attempted_safe_frame());
-    CHECK(!rmec_robot_tx_arm_allowed(&tx, request));
-    response[0] = RMEC_OK;
-    CHECK(rmec_robot_tx_send(&tx, &can, commands, safe_frames, 23) == RMEC_OK && !tx.faulted &&
-          attempted_safe_frame());
-    CHECK(!rmec_robot_tx_arm_allowed(&tx, request));
-    request = 1;
-    CHECK(rmec_robot_tx_arm_allowed(&tx, request));
-    return 0;
+  for (unsigned int i = 0; i < 2; ++i) {
+    const uint32_t now = start_ms + 25U + i;
+    CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, now) == RMEC_OK);
+    CHECK(same_frame(&safe_frames[1U - i]) && tx.faulted);
+    terminal = RMEC_CAN_HW_SENT;
+    CHECK(rmec_can_instance_service(&can, now) == RMEC_OK);
+    CHECK(rmec_robot_tx_collect(&tx, &can, now) == RMEC_OK);
+  }
+  CHECK(!tx.faulted && !rmec_robot_tx_expired(&tx, start_ms + 45U));
+  CHECK(rmec_robot_tx_expired(&tx, start_ms + 46U));
+  CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + 27U) == RMEC_OK);
+  CHECK(same_frame(&command[1]));
+  rmec_robot_tx_trip(&tx);
+  CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + 28U) == RMEC_OK);
+  CHECK(rmec_robot_tx_collect(&tx, &can, start_ms + 28U) == RMEC_OK);
+  CHECK(tx.faulted && tx.pending_zero == 3U);
+  return 0;
 }

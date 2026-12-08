@@ -226,3 +226,12 @@ Board C 的这两份 Robot 候选涉及 Sector 0、1、2。部署前在两个独
 | 周期和栈 | 在相同负载窗口记录 `rmec_robot_tasks.slots[0].stats` 的 `runs`、`max_execution_ms`、`max_jitter_ms`、`overruns` 和 `stack_free_words`，同时记录 `rmec_robot_deadline_fault`。对齐 3 ms 周期、2 ms 预算及 512 words 栈配置，按实际负载记录最小栈余量。 |
 
 启动和板端证据采集沿用[双板验收流程](dual-board-validation.md)。
+
+### Robot CAN 运行期恢复
+
+双板为 **HARDWARE VERIFICATION PENDING**。选用与候选完整 SHA 和产物哈希匹配的轮式 Robot 静默镜像及双组主动台架镜像。主动台架断开实际电机和其他执行器，由隔离的 1 Mbit/s 总线对端回放反馈并独立抓取总线和错误事件。供电、端接、探针、备份及恢复按双板验收流程与 [CAN 工装判据](../architecture/ra04-can-bench-validation.md)执行。MC02 候选写入受 Issue #18 门禁约束。
+
+1. 静默镜像回放有效反馈，记录任务计数和 CAN 代次。通过判据为监督更新且 Robot 发送帧为零条。
+2. 主动台架提供有效 DBUS、裁判及四路具名反馈。显式使能，记录两组命令和 ACK，再按 CAN 工装判据由隔离台架复现控制器 Bus-Off。保全原始总线及错误帧记录，同时采集 `rmec_robot_can_last_fault`、`rmec_robot_can_generation`、`rmec_robot_can_status`、`rmec_robot_arm` 和故障槽。
+3. 恢复正常线路后观测新代次。保持旧使能无效，分别保全 `0x200` 和 `0x1FF` 的零帧及 ACK。恢复后先发送有效反馈和 UART 输入，再发出新使能请求。通过判据为故障窗口与恢复条件满足前无新的非零命令，新使能后允许产生新命令。
+4. 分别核对 FIFO 溢出与实际 Bus-Off。FIFO 溢出应重新建立空 FIFO 边界，新反馈进入监督时控制器代次保持原值。记录每次恢复时长、未确认结果及后续稳定窗口。取证结束后恢复原设备接线和已核对的镜像。
