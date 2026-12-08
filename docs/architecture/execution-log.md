@@ -1,5 +1,15 @@
 # RM-EC 执行日志
 
+## 2026-12-08 路线与 L6 执行校正
+
+远端基线 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`、`main` `93ec76f6d7b449d34475d98623d6636725d0ed80`。develop 比 main 多 255 个提交。GitHub 返回 49 个开放 PR。逐项核对 PR head/base、Actions 和正式 review 后，确认当前积压来自大量 develop 直连 PR 与 BMI088、CAN/Robot、源码包 stacked 链同时开放。PR #108 push workflow 启动失败但 PR workflow 成功；#77 正式 Review 首次查询失败，重查返回 0 条。已查询的开放 PR 未见正式 APPROVED 或 CHANGES_REQUESTED。完整分组与安全集成原则见[PR 依赖快照](../development/pr-dependencies.md#2026-12-08-当前远端核验)。
+
+六层核对以 `develop` 源码为准。L1 F407/H723 启动与链接已有构建和历史板端证据；L2 有 System Core 生命周期、FreeRTOS、静态任务和时基；L3 两板 BSP/HAL 接口存在，外设线侧按各验收项待测；L4 Motor、BMI088、DBUS、Referee 等有真实软件消费者；L5 算法、Topic、Daemon、Diagnostics 和 Supervision 有 Host/ARM 回归及应用调用；L6 已有双板轮式参考应用，PR #113 定义框架/应用责任，PR #114 增加双板自定义应用 starter。#113/#114 的 Actions 各自对当前 head 成功，但尚未合并。本次路线图新增 L6 按层状态盘点及其证据边界。当前 starter 的实际双板启动、不同板上外设组合运行及队员独立换手仍 **HARDWARE VERIFICATION PENDING**。
+
+Issue #18 现行原文采用 Horco 单工具逐次写入准入。2026-12-08 的 MC02 S0/S1 两次完整只读和双盘归档已 PASS，3.29 V 与执行器断开已有记录。新镜像写入仍需对具体候选核对目标、线束、保护、涉写扇区备份和恢复载荷。此局部 Flash 操作门禁不限制现有镜像非破坏性验证、Board C 实测或无关软件工作。
+
+同期复核硬件验收入口时发现较早的 S0 只读记录仍将电压和执行器状态列为未确认，并将 MC02 通信批次写成等待现场供电/隔离后才可开展。已保留该早期试次的历史边界，引用后续 S0/S1 归档的 3.29 V 与执行器断开记录，并将候选写入条件改为按每次操作核验。现有镜像非破坏性验证继续开放，候选烧录和运行保持 **NOT TESTED**。
+
 ## 2026-11-28 基线
 
 - 基线在 `out/architecture-audit-20261128-203805/`，包含 355 个项目文件的快照、SHA-256、Git 状态和 83 份历史报告索引。
@@ -151,3 +161,19 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`。两板 Tick、UART 和 PWM 的 Timer 所有权各自明确。Board C 的 UART V1 读 HAL TIM7 时基，RGB PWM 使用 TIM5 三个通道。MC02 的 UART V1 私有 TIM5、HAL TIM23 与 PWM TIM12 具有各自的配置和释放约束。本包使用已注册的 `RMEC_ADC_BENCH` 诊断入口。
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
+
+### Issue #13 Robot DJI 组适配候选
+
+基线 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，独立工作分支 `feature/robot-dji-group-adapter`。L4 `components/dji_motor` 新增调用方静态配置的组适配器，校验逻辑键、物理电机 ID、型号和组归属，按逻辑键路由反馈并生成 C610/C620 分组命令及协议安全帧。L6 Robot 按轮序维护状态和请求，L6 TX 调度只发送上层提供的已编码命令或安全帧，不再直接解释 DJI CAN ID、组 ID 或固定八字节零帧。
+
+Host CTest **155/155**，工程 Python 检查 **32/32**，RA-03g UART 证据回归 **8/8**，配置生成与 System Core profile 核验通过，修改行 LLVM 格式及 `git diff --check` 通过。Board C Robot Debug/Release、DM-MC02 Robot Debug/Release 和 DM-MC02 921600 Robot Release ARM 构建 **5/5**。五份 HEX 均由同一 ELF 独立重导出并逐字节匹配。实现提交 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad` 已推送至 `feature/robot-dji-group-adapter` 并进入 [PR #69](https://github.com/StKooofw/RM-EC/pull/69)。Push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760080092) 与 PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760203087) 均对应该实现 SHA；PR 首次 ARM 依赖下载遇到 GitHub Raw SSL 临时错误，重跑失败作业后通过。独立实现审查 **APPROVE**。PR 仍 OPEN，未合并。实板 **NOT TESTED**。MC02 Flash Issue #18 **BLOCKED**。
+
+### 2026-12-02 `develop` `ec2c37f` 干净源码包复建
+
+从 GitHub 当前远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 制作源码包，并在本轮新建的独立检出中读取同一包复建。ZIP `RM-EC-develop-ec2c37f.zip` SHA-256 为 `51d35bea4afae4a47a8f56fdaae9a07c7adb85a52f893d06e9674f74a0b62ac0`，清单有 499 个源码条目，加 `RMEC-MANIFEST.json` 共 500 个归档成员。包内摘要验证通过。
+
+解包 Host 使用 Visual Studio 2022 x64 Developer Shell，MSVC 19.44 默认 `/MDd` 运行库，CTest **155/155**。此前误用 x86 Host 工具链时，系统缺少 x86 Debug CRT 里的 `VCRUNTIME140_THREADSD.dll`，运行返回 `0xc0000135`。尝试把 x64 Debug CRT 放入 x86 搜索路径会返回 `0xc000007b`。未改系统运行库和源码包。修正为 x64 工具链后默认 `/MDd` 的空目录测试通过。
+
+使用 xPack ARM GCC 13.3.1 从该解包源码构建清单登记的 10 个发布预设，Debug/Release 与双板配置 **10/10**。产生 10 个 ELF、10 个 MAP 和 10 个 HEX。对每份 ELF 独立重导 HEX 并计算 SHA-256，均与构建 HEX 一致。`firmware_evidence.py inspect` 返回的板卡身份和 HEX SHA 与索引相符，十份 ARM 构建日志无 warning/error。产物表、构建日志和外置证据索引见证据包 `2026-12-02-develop-ec2c37f-source-package/`。
+
+该记录证明 `ec2c37f` 的源码包在当前 Windows 环境可复建，不代表更晚的 PR 候选已集成或硬件功能通过。Board C/DM-MC02 当前通信与 Robot 现场验收仍 **NOT TESTED**，Issue #18 的 MC02 Flash 写入继续 **BLOCKED**。
