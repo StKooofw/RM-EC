@@ -2,14 +2,14 @@
 
 ## 2026-12-08 当前远端核验
 
-本节为当前入口。后面的 12 月 2 日及更早表格保留历史快照，不作为现状。仓库为 `StKooofw/RM-EC`，远端 `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`。`develop` 包含 `main`，两者相差 255 个提交。当前工作树 `codex/hardware-acceptance-batches` 的 `ef39337c613a30ae8657a37650da8aed27fbb2fb` 已推送至 PR #71，push 和 PR Actions 同 SHA 均成功；未合并到 `develop`。
+本节为 2026-12-08 核验快照。后面的 12 月 2 日及更早表格保留历史记录，不作为现状。仓库为 `StKooofw/RM-EC`，远端 `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`。`develop` 包含 `main`，两者相差 255 个提交。PR #71 在写入本节前的 head `ef39337c613a30ae8657a37650da8aed27fbb2fb` 的 push 和 PR Actions 均成功。该 PR 本身承载本节及后续路线校正，提交本次改动会推进其 head，故合并前以 GitHub PR 页显示的最新 head 和对应 Actions 为准。
 
 远端有 51 个开放 PR。REST API 对其逐项核对了 head、base、草稿状态、当前 SHA 对应的 Actions 及正式 GitHub review。表中 Actions 指 GitHub 返回的该 SHA 最新 push/PR workflow，不等同独立审查。除 #77 的 review endpoint 本次 API 查询失败外，其余 PR 返回的正式 review 列表均无 APPROVED 或 CHANGES_REQUESTED 项。独立技术审查的本地结论另按精确 SHA 记录，不能替代 GitHub 非作者批准。
 
 | 依赖/主题 | 当前开放 PR | 集成判断 |
 |---|---|---|
 | 应用框架合同与模板 | #113 `cd5b6acaab7774ca9b86f975bfd5dcb8ba535ecf`、#114 `a5e0db041ecfb4db7244ae917b79ba2460c1c756`，均 base `develop`。各自 push/PR Actions 均 success。 | #113 定义框架与业务边界，#114 实施独立双板 starter。可分别审查，集成次序先 #113 再 #114。两者均未合并，实际启动及队员独立换手未验证。 |
-| 现场批次与项目状态 | #71 `ef39337c613a30ae8657a37650da8aed27fbb2fb`，base `develop`。push/PR Actions 均 success。 | 文档包可独立审查；不依赖应用模板代码。当前记录已限定 #18 范围及只读归档结果。 |
+| 现场批次与项目状态 | #71，base `develop`。该 PR 承载当前核验快照，head 随本次提交及后续修订同步变化。 | 文档包可独立审查；不依赖应用模板代码。当前记录已限定 #18 范围及只读归档结果。合并前重新核对最新 head、Actions 与正式 review。 |
 | 诊断回归 | #112 `fed6943699403e6fcaed9f397ef9d73d6afa0206`，base `develop`。push/PR Actions 均 success。 | 可独立集成，不影响六层接口。 |
 | BMI088 链 | #78 → #79 → #80 → #81 → #82/#83；#107/#109 以 `codex/bmi088-confirmed-release` 为 base，#108 以 `codex/wheeled-imu-field-evidence` 为 base。 | 堆叠 PR 不能直接并入 develop。先审查并按祖先顺序收敛基础链，再复核下游三点差异与来源清单。#108 的 push workflow 为 `startup_failure`，PR workflow success，必须分别处理。 |
 | CAN 与底盘运行链 | #69 → #73 → #74 → #104；#87/#106 以 CAN 审计分支为基线，#101 → #102。 | 分支头显示真实堆叠关系。先核对祖先、三点 diff 和重复提交，再按依赖顺序集成。CI 通过不代表硬件 CAN ACK/Bus-Off 验收。 |
