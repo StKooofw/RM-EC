@@ -1,4 +1,5 @@
 #include "robot_ports.h"
+#include "rmec_can_backend.h"
 #include "robot_tx.h"
 #include "task.h"
 #include "../../robots/wheeled/assembly.h"
@@ -58,8 +59,7 @@ static const uint8_t status[] = {0xa5,13,0,1,0x8d,1,2,0,0,0,0,0,0,0,0,0,0,80,0,2
 static const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,0,0,0,0,0,0,0x8a,0xdc};
 static const uint8_t remote[18] = {0,0xa4,0x34,0,1,0x58};
 static const rmec_robot_ports_t *ports;
-static unsigned int batches_until_gap, cancelled;
-static rmec_can_frame_t sent;
+static unsigned int batches_until_gap;
 static rmec_robot_control_t robot;
 static rmec_robot_input_t input;
 static rmec_robot_input_stats_t stats;
@@ -95,18 +95,18 @@ void uart_dmmc02_acknowledge_configured_rx(bool enable);
 uint32_t uart_dmmc02_irq_pending(IRQn_Type irq);
 #endif
 
-static void cancel(void) { ++cancelled; }
-static rmec_status_t send(const rmec_can_frame_t *frame)
-{
-    sent = *frame;
-    return RMEC_OK;
-}
-const rmec_can_port_t rmec_robot_can = {.cancel_tx = cancel, .send = send};
+#ifdef STM32F407xx
+const rmec_can_binding_t rmec_board_c_can1_binding = {0};
+#define ROBOT_CAN_BINDING rmec_board_c_can1_binding
+#else
+const rmec_can_binding_t rmec_dmmc02_can1_binding = {0};
+#define ROBOT_CAN_BINDING rmec_dmmc02_can1_binding
+#endif
 
 bool rmec_robot_create_task(const rmec_robot_ports_t *bound, const rmec_robot_config_t *config, bool silent)
 {
     ports = bound;
-    return silent && bound->can == &rmec_robot_can && rmec_robot_init(&robot, config);
+    return silent && bound->can == &ROBOT_CAN_BINDING && rmec_robot_init(&robot, config);
 }
 
 static void data(USART_TypeDef *uart, const uint8_t *bytes, size_t size)
@@ -263,8 +263,8 @@ static int test_referee_gaps(void)
     CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && stats.stream_gaps == 1);
     const bool armed = rmec_robot_step(&robot, tick, 3, true, command);
     CHECK(!armed && zero_output(command));
-    rmec_robot_tx_update_arm(&tx, ports->can, &arm, true, armed);
-    CHECK(arm == 0U && cancelled == 1U);
+    rmec_robot_tx_update_arm(&tx, &arm, true, armed);
+    CHECK(arm == 0U && tx.faulted && tx.pending_zero == tx.groups);
 
     ++tick;
     data(REFEREE, status, sizeof status);
@@ -394,13 +394,11 @@ static int test_runtime_recovery(void)
         CHECK(current.rx_known_dropped >= sizeof remote && !NVIC_GetEnableIRQ(DBUS_LINE));
         consume(false);
         CHECK(robot.remote.state == RMEC_LINK_OFFLINE && robot.topic.sequence == sequence);
-        const unsigned int previous_cancels = cancelled;
         const bool armed = rmec_robot_step(&robot, tick, 3U, true, command);
         CHECK(!armed && zero_output(command));
-        rmec_robot_tx_update_arm(&tx, ports->can, &arm, true, armed);
-        CHECK(arm == 0U && cancelled == previous_cancels + 1U);
-        CHECK(rmec_robot_tx_send(&tx, ports->can, command, tick) == RMEC_OK);
-        CHECK(memcmp(sent.data, (uint8_t[8]){0}, sizeof sent.data) == 0);
+        rmec_robot_tx_update_arm(&tx, &arm, true, armed);
+        CHECK(arm == 0U && tx.faulted && tx.pending_zero == tx.groups);
+        CHECK(zero_output(robot.safe_motor_frames));
 
         const uint32_t attempts = stats.dbus_recovery.attempts;
         const uint32_t restarts = stats.dbus_recovery.restarts;
@@ -673,6 +671,56 @@ static int test_startup_retries(unsigned int occupied, bool tick_suspended)
     return 0;
 }
 
+static int test_disarm_in_dbus_batch(void)
+{
+    CHECK(rmec_wheeled_robot_create_task());
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+#ifndef STM32F407xx
+    uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+    tick = UINT32_MAX - 2U;
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(motor_feedback());
+    rmec_robot_poll(&robot, tick, false);
+    rmec_can_frame_t commands[2];
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+
+    uint8_t disarm[sizeof remote];
+    memcpy(disarm, remote, sizeof disarm);
+    disarm[5] = (uint8_t)((disarm[5] & 0x3fU) | 0x80U);
+    ++tick;
+    dbus_frame(disarm, sizeof disarm);
+    tick = 0U;
+    dbus_frame(remote, sizeof remote);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(robot.remote.state == RMEC_LINK_ONLINE && robot.remote.last_ms == tick);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+
+    ++tick;
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, false, commands) && zero_output(commands));
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+
+    ++tick;
+    disarm[12] = 2U; /* Invalid mouse flag must not be recognized as a stop command. */
+    dbus_frame(disarm, sizeof disarm);
+    dbus_frame(remote, sizeof remote);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+    rmec_robot_stop_input(ports);
+    return 0;
+}
+
 static int test_referee_constraints_survive_resync(void)
 {
     CHECK(rmec_wheeled_robot_create_task());
@@ -764,7 +812,7 @@ int main(void)
     if (test_profiles_and_dbus() || test_referee_gaps() || test_referee_vectors_and_backlog() ||
         test_runtime_recovery() || test_stop_and_restart()) { return 1; }
     rmec_robot_stop_input(ports);
-    return test_referee_constraints_survive_resync() ||
+    return test_disarm_in_dbus_batch() || test_referee_constraints_survive_resync() ||
            test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
            test_startup_retries(3U, false) || test_startup_retries(0U, true) ||
            test_permanent_startup_error();

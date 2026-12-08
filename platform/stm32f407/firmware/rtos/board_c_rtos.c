@@ -25,7 +25,7 @@ bool board_c_fpu_check(unsigned int task);
 #ifdef RMEC_BOARD_C_SENSOR_DIAGNOSTIC
 bool board_c_create_sensor_task(void);
 #endif
-#if defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
+#if defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088) && !defined(RMEC_WHEELED_ROBOT)
 bool rmec_bmi088_example_create_task(void);
 #endif
 
@@ -176,7 +176,7 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
     if (create_diagnostic_task == NULL || !create_diagnostic_task()) {
         board_c_rtos_fail(7U);
     }
-#elif defined(RMEC_BMI088_EXAMPLE)
+#elif defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_WHEELED_ROBOT)
     if (!rmec_bmi088_example_create_task()) {
         board_c_rtos_fail(7U);
     }

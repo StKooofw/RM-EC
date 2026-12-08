@@ -57,6 +57,75 @@ int main(void)
     frame.data[0] = 0;
     rmec_dji_feedback_t feedback;
     CHECK(rmec_gm6020_feedback(&frame, 7, &feedback) && !rmec_gm6020_feedback(&frame, 8, &feedback));
+    const rmec_dji_group_device_t invalid_devices[] = {
+        {.logical_key = 1, .motor_id = 2, .model = RMEC_DJI_C620},
+        {.logical_key = 2, .motor_id = 2, .model = RMEC_DJI_C610},
+    };
+    rmec_dji_group_set_t group_set = {0};
+    const int16_t requests[] = {INT16_MAX, INT16_MIN, 150, -200};
+    frame = (rmec_can_frame_t){.id = 0x321, .length = 1, .data = {0x5a}};
+    CHECK(rmec_dji_group_set_encode(&group_set, 0, requests, 4, true, &frame) ==
+          RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(frame.id == 0x321 && frame.length == 1 && frame.data[0] == 0x5a);
+    CHECK(rmec_dji_group_set_encode(NULL, 0, requests, 4, true, &frame) ==
+          RMEC_ERROR_INVALID_PARAM);
+    CHECK(rmec_dji_group_set_encode(&group_set, 0, requests, 4, true, NULL) ==
+          RMEC_ERROR_INVALID_PARAM);
+    CHECK(rmec_dji_group_set_init(NULL, invalid_devices, 2) == RMEC_ERROR_INVALID_PARAM);
+    CHECK(rmec_dji_group_set_init(&group_set, invalid_devices, 2) == RMEC_ERROR_INVALID_PARAM);
+    CHECK(group_set.count == 0 && group_set.group_mask == 0);
+    CHECK(rmec_dji_group_set_init(&group_set, invalid_devices, RMEC_DJI_MOTOR_COUNT + 1U) ==
+          RMEC_ERROR_INVALID_PARAM);
+    CHECK(group_set.count == 0 && group_set.group_mask == 0);
+    const rmec_dji_group_device_t duplicate_keys[] = {
+        {.logical_key = 1, .motor_id = 2, .model = RMEC_DJI_C620},
+        {.logical_key = 1, .motor_id = 3, .model = RMEC_DJI_C610},
+    };
+    CHECK(rmec_dji_group_set_init(&group_set, duplicate_keys, 2) == RMEC_ERROR_INVALID_PARAM);
+    CHECK(group_set.count == 0 && group_set.group_mask == 0);
+    const rmec_dji_group_device_t devices[] = {
+        {.logical_key = 1, .motor_id = 7, .model = RMEC_DJI_C610},
+        {.logical_key = 2, .motor_id = 2, .model = RMEC_DJI_C620},
+        {.logical_key = 3, .motor_id = 5, .model = RMEC_DJI_C620},
+        {.logical_key = 4, .motor_id = 4, .model = RMEC_DJI_C610},
+    };
+    CHECK(rmec_dji_group_set_init(&group_set, devices, 4) == RMEC_OK);
+    CHECK(rmec_dji_group_set_init(&group_set, devices, 4) == RMEC_ERROR_BUSY);
+    CHECK(rmec_dji_group_set_mask(&group_set) == 3U);
+    CHECK(rmec_dji_group_set_mask(NULL) == 0U);
+    frame = (rmec_can_frame_t){.id = 0x207, .length = 8, .data = {0x12, 0x34, 0, 9, 0, 8, 55}};
+    uint8_t logical_key = 0;
+    CHECK(rmec_dji_group_set_decode(&group_set, &frame, &logical_key, &feedback));
+    CHECK(logical_key == 1 && feedback.angle == 0x1234 && feedback.rpm == 9 &&
+          feedback.current == 8 && feedback.temperature == 0);
+    logical_key = 77;
+    feedback = (rmec_dji_feedback_t){.angle = 99, .temperature = 44};
+    frame.id = 0x208;
+    CHECK(!rmec_dji_group_set_decode(&group_set, &frame, &logical_key, &feedback));
+    CHECK(logical_key == 77 && feedback.angle == 99 && feedback.temperature == 44);
+    frame = (rmec_can_frame_t){.id = 0x207, .length = 8, .data = {0x20, 0, 0, 1}};
+    CHECK(!rmec_dji_group_set_decode(&group_set, &frame, &logical_key, &feedback));
+    CHECK(logical_key == 77 && feedback.angle == 99 && feedback.temperature == 44);
+    CHECK(rmec_dji_group_set_encode(&group_set, 0, requests, 4, true, &frame) == RMEC_OK);
+    const uint8_t first_group[] = {0, 0, 0xc0, 0, 0, 0, 0xff, 0x38};
+    CHECK(frame.id == 0x200 && frame.length == 8 &&
+          memcmp(frame.data, first_group, sizeof first_group) == 0);
+    const rmec_can_frame_t encoded_group = frame;
+    CHECK(rmec_dji_group_set_encode(&group_set, 0, requests, 3, true, &frame) ==
+          RMEC_ERROR_INVALID_PARAM);
+    CHECK(frame.id == encoded_group.id && frame.length == encoded_group.length &&
+          memcmp(frame.data, encoded_group.data, sizeof frame.data) == 0);
+    CHECK(rmec_dji_group_set_encode(&group_set, 1, requests, 4, true, &frame) == RMEC_OK);
+    const uint8_t second_group[] = {0, 150, 0, 0, 0x27, 0x10, 0, 0};
+    CHECK(frame.id == 0x1ff && frame.length == 8 &&
+          memcmp(frame.data, second_group, sizeof second_group) == 0);
+    CHECK(rmec_dji_group_set_encode(&group_set, 1, requests, 4, false, &frame) == RMEC_OK);
+    CHECK(frame.id == 0x1ff);
+    for (size_t i = 0; i < sizeof frame.data; ++i) {
+        CHECK(frame.data[i] == 0);
+    }
+    CHECK(rmec_dji_group_set_encode(&group_set, RMEC_DJI_GROUP_COUNT, requests, 4, true, &frame) ==
+          RMEC_ERROR_INVALID_PARAM);
     rmec_pid_t pid = {.kp = 2};
     CHECK(rmec_pid_step(&pid, 2, .01f, 3, true) == 3);
     CHECK(rmec_pid_step(&pid, 2, .01f, 3, false) == 0 && !pid.running);

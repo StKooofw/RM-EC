@@ -1,6 +1,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "robot_ports.h"
+#include "rmec_dbus.h"
 
 #include <string.h>
 
@@ -64,6 +65,7 @@ static void reset_dbus(rmec_robot_input_t *input)
     input->dbus_used = 0;
     input->dbus_aligned = false;
     input->dbus_ready = false;
+    input->dbus_disarm_seen = false;
 }
 
 static void reset_referee(rmec_robot_input_t *input)
@@ -158,6 +160,13 @@ static void drain_dbus(rmec_robot_input_t *input, const rmec_robot_ports_t *port
                     memcpy(input->dbus_frame, input->dbus_candidate, sizeof input->dbus_frame);
                     input->dbus_frame_ms = input->dbus_byte_ms;
                     input->dbus_ready = true;
+                    /* A later motion command in the same drain must not hide a stop. */
+                    rmec_dbus_t decoded;
+                    if (rmec_dbus_decode(input->dbus_frame, sizeof input->dbus_frame, &decoded) &&
+                        decoded.switch_right != 1U) {
+                        input->dbus_disarm_seen = true;
+                        input->dbus_disarm_ms = input->dbus_frame_ms;
+                    }
                 }
                 input->dbus_aligned = true;
                 input->dbus_used = 0;
@@ -225,6 +234,7 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
     input->dbus.reject = false;
     input->referee.reject = false;
     input->dbus_ready = false;
+    input->dbus_disarm_seen = false;
     input->referee_accepted = 0;
     input->referee_inhibit = false;
     observe_inputs(input, ports, stats);
@@ -249,6 +259,9 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *in
         rmec_robot_invalidate_remote(robot, now);
     } else if (input->dbus_ready && now - input->dbus_frame_ms < RMEC_REMOTE_TIMEOUT_MS) {
         (void)rmec_robot_remote(robot, input->dbus_frame, input->dbus_frame_ms);
+    }
+    if (input->dbus_disarm_seen && now - input->dbus_disarm_ms < RMEC_REMOTE_TIMEOUT_MS) {
+        robot->inhibit = true;
     }
     if (input->referee.reject) {
         rmec_robot_invalidate_referee(robot, now);
