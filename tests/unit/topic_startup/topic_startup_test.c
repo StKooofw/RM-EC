@@ -10,6 +10,17 @@
 int rmec_test_firmware_main(void);
 
 static unsigned int diagnostic_creations;
+#ifdef RMEC_WHEELED_ROBOT
+static unsigned int robot_creations;
+static bool fail_sensor, fail_robot;
+
+bool rmec_wheeled_robot_create_task(void)
+{
+    if (diagnostic_creations != 1U) { abort(); }
+    ++robot_creations;
+    return !fail_robot;
+}
+#endif
 
 bool rmec_topic_board_create(void)
 {
@@ -26,7 +37,11 @@ bool rmec_infra_create_task(void)
 bool rmec_bmi088_example_create_task(void)
 {
     ++diagnostic_creations;
+#ifdef RMEC_WHEELED_ROBOT
+    return !fail_sensor;
+#else
     return true;
+#endif
 }
 
 #ifdef RMEC_SYSTEM_CORE_ISOLATED_UART_V1
@@ -44,6 +59,7 @@ static _Noreturn void check_startup(const rmec_system_application_t *application
         fprintf(stderr, "Diagnostic creator ran before the RTOS startup handoff\n");
         exit(EXIT_FAILURE);
     }
+#ifndef RMEC_WHEELED_ROBOT
     bool (*expected_diagnostic)(void) = NULL;
 #if defined(RMEC_TOPIC_BOARD_BENCH)
     expected_diagnostic = rmec_topic_board_create;
@@ -54,10 +70,27 @@ static _Noreturn void check_startup(const rmec_system_application_t *application
 #elif defined(RMEC_SYSTEM_CORE_ISOLATED_UART_V1)
     expected_diagnostic = dmmc02_uart_validation_create_task;
 #endif
+#endif
+#ifdef RMEC_WHEELED_ROBOT
+    if (application == NULL || application->create_task == NULL || create_diagnostic_task != NULL) { abort(); }
+    fail_sensor = true;
+    if (application->create_task(NULL) != RMEC_ERROR_INTERNAL ||
+        diagnostic_creations != 1U || robot_creations != 0U) { abort(); }
+    fail_sensor = false;
+    fail_robot = true;
+    diagnostic_creations = 0U;
+    if (application->create_task(NULL) != RMEC_ERROR_INTERNAL ||
+        diagnostic_creations != 1U || robot_creations != 1U) { abort(); }
+    fail_robot = false;
+    diagnostic_creations = robot_creations = 0U;
+    if (application->create_task(NULL) != RMEC_OK ||
+        diagnostic_creations != 1U || robot_creations != 1U) { abort(); }
+#else
     if (application != NULL || create_diagnostic_task != expected_diagnostic) {
         fprintf(stderr, "RTOS startup received an unexpected application or diagnostic callback\n");
         exit(EXIT_FAILURE);
     }
+#endif
     exit(EXIT_SUCCESS);
 }
 

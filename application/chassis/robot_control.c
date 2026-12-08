@@ -1,26 +1,46 @@
 #include "robot_control.h"
-#include "rmec_dbus.h"
 #include "rmec_motor_dji.h"
+#include "rmec_power_limit.h"
+#include <math.h>
 
-enum { REMOTE = 0, REFEREE_STATUS = 9, REFEREE_POWER = 10, MOTOR_TIMEOUT = 50 };
+enum { REFEREE_STATUS = 9, REFEREE_POWER = 10, MOTOR_TIMEOUT = 50 };
 
 bool rmec_robot_init(rmec_robot_control_t *robot, const rmec_robot_config_t *config)
 {
     *robot = (rmec_robot_control_t){0};
     robot->config = config;
     robot->topic = (rmec_topic_t){.storage = &robot->storage, .size = sizeof robot->storage};
-    if (!(config->radius > 0 && config->reduction > 0 && config->half_length > 0 && config->half_width > 0)) {
+    if (!(isfinite(config->radius) && config->radius > 0.0f &&
+          isfinite(config->reduction) && config->reduction > 0.0f &&
+          isfinite(config->half_length) && config->half_length > 0.0f &&
+          isfinite(config->half_width) && config->half_width > 0.0f &&
+          isfinite(config->forward_scale) && isfinite(config->left_scale) && isfinite(config->yaw_scale))) {
         return false;
+    }
+    rmec_dji_group_device_t devices[4];
+    for (unsigned int i = 0; i < 4; ++i) {
+        const rmec_wheel_config_t *wheel = &config->wheels[i];
+        if (wheel->direction != 1 && wheel->direction != -1) {
+            return false;
+        }
+        devices[i] = (rmec_dji_group_device_t){
+            .logical_key = (uint8_t)(i + 1U),
+            .motor_id = wheel->id,
+            .model = wheel->model,
+        };
+    }
+    if (rmec_dji_group_set_init(&robot->motors.group_set, devices, 4U) != RMEC_OK) {
+        return false;
+    }
+    const int16_t zero_requests[4] = {0};
+    for (unsigned int group = 0; group < RMEC_DJI_GROUP_COUNT; ++group) {
+        if (rmec_dji_group_set_encode(&robot->motors.group_set, (uint8_t)group, zero_requests, 4U,
+                                      false, &robot->safe_motor_frames[group]) != RMEC_OK) {
+            return false;
+        }
     }
     for (unsigned int i = 0; i < 4; ++i) {
         const rmec_wheel_config_t *wheel = &config->wheels[i];
-        if (wheel->id < 1 || wheel->id > 8 || (wheel->direction != 1 && wheel->direction != -1)) {
-            return false;
-        }
-        const unsigned int mask = 1U << (wheel->id - 1U);
-        if ((robot->motors.configured & mask) != 0U) { return false; }
-        robot->motors.configured |= (uint8_t)mask;
-        robot->motors.models[wheel->id - 1U] = wheel->model;
         const rmec_motor_capabilities_t capabilities = rmec_motor_dji_capabilities(false, wheel->model);
         if (rmec_motor_init(&robot->wheel_motor[i], capabilities, wheel->gains, MOTOR_TIMEOUT, 2U) != RMEC_OK) {
             return false;
@@ -31,21 +51,19 @@ bool rmec_robot_init(rmec_robot_control_t *robot, const rmec_robot_config_t *con
 
 void rmec_robot_poll_inputs(rmec_robot_control_t *robot, uint32_t now, bool gap)
 {
-    rmec_daemon_poll(&robot->remote, now, RMEC_REMOTE_TIMEOUT_MS, gap, REMOTE, &robot->log);
+    rmec_robot_poll_remote(robot, now, gap);
     rmec_daemon_poll(&robot->referee_status, now, RMEC_ROBOT_REFEREE_TIMEOUT_MS, gap, REFEREE_STATUS, &robot->log);
     rmec_daemon_poll(&robot->referee_power, now, RMEC_ROBOT_REFEREE_TIMEOUT_MS, gap, REFEREE_POWER, &robot->log);
     robot->inhibit = robot->remote.state != RMEC_LINK_ONLINE || robot->referee_status.state != RMEC_LINK_ONLINE ||
                      robot->referee_power.state != RMEC_LINK_ONLINE;
 }
 
-void rmec_robot_motor_observe(rmec_robot_control_t *robot, uint8_t id, rmec_dji_feedback_t feedback, uint32_t stamp)
+void rmec_robot_motor_observe(rmec_robot_control_t *robot, unsigned int wheel,
+                              rmec_dji_feedback_t feedback, uint32_t stamp)
 {
-    const unsigned int slot = id - 1U;
-    if (robot->motors.models[slot] == RMEC_DJI_C610) {
-        feedback.temperature = 0U;
-    }
-    robot->motors.feedback[slot] = feedback;
-    rmec_daemon_t *view = &robot->motors.watchdogs[slot];
+    const uint8_t id = robot->config->wheels[wheel].id;
+    robot->motors.feedback[wheel] = feedback;
+    rmec_daemon_t *view = &robot->motors.watchdogs[wheel];
     if (view->state != RMEC_LINK_ONLINE) {
         rmec_log_append(&robot->log, (rmec_event_t){stamp, id, RMEC_LINK_ONLINE});
     }
@@ -56,12 +74,12 @@ void rmec_robot_motor_offline(rmec_robot_control_t *robot, unsigned int wheel, u
 {
     const uint8_t id = robot->config->wheels[wheel].id;
     rmec_motor_check_feedback(&robot->wheel_motor[wheel], now, true);
-    rmec_daemon_t *view = &robot->motors.watchdogs[id - 1U];
+    rmec_daemon_t *view = &robot->motors.watchdogs[wheel];
     if (view->state == RMEC_LINK_ONLINE) {
         view->state = RMEC_LINK_OFFLINE;
         rmec_log_append(&robot->log, (rmec_event_t){now, id, RMEC_LINK_OFFLINE});
     }
-    robot->motors.requests[id - 1U] = 0;
+    robot->motors.requests[wheel] = 0;
 }
 
 static bool poll_direct_feedback(rmec_robot_control_t *robot, uint32_t now, bool gap)
@@ -85,16 +103,19 @@ void rmec_robot_poll(rmec_robot_control_t *robot, uint32_t now, bool gap)
 
 bool rmec_robot_motor_receive(rmec_robot_control_t *robot, const rmec_can_frame_t *frame, uint32_t now)
 {
-    for (unsigned int i = 0; i < 4; ++i) {
-        const uint8_t id = robot->config->wheels[i].id;
-        rmec_dji_feedback_t feedback;
-        if (rmec_dji_feedback(frame, id, &feedback) &&
-            rmec_motor_feedback(&robot->wheel_motor[i], feedback.angle, feedback.rpm, now) == RMEC_OK) {
-            rmec_robot_motor_observe(robot, id, feedback, now);
-            return true;
-        }
+    uint8_t logical_key;
+    rmec_dji_feedback_t feedback;
+    if (!rmec_dji_group_set_decode(&robot->motors.group_set, frame, &logical_key, &feedback) ||
+        logical_key > 4U) {
+        return false;
     }
-    return false;
+    const unsigned int wheel = logical_key - 1U;
+    if (rmec_motor_feedback(&robot->wheel_motor[wheel], feedback.angle, feedback.rpm, now) !=
+        RMEC_OK) {
+        return false;
+    }
+    rmec_robot_motor_observe(robot, wheel, feedback, now);
+    return true;
 }
 
 rmec_status_t rmec_robot_read_can(rmec_robot_control_t *robot, const rmec_can_port_t *can,
@@ -115,19 +136,6 @@ rmec_status_t rmec_robot_read_can(rmec_robot_control_t *robot, const rmec_can_po
     return status;
 }
 
-bool rmec_robot_remote(rmec_robot_control_t *robot, const uint8_t packet[18], uint32_t stamp)
-{
-    rmec_dbus_t input;
-    if (!rmec_dbus_decode(packet, 18, &input)) { return false; }
-    const rmec_robot_command_t cmd = {
-        .forward_m_s = input.channel[1] * (robot->config->forward_scale / 660.0f), .left_m_s = -input.channel[0] * (robot->config->left_scale / 660.0f),
-        .yaw_rad_s = -input.channel[2] * (robot->config->yaw_scale / 660.0f), .received_ms = stamp, .enabled = input.switch_right == 1,
-    };
-    rmec_topic_publish(&robot->topic, &cmd, stamp);
-    rmec_daemon_feed(&robot->remote, stamp, REMOTE, &robot->log);
-    return true;
-}
-
 void rmec_robot_publish_referee(rmec_robot_control_t *robot, const rmec_referee_t *sample,
                                 unsigned int accepted, uint32_t now)
 {
@@ -145,12 +153,6 @@ void rmec_robot_publish_referee(rmec_robot_control_t *robot, const rmec_referee_
     }
 }
 
-void rmec_robot_invalidate_remote(rmec_robot_control_t *robot, uint32_t now)
-{
-    rmec_daemon_poll(&robot->remote, now, RMEC_REMOTE_TIMEOUT_MS, true, REMOTE, &robot->log);
-    robot->inhibit = true;
-}
-
 void rmec_robot_invalidate_referee(rmec_robot_control_t *robot, uint32_t now)
 {
     rmec_daemon_poll(&robot->referee_status, now, RMEC_ROBOT_REFEREE_TIMEOUT_MS, true, REFEREE_STATUS, &robot->log);
@@ -158,39 +160,45 @@ void rmec_robot_invalidate_referee(rmec_robot_control_t *robot, uint32_t now)
     robot->inhibit = true;
 }
 
-void rmec_robot_motor_frames(const rmec_robot_control_t *robot, bool enabled, rmec_can_frame_t frames[2])
+bool rmec_robot_motor_frames(const rmec_robot_control_t *robot, bool enabled,
+                             rmec_can_frame_t frames[2])
 {
-    for (unsigned int group = 0; group < 2U; ++group) {
-        const unsigned int first = group * 4U;
-        int16_t requests[4] = {0};
-        if (enabled) {
-            for (unsigned int i = 0; i < 4U; ++i) {
-                const unsigned int slot = first + i;
-                if ((robot->motors.configured & (1U << slot)) != 0U) {
-                    requests[i] = robot->motors.requests[slot];
-                }
-            }
-        }
-        (void)rmec_dji_group_command((uint8_t)(first + 1U), &robot->motors.models[first],
-                                    requests, &frames[group]);
+    if (robot == NULL || frames == NULL) {
+        return false;
     }
+    if (!enabled) {
+        for (unsigned int group = 0; group < RMEC_DJI_GROUP_COUNT; ++group) {
+            frames[group] = robot->safe_motor_frames[group];
+        }
+        return true;
+    }
+    for (unsigned int group = 0; group < RMEC_DJI_GROUP_COUNT; ++group) {
+        if (rmec_dji_group_set_encode(&robot->motors.group_set, (uint8_t)group,
+                                      robot->motors.requests, 4U, true,
+                                      &frames[group]) != RMEC_OK) {
+            for (unsigned int safe_group = 0; safe_group < RMEC_DJI_GROUP_COUNT; ++safe_group) {
+                frames[safe_group] = robot->safe_motor_frames[safe_group];
+            }
+            return false;
+        }
+    }
+    return true;
 }
 
 bool rmec_robot_control_step(rmec_robot_control_t *robot, uint32_t now, uint32_t elapsed,
                      bool armed, rmec_can_frame_t frames[2])
 {
-    const rmec_topic_result_t result = rmec_topic_read(&robot->topic, &robot->cursor, &robot->command,
-                                                       now, RMEC_REMOTE_TIMEOUT_MS);
-    const bool command_valid = robot->remote.state == RMEC_LINK_ONLINE &&
+    const rmec_topic_result_t result =
+        rmec_robot_read_command(robot, &robot->cursor, &robot->command, now);
+    const bool command_valid =
         (result == RMEC_TOPIC_NEW || result == RMEC_TOPIC_SAME) && robot->command.enabled;
     robot->scale = 0;
     if (robot->referee_status.state == RMEC_LINK_ONLINE && robot->referee_power.state == RMEC_LINK_ONLINE &&
         now - robot->referee_status.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS &&
         now - robot->referee_power.last_ms < RMEC_ROBOT_REFEREE_TIMEOUT_MS &&
-        robot->referee.enabled && robot->referee.limit_w != 0U) {
-        const float budget = 0.9f * robot->referee.limit_w;
-        robot->scale = robot->referee.power_w > budget ? budget / robot->referee.power_w : 1.0f;
-        if (robot->referee.buffer_j < 20U) { robot->scale *= robot->referee.buffer_j / 20.0f; }
+        robot->referee.enabled) {
+        robot->scale = rmec_power_effort_scale(0.9f * robot->referee.limit_w,
+                                             robot->referee.power_w, robot->referee.buffer_j, 20.0f);
     }
     armed = armed && !robot->inhibit && command_valid && robot->scale > 0 && elapsed > 0 && elapsed < MOTOR_TIMEOUT;
     for (unsigned int i = 0; i < 4; ++i) {
@@ -198,8 +206,12 @@ bool rmec_robot_control_step(rmec_robot_control_t *robot, uint32_t now, uint32_t
         armed &= motor->online;
     }
     for (unsigned int i = 0; i < 4; ++i) { robot->target_rpm[i] = 0; }
-    if (command_valid) { rmec_chassis_mix_geometry(&robot->command, robot->config->radius, robot->config->half_length,
-                                  robot->config->half_width, robot->config->reduction, robot->target_rpm); }
+    if (command_valid &&
+        !rmec_chassis_mix_geometry_checked(&robot->command, robot->config->radius, robot->config->half_length,
+                                          robot->config->half_width, robot->config->reduction, robot->target_rpm)) {
+        robot->inhibit = true;
+        armed = false;
+    }
     bool command_failed = false;
     for (unsigned int i = 0; i < 4; ++i) {
         const rmec_wheel_config_t *wheel = &robot->config->wheels[i];
@@ -213,16 +225,19 @@ bool rmec_robot_control_step(rmec_robot_control_t *robot, uint32_t now, uint32_t
                 rmec_motor_command(motor, RMEC_MOTOR_SPEED, robot->target_rpm[i], elapsed * 0.001f,
                                    2000.0f * robot->scale, &command) != RMEC_OK;
         }
-        robot->motors.requests[wheel->id - 1U] = command;
+        robot->motors.requests[i] = command;
     }
     if (command_failed) {
         armed = false;
         for (unsigned int i = 0; i < 4; ++i) {
             (void)rmec_motor_enable(&robot->wheel_motor[i], false);
-            robot->motors.requests[robot->config->wheels[i].id - 1U] = 0;
+            robot->motors.requests[i] = 0;
         }
     }
-    rmec_robot_motor_frames(robot, armed, frames);
+    if (!rmec_robot_motor_frames(robot, armed, frames)) {
+        robot->inhibit = true;
+        return false;
+    }
     return armed;
 }
 

@@ -5,6 +5,7 @@
 
 typedef struct {
     bool fault_pending;
+    bool fault_updated;
     bool recovery_pending;
 } rmec_infra_fault_output_t;
 
@@ -20,8 +21,10 @@ static inline void rmec_infra_fault_output_step(
         rmec_isr_event_t event;
         for (unsigned int i = 0; i < 2U && rmec_isr_diag_pop(queue, &event); ++i) {
             ++*consumed;
+            output->fault_updated = true;
             if (rmec_fault_report(fault, event.source, event.code, event.level, event.ms, 1000U)) {
                 output->fault_pending = !rmec_fault_write(&fault->record, sink, context);
+                output->fault_updated = output->fault_pending;
                 attempted_fault = true;
             }
         }
@@ -33,12 +36,15 @@ static inline void rmec_infra_fault_output_step(
             const unsigned int head = atomic_load_explicit(&queue->head, memory_order_acquire);
             if (head == tail && now - fault->record.last_ms >= 100U && rmec_fault_recover(fault, now)) {
                 ++*recovered;
+                /* A rate-limited update still belongs in the final record. */
+                output->fault_pending = output->fault_updated;
                 output->recovery_pending = true;
             }
         }
     }
     if (output->fault_pending && !attempted_fault) {
         output->fault_pending = !rmec_fault_write(&fault->record, sink, context);
+        output->fault_updated = output->fault_pending;
     }
     if (output->recovery_pending && !output->fault_pending) {
         output->recovery_pending = !rmec_diag_event_write(

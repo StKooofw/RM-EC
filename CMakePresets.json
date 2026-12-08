@@ -19,7 +19,11 @@
       "name": "host-debug",
       "displayName": "Host Debug",
       "inherits": "ninja-base",
-      "cacheVariables": { "RMEC_TARGET": "host", "CMAKE_BUILD_TYPE": "Debug" }
+      "cacheVariables": {
+        "RMEC_TARGET": "host",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+      }
     },
     {
       "name": "f407-debug",

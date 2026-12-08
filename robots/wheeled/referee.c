@@ -1,4 +1,5 @@
 #include "referee.h"
+#include "rmec_power_limit.h"
 #include <string.h>
 
 static uint16_t le16(const uint8_t *data)
@@ -58,10 +59,7 @@ void rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now)
 
 float rmec_referee_scale(const rmec_referee_t *rx, uint32_t now)
 {
-    if (!rx->state_seen || !rx->power_seen || !rx->enabled || rx->limit_w == 0U ||
+    if (!rx->state_seen || !rx->power_seen || !rx->enabled ||
         now - rx->state_ms >= 500U || now - rx->power_ms >= 500U) { return 0.0f; }
-    const float budget = 0.9f * (float)rx->limit_w;
-    float scale = rx->power_w > budget ? budget / rx->power_w : 1.0f;
-    if (rx->buffer_j < 20U) { scale *= (float)rx->buffer_j / 20.0f; }
-    return scale;
+    return rmec_power_effort_scale(0.9f * rx->limit_w, rx->power_w, rx->buffer_j, 20.0f);
 }

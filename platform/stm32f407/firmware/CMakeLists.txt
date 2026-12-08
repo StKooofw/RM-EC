@@ -59,6 +59,9 @@ if(RMEC_WHEELED_ROBOT)
 elseif(RMEC_CAN_BENCH)
     string(APPEND board_c_target "_can_bench")
 endif()
+if(RMEC_CUSTOM_APPLICATION)
+    string(APPEND board_c_target "_application")
+endif()
 set(board_c_linker "${CMAKE_CURRENT_SOURCE_DIR}/stm32f407ig.ld")
 add_executable(${board_c_target} main.c startup_stm32f407xx.s
     "${board_c_reference}/Src/system_stm32f4xx.c"
@@ -176,6 +179,7 @@ if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_CA
             target_sources(${board_c_target} PRIVATE
                 "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_can_motor_chain.c"
                 "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c"
+                "${PROJECT_SOURCE_DIR}/application/chassis/robot_command.c"
                 "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
                 "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
                 "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c")
@@ -214,5 +218,8 @@ if(RMEC_BOARD_C_RGB_DIAGNOSTIC)
 endif()
 include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")
 rmec_core_resolve_profile(${board_c_target} ${RMEC_TARGET})
+if(RMEC_CUSTOM_APPLICATION)
+    rmec_attach_custom_application(${board_c_target})
+endif()
 include("${PROJECT_SOURCE_DIR}/cmake/system-core-runtime.cmake")
 rmec_core_configure_image(${board_c_target} "rtos/board_c_rtos.c" board_c "${CMAKE_OBJCOPY}")

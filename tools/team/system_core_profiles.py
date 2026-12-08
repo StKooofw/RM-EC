@@ -28,6 +28,7 @@ META = {
     "RMEC_SYSTEM_CORE_PROFILE_ID",
     "RMEC_SYSTEM_CORE_RESOLVED_PROFILE_ID",
     "RMEC_UART_BOARD_C_CHECK_FIRMWARE_CONFIG",
+    "RMEC_APPLICATION_SOURCE",
 }
 DYNAMIC = {
     "RMEC_DM_COMMAND_ID",
@@ -41,6 +42,7 @@ DYNAMIC = {
     "RMEC_TARGET",
     "RMEC_INFRA_BENCH",
     "RMEC_CPU_PROFILE",
+    "RMEC_CUSTOM_APPLICATION",
 }
 EXPLICIT = {
     "RMEC_ADC_BENCH",
@@ -72,12 +74,12 @@ def main():
     data = json.loads(SRC.read_bytes())
     rows = data.get("candidates", [])
     configs = Counter(row["config"] for row in rows)
-    if (data.get("schema") != 1 or configs != {"Debug": 315, "Release": 315}
+    if (data.get("schema") != 1 or configs != {"Debug": 317, "Release": 317}
             or len({row["candidate"] for row in rows}) != len(rows)):
-        raise ValueError("Need exactly 315 unique candidates per build configuration")
+        raise ValueError("Need exactly 317 unique candidates per build configuration")
     opts = set(DM)
     for row in rows:
-        opts.update(row["requested"])
+        opts.update(set(row["requested"]) - META)
         opts.update(row["effective"])
     declared = set()
     for path in ROOT.rglob("*"):
