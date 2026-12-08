@@ -2,6 +2,8 @@
 
 ## 2026-12-08 系统验证与交接（UTC+08:00）
 
+轮式应用超预算恢复 [PR #111](https://github.com/StKooofw/RM-EC/pull/111) 的 `f3e43e8fc3e17b3123a62936a2e5a01c2fa4e2d4` 已独立复审并进入系统验证提交 `569a1de8e8659df1c87167096ba29caf9a359743`。当轮超预算后失效 DBUS、裁判状态与功率数据，下一轮按既有截止时标丢弃积压。旧实现复现四项失败，修复后超预算专项 8/8、Host 183/183、双板 ARM 6/6，六份 HEX 与 ELF 重导一致。当前候选实板待验，正式 `develop` 合入待依赖收敛和团队非作者审阅。 [组合 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47989604366)
+
 轮式装配 [PR #110](https://github.com/StKooofw/RM-EC/pull/110) 的 `d7256e3b8909fe7000ac049cc70de04504aef90c` 已通过独立技术复审，合入系统验证分支 `3f5bc67a80b5e224e988ee51726436d4506526d9`。两板各自绑定 CAN、时基和 UART，共享轮式装配负责选择整机参数和输出模式。本机 Host 183/183、工程 Python 80/80、ARM 6/6，涵盖双板 Robot Debug/Release 与 MC02 921600。六份 HEX 均匹配各自 ELF 重导。候选双板实测待验，正式 `develop` 合入依赖上述系统基线相关改动与团队非作者审阅。 [组合 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47981688933)
 
 轮式装配启动现场包 r2 已通过独立复核。包固定 #110 源码，带六套候选、三份同载荷 Release 调试配对和启动失败采证流程。GDB 模拟器 24/24，双板实际启动待验。 [现场包索引](HARDWARE_ACCEPTANCE.md#现场包补充件)
