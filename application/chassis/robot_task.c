@@ -22,7 +22,7 @@ static const rmec_task_contract_t contract = {.name = "Robot control",
 rmec_task_registry_t rmec_robot_tasks;
 rmec_fault_slot_t rmec_robot_can_rx_fault, rmec_robot_can_tx_fault,
     rmec_robot_deadline_fault;
-volatile rmec_status_t rmec_robot_can_status;
+volatile rmec_status_t rmec_robot_can_status = RMEC_ERROR_NOT_INITIALIZED;
 rmec_robot_input_stats_t rmec_robot_input_stats;
 
 static void record_recovery(rmec_fault_slot_t *fault, uint32_t now) {
@@ -35,16 +35,35 @@ static void record_recovery(rmec_fault_slot_t *fault, uint32_t now) {
 static void run(void *argument) {
   (void)argument;
   const bool silent = monitor_only;
+  rmec_status_t startup;
+  do {
+    rmec_robot_arm = 0;
+    startup = io->can->start(silent);
+    /* The bound ports return TIMEOUT only from the H7 HSE wait,
+     * before FDCAN configuration. Other errors may leave partial setup. */
+    if (startup == RMEC_ERROR_TIMEOUT) {
+      rmec_robot_can_status = startup;
+      rmec_robot_arm = 0;
+      rmec_delay_ms(io->time, 100U);
+    }
+  } while (startup == RMEC_ERROR_TIMEOUT);
+  uint32_t previous = 0;
+  if (startup == RMEC_OK) {
+    previous = rmec_time_now_ms(io->time);
+    if (!rmec_robot_supervision_start(&supervision, robot.config, previous)) {
+      startup = RMEC_ERROR_INTERNAL;
+    }
+  }
+  if (startup != RMEC_OK) {
+    rmec_robot_can_status = startup;
+    for (;;) {
+      rmec_robot_arm = 0;
+      vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+  }
   rmec_robot_start_input(&input, io, &rmec_robot_input_stats);
-  rmec_robot_can_status = io->can->start(silent);
-  uint32_t previous = rmec_time_now_ms(io->time);
-  if (rmec_robot_can_status == RMEC_OK &&
-      !rmec_robot_supervision_start(&supervision, robot.config, previous)) {
-    rmec_robot_can_status = RMEC_ERROR_INTERNAL;
-  }
-  if (rmec_robot_can_status != RMEC_OK) {
-    rmec_robot_stop_input(io);
-  }
+  rmec_robot_arm = 0;
+  rmec_robot_can_status = RMEC_OK;
   rmec_robot_tx_t tx = {
       .last_queued = {previous, previous},
       .groups = rmec_dji_group_set_mask(&robot.motors.group_set),
@@ -53,7 +72,7 @@ static void run(void *argument) {
   rmec_can_rx_t rx = {0};
   uint32_t gap_report_ms = 0;
   bool gap_reported = false;
-  while (rmec_robot_can_status == RMEC_OK) {
+  for (;;) {
     const uint32_t now = rmec_time_now_ms(io->time);
     (void)rmec_task_start(&rmec_robot_tasks, 0, now);
     const uint32_t elapsed = now - previous;
@@ -173,21 +192,25 @@ static void run(void *argument) {
     }
     rmec_delay_ms(io->time, 2U);
   }
-  for (;;) {
-    vTaskDelay(pdMS_TO_TICKS(1000));
-  }
 }
 
 bool rmec_robot_create_task(const rmec_robot_ports_t *ports,
                             const rmec_robot_config_t *config, bool silent) {
-  if (!rmec_robot_init(&robot, config)) {
+  if (!ports || !config ||
+      !rmec_task_register(&rmec_robot_tasks, 0, RMEC_TASK_PERIODIC, contract)) {
     return false;
   }
-  if (!rmec_task_register(&rmec_robot_tasks, 0, RMEC_TASK_PERIODIC, contract)) {
-    return false;
+  if (rmec_robot_init(&robot, config)) {
+    io = ports;
+    monitor_only = silent;
+    if (xTaskCreateStatic(run, "Robot control", 512U, NULL, 1U, stack,
+                          &storage) != NULL) {
+      return true;
+    }
+    io = NULL;
+    monitor_only = false;
   }
-  io = ports;
-  monitor_only = silent;
-  return xTaskCreateStatic(run, "Robot control", 512U, NULL, 1U, stack,
-                           &storage) != NULL;
+  /* The application owns this registry slot and no task was created. */
+  rmec_robot_tasks.slots[0] = (rmec_task_slot_t){0};
+  return false;
 }
