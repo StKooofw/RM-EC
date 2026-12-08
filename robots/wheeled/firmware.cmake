@@ -21,6 +21,7 @@ target_sources(${robot_target} PRIVATE
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_supervision.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_input.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_command.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c")
 foreach(module IN ITEMS components/algorithms components/dbus components/referee components/dji_motor components/motor middleware)
     add_subdirectory("${PROJECT_SOURCE_DIR}/${module}" "${PROJECT_BINARY_DIR}/${module}")

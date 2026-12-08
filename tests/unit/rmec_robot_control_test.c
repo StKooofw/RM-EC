@@ -35,6 +35,51 @@ static void referee(rmec_robot_control_t *robot, uint32_t now)
     rmec_robot_publish_referee(robot, &parser, accepted, now);
 }
 
+static int verify_command_readers(void)
+{
+    rmec_robot_control_t robot;
+    CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
+    rmec_subscription_t observer = {0};
+    rmec_robot_command_t observed = {.enabled = true};
+    const uint32_t stamp = UINT32_MAX - 20U;
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp) == RMEC_TOPIC_EMPTY);
+    CHECK(!observed.enabled && !observer.seen);
+    CHECK(rmec_robot_remote(&robot, dbus, stamp));
+    CHECK(motors(&robot, stamp));
+    referee(&robot, stamp);
+    rmec_robot_poll(&robot, stamp, false);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp) == RMEC_TOPIC_NEW);
+    CHECK(observed.enabled && observed.received_ms == stamp && observed.forward_m_s > 0.0f);
+    CHECK(!robot.cursor.seen);
+    rmec_can_frame_t command[2];
+    CHECK(rmec_robot_step(&robot, stamp, 3, true, command));
+    CHECK(robot.cursor.sequence == observer.sequence && robot.command.enabled);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp + 99U) == RMEC_TOPIC_SAME);
+    CHECK(observed.enabled && observed.received_ms == stamp);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp + 100U) == RMEC_TOPIC_STALE);
+    CHECK(!observed.enabled && observed.forward_m_s == 0.0f);
+
+    CHECK(rmec_robot_remote(&robot, dbus, stamp + 101U));
+    const uint32_t previous_sequence = observer.sequence;
+    rmec_robot_invalidate_remote(&robot, stamp + 102U);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp + 102U) == RMEC_TOPIC_STALE);
+    CHECK(!observed.enabled && observer.sequence == previous_sequence);
+    CHECK(motors(&robot, stamp + 102U));
+    rmec_robot_poll(&robot, stamp + 102U, false);
+    CHECK(!rmec_robot_step(&robot, stamp + 102U, 3, true, command));
+    CHECK(!robot.command.enabled && robot.cursor.sequence == previous_sequence);
+    for (unsigned int i = 0; i < 8; ++i) { CHECK(command[0].data[i] == 0); }
+
+    CHECK(rmec_robot_remote(&robot, dbus, stamp + 103U));
+    rmec_robot_poll(&robot, stamp + 103U, false);
+    CHECK(rmec_robot_step(&robot, stamp + 103U, 3, true, command));
+    CHECK(observer.sequence == previous_sequence);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp + 103U) == RMEC_TOPIC_NEW);
+    CHECK(observed.enabled && observed.received_ms == stamp + 103U);
+    CHECK(observer.sequence == robot.cursor.sequence && observer.sequence == previous_sequence + 2U);
+    return 0;
+}
+
 static int verify_invalid_geometry(void)
 {
     rmec_robot_control_t robot;
@@ -66,6 +111,7 @@ static int verify_invalid_geometry(void)
 int main(void)
 {
     if (verify_invalid_geometry() != 0) { return 1; }
+    CHECK(verify_command_readers() == 0);
     rmec_robot_control_t robot;
     CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
     rmec_can_frame_t tx[2];
