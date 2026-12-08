@@ -35,6 +35,10 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 上述 Robot 与 BMI088 候选的线侧或整机实测仍待验。#83 提供 #72 的混合镜像配方所需配置。#84 的固定提交源码包已执行独立空目录复建。
 
+## 2026-12-03 至 2026-12-06 历史实板窗口
+
+PR #86 保存 Board C `303b77cd0dc39e06d48248d49c7dcbfedb43d6ec` 静默 Debug/Release 烧录、运行、三扇区读回和回退，以及 DM-MC02 历史普通 RTOS 的非破坏性运行证据。当前 UART、CAN、RS485 线侧、Robot 闭环和候选 IMU 仍待实板验证。现行 MC02 Flash 准入见 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。 [原始批次索引](HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核) · [PR #86](https://github.com/StKooofw/RM-EC/pull/86)
+
 ## 2026-12-08 路线校正与 L6 审计
 
 ### 独立应用与系统候选
