@@ -35,7 +35,18 @@ void HAL_GPIO_Init(GPIO_TypeDef *port, const GPIO_InitTypeDef *config)
 
 void HAL_GPIO_DeInit(GPIO_TypeDef *port, uint32_t pins) { port->value &= ~pins; }
 uint32_t HAL_RCC_GetPCLK1Freq(void) { return 42000000U; }
+#ifndef CAN_TEST_BXCAN
+static uint32_t hal_tick = UINT32_MAX - 50U;
+static unsigned int hal_tick_reads;
+
+uint32_t HAL_GetTick(void)
+{
+    ++hal_tick_reads;
+    return hal_tick++;
+}
+#else
 uint32_t HAL_GetTick(void) { return 0U; }
+#endif
 
 #ifdef CAN_TEST_BXCAN
 #define TX_EMPTY (CAN_TSR_TME0 | CAN_TSR_TME1 | CAN_TSR_TME2)
@@ -329,18 +340,35 @@ int main(void)
     CHECK(rmec_can_instance_start(&dev, &config) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_can_instance_deinit(&dev) == RMEC_ERROR_BUSY && rmec_bench_can.start(false) == RMEC_ERROR_BUSY);
     CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_OK && tx.stop_reason == RMEC_CAN_TX_BUS_OFF && !tx.link_ack);
+    const rmec_can_ticket_t fault_ticket = tx.ticket;
     CHECK(rmec_can_instance_deinit(&dev) == RMEC_ERROR_BUSY);
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
     CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
     config.mode = RMEC_CAN_INTERNAL_LOOPBACK;
     CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK && mode == LOOPBACK_MODE && mock_gpio.value == GPIO_PIN_0);
     CHECK(rmec_can_instance_service(&dev, 13) == RMEC_OK && posts == 4U);
+    complete(true); /* A previous controller completion must not complete the next request. */
     CHECK(rmec_can_instance_submit(&dev, &frame, 14, 50, &ticket) == RMEC_OK);
-    CHECK(ticket.generation != tx.ticket.generation && rmec_can_instance_service(&dev, 15) == RMEC_OK);
+    CHECK(ticket.generation != fault_ticket.generation && rmec_can_instance_service(&dev, 15) == RMEC_OK);
+    CHECK(posts == 5U && rmec_can_instance_take_tx(&dev, &tx) == RMEC_ERROR_BUSY);
+    CHECK(rmec_can_instance_cancel(&dev, fault_ticket, 15) == RMEC_ERROR_NOT_INITIALIZED);
+    const rmec_can_ticket_t stale_generation = {.generation = fault_ticket.generation, .request = ticket.request};
+    CHECK(rmec_can_instance_cancel(&dev, stale_generation, 15) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_ERROR_BUSY);
     complete(true);
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK);
     CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_OK && tx.outcome == RMEC_CAN_TX_SENT && !tx.link_ack);
+    CHECK(tx.ticket.generation == ticket.generation && tx.ticket.request == ticket.request);
     CHECK(rmec_can_instance_deinit(&dev) == RMEC_OK);
+#ifndef CAN_TEST_BXCAN
+    const unsigned int initial_configs = config_count;
+    const unsigned int initial_reads = hal_tick_reads;
+    RCC->CR &= ~RCC_CR_HSERDY;
+    CHECK(rmec_bench_can.start(true) == RMEC_ERROR_TIMEOUT);
+    CHECK((RCC->CR & RCC_CR_HSEON) != 0U && hal_tick_reads - initial_reads == 101U);
+    CHECK(config_count == initial_configs && mock_gpio.value == 0U);
+    RCC->CR |= RCC_CR_HSERDY;
+#endif
     CHECK(rmec_bench_can.start(true) == RMEC_OK && rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_ERROR_BUSY);
     CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_NOT_SUPPORTED && posts == 5U);
     post_rx(8U);

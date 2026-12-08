@@ -33,6 +33,8 @@ application/chassis/robot_task.c
 application/chassis/robot_supervision.c
 application/chassis/robot_supervision.h
 application/chassis/robot_tx.h
+application/chassis/wheeled_imu.c
+application/chassis/wheeled_imu.h
 application/custom_motor_example/custom_motor.c
 application/custom_motor_example/custom_motor.h
 application/README.md
@@ -84,12 +86,14 @@ components/adc/rmec_adc.h
 components/algorithms/CMakeLists.txt
 components/algorithms/rmec_crc.h
 components/algorithms/rmec_filter.h
+components/algorithms/rmec_inertial_tilt.h
 components/algorithms/rmec_pid.h
 components/bmi088/CMakeLists.txt
 components/bmi088/rmec_bmi088_port.h
 components/bmi088/rmec_bmi088_port.c
 components/bmi088/rmec_bmi088.c
 components/bmi088/rmec_bmi088.h
+components/bmi088/rmec_bmi088_binding.h
 components/bmi088/rmec_imu.c
 components/bmi088/rmec_imu.h
 components/can/firmware.cmake
@@ -326,6 +330,8 @@ README.md
 reference/.gitignore
 reference/README.md
 robots/README.md
+robots/starter/application.c
+robots/starter/README.md
 robots/wheeled/assembly.c
 robots/wheeled/assembly.h
 robots/wheeled/bench.inc
@@ -359,6 +365,7 @@ tests/hardware/README.md
 tests/hardware/rmec_m3508_bench.h
 tests/unit/board_c_io_mock/stm32f4xx.h
 tests/unit/board_c_io_mock/stm32f4xx_hal.h
+tests/unit/board_c_i2c_mock/stm32f407xx.h
 tests/unit/board_c_spi_mock/stm32f4xx_hal.h
 tests/unit/board_c_spi_mock/stm32f4xx.h
 tests/unit/can_filter_mock/can_hal_mock.h
@@ -412,6 +419,7 @@ tests/unit/uart_dmmc02/adapter_test.c
 tests/unit/uart_dmmc02/mock/stm32h723xx.h
 tests/unit/uart_dmmc02/mock/stm32h7xx_hal.h
 tests/unit/rmec_bmi088_test.c
+tests/unit/rmec_dmmc02_bmi088_claim_test.c
 tests/unit/rmec_build_smoke.c
 tests/unit/rmec_can_bench_test.c
 tests/unit/rmec_can_filter_test.c
@@ -423,6 +431,7 @@ tests/unit/rmec_error_concurrency_test.c
 tests/unit/rmec_host_error_lock.c
 tests/unit/rmec_i2c_test.c
 tests/unit/rmec_imu_test.c
+tests/unit/rmec_wheeled_imu_test.c
 tests/unit/rmec_ist8310_test.c
 tests/unit/rmec_m3508_bench_test.c
 tests/unit/rmec_m3508_position_test.c
@@ -451,6 +460,7 @@ tests/unit/robot_serial_mock/stm32f4xx_hal.h
 tests/unit/robot_serial_mock/stm32h7xx_hal.h
 tests/unit/rs485_mock/stm32h7xx_hal.h
 tests/unit/stm32f407_rgb_pwm_test.c
+tests/unit/stm32f407_i2c_test.c
 tests/unit/stm32f407_spi_test.c
 tests/unit/stm32h7_gpio_test.c
 tests/unit/stm32h7_i2c_test.c
@@ -476,6 +486,7 @@ tools/debug/dmmc02-probe.ps1
 tools/debug/dmmc02-tcp.cfg
 tools/debug/README.md
 tools/debug/robot-diagnostics.gdb
+tools/debug/robot-imu-capture.py
 tools/setup/board-c-deps.cmake
 tools/setup/check-tools.ps1
 tools/setup/dmmc02-deps.cmake
@@ -493,9 +504,12 @@ tools/team/system_core_gate_support.py
 tools/team/system_core_profiles.py
 tools/team/test_engineering.py
 tools/team/can_silent_audit.py
+tools/team/imu_field_audit.py
 tools/team/rs485_p4_audit.py
 tools/team/test_can_silent_audit.py
 tools/team/test_rs485_p4_audit.py
 tools/team/test_system_core_gate.py
 tools/team/test_firmware_evidence.py
+tools/team/test_imu_field_audit.py
+tools/team/test_release.py
 tools/team/toolchain.json
