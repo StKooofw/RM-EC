@@ -94,6 +94,18 @@ jobs:
     strategy:
       matrix:
         include:
+          - preset: f407-rtos-debug
+            deps: board-c-deps
+            application: true
+          - preset: f407-rtos-release
+            deps: board-c-deps
+            application: true
+          - preset: dmmc02-rtos-debug
+            deps: dmmc02-deps
+            application: true
+          - preset: dmmc02-rtos-release
+            deps: dmmc02-deps
+            application: true
           - preset: f407-bmi088-debug
             deps: board-c-deps
           - preset: dmmc02-bmi088-debug
@@ -180,9 +192,20 @@ jobs:
           if ('${{ matrix.rs485 }}' -eq 'true') { $boardOptions += '-DRMEC_RS485_BENCH=ON' }
           if ('${{ matrix.uart_v1 }}' -eq 'true') { $boardOptions += '-DRMEC_DMMC02_UART_DIAGNOSTIC=ON' }
           if ('${{ matrix.adc }}' -eq 'true') { $boardOptions += '-DRMEC_ADC_BENCH=ON' }
+          if ('${{ matrix.application }}' -eq 'true') { $boardOptions += '-DRMEC_APPLICATION_SOURCE=robots/starter/application.c' }
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2
+      - name: Build an application outside the framework checkout
+        if: ${{ matrix.application == true }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-application.c'
+          Copy-Item -LiteralPath robots/starter/application.c -Destination $source
+          $build = 'out/build/external-application'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Check MC02 921600 Release isolation evidence
         if: ${{ matrix.preset == 'dmmc02-robot-referee-921600-release' }}
         shell: pwsh

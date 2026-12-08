@@ -8,14 +8,64 @@ from unittest.mock import patch
 
 from system_core_gate import (
     ContractError,
+    application_compile_record,
     is_platform_peripheral_backend,
     reject_reverse_symbol_dependencies,
-    verify_diagnostic_entry_relocations,
+    runtime_sources,
+    verify_custom_runtime_dependencies,
+    verify_entry_address_binding,
     verify_layer_objects,
 )
 
 
 class LayerDependencyTests(unittest.TestCase):
+    def test_custom_runtime_cannot_include_an_external_application_header(self):
+        root = Path.cwd().resolve()
+        runtime = root / "platform" / "runtime.c"
+        app = root.parent / "custom_app" / "application.c"
+        args = SimpleNamespace(
+            board="board_c", build=root / "out", source=root,
+            arm_bin=root / "toolchain" / "bin", application_source=app,
+        )
+        deps = (
+            "runtime.obj: #deps 3 (VALID)\n"
+            f"    {runtime}\n"
+            "    ../components/system/rmec_system.h\n"
+            f"    {args.arm_bin.parent / 'include/stdint.h'}\n"
+        )
+        policy = {"runtime_includes": {"board_c": ["platform", "components/system"]}}
+        with patch("system_core_gate.POLICY", policy):
+            verify_custom_runtime_dependencies(args, deps, {"file": str(runtime)})
+            for forbidden in (app.with_name("custom_contract.h"), app):
+                with self.subTest(forbidden=forbidden), self.assertRaisesRegex(
+                    ContractError, "outside approved roots"
+                ):
+                    verify_custom_runtime_dependencies(
+                        args, deps + f"    {forbidden}\n", {"file": str(runtime)}
+                    )
+            with self.assertRaisesRegex(ContractError, "Missing Ninja dependencies"):
+                verify_custom_runtime_dependencies(
+                    args, deps.replace("(VALID)", "(STALE)"), {"file": str(runtime)}
+                )
+
+    def test_external_application_must_be_a_link_input(self):
+        source = Path.cwd() / "framework"
+        build = source / "out"
+        application = source.parent / "independent" / "application.c"
+        external = {"file": str(application), "directory": str(build), "output": "app.obj"}
+        internal = {"file": str(source / "runtime.c"), "directory": str(build), "output": "core.obj"}
+        args = SimpleNamespace(build=build, application_source=application)
+        graph = "image.elf:\n  input: LINK\n    core.obj\n    app.obj\n  outputs:\n"
+        with patch("system_core_gate.SOURCE", source):
+            self.assertEqual(runtime_sources([external, internal], build), {
+                (build / "app.obj").resolve(): application.as_posix(),
+                (build / "core.obj").resolve(): "runtime.c",
+            })
+        self.assertIs(application_compile_record(args, [internal, external], graph), external)
+        for edge in ("    other.obj", "    || app.obj"):
+            with self.subTest(edge=edge), self.assertRaisesRegex(ContractError, "linked compile record"):
+                application_compile_record(args, [internal, external], graph.replace("    app.obj", edge))
+
     def test_platform_backend_filter_excludes_runtime_and_non_c_files(self):
         self.assertTrue(
             is_platform_peripheral_backend(
@@ -110,12 +160,12 @@ class LayerDependencyTests(unittest.TestCase):
         )
 
 
-class DiagnosticEntryTests(unittest.TestCase):
+class EntryAddressBindingTests(unittest.TestCase):
     def test_topic_entry_uses_address_and_calls_board_runtime(self):
         for startup in ("board_c_rtos_start", "dmmc02_rtos_start"):
             for section in (".text.main", ".text.startup.main"):
                 with self.subTest(startup=startup, section=section):
-                    verify_diagnostic_entry_relocations(
+                    verify_entry_address_binding(
                         f"""RELOCATION RECORDS FOR [{section}]:
 OFFSET   TYPE              VALUE
 00000006 R_ARM_THM_CALL    {startup}
@@ -147,5 +197,18 @@ OFFSET   TYPE              VALUE
             ),
         ):
             with self.subTest(label=label):
-                with self.assertRaisesRegex(ContractError, "Diagnostic rmec_topic_board_create"):
-                    verify_diagnostic_entry_relocations(output, startup, "rmec_topic_board_create")
+                with self.assertRaisesRegex(ContractError, "rmec_topic_board_create must"):
+                    verify_entry_address_binding(output, startup, "rmec_topic_board_create")
+
+    def test_custom_application_requires_descriptor_in_both_board_entries(self):
+        for startup in ("board_c_rtos_start", "dmmc02_rtos_start"):
+            with self.subTest(startup=startup):
+                call = f"""RELOCATION RECORDS FOR [.text.startup.main]:
+OFFSET   TYPE              VALUE
+00000008 R_ARM_THM_CALL    {startup}
+"""
+                with self.assertRaisesRegex(ContractError, "rmec_application must"):
+                    verify_entry_address_binding(call, startup, "rmec_application")
+                verify_entry_address_binding(
+                    call + "0000000c R_ARM_ABS32       rmec_application\n", startup, "rmec_application"
+                )
