@@ -2,6 +2,8 @@
 
 ## 2026-12-08 系统验证与交接（UTC+08:00）
 
+现行离线交接包 `RM-EC-team-handoff-bf87d69.zip` 固定系统提交 `bf87d69e5589dbc743627ce60c1d6260b8831a1c`，SHA-256 `1af11931fbef57eed060d5293c850c2541fd3e57b00b105ab221efbb2090ed13`。本机从空目录复建用时 465.23 秒，Host 183/183、ARM 38/38，全部 HEX 匹配原参考值。双盘副本、114 个产物摘要及四项完整性负控均通过独立技术复核。包内 `TEAM-RECEIPT.md` 供未参与实现的队员记录首次构建、完整复建、独立修改、诊断与恢复。当前待取得队员实际回执与双板实测。 [交接 PR #84](https://github.com/StKooofw/RM-EC/pull/84) · [系统 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47970661884)
+
 系统验证提交 `0a0f2ebc3367d8406fdcc113e4bde2e073dca64a` 已纳入复审通过的 Robot/BMI088 现场索引。组合 Actions 37/37。正式 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。 [现场索引 PR #71](https://github.com/StKooofw/RM-EC/pull/71) · [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47963609991)
 
 离线交接包 `RM-EC-team-handoff-0a0f2eb.zip` 固定上述系统提交，SHA-256 `c0392a547e0b1c8ca1f34b0ab33997502effb62ca1d98c4059340b3cb91d6348`。双盘副本逐字节一致。本机从空目录离线复建通过 Host 183/183 和 ARM 38/38，38 份 HEX 与参考摘要一致，回执固定 114 个产物摘要。新增两板独立 BMI088 Release 与 DM-MC02 BMI088 DMA Debug/Release，六份 Robot/BMI088 HEX 与 `03a013c` 现场包一致。团队独立接手回执、双板当前实测和正式发布待完成。MC02 写入按 #18 准入。 [交接 PR #84](https://github.com/StKooofw/RM-EC/pull/84) · [团队换手流程](team_workflow.md#换手回执)
