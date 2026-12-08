@@ -9,7 +9,15 @@ typedef struct {
     uint32_t byte_ms, state_ms, power_ms, rejected;
     float power_w;
     bool state_seen, power_seen, enabled;
+    uint8_t feed_constraints;
 } rmec_referee_t;
 enum { RMEC_REFEREE_STATE = 1, RMEC_REFEREE_POWER = 2 };
+enum {
+    RMEC_REFEREE_OUTPUT_DISABLED = 1,
+    RMEC_REFEREE_ZERO_LIMIT = 2,
+    RMEC_REFEREE_EMPTY_BUFFER = 4
+};
+/* Returns updated fields. feed_constraints records constraints across all
+ * frames decoded by this call, including frames recovered from bad framing. */
 unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now);
 #endif

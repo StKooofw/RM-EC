@@ -61,6 +61,16 @@ def read_hex(text):
     return merged
 
 
+def payload_sha256(ranges):
+    """Bind the Flash bytes to their addresses and lengths, excluding HEX holes."""
+    fingerprint = hashlib.sha256()
+    for address, data in ranges:
+        fingerprint.update(address.to_bytes(4, "big"))
+        fingerprint.update(len(data).to_bytes(4, "big"))
+        fingerprint.update(data)
+    return fingerprint.hexdigest()
+
+
 def inspect(board, image):
     data = image.read_bytes()
     ranges = read_hex(data.decode("ascii"))
