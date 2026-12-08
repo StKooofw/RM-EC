@@ -15,6 +15,8 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` 的固定提交源码包 `RM-EC-develop-2d360dd.zip`（528 项，SHA-256 `af2bf518c9b32acbd8eb93d3b347f71c5e9fe3d49037d40b67bc41d4ea1a2ae1`）由空目录按锁定依赖复建。Host **183/183**，双板标准 ARM **10/10**、混合 Robot/BMI088 ARM **6/6**，16 份 HEX 均与各自 ELF 重导一致。相同提交另完成 starter 和独立外置应用双板 Debug/Release **8/8**，四套外置 ELF 的 GDB 证据命令合成检查 **4/4**。包、回执、SHA 和板端判定见[现场验收](HARDWARE_ACCEPTANCE.md#双板应用框架现场包--2d360dd)。
 
+`2d360dd` 的八套 starter/外置应用现场 HEX 另由该固定源码包复建逐字节复现，原始日志和 `clean-field-rebuild.json` 已双盘存档。该复建证明 `2d360dd` 的镜像；`01a1978` 只增加验收记录。基于 `01a1978` 打包了 [Topic/INFRA 双板 Debug/Release 现场试次](HARDWARE_ACCEPTANCE.md#双板-topic-与-infra-诊断现场包--01a1978)，将无需外部对端的 Topic 试次与需 UART 接收链路的 INFRA 试次分别登记。
+
 剩余 PR 的目标分支、重复补丁和证据用途见[当前依赖表](pr-dependencies.md#2026-12-09-集成核验)。`main` 保持发布基线；Issue #13–#18 均开放。#18 的 Horco 准入仅适用于当次 DM-MC02 破坏性 Flash 操作。
 
 ## `develop` 集成核验

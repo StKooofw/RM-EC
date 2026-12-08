@@ -42,6 +42,12 @@ USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 
 
 采样补充包 `RM-EC-external-application-sampling-2d360dd.zip` SHA-256 `5dfd148369f0cba8be4d5a9090e1bffe7fe99ad931d76ceec78e1ee167389b16`。四份外置应用 ELF 的 GDB 采样已用合成状态复核。两个归档位于外置证据目录 `develop-release-2d360dd/`，D、E 两盘副本逐字节一致。实际调度、超时、恢复及换手 **HARDWARE VERIFICATION PENDING**。MC02 写入按 Issue #18 当次准入。
 
+### 双板 Topic 与 INFRA 诊断现场包 · `01a1978`
+
+`RM-EC-topic-infra-field-01a1978-r2.zip` 固定 `develop` `01a1978367ce81c7ccb0a09f992f5c2c37302441`。包内 82 项，SHA-256 `efca63f01ba7e7ddb37cf8299fe2ed2d4e480ef4e604590b46e145ca4209d3be`。两板 Topic 与 INFRA 各有 Debug/Release 镜像，共八套 ARM 构建，HEX 均与配对 ELF 重导一致。包内含 `firmware.csv`、实际 Flash 范围、符号地址、预链接与链接后检查及构建日志。在 D、E 两盘的 `topic-infra-01a1978/` 留存逐字节一致副本。 [同 SHA Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48147770679)
+
+`TOPIC.md` 的试次仅需板卡与 Horco，核对两路通知、过期及恢复和 RAM 日志。四份 Topic ELF 的合成采样均通过，Release 脚本按核对过的符号布局读取。`INFRA.md` 的试次另需 UART 接收链路，核对故障汇总、丢弃与恢复顺序。两项当前均为 **HARDWARE VERIFICATION PENDING**；既有 Board C Topic PASS 限原镜像。DM-MC02 候选写入按 Issue #18 逐次准入。
+
 ### 现场包补充件
 
 | 用途 | 固定来源、归档及 SHA-256 | 使用范围 |
