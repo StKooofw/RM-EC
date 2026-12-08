@@ -92,6 +92,53 @@ def peer_range_conflicts(peer):
     return conflicts
 
 
+def unassigned_ranges(ranges, limit):
+    covered_end = 0
+    for start, end in sorted(ranges):
+        start, end = min(start, limit), min(end, limit)
+        if start > covered_end:
+            yield covered_end, start
+        covered_end = max(covered_end, end)
+    if covered_end < limit:
+        yield covered_end, limit
+
+
+def check_peer_records(window, records, mismatch):
+    start, end = window["begin_record"], window["end_record"]
+    trial = window["trial"]
+    if end > len(records) or end - start < 2:
+        mismatch.append("peer record range is outside the decoded capture or lacks boundary markers")
+        return
+    for marker, record in (("begin", records[start]), ("end", records[end - 1])):
+        if not isinstance(record, dict) or record.get("kind") != marker or uint(record.get("trial")) != trial:
+            mismatch.append("peer record boundary markers do not identify this trial")
+            return
+
+    fields = {"request": "tx_hex", "received": "rx_hex", "probe": "probe_tx_hex"}
+    decoded = {field: bytearray() for field in fields.values()}
+    phase = -1
+    for record in records[start + 1:end - 1]:
+        if not isinstance(record, dict):
+            raise ValueError("decoded peer records must be JSON objects")
+        kind = record["kind"]
+        if not isinstance(kind, str) or kind not in fields:
+            mismatch.append("unexpected decoded peer record inside trial")
+            return
+        next_phase = tuple(fields).index(kind)
+        if next_phase < phase:
+            mismatch.append("decoded peer bytes are out of transaction order")
+            return
+        phase = next_phase
+        data = hex_bytes(record["hex"])
+        if not data:
+            raise ValueError("decoded peer byte records require nonempty hex data")
+        decoded[fields[kind]].extend(data)
+    for field, data in decoded.items():
+        expected = hex_bytes(window[field])
+        if (expected is None and data) or (expected is not None and data != expected):
+            mismatch.append(f"peer {field} disagrees with the decoded capture")
+
+
 def snapshot(value):
     for field in COUNTERS + ("rx_generation",):
         uint(value[field])
@@ -136,7 +183,7 @@ def matching_fields(expected, observed):
     return type(expected) is type(observed) and expected == observed
 
 
-def check_snapshot_reads(board, raw, capture_end, mismatch, unknown):
+def check_snapshot_reads(board, raw, capture_end, covered, mismatch, unknown):
     reads = board.get("snapshot_reads", {})
     names = ["before", "after"]
     if board["kind"] == "recovery_echo":
@@ -155,6 +202,7 @@ def check_snapshot_reads(board, raw, capture_end, mismatch, unknown):
         if first < capture_end:
             mismatch.append(f"{name} original observation reads are out of capture order or reused")
         capture_end = max(capture_end, repeat + size)
+        covered.extend(((first, first + size), (repeat, repeat + size)))
         data = raw[first:first + size]
         if data != raw[repeat:repeat + size]:
             mismatch.append(f"{name} changed between original observation reads")
@@ -270,6 +318,8 @@ def audit_window(board, peer, previous, seen_tickets, seen_sequences):
     elif previous is not None and any(
             before[field] != previous[field] for field in ("tx_accepted", "terminals", "commands", "rx_generation")):
         mismatch.append("unrecorded command, generation or transaction between trials")
+    elif previous is not None and any(before[field] != previous[field] for field in ("tx_armed", "run_status")):
+        mismatch.append("unrecorded arm or run-state transition between trials")
     elif previous is not None and any(before[field] != previous[field] for field in ("rx_bytes", "rx_gaps")):
         unknown.append("receiver traffic or GAP between recorded windows")
 
@@ -380,7 +430,7 @@ def audit_window(board, peer, previous, seen_tickets, seen_sequences):
     return info, first, mismatch, unknown
 
 
-def audit(board_document, peer_document, board_raw=None):
+def audit(board_document, peer_document, board_raw=None, peer_records=None):
     session = board_document["session"]
     count = uint(board_document["expected_trials"])
     if (not isinstance(session, str) or not session.strip() or session != peer_document["session"]
@@ -388,9 +438,15 @@ def audit(board_document, peer_document, board_raw=None):
         raise ValueError("session and positive expected_trials must agree")
     board = index_windows(board_document, count)
     peer = index_windows(peer_document, count)
+    records = None
+    if peer_records is not None:
+        records = peer_records["records"]
+        if peer_records["session"] != session or not isinstance(records, list):
+            raise ValueError("decoded peer records must be a list from the same session")
     if board_raw is not None and board_document.get("snapshot_size") != OBSERVATION_SIZE:
         raise ValueError(f"snapshot_size must be {OBSERVATION_SIZE} for this MC02 layout")
     capture_end = 0
+    covered_board_reads = []
     overlapping_peer = peer_range_conflicts(peer)
     seen_tickets = Counter(ticket(window["after"]["terminal"]) for window in board.values()
                            if window["after"].get("terminal") is not None)
@@ -415,9 +471,12 @@ def audit(board_document, peer_document, board_raw=None):
             info, first, mismatch, unknown = audit_window(
                 board[number], peer.get(number), previous if number == last + 1 else None,
                 seen_tickets, seen_sequences)
-            capture_end = check_snapshot_reads(board[number], board_raw, capture_end, mismatch, unknown)
+            capture_end = check_snapshot_reads(board[number], board_raw, capture_end,
+                                               covered_board_reads, mismatch, unknown)
             if number in overlapping_peer:
                 mismatch.append("peer capture records overlap or are out of trial order")
+            if records is not None and number in peer:
+                check_peer_records(peer[number], records, mismatch)
             if number > 1 and (number != last + 1 or previous is None):
                 unknown.append("preceding trial window missing")
             if number > 1 and number - 1 not in peer:
@@ -440,10 +499,26 @@ def audit(board_document, peer_document, board_raw=None):
         trials.append({"trial_range": [last + 1, count], "status": "UNKNOWN",
                        "reasons": ["both trial windows missing"]})
     statuses = {trial["status"] for trial in trials}
-    return {"session": session, "expected_trials": count,
-            "status": "MISMATCH" if "MISMATCH" in statuses else "UNKNOWN" if "UNKNOWN" in statuses else "MATCH",
-            "trials": trials, "physical_evidence": {"de_timing": "NOT_ASSESSED", "tc_timing": "NOT_ASSESSED",
-                                                   "differential_release": "NOT_ASSESSED"}}
+    peer_ranges = ((window["begin_record"], window["end_record"]) for window in peer.values())
+    unassigned_peer = [
+        {"begin_record": begin, "end_record": end}
+        for begin, end in unassigned_ranges(peer_ranges, len(records))
+    ] if records is not None else []
+    unassigned_board = [
+        {"begin_byte": begin, "end_byte": end}
+        for begin, end in unassigned_ranges(covered_board_reads, len(board_raw))
+    ] if board_raw is not None else []
+    status = "MATCH"
+    if unassigned_peer or unassigned_board or "MISMATCH" in statuses:
+        status = "MISMATCH"
+    elif "UNKNOWN" in statuses:
+        status = "UNKNOWN"
+    return {"session": session, "expected_trials": count, "status": status,
+            "trials": trials, "peer_records": "CHECKED" if records is not None else "NOT_CHECKED",
+            "unassigned_peer_record_ranges": unassigned_peer,
+            "unassigned_board_byte_ranges": unassigned_board,
+            "physical_evidence": {"de_timing": "NOT_ASSESSED", "tc_timing": "NOT_ASSESSED",
+                                  "differential_release": "NOT_ASSESSED"}}
 
 
 def main():
@@ -452,14 +527,29 @@ def main():
     parser.add_argument("peer", type=Path, help="peer capture windows in JSON")
     parser.add_argument("--board-raw", type=Path, help="binary bundle of independent GDB observation dumps")
     parser.add_argument("--peer-raw", type=Path, help="original peer log if exported separately")
+    parser.add_argument("--peer-records", type=Path, help="ordered decoded peer records with trial boundary markers")
     args = parser.parse_args()
+    if args.peer_records is not None and args.peer_raw is None:
+        parser.error("--peer-records requires --peer-raw")
     try:
         board, board_bytes, board_source = load_input(args.board, args.board_raw)
-        peer, _, peer_source = load_input(args.peer, args.peer_raw)
-        report = audit(board, peer, board_bytes if args.board_raw else None)
+        peer, peer_bytes, peer_source = load_input(args.peer, args.peer_raw)
+        records, records_source = None, None
+        if args.peer_records is not None:
+            sources = (args.board, args.peer, args.board_raw, args.peer_records)
+            if any(path is not None and args.peer_raw.samefile(path) for path in sources):
+                raise ValueError("original peer capture must be a separate file from other evidence inputs")
+            if not peer_bytes:
+                raise ValueError("original peer capture is empty")
+            records, _, records_source = load_input(args.peer_records, None)
+            if records["original_sha256"] != peer_source["original"]["sha256"]:
+                raise ValueError("decoded peer export does not identify the supplied original capture")
+        report = audit(board, peer, board_bytes if args.board_raw else None, records)
     except (OSError, ValueError, TypeError, KeyError) as error:
         parser.exit(2, f"P4 evidence input error: {error}\n")
     report["inputs"] = {"board": board_source, "peer": peer_source}
+    if records_source is not None:
+        report["inputs"]["peer_records"] = records_source["original"]
     print(json.dumps(report, indent=2))
     return 0 if report["status"] == "MATCH" else 1
 
