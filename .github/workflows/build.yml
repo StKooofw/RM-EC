@@ -38,9 +38,9 @@ jobs:
           Write-Host 'Build and test Host from the source archive'
           $archive = Join-Path $env:RUNNER_TEMP 'rmec-source-check.zip'
           $unpacked = Join-Path $env:RUNNER_TEMP 'rmec-source-check'
-          python tools/team/release.py pack $archive --version ci-source-check
+          python tools/team/release.py pack $archive --version ci-source-check --commit HEAD
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/team/release.py verify $archive --rebuild $unpacked --host-only
+          python tools/team/release.py verify $archive --rebuild $unpacked --host-only --check-commit HEAD
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Write-Host 'Configure host-debug'
           cmake --preset host-debug
@@ -94,6 +94,18 @@ jobs:
     strategy:
       matrix:
         include:
+          - preset: f407-rtos-debug
+            deps: board-c-deps
+            application: true
+          - preset: f407-rtos-release
+            deps: board-c-deps
+            application: true
+          - preset: dmmc02-rtos-debug
+            deps: dmmc02-deps
+            application: true
+          - preset: dmmc02-rtos-release
+            deps: dmmc02-deps
+            application: true
           - preset: f407-bmi088-debug
             deps: board-c-deps
           - preset: dmmc02-bmi088-debug
@@ -116,6 +128,12 @@ jobs:
           - preset: dmmc02-robot-release
             deps: dmmc02-deps
             middleware_board: dmmc02
+          - preset: f407-chassis-debug
+            deps: board-c-deps
+            chassis_board: board_c
+          - preset: dmmc02-chassis-debug
+            deps: dmmc02-deps
+            chassis_board: dmmc02
           - preset: dmmc02-robot-referee-921600-release
             deps: dmmc02-deps
           - preset: f407-topic-debug
@@ -157,6 +175,12 @@ jobs:
           - preset: dmmc02-release
             deps: dmmc02-deps
             uart_v1: true
+          - preset: f407-robot-release
+            deps: board-c-deps
+            robot_bmi088: true
+          - preset: dmmc02-robot-release
+            deps: dmmc02-deps
+            robot_bmi088: true
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install ARM GCC 13.3.1
@@ -180,9 +204,105 @@ jobs:
           if ('${{ matrix.rs485 }}' -eq 'true') { $boardOptions += '-DRMEC_RS485_BENCH=ON' }
           if ('${{ matrix.uart_v1 }}' -eq 'true') { $boardOptions += '-DRMEC_DMMC02_UART_DIAGNOSTIC=ON' }
           if ('${{ matrix.adc }}' -eq 'true') { $boardOptions += '-DRMEC_ADC_BENCH=ON' }
+          if ('${{ matrix.robot_bmi088 }}' -eq 'true') { $boardOptions += '-DRMEC_BMI088_EXAMPLE=ON' }
+          if ('${{ matrix.application }}' -eq 'true') { $boardOptions += '-DRMEC_APPLICATION_SOURCE=robots/starter/application.c' }
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2
+      - name: Build an application outside the framework checkout
+        if: ${{ matrix.application == true }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-application.c'
+          Copy-Item -LiteralPath robots/starter/application.c -Destination $source
+          $build = 'out/build/external-application'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
+      - name: Check Robot BMI088 composition
+        if: ${{ matrix.robot_bmi088 == true }}
+        shell: pwsh
+        run: |
+          $build = 'out/build/${{ matrix.preset }}'
+          $image = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter '*_bmi088_example_robot.elf')
+          $runtime = @(Get-ChildItem -LiteralPath $build -Recurse -File -Include 'board_c_rtos.c.obj','dmmc02_rtos.c.obj')
+          if ($image.Count -ne 1 -or $runtime.Count -ne 1) { throw 'Expected one combined image and runtime object' }
+          $profile = if ('${{ matrix.preset }}' -eq 'f407-robot-release') { 'sc-260787355b03' } else { 'sc-021bd91f6727' }
+          foreach ($stage in 'prelink', 'postlink') {
+            $record = Get-Content -LiteralPath "$build/system-core-gate/$profile-$stage.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+            if ($record.profile -ne $profile -or $record.stage -ne $stage -or $record.target -ne $image[0].BaseName) {
+              throw "Unexpected mixed Robot BMI088 $stage gate result"
+            }
+          }
+          $nm = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-nm.exe'
+          $imports = & $nm -u $runtime[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($imports -match 'rmec_(bmi088_example|wheeled_robot)_create_task$') { throw 'L2 runtime imports a task creator' }
+          $disassembly = & (Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-objdump.exe') -d $image[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($symbol in 'rmec_bmi088_example_create_task','rmec_wheeled_robot_create_task','rmec_wheeled_imu_publish','rmec_wheeled_imu_observe') {
+            if (-not ($disassembly -match "\bbl(?:x)?\b.*<$symbol>")) { throw "Missing call to $symbol" }
+          }
+      - name: Verify shared DBUS linkage in both chassis configurations
+        if: ${{ matrix.chassis_board }}
+        shell: pwsh
+        env:
+          RMEC_CHASSIS_PRESET: ${{ matrix.preset }}
+          RMEC_CHASSIS_BOARD: ${{ matrix.chassis_board }}
+        run: |
+          $release = "out/build/$($env:RMEC_CHASSIS_PRESET -replace '-debug$', '-release')"
+          cmake --preset $env:RMEC_CHASSIS_PRESET -B $release -DCMAKE_BUILD_TYPE=Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $debug = "out/build/$env:RMEC_CHASSIS_PRESET"
+          $activeDebug = "$debug-active"
+          $activeRelease = "$release-active"
+          $activeBuilds = [ordered]@{ $activeDebug = 'Debug'; $activeRelease = 'Release' }
+          foreach ($build in $activeBuilds.Keys) {
+            cmake --preset $env:RMEC_CHASSIS_PRESET -B $build "-DCMAKE_BUILD_TYPE=$($activeBuilds[$build])" -DRMEC_CAN_BENCH_ACTIVE=ON
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $build --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $nm = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-nm.exe'
+          $objcopy = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-objcopy.exe'
+          foreach ($build in $debug, $release, $activeDebug, $activeRelease) {
+            $images = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter "rmec_$($env:RMEC_CHASSIS_BOARD)_rtos_can_bench.elf")
+            if ($images.Count -ne 1) { throw "Expected one chassis ELF in $build" }
+            $elf = $images[0].FullName
+            $registration = @(Import-Csv -LiteralPath "$build/system-core-registration.tsv" -Delimiter "`t" -ErrorAction Stop)
+            $config = if ($build -in $release, $activeRelease) { 'Release' } else { 'Debug' }
+            $active = $build -in $activeDebug, $activeRelease
+            if ($registration.Count -ne 1 -or $registration[0].mode -cne 'isolated' -or
+                $registration[0].board -cne $env:RMEC_CHASSIS_BOARD -or $registration[0].config -cne $config -or
+                $registration[0].target -cne $images[0].BaseName -or $registration[0].profile -cnotmatch '^sc-[0-9a-f]{12}$' -or
+                (($registration[0].effective -split ';') -ccontains 'RMEC_CAN_BENCH_ACTIVE') -ne $active) {
+              throw "Expected isolated chassis runtime registration in $build"
+            }
+            $profile = $registration[0].profile
+            foreach ($stage in 'prelink', 'postlink') {
+              $report = Get-Content -LiteralPath "$build/system-core-gate/$profile-$stage.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+              if ($report.profile -cne $profile -or $report.stage -cne $stage -or $report.target -cne $images[0].BaseName) {
+                throw "Unexpected chassis System Core $stage evidence in $build"
+              }
+            }
+            $symbols = & $nm --defined-only $elf
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            foreach ($symbol in 'rmec_dbus_decode', 'rmec_chassis_ingest', 'rmec_chassis_ingest_dbus') {
+              if (-not ($symbols -cmatch " T $symbol$")) { throw "Missing $symbol in $build" }
+            }
+            $map = [IO.Path]::ChangeExtension($elf, '.map')
+            if ((Get-Item -LiteralPath $map -ErrorAction Stop).Length -eq 0) { throw "Empty map: $map" }
+            $hex = [IO.Path]::ChangeExtension($elf, '.hex')
+            $export = Join-Path $build 'chassis-from-elf.hex'
+            & $objcopy -O ihex $elf $export
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ((Get-FileHash -LiteralPath $hex -ErrorAction Stop).Hash -ne (Get-FileHash -LiteralPath $export -ErrorAction Stop).Hash) {
+              throw "Chassis HEX differs from ELF export: $hex"
+            }
+            Write-Host "Chassis DBUS linkage verified: $build"
+          }
       - name: Check MC02 921600 Release isolation evidence
         if: ${{ matrix.preset == 'dmmc02-robot-referee-921600-release' }}
         shell: pwsh
@@ -215,6 +335,38 @@ jobs:
           cmake "-DNM=$nm" "-DV1_OBJECT=$($v1[0].FullName)" "-DASYNC_OBJECT=$($async[0].FullName)" `
             -P tests/unit/ra04_rs485/check_h7_objects.cmake
           exit $LASTEXITCODE
+      - name: Build and check Classic CAN field fixtures
+        if: ${{ matrix.preset == 'f407-rtos-release' || matrix.preset == 'dmmc02-rtos-release' }}
+        shell: pwsh
+        env:
+          RMEC_ARM_PRESET: ${{ matrix.preset }}
+        run: |
+          $board = if ($env:RMEC_ARM_PRESET -eq 'f407-rtos-release') { 'board_c' } else { 'dmmc02' }
+          $bin = $env:ARM_GNU_TOOLCHAIN_BIN
+          foreach ($config in 'Debug', 'Release') {
+            $build = "out/build/can-validation-$board-$config"
+            cmake --preset $env:RMEC_ARM_PRESET -B $build "-DCMAKE_BUILD_TYPE=$config" -DRMEC_CAN_BENCH=ON -DRMEC_CAN_INSTANCE_VALIDATION=ON
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $build --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $image = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter "rmec_${board}_rtos_can_bench.elf")
+            if ($image.Count -ne 1) { throw "Expected one CAN fixture ELF for $board $config" }
+            $hex = [IO.Path]::ChangeExtension($image[0].FullName, '.hex')
+            $map = [IO.Path]::ChangeExtension($image[0].FullName, '.map')
+            if ((Get-Item -LiteralPath $map -ErrorAction Stop).Length -eq 0) { throw "Empty map: $map" }
+            $symbols = & (Join-Path $bin 'arm-none-eabi-nm.exe') --defined-only $image[0].FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            foreach ($symbol in 'rmec_can_validation_command', 'rmec_can_validation_report') {
+              if (-not ($symbols -cmatch " [BD] $symbol$")) { throw "Missing CAN fixture symbol $symbol" }
+            }
+            $export = Join-Path $build 'from-elf.hex'
+            & (Join-Path $bin 'arm-none-eabi-objcopy.exe') -O ihex $image[0].FullName $export
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ((Get-FileHash -LiteralPath $hex).Hash -ne (Get-FileHash -LiteralPath $export).Hash) { throw "HEX differs from ELF export: $hex" }
+            python tools/debug/firmware_evidence.py inspect $board $hex
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Write-Host "Classic CAN field fixture verified: $board $config"
+          }
       - name: Link standalone middleware verification
         if: ${{ matrix.middleware_board }}
         shell: pwsh
@@ -233,4 +385,35 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             cmake --build $common --parallel 2
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Build and check asynchronous P4 field fixtures
+        if: ${{ matrix.rs485 == true }}
+        shell: pwsh
+        run: |
+          $bin = $env:ARM_GNU_TOOLCHAIN_BIN
+          foreach ($config in 'debug', 'release') {
+            foreach ($mode in 'rx-only', 'echo') {
+              $build = "out/build/p4-$mode-$config"
+              $echo = if ($mode -eq 'echo') { 'ON' } else { 'OFF' }
+              cmake --preset "dmmc02-$config" -B $build -DRMEC_RS485_BENCH=ON -DRMEC_RS485_ASYNC_BENCH=ON "-DRMEC_RS485_ECHO_BENCH=$echo"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              cmake --build $build --parallel 2
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $image = Join-Path $build 'rmec_dmmc02_minimal'
+              if ((Get-Item -LiteralPath "$image.map" -ErrorAction Stop).Length -eq 0) { throw "Empty MAP: $image.map" }
+              $symbols = & (Join-Path $bin 'arm-none-eabi-nm.exe') --defined-only "$image.elf"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              foreach ($symbol in 'rmec_rs485_bench_command', 'rmec_rs485_bench_observation') {
+                if (-not ($symbols -cmatch " [BD] $symbol$")) { throw "Missing P4 fixture symbol $symbol" }
+              }
+              $export = Join-Path $build 'from-elf.hex'
+              & (Join-Path $bin 'arm-none-eabi-objcopy.exe') -O ihex "$image.elf" $export
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              if ((Get-FileHash -LiteralPath "$image.hex").Hash -ne (Get-FileHash -LiteralPath $export).Hash) { throw "HEX differs from ELF export: $image.hex" }
+              $report = python tools/debug/firmware_evidence.py inspect dmmc02 "$image.hex"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $sectors = @(($report | ConvertFrom-Json).sectors)
+              if ($sectors.Count -ne 1 -or $sectors[0].index -ne 0) { throw "P4 fixture must fit in sector 0: $image.hex" }
+              Write-Host "Async P4 field fixture verified: $mode $config"
+            }
           }
