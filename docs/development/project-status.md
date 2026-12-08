@@ -12,7 +12,14 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 草稿 PR #115 的 `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` 以 `af9a1a8865502213d2166c4a90016b3801db9ad3` 为系统验证基线，组合上述修订。Host 183/183、工程 Python 83/83、两板内外应用 Debug/Release 8/8，push 和 PR Actions 各 41/41，独立技术复审 **APPROVE**。两项 PR 的团队正式审批与目标分支集成仍待完成。此前 49 项开放 PR 是送审前快照，新增 #115 后重查为 50 项。 [PR #115](https://github.com/StKooofw/RM-EC/pull/115) · [PR Actions](https://github.com/StKooofw/RM-EC/actions/runs/48070849927)
 
-`RM-EC-starter-field-be42685.zip` 固定 #115 的历史候选 `be426853fc3c0068b1c5a950aa776fcc6d8668e2`。38 项文件与双盘副本已核验，SHA-256 `8f2b1dcbb753c032b2e37c0899bfe3309d5952bd31388f92d89f48e995e5725b`。系统候选 `dbb5efc` 的四份标准 starter HEX 与该包相同。按包内 `START-HERE.md` 和 `RECEIPT.md` 记录双板调度 tick、写后读回、回退和队员换手。外置应用的实际任务调度、超时和恢复仍待实板验证。 [集中硬件验收](HARDWARE_ACCEPTANCE.md) · [团队换手](team_workflow.md#换手回执)
+`RM-EC-starter-field-dbb5efc.zip` 固定系统候选 `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b`。63 项文件经摘要核对，两个盘上的副本逐字节一致，SHA-256 `edf9a1b910633546fe595fe68a2c20130eef9bdddca55b7c6385c38b93492318`。包内含精确源码、外置应用、八份配对固件、现场步骤和回执。空目录复建通过 Host 183/183 和双板两种应用 Debug/Release 8/8，八份 HEX 与检出构建及 ELF 重导一致。按包内 `START-HERE.md` 和 `RECEIPT.md` 记录双板任务、写后读回、回退和队员换手。板端调度、超时和恢复待验。 [PR #115](https://github.com/StKooofw/RM-EC/pull/115) · [团队换手](team_workflow.md#换手回执)
+
+| 工作状态 | 本轮处理 |
+|---|---|
+| 可继续开发 | 框架与 #72/#84 发布链离线预演 `975d207962040db27d0c57db33fc7c4ed68c3f52` 通过 Host 155/155、标准 ARM 10/10、两种应用 ARM 8/8。混合 BMI088 配方从包含 #83 的系统候选另行验证。 |
+| 等待审阅 | #71、#113、#114、#115 已按提交独立技术复审，团队正式 GitHub Review 待取得。后续增量以其对应 head 重新核验。 |
+| 等待合并 | #84 保持基于 #72 的草稿。#72 进入 `develop` 后复核 #84 的差集和 CI，再调整目标分支。 |
+| 技术与现场阻塞 | #108 的 push Actions 启动失败且无作业，GitHub 拒绝重跑，同 SHA PR Actions 31/31 成功。#14–#16 的线侧验收按各自对端与采样条件执行。#18 单独约束 MC02 破坏性 Flash 操作。 |
 
 ### 对照基线
 
