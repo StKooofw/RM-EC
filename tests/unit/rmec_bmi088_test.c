@@ -30,6 +30,12 @@ static void (*task_entry)(void *);
 static void *task_argument;
 
 static rmec_status_t start_bus(void) { ++bus_starts; return bus_status; }
+static unsigned int bus_preparations;
+static rmec_status_t prepare_bus(void)
+{
+    ++bus_preparations;
+    return RMEC_OK;
+}
 static rmec_status_t stop_bus(void)
 {
     CHECK(!selected[0] && !selected[1]);
@@ -294,6 +300,24 @@ int main(int argc, char **argv)
                                         .mount = {.axis = {-1, -2, 3}}};
         rmec_bmi088_device_t device = {0};
         rmec_imu_sample_t output = {0};
+        const rmec_time_source_t no_delay = {.now_ms = now};
+        const rmec_bmi088_binding_t invalid_bindings[] = {
+            {.context = registers, .select_accel = accel, .select_gyro = gyro, .time = &time},
+            {registers, transfer, NULL, gyro, &time},
+            {registers, transfer, accel, NULL, &time},
+            {registers, transfer, accel, accel, &time},
+            {registers, transfer, accel, gyro, &no_delay},
+        };
+        const unsigned int before_invalid = transfer_calls;
+        for (size_t i = 0; i < sizeof invalid_bindings / sizeof invalid_bindings[0]; ++i) {
+            rmec_bmi088_port_t invalid = port;
+            invalid.sensor = invalid_bindings[i];
+            invalid.prepare_bus = prepare_bus;
+            CHECK(rmec_bmi088_device_start(&device, &invalid) == RMEC_ERROR_INVALID_PARAM);
+            CHECK(bus_starts == 0U && bus_preparations == 0U && bus_stops == 0U);
+            CHECK(transfer_calls == before_invalid && device.port == NULL &&
+                  device.sensor.binding == NULL && !device.sensor.ready);
+        }
         bus_status = RMEC_ERROR_BUSY;
         CHECK(rmec_bmi088_device_start(&device, &port) == RMEC_ERROR_BUSY && bus_stops == 0);
         bus_status = RMEC_OK;

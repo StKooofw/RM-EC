@@ -1,6 +1,9 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "rmec_bmi088_port.h"
+#ifdef RMEC_WHEELED_ROBOT
+#include "wheeled_imu.h"
+#endif
 
 /* Debugger output. A halted snapshot with valid=true contains one complete pair. */
 volatile struct {
@@ -90,6 +93,9 @@ static void sample_task(void *argument)
         rmec_bmi088_example_output.timestamp_ms = now;
         rmec_bmi088_example_output.status = output.status;
         rmec_bmi088_example_output.sample = output;
+#ifdef RMEC_WHEELED_ROBOT
+        rmec_wheeled_imu_publish(&output);
+#endif
         if (output.state == RMEC_IMU_FRESH) {
             for (size_t axis = 0; axis < 3U; ++axis) {
                 rmec_bmi088_example_output.accel_m_s2[axis] = output.accel_m_s2[axis];
