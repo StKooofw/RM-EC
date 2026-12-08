@@ -1,4 +1,5 @@
 #include "rmec_bmi088_port.h"
+#include "rmec_bmi088_binding.h"
 
 rmec_status_t rmec_bmi088_device_start(rmec_bmi088_device_t *device, const rmec_bmi088_port_t *port)
 {
@@ -9,12 +10,20 @@ rmec_status_t rmec_bmi088_device_start(rmec_bmi088_device_t *device, const rmec_
     if (device->port) {
         return RMEC_ERROR_BUSY;
     }
+    if (!rmec_bmi088_binding_valid(&port->sensor)) {
+        return RMEC_ERROR_INVALID_PARAM;
+    }
     rmec_status_t status = port->start_bus();
     if (status != RMEC_OK) {
         return status;
     }
     device->port = port;
-    status = rmec_bmi088_init(&device->sensor, &port->sensor);
+    if (port->prepare_bus) {
+        status = port->prepare_bus();
+    }
+    if (status == RMEC_OK) {
+        status = rmec_bmi088_init(&device->sensor, &port->sensor);
+    }
     if (status != RMEC_OK) {
         (void)rmec_bmi088_device_stop(device);
     }
@@ -46,8 +55,17 @@ rmec_status_t rmec_bmi088_device_stop(rmec_bmi088_device_t *device)
     if (!device->port) {
         return RMEC_ERROR_NOT_INITIALIZED;
     }
-    const rmec_status_t status = rmec_bmi088_deinit(&device->sensor);
-    device->port->stop_bus();
-    *device = (rmec_bmi088_device_t){0};
+    rmec_status_t status = RMEC_OK;
+    if (device->sensor.binding) {
+        status = rmec_bmi088_deinit(&device->sensor);
+        /* Any retry is for bus release only. No further device transfer is
+         * permitted once shutdown has begun. */
+        device->sensor = (rmec_bmi088_t){0};
+    }
+    const rmec_status_t released = device->port->stop_bus();
+    if (released != RMEC_OK) {
+        return released;
+    }
+    device->port = NULL;
     return status;
 }

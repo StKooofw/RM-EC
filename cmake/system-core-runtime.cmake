@@ -92,7 +92,7 @@ function(rmec_core_configure_image image source board objcopy)
         target_compile_definitions(${image} PRIVATE RMEC_SYSTEM_CORE_ISOLATED_INFRA)
         target_compile_definitions(${runtime_target} PRIVATE RMEC_SYSTEM_CORE_ISOLATED_INFRA)
     endif()
-    if(RMEC_BMI088_EXAMPLE)
+    if(RMEC_BMI088_EXAMPLE AND NOT RMEC_WHEELED_ROBOT)
         target_compile_definitions(${image} PRIVATE RMEC_SYSTEM_CORE_ISOLATED_BMI088)
         target_compile_definitions(${runtime_target} PRIVATE RMEC_SYSTEM_CORE_ISOLATED_BMI088)
     endif()
@@ -133,6 +133,9 @@ function(rmec_core_configure_image image source board objcopy)
         --profile "${profile}" --manifest "${RMEC_SYSTEM_CORE_MANIFEST}" --policy "${policy}"
         --arm-bin "${arm_bin}" --nm "${arm_nm}" --ar "${arm_ar}" --ninja "${CMAKE_MAKE_PROGRAM}"
         --workdir "${audit_dir}")
+    if(RMEC_CUSTOM_APPLICATION)
+        list(APPEND gate_args --application-source "${rmec_application_source}")
+    endif()
     add_custom_command(TARGET ${image} PRE_LINK
         COMMAND "${CMAKE_COMMAND}" -E rm -f "$<TARGET_FILE:${image}>" "${map}" "${hex}"
             "${audit_dir}/${profile}-prelink.json" "${audit_dir}/${profile}-postlink.json"

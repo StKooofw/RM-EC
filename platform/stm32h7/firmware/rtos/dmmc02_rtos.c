@@ -14,7 +14,7 @@ bool dmmc02_vl53l0x_create_task(void);
 #ifdef RMEC_DMMC02_BMI088_DIAGNOSTIC
 bool dmmc02_bmi088_create_task(void);
 #endif
-#if defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
+#if defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088) && !defined(RMEC_WHEELED_ROBOT)
 bool rmec_bmi088_example_create_task(void);
 #endif
 
@@ -238,7 +238,7 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
     if (create_diagnostic_task == NULL || !create_diagnostic_task()) {
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
-#elif defined(RMEC_BMI088_EXAMPLE)
+#elif defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_WHEELED_ROBOT)
     if (!rmec_bmi088_example_create_task()) {
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
