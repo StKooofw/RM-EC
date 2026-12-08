@@ -39,6 +39,10 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 PR #86 保存 Board C `303b77cd0dc39e06d48248d49c7dcbfedb43d6ec` 静默 Debug/Release 烧录、运行、三扇区读回和回退，以及 DM-MC02 历史普通 RTOS 的非破坏性运行证据。当前 UART、CAN、RS485 线侧、Robot 闭环和候选 IMU 仍待实板验证。现行 MC02 Flash 准入见 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。 [原始批次索引](HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核) · [PR #86](https://github.com/StKooofw/RM-EC/pull/86)
 
+## Board C 专项历史证据
+
+PR #88 保存 Board C 三轮重复内环回、静默 Robot/BMI088 启动和 RGB PWM 台架预检记录。CAN 线侧 ACK、外部流量、Bus-Off 和恢复继续按 #15 采证。RGB 示波器验收及当前正式镜像整机实测仍待执行。 [实板归档](HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-can-组合候选重复内环回) · [PR #88](https://github.com/StKooofw/RM-EC/pull/88)
+
 ## 2026-12-08 路线校正与 L6 审计
 
 ### 独立应用与系统候选
