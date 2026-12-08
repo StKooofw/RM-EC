@@ -6,6 +6,16 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 ## 2026-12-08 路线校正与 L6 审计
 
+### 独立应用与系统候选
+
+新增仓库外应用软件验证。PR #114 的 `167be207186da77e8356553711f09246f344faf5` 接受外部应用源码，通过 Ninja 实际链接输入核对应用对象，并用编译依赖检查运行时头文件边界。仓库外的双任务 Topic/Daemon 示例通过两板 Debug/Release，Host 155/155、工程 Python 35/35。Board C Release 的外部头文件负对照在链接前被拒绝。该 head 已获独立技术 **APPROVE**，push 和 PR Actions 各 33/33。 [PR #114](https://github.com/StKooofw/RM-EC/pull/114) · [PR Actions](https://github.com/StKooofw/RM-EC/actions/runs/48070379707)
+
+草稿 PR #115 的 `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` 以 `af9a1a8865502213d2166c4a90016b3801db9ad3` 为系统验证基线，组合上述修订。Host 183/183、工程 Python 83/83、两板内外应用 Debug/Release 8/8，push 和 PR Actions 各 41/41，独立技术复审 **APPROVE**。两项 PR 的团队正式审批与目标分支集成仍待完成。此前 49 项开放 PR 是送审前快照，新增 #115 后重查为 50 项。 [PR #115](https://github.com/StKooofw/RM-EC/pull/115) · [PR Actions](https://github.com/StKooofw/RM-EC/actions/runs/48070849927)
+
+`RM-EC-starter-field-be42685.zip` 固定 #115 的历史候选 `be426853fc3c0068b1c5a950aa776fcc6d8668e2`。38 项文件与双盘副本已核验，SHA-256 `8f2b1dcbb753c032b2e37c0899bfe3309d5952bd31388f92d89f48e995e5725b`。系统候选 `dbb5efc` 的四份标准 starter HEX 与该包相同。按包内 `START-HERE.md` 和 `RECEIPT.md` 记录双板调度 tick、写后读回、回退和队员换手。外置应用的实际任务调度、超时和恢复仍待实板验证。 [集中硬件验收](HARDWARE_ACCEPTANCE.md) · [团队换手](team_workflow.md#换手回执)
+
+### 对照基线
+
 远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，develop 比 main 多 255 个提交。本次 REST 快照列出 49 个开放 PR，依赖、stacked base、Actions 和正式 GitHub review 查询状态见[PR 依赖表](pr-dependencies.md#2026-12-08-当前远端核验)。PR #108 的 push workflow `47901009601` 为 `startup_failure`，其 PR workflow `47900938428` success；#77 首次 Review 查询失败，重查返回 0 条。已查询的开放 PR 未见正式 APPROVED 或 CHANGES_REQUESTED。PR #71 承载本次台账更新，因此其 head 随提交推进；在提交本快照前的 head `ef39337c613a30ae8657a37650da8aed27fbb2fb` 的 push/PR Actions 成功。合并前必须重新核对该 PR 最新 head、Actions 和 review。
 
 L6 代码盘点及 `IMPLEMENTED`、`SOFTWARE VERIFIED`、`INDEPENDENTLY REVIEWED`、`INTEGRATED`、`HARDWARE VERIFIED`、`RELEASED` 状态见[路线图的 L6 验收盘点](../architecture/roadmap.md#2026-12-08-robot-application-framework-交付盘点)。当前公开源码已有 System Core 应用描述符、双板独立 starter、轮式装配和 Topic/Daemon/Logger/Motor Supervision 的实际消费者；其软件证据分属不同 SHA，PR #113/#114 尚未进入 develop，板端启动与队员换手待验。轮式 Robot 是参考应用，具体车型业务由机器人应用开发者实现。

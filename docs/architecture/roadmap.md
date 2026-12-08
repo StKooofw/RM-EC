@@ -46,7 +46,7 @@
 
 ## 2026-12-08 Robot Application Framework 交付盘点
 
-本盘点绑定远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，以及尚未集成的 PR #113 `cd5b6acaab7774ca9b86f975bfd5dcb8ba535ecf`、PR #114 `a5e0db041ecfb4db7244ae917b79ba2460c1c756`。两个 PR 的 push 和 PR Actions 均对准确 head 成功。独立技术复审对上述两个 head 均为 **APPROVE**。GitHub 正式 Review 各为 0 条，团队批准待取得。
+本盘点绑定远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，以及尚未集成的 PR #113 `cd5b6acaab7774ca9b86f975bfd5dcb8ba535ecf`、PR #114 `167be207186da77e8356553711f09246f344faf5`。两个 head 的 push 和 PR Actions 均成功，独立技术复审均为 **APPROVE**，团队正式批准待取得。外置双任务 Topic/Daemon 应用已通过双板 Debug/Release 软件验证，实际运行与换手仍待验。 [系统组合证据](../development/project-status.md#独立应用与系统候选)
 
 | L6 能力 | 当前代码和实际消费者 | 状态与缺口 |
 |---|---|---|
