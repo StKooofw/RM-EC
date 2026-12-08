@@ -106,6 +106,18 @@ jobs:
     strategy:
       matrix:
         include:
+          - preset: f407-rtos-debug
+            deps: board-c-deps
+            application: true
+          - preset: f407-rtos-release
+            deps: board-c-deps
+            application: true
+          - preset: dmmc02-rtos-debug
+            deps: dmmc02-deps
+            application: true
+          - preset: dmmc02-rtos-release
+            deps: dmmc02-deps
+            application: true
           - preset: f407-bmi088-debug
             deps: board-c-deps
           - preset: dmmc02-bmi088-debug
@@ -213,6 +225,7 @@ jobs:
           if ('${{ matrix.uart_v1 }}' -eq 'true') { $boardOptions += '-DRMEC_DMMC02_UART_DIAGNOSTIC=ON' }
           if ('${{ matrix.adc }}' -eq 'true') { $boardOptions += '-DRMEC_ADC_BENCH=ON' }
           if ('${{ matrix.robot_bmi088 }}' -eq 'true') { $boardOptions += '-DRMEC_BMI088_EXAMPLE=ON' }
+          if ('${{ matrix.application }}' -eq 'true') { $boardOptions += '-DRMEC_APPLICATION_SOURCE=robots/starter/application.c' }
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2

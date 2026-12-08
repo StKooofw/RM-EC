@@ -112,7 +112,7 @@ class LayerDependencyTests(unittest.TestCase):
         )
 
 
-class DiagnosticEntryTests(unittest.TestCase):
+class EntryAddressBindingTests(unittest.TestCase):
     def test_topic_entry_uses_address_and_calls_board_runtime(self):
         for startup in ("board_c_rtos_start", "dmmc02_rtos_start"):
             for section in (".text.main", ".text.startup.main"):
@@ -174,6 +174,19 @@ RELOCATION RECORDS FOR [.text.{callback}]:
                                  (f'R_ARM_THM_CALL {startup}', 'R_ARM_THM_CALL other_startup')):
                     with self.subTest(old=old), self.assertRaisesRegex(ContractError, 'bound Robot'):
                         verify_diagnostic_entry_relocations(output.replace(old, new), startup, creator, application)
+
+    def test_custom_application_requires_descriptor_in_both_board_entries(self):
+        for startup in ("board_c_rtos_start", "dmmc02_rtos_start"):
+            with self.subTest(startup=startup):
+                call = f"""RELOCATION RECORDS FOR [.text.startup.main]:
+OFFSET   TYPE              VALUE
+00000008 R_ARM_THM_CALL    {startup}
+"""
+                with self.assertRaisesRegex(ContractError, "rmec_application must"):
+                    verify_diagnostic_entry_relocations(call, startup, "rmec_application")
+                verify_diagnostic_entry_relocations(
+                    call + "0000000c R_ARM_ABS32       rmec_application\n", startup, "rmec_application"
+                )
 
 
 class MixedReleaseFlagTests(unittest.TestCase):

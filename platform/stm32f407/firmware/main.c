@@ -11,7 +11,9 @@
 #include "board_c_rgb_observe.h"
 #endif
 
-#ifdef RMEC_WHEELED_ROBOT
+#if defined(RMEC_CUSTOM_APPLICATION)
+extern const rmec_system_application_t rmec_application;
+#elif defined(RMEC_WHEELED_ROBOT)
 #include "wheeled/assembly.h"
 #ifdef RMEC_BMI088_EXAMPLE
 bool rmec_bmi088_example_create_task(void);
@@ -146,7 +148,9 @@ int main(void)
 {
     rmec_status_t status = rmec_system_init(&system_state, &system_config);
 #ifdef RMEC_BOARD_C_RTOS
-#if defined(RMEC_WHEELED_ROBOT)
+#if defined(RMEC_CUSTOM_APPLICATION)
+    board_c_rtos_start(&system_state, status, &rmec_application, NULL);
+#elif defined(RMEC_WHEELED_ROBOT)
     board_c_rtos_start(&system_state, status, &application, NULL);
 #elif defined(RMEC_CAN_BENCH)
     board_c_rtos_start(&system_state, status, &rmec_can_bench_application, NULL);
