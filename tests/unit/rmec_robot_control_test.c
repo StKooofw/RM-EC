@@ -1,4 +1,5 @@
 #include "robot_control.h"
+#include "rmec_power_limit.h"
 #include <float.h>
 #include <math.h>
 #include <stdio.h>
@@ -7,6 +8,7 @@
 static const uint8_t status[] = {0xa5,13,0,1,0x8d,1,2,0,0,0,0,0,0,0,0,0,0,80,0,2,0x75,0xfa};
 static const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,0,0,0,0,0,0,0x8a,0xdc};
 static const uint8_t dbus[18] = {0,0xa4,0x34,0,1,0x58};
+static int verify_power_limits(void);
 static unsigned int queued, before_error;
 static bool can_error;
 static rmec_status_t receive(rmec_can_frame_t *frame)
@@ -216,5 +218,42 @@ int main(void)
     CHECK(rmec_robot_read_can(&robot, &can, &rx, initial + 60) == RMEC_OK && queued == 0);
     CHECK(robot.wheel_motor[0].online && !robot.wheel_motor[0].enabled);
     CHECK(!rmec_robot_step(&robot, initial + 60, 3, false, tx));
+    return verify_power_limits();
+}
+
+static int verify_power_limits(void)
+{
+    CHECK(rmec_power_effort_scale(72.0f, 0.0f, 20.0f, 20.0f) == 1.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 72.0f, 20.0f, 20.0f) == 1.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 144.0f, 10.0f, 20.0f) == 0.25f);
+    CHECK(rmec_power_effort_scale(72.0f, 36.0f, 30.0f, 20.0f) == 1.0f);
+    CHECK(rmec_power_effort_scale(0.0f, 0.0f, 20.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 36.0f, 0.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 36.0f, 1.0f, 0.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(INFINITY, 36.0f, 20.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, INFINITY, 20.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, -1.0f, 20.0f, 20.0f) == 0.0f);
+    CHECK(rmec_power_effort_scale(72.0f, 36.0f, 20.0f, NAN) == 0.0f);
+
+    rmec_robot_control_t robot;
+    rmec_can_frame_t tx[2];
+    CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
+    CHECK(rmec_robot_remote(&robot, dbus, 1U) && motors(&robot, 1U));
+    referee(&robot, 1U);
+    rmec_robot_poll(&robot, 1U, false);
+    CHECK(rmec_robot_step(&robot, 1U, 3U, true, tx));
+    CHECK(robot.scale > 0.39f && robot.scale < 0.41f);
+
+    /* Exercise an invalid sample from an in-process producer. The serial
+     * Referee decoder separately rejects these samples before publication. */
+    const rmec_referee_t invalid = {.power_w = NAN, .buffer_j = 10U, .power_ms = 2U};
+    rmec_robot_publish_referee(&robot, &invalid, RMEC_REFEREE_POWER, 2U);
+    rmec_robot_poll(&robot, 2U, false);
+    CHECK(!rmec_robot_step(&robot, 2U, 3U, true, tx) && robot.scale == 0.0f);
+    for (unsigned int i = 0; i < 8U; ++i) { CHECK(tx[0].data[i] == 0U && tx[1].data[i] == 0U); }
+    referee(&robot, 3U);
+    rmec_robot_poll(&robot, 3U, false);
+    CHECK(!rmec_robot_step(&robot, 3U, 3U, false, tx));
+    CHECK(rmec_robot_step(&robot, 3U, 3U, true, tx));
     return 0;
 }
