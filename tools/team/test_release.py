@@ -160,6 +160,31 @@ class MixedReleaseTests(unittest.TestCase):
                     release.verify(changed, rebuild, check_commit=revision)
                 self.assertFalse(rebuild.exists())
 
+    def test_check_commit_rejects_incorrect_standard_presets_before_extraction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repository(root)
+            git(root, 'init', '-q')
+            revision = commit_repository(root)
+            original, changed = root / 'original.zip', root / 'changed.zip'
+            with patch.object(release, 'ROOT', root):
+                release.pack(original, 'original', commit=revision)
+                with zipfile.ZipFile(original) as src, zipfile.ZipFile(changed, 'w') as dst:
+                    for name in src.namelist():
+                        body = src.read(name)
+                        if name == 'RMEC-MANIFEST.json':
+                            manifest = json.loads(body)
+                            manifest['presets'] = ['host-debug']
+                            body = json.dumps(manifest).encode()
+                        dst.writestr(name, body)
+                changed.with_suffix('.zip.sha256').write_text(release.sha(changed.read_bytes()), encoding='ascii')
+                rebuild = root / 'unpacked'
+                with patch.object(release, 'run') as run:
+                    with self.assertRaisesRegex(ValueError, 'standard presets do not match'):
+                        release.verify(changed, rebuild, host_only=True, check_commit=revision)
+                    run.assert_not_called()
+                self.assertFalse(rebuild.exists())
+
     def test_rejects_release_symbols_that_change_payload(self):
         variants = release.mixed_variants(profiles())
         with patch.object(release, 'run'), patch.object(release, 'verify_arm_artifacts',
