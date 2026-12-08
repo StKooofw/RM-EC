@@ -38,9 +38,9 @@ jobs:
           Write-Host 'Build and test Host from the source archive'
           $archive = Join-Path $env:RUNNER_TEMP 'rmec-source-check.zip'
           $unpacked = Join-Path $env:RUNNER_TEMP 'rmec-source-check'
-          python tools/team/release.py pack $archive --version ci-source-check
+          python tools/team/release.py pack $archive --version ci-source-check --commit HEAD
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/team/release.py verify $archive --rebuild $unpacked --host-only
+          python tools/team/release.py verify $archive --rebuild $unpacked --host-only --check-commit HEAD
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Write-Host 'Configure host-debug'
           cmake --preset host-debug
