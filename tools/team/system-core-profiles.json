@@ -569,7 +569,7 @@
         "RMEC_ROBOT_FIXTURE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -2252,7 +2252,7 @@
         "RMEC_ROBOT_FIXTURE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4500,7 +4500,7 @@
         "RMEC_ROBOT_FIXTURE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4520,7 +4520,7 @@
         "RMEC_ROBOT_FIXTURE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
