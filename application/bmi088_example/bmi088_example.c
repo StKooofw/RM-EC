@@ -1,6 +1,9 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "rmec_bmi088_port.h"
+#ifdef RMEC_WHEELED_ROBOT
+#include "wheeled_imu.h"
+#endif
 
 /* Debugger output. A halted snapshot with valid=true contains one complete pair. */
 volatile struct {
@@ -11,6 +14,8 @@ volatile struct {
     float accel_m_s2[3];
     float gyro_rad_s[3];
     rmec_imu_sample_t sample;
+    uint32_t startup_attempts, release_attempts;
+    rmec_status_t last_release_status;
 } rmec_bmi088_example_output = { .status = RMEC_ERROR_NOT_INITIALIZED };
 
 #ifdef RMEC_BMI088_TIMING_WINDOW
@@ -22,21 +27,54 @@ volatile struct {
 static StaticTask_t storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t stack[320];
 
+enum { SAMPLE_PERIOD_MS = 20U, RETRY_MS = 100U, MAX_AGE_MS = 100U, ERROR_LIMIT = 3U };
+
+static bool retryable_start(rmec_status_t status)
+{
+    return status == RMEC_ERROR_BUSY || status == RMEC_ERROR_NOT_INITIALIZED ||
+           status == RMEC_ERROR_TIMEOUT || status == RMEC_ERROR_HARDWARE;
+}
+
 static void sample_task(void *argument)
 {
     const rmec_bmi088_port_t *port = argument;
     const rmec_time_source_t *time = port->sensor.time;
     rmec_bmi088_device_t device = {0};
     rmec_imu_sample_t output = {0};
-    const rmec_status_t status = rmec_bmi088_device_start(&device, port);
-    const bool initialized = status == RMEC_OK;
+    rmec_status_t startup = rmec_bmi088_device_start(&device, port);
+    rmec_bmi088_example_output.startup_attempts = 1U;
+    unsigned int errors = 0U;
+    uint32_t first_error_ms = 0U;
 #ifdef RMEC_BMI088_TIMING_WINDOW
     const uint32_t start = rmec_time_now_ms(time);
 #endif
     for (;;) {
-        if (initialized) { (void)rmec_bmi088_device_sample(&device, &output, 100U); }
+        const rmec_status_t sampled = startup == RMEC_OK
+            ? rmec_bmi088_device_sample(&device, &output, MAX_AGE_MS) : startup;
         const uint32_t now = rmec_time_now_ms(time);
-        if (!initialized) { rmec_imu_update(&output, port->mount, status, now, 100U, NULL, NULL); }
+        if (startup == RMEC_OK) {
+            if (sampled == RMEC_OK) {
+                errors = 0U;
+            } else if (sampled == RMEC_ERROR_BUSY) {
+                /* Pending data alone is normal. An earlier error followed
+                 * by a full window without progress also requires recovery. */
+                if (errors != 0U && now - first_error_ms >= MAX_AGE_MS) {
+                    startup = RMEC_ERROR_TIMEOUT;
+                }
+            } else {
+                if (errors++ == 0U) { first_error_ms = now; }
+                if (errors >= ERROR_LIMIT || now - first_error_ms >= MAX_AGE_MS ||
+                    !retryable_start(sampled)) {
+                    startup = sampled;
+                }
+            }
+        }
+        if (startup != RMEC_OK) {
+            /* Keep the publication number but discard data and freshness
+             * from the previous ownership period. */
+            output = (rmec_imu_sample_t){.sequence = output.sequence};
+            rmec_imu_update(&output, port->mount, startup, now, MAX_AGE_MS, NULL, NULL);
+        }
 #ifdef RMEC_BMI088_TIMING_WINDOW
         if (!rmec_bmi088_window.done) {
             rmec_bmi088_window.elapsed_ms = now - start;
@@ -55,6 +93,9 @@ static void sample_task(void *argument)
         rmec_bmi088_example_output.timestamp_ms = now;
         rmec_bmi088_example_output.status = output.status;
         rmec_bmi088_example_output.sample = output;
+#ifdef RMEC_WHEELED_ROBOT
+        rmec_wheeled_imu_publish(&output);
+#endif
         if (output.state == RMEC_IMU_FRESH) {
             for (size_t axis = 0; axis < 3U; ++axis) {
                 rmec_bmi088_example_output.accel_m_s2[axis] = output.accel_m_s2[axis];
@@ -63,7 +104,29 @@ static void sample_task(void *argument)
             rmec_bmi088_example_output.valid_samples = output.sequence;
             rmec_bmi088_example_output.valid = true;
         }
-        rmec_delay_ms(time, 20U);
+        if (startup == RMEC_OK) {
+            rmec_delay_ms(time, SAMPLE_PERIOD_MS);
+            continue;
+        }
+        const bool restart = retryable_start(startup);
+        if (!restart && device.port == NULL) {
+            vTaskDelay(pdMS_TO_TICKS(1000U));
+            continue;
+        }
+        vTaskDelay(pdMS_TO_TICKS(RETRY_MS));
+        if (device.port != NULL) {
+            if (rmec_bmi088_example_output.release_attempts != UINT32_MAX) {
+                ++rmec_bmi088_example_output.release_attempts;
+            }
+            rmec_bmi088_example_output.last_release_status = rmec_bmi088_device_stop(&device);
+        }
+        if (restart && device.port == NULL) {
+            if (rmec_bmi088_example_output.startup_attempts != UINT32_MAX) {
+                ++rmec_bmi088_example_output.startup_attempts;
+            }
+            startup = rmec_bmi088_device_start(&device, port);
+            errors = 0U;
+        }
     }
 }
 

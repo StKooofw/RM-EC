@@ -20,7 +20,7 @@ Phase 05 构建产物与当前已验证的 Phase 04.5 实板固件不同。附�
 
 ## SWD 与调试
 
-现场只有一只 Horco，当前分配给 DM-MC02，Board C 接 ST-LINK。按当前接线和工具对目标的支持选择探针。Horco 在 DM-MC02 上沿用已验证的 CMSIS-DAP FW 2.1.0 与 SWD 250 kHz 配置。Flash 操作遵循写前备份、整扇区比对和恢复门禁。
+Board C 与 DM-MC02 默认使用 Horco。多探针时明确绑定 `RMEC_DMMC02_PROBE_SERIAL`。备用 ST-LINK 使用原因写入现场记录。 [探针配置](../../tools/debug/README.md)Horco 在 DM-MC02 上沿用已验证的 CMSIS-DAP FW 2.1.0 与 SWD 250 kHz 配置。Flash 操作遵循写前备份、整扇区比对和恢复门禁。
 
 1. 按 MC02 原厂手册 §9 对照 SWCLK、SWDIO、GND 和电压参考。接入 Horco 后，运行任务 `Probe DMMC02 SWD (save OpenOCD log)`，查看 `out/phase04/dmmc02-probe.log`。识别顺序为 USB HID、CMSIS-DAP 初始化、SWD DPIDR、STM32 Device ID、Flash 容量。
 2. 运行 `Attach DMMC02 Debug (Horco SWD)`。这是附加配置，使用 `dmmc02-debug` ELF 的符号。目标已有匹配的镜像后，使用 Debug Console 的 `monitor reset halt`，在 `main` 和 `rmec_key_high = ...` 循环体行设置硬件断点。
