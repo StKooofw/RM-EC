@@ -335,6 +335,7 @@ reference/.gitignore
 reference/README.md
 robots/README.md
 robots/starter/application.c
+robots/starter/topic_daemon.c
 robots/starter/README.md
 robots/wheeled/assembly.c
 robots/wheeled/assembly.h

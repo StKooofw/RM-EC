@@ -18,6 +18,21 @@ Release 使用 `f407-rtos-release` 和 `dmmc02-rtos-release`，并选择独立�
 
 连接板卡后，按[双板验收流程](../../docs/development/dual-board-validation.md)执行。用 ELF 的 Debug 符号查看 `rmec_starter_observed_tick`。在前后两次暂停时读取该值，中间让调度器自由运行约 1 秒。用 `(uint32_t)(after - before)` 计算无符号前向差值，回绕时算法相同。按实际运行窗口核对增量，双板时基均为每毫秒 1 tick，允许至多一个 100 ms 发布周期的采样误差和已记录的计时误差。记录板卡、源码 SHA、固件哈希、运行窗口和两次读数。MC02 写入按 Issue #18 准入。
 
+## 仓库外双任务示例
+
+[`topic_daemon.c`](topic_daemon.c) 通过同一个应用描述符创建静态发布和订阅任务。发布任务每隔 500 ms 发送一次 tick，订阅任务通过 Topic 通知唤醒，使用 Daemon 判断 100 ms 时效并记录失联及恢复。它只用公共 System Core、FreeRTOS、Topic 和 Daemon 接口。应用自身持有任务和订阅状态。框架不需要知道它的任务名称、节奏或观察变量。
+
+```powershell
+$appDir = Join-Path ([IO.Path]::GetTempPath()) ('rmec-app-' + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $appDir | Out-Null
+$app = Join-Path $appDir 'application.c'
+Copy-Item -LiteralPath robots/starter/topic_daemon.c -Destination $app
+cmake --preset f407-rtos-debug -B out/build/f407-topic-daemon-app "-DRMEC_APPLICATION_SOURCE=$app"
+cmake --build out/build/f407-topic-daemon-app
+```
+
+DM-MC02 使用 `dmmc02-rtos-debug` 并指定另一构建目录。两板也可换用对应 Release preset。CI 分别构建仓库内单任务模板与从仓库外加载的双任务示例。实板按[双板应用框架现场包](../../docs/development/HARDWARE_ACCEPTANCE.md#双板应用框架现场包--2d360dd)采集 `rmec_second_app_observation`，核对两秒以上窗口中的新样本、超时和恢复计数，以及恢复样本的时间戳。板端结果与构建证据分别登记。
+
 ## 创建新应用
 
 1. 复制 `application.c` 到自己的应用目录，保留 `rmec_application` 描述符，替换任务名称、周期和任务代码。创建函数负责静态分配并返回任务创建结果。

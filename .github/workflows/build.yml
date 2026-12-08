@@ -234,7 +234,7 @@ jobs:
         shell: pwsh
         run: |
           $source = Join-Path $env:RUNNER_TEMP 'rmec-application.c'
-          Copy-Item -LiteralPath robots/starter/application.c -Destination $source
+          Copy-Item -LiteralPath robots/starter/topic_daemon.c -Destination $source
           $build = 'out/build/external-application'
           cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
