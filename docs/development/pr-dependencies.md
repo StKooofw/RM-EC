@@ -4,7 +4,7 @@
 
 本节为 2026-12-08 核验快照。后面的 12 月 2 日及更早表格保留历史记录，不作为现状。仓库为 `StKooofw/RM-EC`，远端 `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`。`develop` 包含 `main`，两者相差 255 个提交。PR #71 在写入本节前的 head `ef39337c613a30ae8657a37650da8aed27fbb2fb` 的 push 和 PR Actions 均成功。该 PR 本身承载本节及后续路线校正，提交本次改动会推进其 head，故合并前以 GitHub PR 页显示的最新 head 和对应 Actions 为准。
 
-远端有 51 个开放 PR。REST API 对其逐项核对了 head、base、草稿状态、当前 SHA 对应的 Actions 及正式 GitHub review。表中 Actions 指 GitHub 返回的该 SHA 最新 push/PR workflow，不等同独立审查。除 #77 的 review endpoint 本次 API 查询失败外，其余 PR 返回的正式 review 列表均无 APPROVED 或 CHANGES_REQUESTED 项。独立技术审查的本地结论另按精确 SHA 记录，不能替代 GitHub 非作者批准。
+远端有 49 个开放 PR。REST API 对其逐项核对了 head、base、草稿状态、当前 SHA 对应的 Actions 及正式 GitHub review。表中 Actions 指 GitHub 返回的该 SHA 最新 push/PR workflow，不等同独立审查。本次查询返回的正式 Review 无 APPROVED 或 CHANGES_REQUESTED。#77 首次查询失败，重查后确认 0 条。独立技术审查的本地结论另按精确 SHA 记录，不能替代 GitHub 非作者批准。
 
 | 依赖/主题 | 当前开放 PR | 集成判断 |
 |---|---|---|

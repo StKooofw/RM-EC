@@ -6,7 +6,7 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 ## 2026-12-08 路线校正与 L6 审计
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，develop 比 main 多 255 个提交。本次 REST 快照列出 51 个开放 PR，依赖、stacked base、Actions 和正式 GitHub review 查询状态见[PR 依赖表](pr-dependencies.md#2026-12-08-当前远端核验)。PR #108 的 push workflow `47901009601` 为 `startup_failure`，其 PR workflow `47900938428` success；#77 review endpoint 本轮无法核实。其余已成功查询的 review endpoint 未返回正式 APPROVED/CHANGES_REQUESTED。PR #71 承载本次台账更新，因此其 head 随提交推进；在提交本快照前的 head `ef39337c613a30ae8657a37650da8aed27fbb2fb` 的 push/PR Actions 成功。合并前必须重新核对该 PR 最新 head、Actions 和 review。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，develop 比 main 多 255 个提交。本次 REST 快照列出 49 个开放 PR，依赖、stacked base、Actions 和正式 GitHub review 查询状态见[PR 依赖表](pr-dependencies.md#2026-12-08-当前远端核验)。PR #108 的 push workflow `47901009601` 为 `startup_failure`，其 PR workflow `47900938428` success；#77 首次 Review 查询失败，重查返回 0 条。已查询的开放 PR 未见正式 APPROVED 或 CHANGES_REQUESTED。PR #71 承载本次台账更新，因此其 head 随提交推进；在提交本快照前的 head `ef39337c613a30ae8657a37650da8aed27fbb2fb` 的 push/PR Actions 成功。合并前必须重新核对该 PR 最新 head、Actions 和 review。
 
 L6 代码盘点及 `IMPLEMENTED`、`SOFTWARE VERIFIED`、`INDEPENDENTLY REVIEWED`、`INTEGRATED`、`HARDWARE VERIFIED`、`RELEASED` 状态见[路线图的 L6 验收盘点](../architecture/roadmap.md#2026-12-08-robot-application-framework-交付盘点)。当前公开源码已有 System Core 应用描述符、双板独立 starter、轮式装配和 Topic/Daemon/Logger/Motor Supervision 的实际消费者；其软件证据分属不同 SHA，PR #113/#114 尚未进入 develop，板端启动与队员换手待验。轮式 Robot 是参考应用，具体车型业务由机器人应用开发者实现。
 

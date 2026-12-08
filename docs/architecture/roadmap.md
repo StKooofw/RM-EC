@@ -46,7 +46,7 @@
 
 ## 2026-12-08 Robot Application Framework 交付盘点
 
-本盘点绑定远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，以及尚未集成的 PR #113 `cd5b6acaab7774ca9b86f975bfd5dcb8ba535ecf`、PR #114 `a5e0db041ecfb4db7244ae917b79ba2460c1c756`。两个 PR 的 push 和 PR Actions 均对准确 head 成功。当前 GitHub 正式 Review 记录未见。PR #113 的独立技术审查仍在进行，未批准之前不升级审查状态。
+本盘点绑定远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，以及尚未集成的 PR #113 `cd5b6acaab7774ca9b86f975bfd5dcb8ba535ecf`、PR #114 `a5e0db041ecfb4db7244ae917b79ba2460c1c756`。两个 PR 的 push 和 PR Actions 均对准确 head 成功。独立技术复审对上述两个 head 均为 **APPROVE**。GitHub 正式 Review 各为 0 条，团队批准待取得。
 
 | L6 能力 | 当前代码和实际消费者 | 状态与缺口 |
 |---|---|---|
@@ -59,4 +59,4 @@
 | 模板与开发工作流 | PR #114 的 `robots/starter/README.md` 记录复制应用源、设置 `RMEC_APPLICATION_SOURCE`、选择板卡 preset、隔离构建和观察运行 tick。 | 模板构建、配置负例、descriptor 绑定门禁及干净源码重建有软件证据。实际板端启动、独立开发者操作回执尚未取得。 |
 | 跨 MCU 与机器人复用 | starter 和轮式应用是不同消费者；同一 starter 源码为 F407/H723 分别配置构建。 | 软件复用证据已有。跨板现场运行与队员独立新建、修改应用仍待验。第二种完整车型业务不作为通用框架的验收前置条件。 |
 
-当前 L6 可标记为入口、静态任务、轮式装配和 Topic 消费 **IMPLEMENTED**；对应 Host/ARM、配置门禁和构建 **SOFTWARE VERIFIED**；独立审查以 PR #113/#114 准确 head 的报告为准；两项 PR 均未 **INTEGRATED**；当前参考应用和 starter 的实物联验 **HARDWARE VERIFICATION PENDING**；尚未 **RELEASED**。实现和职责细节见[六层架构](overview.md)与[轮式参考应用](../../robots/wheeled/README.md)。
+当前 L6 可标记为入口、静态任务、轮式装配和 Topic 消费 **IMPLEMENTED**；对应 Host/ARM、配置门禁和构建 **SOFTWARE VERIFIED**；PR #113/#114 的上述 head 均 **INDEPENDENTLY REVIEWED**；两项 PR 均未 **INTEGRATED**；当前参考应用和 starter 的实物联验 **HARDWARE VERIFICATION PENDING**；尚未 **RELEASED**。实现和职责细节见[六层架构](overview.md)与[轮式参考应用](../../robots/wheeled/README.md)。
