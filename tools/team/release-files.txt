@@ -484,6 +484,7 @@ tools/debug/dmmc02-probe.ps1
 tools/debug/dmmc02-tcp.cfg
 tools/debug/README.md
 tools/debug/robot-diagnostics.gdb
+tools/debug/robot-imu-capture.py
 tools/setup/board-c-deps.cmake
 tools/setup/check-tools.ps1
 tools/setup/dmmc02-deps.cmake
@@ -501,10 +502,12 @@ tools/team/system_core_gate_support.py
 tools/team/system_core_profiles.py
 tools/team/test_engineering.py
 tools/team/can_silent_audit.py
+tools/team/imu_field_audit.py
 tools/team/rs485_p4_audit.py
 tools/team/test_can_silent_audit.py
 tools/team/test_rs485_p4_audit.py
 tools/team/test_system_core_gate.py
 tools/team/test_firmware_evidence.py
+tools/team/test_imu_field_audit.py
 tools/team/test_release.py
 tools/team/toolchain.json

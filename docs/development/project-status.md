@@ -24,9 +24,16 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 | #79 BMI088 先确认释放，再恢复采样 | `fe8ee82d45c1095799441d2a5be05653cd20f87d` | [33/33](https://github.com/StKooofw/RM-EC/actions/runs/48096914393) |
 | #80 由应用回调装配 Robot 和 BMI088 | `6e1b87e48002dd3f69294a5feec7fa159a704e94` | [33/33](https://github.com/StKooofw/RM-EC/actions/runs/48098301915) |
 | #81 Robot 消费 IMU 样本 | `db7371cd1109c1c599e36e178a796334e6204022` | [35/35](https://github.com/StKooofw/RM-EC/actions/runs/48099558429) |
-| #83 四个 Robot/BMI088 隔离配置 | `49168f3046f71c1c2a9b82b4c5c220ae3118b1d0` | [目标分支运行](https://github.com/StKooofw/RM-EC/actions/runs/48101188949) |
+| #83 四个 Robot/BMI088 隔离配置 | `49168f3046f71c1c2a9b82b4c5c220ae3118b1d0` | [35/35](https://github.com/StKooofw/RM-EC/actions/runs/48101188949) |
+| #72 双板混合源码包配方 | `6ae2b04b049494ec75bb10dccf8d428eeb3067d2` | [35/35](https://github.com/StKooofw/RM-EC/actions/runs/48102426510) |
+| #84 固定 Git 提交源码包与产物核对 | `46c84c37a37faf7f78757062db3b037cd29b247a` | [35/35](https://github.com/StKooofw/RM-EC/actions/runs/48103692183) |
+| #101 底盘 DBUS 共享校验 | `955a5a0d70d561dad69d2ce8203531364b82d79d` | [37/37](https://github.com/StKooofw/RM-EC/actions/runs/48105097650) |
+| #102 双板底盘八种隔离配置 | `dfac57c99f85e934288ae51d5af1d5dc9d1c57eb` | [37/37](https://github.com/StKooofw/RM-EC/actions/runs/48106764611) |
+| #109 BMI088 绑定预检 | `b00b5d6e60cf2e871bdd88e9acd5a182c24561d8` | [37/37](https://github.com/StKooofw/RM-EC/actions/runs/48108619283) |
 
-上述 Robot 与 BMI088 候选的线侧或整机实测仍待验。#83 提供 #72 的混合镜像配方所需配置。#84 继续基于 #72，合入前重新核对源码包差集和复建结果。
+`46c84c37a37faf7f78757062db3b037cd29b247a` 的固定提交源码包从空目录复建通过。包内 510 个文件，SHA-256 `c3e3fdc174f80d9a0dd6589afd7ba55f314da0cbb8b129169a1563eb17bddcf0`。Host 180/180，双板标准 ARM 10/10，混合 Robot/BMI088 ARM 6/6。16 份 HEX 与各自 ELF 独立重导一致，双板混合 Release 添加调试类型后 HEX 摘要保持一致。原始日志 `develop-release-46c84c3/rebuild.log` 存于仓库外证据目录。当前现场验收和队员独立换手继续待验。
+
+上述 Robot 与 BMI088 候选的线侧或整机实测仍待验。#83 提供 #72 的混合镜像配方所需配置。#84 的固定提交源码包已执行独立空目录复建。
 
 ## 2026-12-08 路线校正与 L6 审计
 
