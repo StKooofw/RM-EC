@@ -26,9 +26,9 @@ DM-MC02 按 Issue #18 的 Horco 单工具流程执行。写前用同一 Horco �
 
 ```powershell
 New-Item -ItemType Directory -Force -Path out/board-run | Out-Null
-& $env:RMEC_OPENOCD -l out/board-run/c-1.log -c 'set BOARD board_c' -c 'set PROBE horco' `
+& $env:RMEC_OPENOCD -s . -l out/board-run/c-1.log -c 'set BOARD board_c' `
     -c 'set PROBE_SERIAL {confirmed-board-c-usb-serial}' -c 'set OUTPUT out/board-run/c-1.bin' -f tools/debug/read-sector.cfg
-& $env:RMEC_OPENOCD -l out/board-run/h-1.log -c 'set BOARD dmmc02' -c 'set PROBE horco' `
+& $env:RMEC_OPENOCD -s . -l out/board-run/h-1.log -c 'set BOARD dmmc02' `
     -c 'set PROBE_SERIAL {confirmed-mc02-usb-serial}' -c 'set OUTPUT out/board-run/h-1.bin' -f tools/debug/read-sector.cfg
 ```
 

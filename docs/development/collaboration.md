@@ -12,7 +12,7 @@
 ## 从任务到合并
 
 1. 总控按[任务模板](work-package-template.md)确定基线 SHA、允许/禁止的文件、接口、依赖、验收及 PR 目标。执行者核对真实仓库、工作树、分支、现有改动和远端后开始。
-2. 按范围执行格式检查、Host CTest、相关 ARM 构建和适用实板验证。报告注明运行条件、证据及未覆盖项。MC02 写入门禁按 Flash 专用技能执行。
+2. 按范围执行格式检查、Host CTest、相关 ARM 构建和适用实板验证。报告注明运行条件、证据及未覆盖项。MC02 破坏性 Flash 操作按 Issue #18 的现行 Horco 准入和 [Flash 专用技能](../../.agents/skills/rmec-flash-readback/SKILL.md) 执行。
 3. 审查完整 diff 和 `git diff --check`。提交逻辑改动，普通推送独立分支。用 `git ls-remote` 核对远端完整 SHA。按 [CONTRIBUTING.md](../../CONTRIBUTING.md) 创建或更新 PR，关联对应事项，保留既有分支规范。禁止 force push、重写远端历史、覆盖其他分支和直接将未审改动推到 `main`。
 4. 在 GitHub Actions 中按 PR、分支和完整 SHA 核对实际结论并提供链接。独立审查者评估实际 diff、接口、回归和风险。总控从远端读取提交，确认祖先、变更边界及 CI 后做组合验证。
 5. 常规开发以 `develop` 为合并目标。存在未合并的依赖时，草稿采用实际依赖分支作为审阅基线，保留聚焦的 PR diff。依赖进入目标分支后核对祖先、变更差集和 CI，再变更下游 PR 目标。合并按 [CONTRIBUTING.md](../../CONTRIBUTING.md#提交与-pr) 的评审范围和发布约定执行。

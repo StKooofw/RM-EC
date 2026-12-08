@@ -17,7 +17,7 @@ description: Verify RM-EC DM-MC02 internal Flash backups and image provenance, i
 
 ## 探针选择
 
-DM-MC02 日常调试和烧录使用 Horco CMSIS-DAP FW 2.1.0、项目 OpenOCD 配置和 250 kHz。常规写入执行现有备份、擦除范围和恢复规则。仅在 Horco 问题可复现且能获得新增诊断证据时，考虑备用有线 ST-LINK/V2。双探针读回属于异常诊断或专项验证。
+DM-MC02 默认使用 Horco CMSIS-DAP FW 2.1.0、项目 OpenOCD 配置和 250 kHz。Horco 不可用、操作不兼容或需要备用链路时使用 ST-LINK 并记录原因。写入按 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 的当前准入条件执行。现场逐次核对目标、电源、保护、候选覆盖范围、整扇区备份与恢复件。独立有线链路可用于故障诊断。
 
 切换前关闭调试会话，同一时刻只接一只探针。Horco 历史读回差异的根因仍为 UNKNOWN，只有证据能定位到无线段时才归因于无线链路。发生差异立即停止写入，按下述流程升级验证。记录工具 Verify、完整读回和应用运行结果各自的覆盖范围。
 

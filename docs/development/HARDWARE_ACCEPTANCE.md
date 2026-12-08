@@ -1,5 +1,7 @@
 # 集中硬件验收
 
+两板及后续板卡默认使用 Horco。使用备用 ST-LINK 时记录原因。每次记录探针型号、固件、USB 序列号、目标线束和速度。 [探针选择与证据](../../tools/debug/README.md)
+
 此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。双板镜像构建及 Board C 的身份核验、备份和恢复见[双板验收流程](dual-board-validation.md)。MC02 的写入准入、备份、恢复和中止条件以 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 为准。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
 
 

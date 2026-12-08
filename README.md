@@ -17,7 +17,7 @@ RMEC 是 RoboMaster 团队的嵌入式控制框架。团队通过统一的 VS Co
 | 达妙 DM-MC02 | `dmmc02-bmi088-debug` | 静态 FreeRTOS，SPI2 BMI088，历史 I2C2 外接 VL53L0X 已验收，I2C1 实板待测 |
 | STM32G431 | 平台扩展目录 | 等待具体板型及 BSP |
 
-现场只有一只 Horco，所以目前 Board C 接 ST-LINK，DM-MC02 接 Horco。按实际 SWD 接线与工具支持选择探针。VL53L0X 是测试期间外接到 DM-MC02 I2C2 的模块，普通固件可在未安装该模块时运行。
+Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-LINK 用于 Horco 不可用、操作不兼容或需要备用链路的场景，使用时记录原因。VL53L0X 是测试期间外接到 DM-MC02 I2C2 的模块，普通固件可在未安装该模块时运行。
 
 普通固件仍可用 `f407-debug` 和 `dmmc02-rtos-debug` 构建。Phase 14 实板使用诊断镜像。本轮团队示例验收覆盖干净构建与链接。
 
@@ -93,7 +93,7 @@ cmake --preset dmmc02-robot-debug
 cmake --build --preset dmmc02-robot-debug
 ```
 
-两个入口默认 CAN 静默，使用实际 UART 输入和共享 Middleware。VS Code 的 `Build f407-robot-debug`、`Build dmmc02-robot-debug` 以及对应 `Attach` 配置与产物匹配。按接线和目标支持选择探针。当前 Board C 的示例配置使用 ST-LINK，DM-MC02 使用 Horco。设置 `RMEC_OPENOCD`、`RMEC_OPENOCD_SCRIPTS`、`ARM_GNU_TOOLCHAIN_BIN` 后再连接。Attach 前确认板上镜像与 ELF 匹配。下载前按项目 Flash 门禁识别目标与保护状态，确认 HEX 覆盖范围，对所有受影响扇区独立读取两份完整备份并核对可信基线，写后 Verify 和完整读回。 [调试与下载流程](docs/development/dmmc02_debug_workflow.md) · [Flash 门禁](.agents/skills/rmec-flash-readback/SKILL.md)
+两个入口默认 CAN 静默，使用实际 UART 输入和共享 Middleware。VS Code 的 `Build f407-robot-debug`、`Build dmmc02-robot-debug` 以及对应 `Attach` 配置与产物匹配。两板的默认入口使用 Horco。设置 `RMEC_OPENOCD`、`RMEC_OPENOCD_SCRIPTS`、`ARM_GNU_TOOLCHAIN_BIN`，多探针使用各板的 USB 序列号变量。 [探针配置](tools/debug/README.md)Attach 前确认板上镜像与 ELF 匹配。下载前按项目 Flash 门禁识别目标与保护状态，确认 HEX 覆盖范围，对所有受影响扇区独立读取两份完整备份并核对可信基线，写后 Verify 和完整读回。 [调试与下载流程](docs/development/dmmc02_debug_workflow.md) · [Flash 门禁](.agents/skills/rmec-flash-readback/SKILL.md)
 
 ## Team engineering tools
 

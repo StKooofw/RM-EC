@@ -1,5 +1,7 @@
 # RM-EC 开发约定
 
+- Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-LINK 用于 Horco 不可用、操作不兼容或需要备用链路的场景，使用时记录原因。 [探针选择与板端入口](tools/debug/README.md)
+
 - 修改 Platform、BSP、Components 或开展板端验证前，先阅读项目技能 [`rmec-development`](.agents/skills/rmec-development/SKILL.md)。
 - 涉及 Flash 备份、写入门禁、恢复或读回异常时，同时阅读 [`rmec-flash-readback`](.agents/skills/rmec-flash-readback/SKILL.md)。
 - 阶段任务决定本轮允许的实板操作范围。保留已有工作区改动，修改限于当前任务并用对应证据验证。
