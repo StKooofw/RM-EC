@@ -470,6 +470,7 @@ tests/unit/topic_rtos_mock/FreeRTOS.h
 tests/unit/topic_rtos_mock/task.h
 tests/diagnostics/ra03g/board_c_images.py
 tests/diagnostics/ra03g/build.ps1
+tests/diagnostics/ra03g/capture_snapshot.py
 tests/diagnostics/ra03g/overlay.cmake
 tests/diagnostics/ra03g/README.md
 tests/diagnostics/ra03g/reconcile.py
