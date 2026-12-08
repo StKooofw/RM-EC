@@ -36,6 +36,12 @@ USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 
 
 三份双板包的 `FIELD.md` 对应本次候选，证据目录依次为 `wire-field-6b239a8/`、`robot-recovery-field-6b239a8/` 和 `imu-field-6b239a8/`。三份归档均已完成文件摘要及另一块物理磁盘上的副本核验。Board C 单电机定位保留专用试次及其源码 SHA。
 
+### 双板应用框架现场包 · `2d360dd`
+
+正式集成基线 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` 的 `RM-EC-starter-field-2d360dd.zip` 含 64 项，SHA-256 `7f01016bf0814928f22e7de10d9fff39d30de9d06a0369c51c80ed2908702ffa`。包内 `START-HERE.md` 和 `RECEIPT.md` 分别给出团队独立复建、外置应用开发及板端试次流程。两板的 starter 和仓库外 Topic/Daemon 应用共八套 Debug/Release 镜像，均覆盖 S0，分别提供配对 ELF/MAP/HEX、应用源码哈希、Flash 范围及 System Core 检查。与配对 ELF 的独立重导均逐字节匹配。
+
+采样补充包 `RM-EC-external-application-sampling-2d360dd.zip` SHA-256 `5dfd148369f0cba8be4d5a9090e1bffe7fe99ad931d76ceec78e1ee167389b16`。四份外置应用 ELF 的 GDB 采样已用合成状态复核。两个归档位于外置证据目录 `develop-release-2d360dd/`，D、E 两盘副本逐字节一致。实际调度、超时、恢复及换手 **HARDWARE VERIFICATION PENDING**。MC02 写入按 Issue #18 当次准入。
+
 ### 现场包补充件
 
 | 用途 | 固定来源、归档及 SHA-256 | 使用范围 |

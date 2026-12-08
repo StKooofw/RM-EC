@@ -6,6 +6,17 @@
 
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写入、擦除等破坏性 Flash 操作，并按每次操作核验条件。现有镜像的非破坏性运行、通信、外设与状态采集，Board C 实板工作，以及不依赖该写入的软件开发和集成继续推进。#14–#16 的真实对端项目按各自缺少的现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 
+## 2026-12-09 `develop` 核验
+
+| 交付 | 合并 SHA / Actions | 验证范围 |
+|---|---|---|
+| [#68 Board C 独立 RGB](https://github.com/StKooofw/RM-EC/pull/68) | `a0de94444f8db9d3c351f69d35dc96ab2a13f899` · [39/39](https://github.com/StKooofw/RM-EC/actions/runs/48143255879) | Host 182/182、工程 Python 83/83，独立 RGB 与 Sensor Debug/Release 4/4。RGB HEX 与既有寄存器和回退证据一致。示波器波形仍待采证。 |
+| [#70 双板达妙只收监督](https://github.com/StKooofw/RM-EC/pull/70) | `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` · [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48144642588) | Host 183/183、双板 listener Debug/Release 4/4。四份 ELF/MAP/HEX 已对账。真实达妙对端和恢复待验。 |
+
+`2d360dd19fd98d371acb6bc2faec68b0dc9eb592` 的固定提交源码包 `RM-EC-develop-2d360dd.zip`（528 项，SHA-256 `af2bf518c9b32acbd8eb93d3b347f71c5e9fe3d49037d40b67bc41d4ea1a2ae1`）由空目录按锁定依赖复建。Host **183/183**，双板标准 ARM **10/10**、混合 Robot/BMI088 ARM **6/6**，16 份 HEX 均与各自 ELF 重导一致。相同提交另完成 starter 和独立外置应用双板 Debug/Release **8/8**，四套外置 ELF 的 GDB 证据命令合成检查 **4/4**。包、回执、SHA 和板端判定见[现场验收](HARDWARE_ACCEPTANCE.md#双板应用框架现场包--2d360dd)。
+
+剩余 PR 的目标分支、重复补丁和证据用途见[当前依赖表](pr-dependencies.md#2026-12-09-集成核验)。`main` 保持发布基线；Issue #13–#18 均开放。#18 的 Horco 准入仅适用于当次 DM-MC02 破坏性 Flash 操作。
+
 ## `develop` 集成核验
 
 - #92 合入 `7dbef644a0adcb1976cff1f634e32513e21fb670`，合并 Actions 33/33。Board C I2C 地址 NACK 后恢复有既有 Debug/Release 镜像的实板证据。强制 RCC 复位和仲裁丢失仍为 Host 证据。 [PR #92](https://github.com/StKooofw/RM-EC/pull/92) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48089661259)
@@ -66,9 +77,9 @@ PR #88 保存 Board C 三轮重复内环回、静默 Robot/BMI088 启动和 RGB 
 
 ### 对照基线
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，develop 比 main 多 255 个提交。本次 REST 快照列出 49 个开放 PR，依赖、stacked base、Actions 和正式 GitHub review 查询状态见[PR 依赖表](pr-dependencies.md#2026-12-08-当前远端核验)。PR #108 的 push workflow `47901009601` 为 `startup_failure`，其 PR workflow `47900938428` success；#77 首次 Review 查询失败，重查返回 0 条。已查询的开放 PR 未见正式 APPROVED 或 CHANGES_REQUESTED。PR #71 承载本次台账更新，因此其 head 随提交推进；在提交本快照前的 head `ef39337c613a30ae8657a37650da8aed27fbb2fb` 的 push/PR Actions 成功。合并前必须重新核对该 PR 最新 head、Actions 和 review。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，develop 比 main 多 255 个提交。本次 REST 快照列出 49 个开放 PR，依赖、stacked base、Actions 和正式 GitHub review 查询状态见[PR 依赖表](pr-dependencies.md#2026-12-08-远端核验历史快照)。PR #108 的 push workflow `47901009601` 为 `startup_failure`，其 PR workflow `47900938428` success；#77 首次 Review 查询失败，重查返回 0 条。已查询的开放 PR 未见正式 APPROVED 或 CHANGES_REQUESTED。PR #71 承载本次台账更新，因此其 head 随提交推进；在提交本快照前的 head `ef39337c613a30ae8657a37650da8aed27fbb2fb` 的 push/PR Actions 成功。合并前必须重新核对该 PR 最新 head、Actions 和 review。
 
-L6 代码盘点及 `IMPLEMENTED`、`SOFTWARE VERIFIED`、`INDEPENDENTLY REVIEWED`、`INTEGRATED`、`HARDWARE VERIFIED`、`RELEASED` 状态见[路线图的 L6 验收盘点](../architecture/roadmap.md#2026-12-08-robot-application-framework-交付盘点)。当前公开源码已有 System Core 应用描述符、双板独立 starter、轮式装配和 Topic/Daemon/Logger/Motor Supervision 的实际消费者；其软件证据分属不同 SHA，PR #113/#114 尚未进入 develop，板端启动与队员换手待验。轮式 Robot 是参考应用，具体车型业务由机器人应用开发者实现。
+L6 代码盘点及 `IMPLEMENTED`、`SOFTWARE VERIFIED`、`INDEPENDENTLY REVIEWED`、`INTEGRATED`、`HARDWARE VERIFIED`、`RELEASED` 状态见[路线图的 L6 验收盘点](../architecture/roadmap.md#2026-12-08-robot-application-framework-历史盘点)。当前公开源码已有 System Core 应用描述符、双板独立 starter、轮式装配和 Topic/Daemon/Logger/Motor Supervision 的实际消费者；其软件证据分属不同 SHA，PR #113/#114 尚未进入 develop，板端启动与队员换手待验。轮式 Robot 是参考应用，具体车型业务由机器人应用开发者实现。
 
 ## 2026-12-08 系统验证与交接（UTC+08:00）
 

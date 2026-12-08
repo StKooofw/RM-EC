@@ -32,7 +32,11 @@
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
 | 6 交付 | 进行中 | 系统候选 `bf87d69` 的干净源码离线复建通过 Host 183/183、ARM 38/38。源码、配置及镜像摘要见[交接台账](../development/project-status.md)。正式发布仍需锁定 `develop` 候选，完成双板实板和团队换手。 |
 
-## 2026-12-08 Robot Application Framework 交付盘点
+## 2026-12-09 Robot Application Framework 集成状态
+
+[本轮台账](../development/project-status.md#2026-12-09-develop-核验)记录 `develop` 的合并提交和同 SHA Actions。#113 的框架边界与 #114 的双板 starter、仓库外应用入口及 System Core 门禁均已 **INTEGRATED**。#115 继续保存组合候选的验证资料。现行候选的双板任务调度、通信线侧、团队独立换手及正式发布分别验收。历史候选的镜像和结论按原 SHA 追溯。
+
+## 2026-12-08 Robot Application Framework 历史盘点
 
 本盘点绑定远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，以及尚未集成的 PR #113 `cd5b6acaab7774ca9b86f975bfd5dcb8ba535ecf`、PR #114 `167be207186da77e8356553711f09246f344faf5`。两个 head 的 push 和 PR Actions 均成功，独立技术复审均为 **APPROVE**，团队正式批准待取得。外置双任务 Topic/Daemon 应用已通过双板 Debug/Release 软件验证，实际运行与换手仍待验。 [系统组合证据](../development/project-status.md#独立应用与系统候选)
 
