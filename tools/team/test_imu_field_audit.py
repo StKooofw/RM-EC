@@ -111,6 +111,37 @@ class ImuFieldAuditTest(unittest.TestCase):
             self.assertEqual(invalid.returncode, 2)
             self.assertIn('manifest entry', invalid.stderr)
 
+    def test_equal_hex_payload_is_disambiguated_by_the_debug_elf(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest, elf, image = (root / name for name in ('index.csv', 'debug.elf', 'renamed.hex'))
+            elf.write_bytes(b'debug elf fixture')
+            image.write_text(':020000040800F2\n:080000000000000000000000F8\n:00000001FF\n', encoding='ascii')
+            source = 'a' * 40
+            debug_elf = ('board_c', 'debug.elf', sha256(elf), source, 'release-symbols')
+            debug_hex = ('board_c', 'debug.hex', sha256(image), source, 'release-symbols')
+            primary_hex = ('board_c', 'release.hex', sha256(image), source, 'release')
+
+            def write(rows):
+                with manifest.open('w', encoding='utf-8-sig', newline='') as stream:
+                    writer = csv.writer(stream)
+                    writer.writerow(('board', 'artifact', 'sha256', 'commit', 'preset'))
+                    writer.writerows(rows)
+
+            write((debug_elf, primary_hex, debug_hex))
+            self.assertEqual(verify_images(manifest, 'board_c', elf, image)['preset'], 'release-symbols')
+            for other_hex in (primary_hex, (*debug_hex[:3], 'b' * 40, 'release-symbols'),
+                              ('dmmc02', *debug_hex[1:])):
+                write((debug_elf, other_hex))
+                with self.assertRaisesRegex(ValueError, 'manifest entry.*hex'):
+                    verify_images(manifest, 'board_c', elf, image)
+            write((debug_elf, debug_hex, debug_hex))
+            with self.assertRaisesRegex(ValueError, 'manifest entry.*hex'):
+                verify_images(manifest, 'board_c', elf, image)
+            write((debug_elf, (*debug_elf[:4], 'release'), debug_hex))
+            with self.assertRaisesRegex(ValueError, 'manifest entry.*elf'):
+                verify_images(manifest, 'board_c', elf, image)
+
 
 if __name__ == '__main__':
     unittest.main()

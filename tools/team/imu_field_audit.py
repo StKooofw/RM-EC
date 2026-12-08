@@ -32,25 +32,31 @@ def sha256(path):
 def verify_images(manifest, board, elf, image):
     with manifest.open(encoding='utf-8-sig', newline='') as stream:
         rows = list(csv.DictReader(stream))
-    result = {}
-    sources = set()
-    for kind, path in (('elf', elf), ('hex', image)):
-        digest = sha256(path)
-        matching = [r for r in rows if r['board'] == board and r['sha256'].lower() == digest
-                    and Path(r['artifact'].replace('\\', '/')).suffix == f'.{kind}']
-        if len(matching) != 1:
-            raise ValueError(f'expected one versioned manifest entry for the {board} {kind}')
-        row = matching[0]
-        source = row.get('source') or row.get('commit')
-        if not source or len(source) != 40 or any(c not in '0123456789abcdef' for c in source):
-            raise ValueError('manifest source must be a full commit SHA')
-        sources.add((source, row['preset']))
-        result[kind] = {'path': str(path), 'sha256': digest}
-    if len(sources) != 1:
-        raise ValueError('ELF and HEX must identify the same source and preset')
-    (source, preset), = sources
+    elf_digest = sha256(elf)
+    elf_rows = [r for r in rows if r['board'] == board and r['sha256'].lower() == elf_digest
+                and Path(r['artifact'].replace('\\', '/')).suffix == '.elf']
+    if len(elf_rows) != 1:
+        raise ValueError(f'expected one versioned manifest entry for the {board} elf')
+    row, = elf_rows
+    source = row.get('source') or row.get('commit')
+    if not source or not re.fullmatch(r'[0-9a-f]{40}', source):
+        raise ValueError('manifest source must be a full commit SHA')
+    preset = row['preset']
+    if not preset or not preset.strip():
+        raise ValueError('manifest preset must be named')
+
+    image_digest = sha256(image)
+    # Standard and debugger Release builds can share their HEX bytes.
+    hex_rows = [r for r in rows if r['board'] == board and r['preset'] == preset
+                and (r.get('source') or r.get('commit')) == source
+                and r['sha256'].lower() == image_digest
+                and Path(r['artifact'].replace('\\', '/')).suffix == '.hex']
+    if len(hex_rows) != 1:
+        raise ValueError(f'expected one versioned manifest entry for the {board} hex at {source}/{preset}')
     return {'board': board, 'source': source, 'preset': preset,
-            'payload_sha256': payload_sha256(read_hex(image.read_text(encoding='ascii'))), **result}
+            'payload_sha256': payload_sha256(read_hex(image.read_text(encoding='ascii'))),
+            'elf': {'path': str(elf), 'sha256': elf_digest},
+            'hex': {'path': str(image), 'sha256': image_digest}}
 
 
 def parse_snapshots(log_text, image):
