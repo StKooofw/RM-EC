@@ -167,3 +167,13 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 基线 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，独立工作分支 `feature/robot-dji-group-adapter`。L4 `components/dji_motor` 新增调用方静态配置的组适配器，校验逻辑键、物理电机 ID、型号和组归属，按逻辑键路由反馈并生成 C610/C620 分组命令及协议安全帧。L6 Robot 按轮序维护状态和请求，L6 TX 调度只发送上层提供的已编码命令或安全帧，不再直接解释 DJI CAN ID、组 ID 或固定八字节零帧。
 
 Host CTest **155/155**，工程 Python 检查 **32/32**，RA-03g UART 证据回归 **8/8**，配置生成与 System Core profile 核验通过，修改行 LLVM 格式及 `git diff --check` 通过。Board C Robot Debug/Release、DM-MC02 Robot Debug/Release 和 DM-MC02 921600 Robot Release ARM 构建 **5/5**。五份 HEX 均由同一 ELF 独立重导出并逐字节匹配。实现提交 `24f75c2ccf79a6c7f4e6616de54aab4c633d3aad` 已推送至 `feature/robot-dji-group-adapter` 并进入 [PR #69](https://github.com/StKooofw/RM-EC/pull/69)。Push Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760080092) 与 PR Actions [29/29](https://github.com/StKooofw/RM-EC/actions/runs/46760203087) 均对应该实现 SHA；PR 首次 ARM 依赖下载遇到 GitHub Raw SSL 临时错误，重跑失败作业后通过。独立实现审查 **APPROVE**。PR 仍 OPEN，未合并。实板 **NOT TESTED**。MC02 Flash Issue #18 **BLOCKED**。
+
+### 2026-12-02 `develop` `ec2c37f` 干净源码包复建
+
+从 GitHub 当前远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 制作源码包，并在本轮新建的独立检出中读取同一包复建。ZIP `RM-EC-develop-ec2c37f.zip` SHA-256 为 `51d35bea4afae4a47a8f56fdaae9a07c7adb85a52f893d06e9674f74a0b62ac0`，清单有 499 个源码条目，加 `RMEC-MANIFEST.json` 共 500 个归档成员。包内摘要验证通过。
+
+解包 Host 使用 Visual Studio 2022 x64 Developer Shell，MSVC 19.44 默认 `/MDd` 运行库，CTest **155/155**。此前误用 x86 Host 工具链时，系统缺少 x86 Debug CRT 里的 `VCRUNTIME140_THREADSD.dll`，运行返回 `0xc0000135`。尝试把 x64 Debug CRT 放入 x86 搜索路径会返回 `0xc000007b`。未改系统运行库和源码包。修正为 x64 工具链后默认 `/MDd` 的空目录测试通过。
+
+使用 xPack ARM GCC 13.3.1 从该解包源码构建清单登记的 10 个发布预设，Debug/Release 与双板配置 **10/10**。产生 10 个 ELF、10 个 MAP 和 10 个 HEX。对每份 ELF 独立重导 HEX 并计算 SHA-256，均与构建 HEX 一致。`firmware_evidence.py inspect` 返回的板卡身份和 HEX SHA 与索引相符，十份 ARM 构建日志无 warning/error。产物表、构建日志和外置证据索引见证据包 `2026-12-02-develop-ec2c37f-source-package/`。
+
+该记录证明 `ec2c37f` 的源码包在当前 Windows 环境可复建，不代表更晚的 PR 候选已集成或硬件功能通过。Board C/DM-MC02 当前通信与 Robot 现场验收仍 **NOT TESTED**，Issue #18 的 MC02 Flash 写入继续 **BLOCKED**。

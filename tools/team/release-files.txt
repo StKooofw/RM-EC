@@ -505,4 +505,5 @@ tools/team/test_can_silent_audit.py
 tools/team/test_rs485_p4_audit.py
 tools/team/test_system_core_gate.py
 tools/team/test_firmware_evidence.py
+tools/team/test_release.py
 tools/team/toolchain.json

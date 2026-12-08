@@ -12,6 +12,22 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 - #112 合入 `8786826ad93a66386ac2961d998c6acd3ab43684`，合并 Actions 33/33。增加诊断输出、计数饱和及时间戳回绕回归。 [PR #112](https://github.com/StKooofw/RM-EC/pull/112) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48090093639)
 - #69 的 `eef61a82673244203a583e897e5400669794a9db` 已获独立技术复审 APPROVE。与当前 `develop` 的冲突集中在路线图和历史台账，采用现行记录并保留 [PR #69](https://github.com/StKooofw/RM-EC/pull/69) 的审查记录。#73 → #74 → #104 继续按祖先顺序处理。此候选现场验收待执行。
 
+## 2026-12-08 集成批次
+
+| 集成内容 | `develop` 合并提交 | 合并后 Actions |
+|---|---|---|
+| #69 DJI 分组适配 | `70c41a56b6e7c501c242e35fd0c04cf84797928f` | [33/33](https://github.com/StKooofw/RM-EC/actions/runs/48091318621) |
+| #73 Robot CAN 启动恢复与任务创建回滚 | `26a41217e02eb095fdeb458e96f3b82a1b1a1ed7` | [33/33](https://github.com/StKooofw/RM-EC/actions/runs/48092520014) |
+| #74 Robot CAN 运行恢复 | `2916fcee3518a00b3a45dddd431877bde57708e1` | [33/33](https://github.com/StKooofw/RM-EC/actions/runs/48093642912) |
+| #104 Robot 周期超时后撤销输出并重新核验输入 | `d66deb79edc7d560b69f075e4456239a607982a8` | [33/33](https://github.com/StKooofw/RM-EC/actions/runs/48094760372) |
+| #78 BMI088 启动与 SPI 所有权 | `31ffb6defdc07df81743973e824df829f1c04881` | [33/33，第二次运行](https://github.com/StKooofw/RM-EC/actions/runs/48095253524/attempts/2) |
+| #79 BMI088 先确认释放，再恢复采样 | `fe8ee82d45c1095799441d2a5be05653cd20f87d` | [33/33](https://github.com/StKooofw/RM-EC/actions/runs/48096914393) |
+| #80 由应用回调装配 Robot 和 BMI088 | `6e1b87e48002dd3f69294a5feec7fa159a704e94` | [33/33](https://github.com/StKooofw/RM-EC/actions/runs/48098301915) |
+| #81 Robot 消费 IMU 样本 | `db7371cd1109c1c599e36e178a796334e6204022` | [35/35](https://github.com/StKooofw/RM-EC/actions/runs/48099558429) |
+| #83 四个 Robot/BMI088 隔离配置 | `49168f3046f71c1c2a9b82b4c5c220ae3118b1d0` | [目标分支运行](https://github.com/StKooofw/RM-EC/actions/runs/48101188949) |
+
+上述 Robot 与 BMI088 候选的线侧或整机实测仍待验。#83 提供 #72 的混合镜像配方所需配置。#84 继续基于 #72，合入前重新核对源码包差集和复建结果。
+
 ## 2026-12-08 路线校正与 L6 审计
 
 ### 独立应用与系统候选
