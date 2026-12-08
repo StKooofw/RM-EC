@@ -12,12 +12,42 @@ from system_core_gate import (
     is_platform_peripheral_backend,
     reject_reverse_symbol_dependencies,
     runtime_sources,
+    verify_custom_runtime_dependencies,
     verify_entry_address_binding,
     verify_layer_objects,
 )
 
 
 class LayerDependencyTests(unittest.TestCase):
+    def test_custom_runtime_cannot_include_an_external_application_header(self):
+        root = Path.cwd().resolve()
+        runtime = root / "platform" / "runtime.c"
+        app = root.parent / "custom_app" / "application.c"
+        args = SimpleNamespace(
+            board="board_c", build=root / "out", source=root,
+            arm_bin=root / "toolchain" / "bin", application_source=app,
+        )
+        deps = (
+            "runtime.obj: #deps 3 (VALID)\n"
+            f"    {runtime}\n"
+            "    ../components/system/rmec_system.h\n"
+            f"    {args.arm_bin.parent / 'include/stdint.h'}\n"
+        )
+        policy = {"runtime_includes": {"board_c": ["platform", "components/system"]}}
+        with patch("system_core_gate.POLICY", policy):
+            verify_custom_runtime_dependencies(args, deps, {"file": str(runtime)})
+            for forbidden in (app.with_name("custom_contract.h"), app):
+                with self.subTest(forbidden=forbidden), self.assertRaisesRegex(
+                    ContractError, "outside approved roots"
+                ):
+                    verify_custom_runtime_dependencies(
+                        args, deps + f"    {forbidden}\n", {"file": str(runtime)}
+                    )
+            with self.assertRaisesRegex(ContractError, "Missing Ninja dependencies"):
+                verify_custom_runtime_dependencies(
+                    args, deps.replace("(VALID)", "(STALE)"), {"file": str(runtime)}
+                )
+
     def test_external_application_must_be_a_link_input(self):
         source = Path.cwd() / "framework"
         build = source / "out"

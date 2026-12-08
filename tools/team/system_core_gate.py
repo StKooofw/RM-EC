@@ -82,6 +82,24 @@ def application_compile_record(args, db, graph):
     )
 
 
+def verify_custom_runtime_dependencies(args, depfile, runtime_record):
+    lines = depfile.splitlines()
+    dependencies = {
+        (args.build / line.strip()).resolve() for line in lines[1:] if line.startswith("    ")
+    }
+    if not lines or not lines[0].endswith(" (VALID)") or real(runtime_record["file"]) not in dependencies:
+        raise ContractError("Missing Ninja dependencies for the custom application runtime")
+
+    roots = [(args.source / root).resolve() for root in POLICY["runtime_includes"][args.board]]
+    roots.append(args.arm_bin.parent)
+    forbidden = sorted(
+        path for path in dependencies
+        if path == args.application_source or not any(path.is_relative_to(root) for root in roots)
+    )
+    if forbidden:
+        raise ContractError(f"Runtime depfile includes files outside approved roots: {forbidden}")
+
+
 def verify_archive_member(args, archive, item, symbol, policy, sources):
     source = policy["source"]
     compiled = exactly_one(
@@ -857,6 +875,7 @@ def gate(args):
     if "RMEC_CUSTOM_APPLICATION" in effective:
         if args.application_source is None:
             raise ContractError("Custom application profile requires an application source")
+        verify_custom_runtime_dependencies(args, depfile, runtime_record)
         application_record = application_compile_record(args, db, graph)
         if application_record not in l6:
             l6.append(application_record)
