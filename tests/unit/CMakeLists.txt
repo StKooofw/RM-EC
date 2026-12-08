@@ -189,6 +189,13 @@ foreach(suite IN ITEMS lifecycle validation transaction limits deadline recovery
     set_tests_properties(rmec_i2c_${suite} PROPERTIES TIMEOUT 5)
 endforeach()
 
+add_executable(rmec_board_c_i2c_test stm32f407_i2c_test.c
+    "${f407_firmware}/stm32f407_i2c.c")
+target_include_directories(rmec_board_c_i2c_test PRIVATE board_c_i2c_mock "${f407_firmware}")
+target_link_libraries(rmec_board_c_i2c_test PRIVATE rmec_i2c)
+add_test(NAME rmec_board_c_i2c_pending_stop COMMAND rmec_board_c_i2c_test)
+set_tests_properties(rmec_board_c_i2c_pending_stop PROPERTIES TIMEOUT 5)
+
 add_subdirectory("${PROJECT_SOURCE_DIR}/components/vl53l0x" "${PROJECT_BINARY_DIR}/components/vl53l0x")
 add_executable(rmec_vl53l0x_test rmec_vl53l0x_test.c)
 target_link_libraries(rmec_vl53l0x_test PRIVATE rmec_vl53l0x)
@@ -240,6 +247,7 @@ target_include_directories(rmec_chassis_test PRIVATE "${PROJECT_SOURCE_DIR}/appl
     "${PROJECT_SOURCE_DIR}/application/can_bench" "${PROJECT_SOURCE_DIR}/components/dji_motor"
     "${PROJECT_SOURCE_DIR}/components/can" "${PROJECT_SOURCE_DIR}/components/system"
     "${PROJECT_SOURCE_DIR}/middleware/message_center")
+target_link_libraries(rmec_chassis_test PRIVATE rmec_dbus)
 add_test(NAME rmec_robot_command_chassis COMMAND rmec_chassis_test)
 set_tests_properties(rmec_robot_command_chassis PROPERTIES TIMEOUT 5)
 
@@ -281,15 +289,22 @@ add_executable(rmec_robot_supervision_integration_test rmec_robot_supervision_in
     "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_supervision.c"
-    "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c")
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c"
+    "${PROJECT_SOURCE_DIR}/components/can/rmec_can_instance.c")
 target_include_directories(rmec_robot_supervision_integration_test PRIVATE uart_board_c
     "${PROJECT_SOURCE_DIR}/application/chassis" "${PROJECT_SOURCE_DIR}/middleware/message_center"
     "${PROJECT_SOURCE_DIR}/components/uart")
 target_compile_definitions(rmec_robot_supervision_integration_test PRIVATE RMEC_ASSEMBLY_HOST)
 target_link_libraries(rmec_robot_supervision_integration_test PRIVATE rmec_motor_supervision
     rmec_middleware rmec_dji_motor rmec_dbus rmec_referee rmec_motor rmec_system_core)
+if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(rmec_robot_supervision_integration_test PRIVATE /experimental:c11atomics)
+endif()
 foreach(scenario IN ITEMS standard fresh deadline wrap-fresh wrap rx-fault silent observation-only
-    output-overrun active-overrun early-overrun wrap-overrun finish-overrun)
+    output-overrun active-overrun early-overrun wrap-overrun finish-overrun stack-probe-overrun
+    start-retry start-fatal start-busy runtime-recovery runtime-silent runtime-tx-fault
+    runtime-restart-timeout runtime-unconfirmed-zero late-remote-timeout late-remote-timeout-rx-overrun
+    late-referee-state-timeout late-referee-power-timeout can-service-rx-overrun create-retry)
     add_test(NAME rmec_robot_supervision_cycle_${scenario}
         COMMAND rmec_robot_supervision_integration_test ${scenario})
     set_tests_properties(rmec_robot_supervision_cycle_${scenario} PROPERTIES TIMEOUT 5)
@@ -352,6 +367,14 @@ add_test(NAME rmec_custom_motor_backend COMMAND rmec_custom_motor_test)
 
 add_executable(rmec_imu_test rmec_imu_test.c)
 target_link_libraries(rmec_imu_test PRIVATE rmec_bmi088)
+add_executable(rmec_wheeled_imu_test rmec_wheeled_imu_test.c)
+target_include_directories(rmec_wheeled_imu_test PRIVATE topic_rtos_mock)
+target_link_libraries(rmec_wheeled_imu_test PRIVATE rmec_bmi088 rmec_algorithms rmec_middleware)
+if(NOT MSVC)
+    target_link_libraries(rmec_wheeled_imu_test PRIVATE m)
+endif()
+add_test(NAME rmec_wheeled_imu_observer COMMAND rmec_wheeled_imu_test)
+set_tests_properties(rmec_wheeled_imu_observer PROPERTIES TIMEOUT 5)
 add_test(NAME rmec_imu_mount_freshness COMMAND rmec_imu_test)
 
 add_executable(rmec_motor_supervision_test rmec_motor_supervision_test.c
@@ -380,9 +403,13 @@ target_compile_definitions(rmec_m3508_position_test PRIVATE RMEC_M3508_POSITION)
 target_link_libraries(rmec_m3508_position_test PRIVATE rmec_motor rmec_dji_motor)
 add_test(NAME rmec_m3508_position_one_shot COMMAND rmec_m3508_position_test)
 
-add_executable(rmec_robot_tx_test rmec_robot_tx_test.c)
+add_executable(rmec_robot_tx_test rmec_robot_tx_test.c
+    "${PROJECT_SOURCE_DIR}/components/can/rmec_can_instance.c")
 target_include_directories(rmec_robot_tx_test PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis"
     "${PROJECT_SOURCE_DIR}/components/can" "${PROJECT_SOURCE_DIR}/components/system")
+if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(rmec_robot_tx_test PRIVATE /experimental:c11atomics)
+endif()
 add_test(NAME rmec_robot_tx_freshness COMMAND rmec_robot_tx_test)
 
 add_executable(rmec_dm_motor_test rmec_dm_motor_test.c)
