@@ -9,4 +9,6 @@
 5. 以 `robots/wheeled/` 为装配参照，复用应用源码。先在 Host 测纯协议、超时、回绕、断流和重复初始化。再为目标板构建 Debug 和 Release，查看 ELF、MAP 与 HEX 覆盖的 Flash 范围，确认正常应用入口实际链接使用新端口。
 6. 用独立、可恢复的候选验证引脚、真实对端和错误恢复。按 `rmec-flash-readback` 技能记录探针、目标身份、保护、写前备份、候选读回和正常镜像恢复。分别登记 Host、ARM 和实板证据。
 
+从零创建 RTOS 应用时，可复制[双板应用模板](../../robots/starter/README.md)，用 `RMEC_APPLICATION_SOURCE` 指定自己的装配源码和独立构建目录。
+
 设备合同及调用例分布在 [模块目录](../modules/maturity.md)、[CAN](../modules/can_bench.md)、[ADC 与 RS485](../modules/adc_rs485.md)、[BMI088](../modules/bmi088.md)、[达妙电机](../modules/dm_motor.md) 和 [整机装配](../../robots/wheeled/README.md)。
