@@ -32,18 +32,6 @@
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
 | 6 交付 | 进行中 | 系统候选 `bf87d69` 的干净源码离线复建通过 Host 183/183、ARM 38/38。源码、配置及镜像摘要见[交接台账](../development/project-status.md)。正式发布仍需锁定 `develop` 候选，完成双板实板和团队换手。 |
 
-## 双板验收证据与当前候选
-
-| 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
-|---|---|---|
-| 调试与备份 | Board C 的 COM11 Horco 取得 `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。MC02 Horco 历史复读匹配普通固件 | 2026-12-08 Horco S0/S1 双读和双盘归档 PASS。新镜像写入按 Issue #18 对本次目标、线束、保护状态、完整扇区备份、恢复件与写后核验逐项审查 |
-| 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 当前双板 Robot 候选 **NOT TESTED**，MC02 新镜像实测依赖 #18 |
-| Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
-| Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | 当前双板 CAN 和 MC02 P4 RS485 候选 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
-| Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |
-
-现场证据按[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md)收集，限制及继续推进范围见[阻塞记录](../development/BLOCKERS.md)。各步骤完成后更新[能力矩阵](capability-matrix.md)、[差距分析](architecture-gap-analysis.md)和[执行日志](execution-log.md)。其他板卡在获得目标和板级原始资料后按相同流程接入。
-
 ## 2026-12-08 Robot Application Framework 交付盘点
 
 本盘点绑定远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，以及尚未集成的 PR #113 `cd5b6acaab7774ca9b86f975bfd5dcb8ba535ecf`、PR #114 `167be207186da77e8356553711f09246f344faf5`。两个 head 的 push 和 PR Actions 均成功，独立技术复审均为 **APPROVE**，团队正式批准待取得。外置双任务 Topic/Daemon 应用已通过双板 Debug/Release 软件验证，实际运行与换手仍待验。 [系统组合证据](../development/project-status.md#独立应用与系统候选)
@@ -60,3 +48,15 @@
 | 跨 MCU 与机器人复用 | starter 和轮式应用是不同消费者；同一 starter 源码为 F407/H723 分别配置构建。 | 软件复用证据已有。跨板现场运行与队员独立新建、修改应用仍待验。第二种完整车型业务不作为通用框架的验收前置条件。 |
 
 当前 L6 可标记为入口、静态任务、轮式装配和 Topic 消费 **IMPLEMENTED**；对应 Host/ARM、配置门禁和构建 **SOFTWARE VERIFIED**；PR #113/#114 的上述 head 均 **INDEPENDENTLY REVIEWED**；两项 PR 均未 **INTEGRATED**；当前参考应用和 starter 的实物联验 **HARDWARE VERIFICATION PENDING**；尚未 **RELEASED**。实现和职责细节见[六层架构](overview.md)与[轮式参考应用](../../robots/wheeled/README.md)。
+
+## 双板验收证据与当前候选
+
+| 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
+|---|---|---|
+| 调试与备份 | Board C 的 COM11 Horco 取得 `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。MC02 Horco 历史复读匹配普通固件 | 2026-12-08 Horco S0/S1 双读和双盘归档 PASS。新镜像写入按 Issue #18 对本次目标、线束、保护状态、完整扇区备份、恢复件与写后核验逐项审查 |
+| 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 当前双板 Robot 候选 **NOT TESTED**，MC02 新镜像实测依赖 #18 |
+| Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
+| Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | 当前双板 CAN 和 MC02 P4 RS485 候选 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
+| Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |
+
+现场证据按[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md)收集，限制及继续推进范围见[阻塞记录](../development/BLOCKERS.md)。各步骤完成后更新[能力矩阵](capability-matrix.md)、[差距分析](architecture-gap-analysis.md)和[执行日志](execution-log.md)。其他板卡在获得目标和板级原始资料后按相同流程接入。
