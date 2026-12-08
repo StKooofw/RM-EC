@@ -44,9 +44,9 @@ USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 
 
 ### 双板 Topic 与 INFRA 诊断现场包 · `01a1978`
 
-`RM-EC-topic-infra-field-01a1978.zip` 固定 `develop` `01a1978367ce81c7ccb0a09f992f5c2c37302441`。包内 78 项，SHA-256 `6a63e3fd5a6aed5404ba0dbd5cca364e6bffc67ee58b2298af553b4841cb1767`。两板 Topic 与 INFRA 各有 Debug/Release 镜像，共八套 ARM 构建，HEX 均与配对 ELF 重导一致。包内含 `firmware.csv`、实际 Flash 范围、符号地址、预链接与链接后检查及构建日志。在 D、E 两盘的 `topic-infra-01a1978/` 留存逐字节一致副本。 [同 SHA Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48147770679)
+`RM-EC-topic-infra-field-01a1978-r2.zip` 固定 `develop` `01a1978367ce81c7ccb0a09f992f5c2c37302441`。包内 82 项，SHA-256 `efca63f01ba7e7ddb37cf8299fe2ed2d4e480ef4e604590b46e145ca4209d3be`。两板 Topic 与 INFRA 各有 Debug/Release 镜像，共八套 ARM 构建，HEX 均与配对 ELF 重导一致。包内含 `firmware.csv`、实际 Flash 范围、符号地址、预链接与链接后检查及构建日志。在 D、E 两盘的 `topic-infra-01a1978/` 留存逐字节一致副本。 [同 SHA Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48147770679)
 
-`TOPIC.md` 的试次仅需板卡与 Horco，核对两路通知、过期及恢复和 RAM 日志。`INFRA.md` 的试次另需 UART 接收链路，核对故障汇总、丢弃与恢复顺序。两项当前均为 **HARDWARE VERIFICATION PENDING**；既有 Board C Topic PASS 限原镜像。DM-MC02 候选写入按 Issue #18 逐次准入。
+`TOPIC.md` 的试次仅需板卡与 Horco，核对两路通知、过期及恢复和 RAM 日志。四份 Topic ELF 的合成采样均通过，Release 脚本按核对过的符号布局读取。`INFRA.md` 的试次另需 UART 接收链路，核对故障汇总、丢弃与恢复顺序。两项当前均为 **HARDWARE VERIFICATION PENDING**；既有 Board C Topic PASS 限原镜像。DM-MC02 候选写入按 Issue #18 逐次准入。
 
 ### 现场包补充件
 
