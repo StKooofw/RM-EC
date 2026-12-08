@@ -15,6 +15,8 @@ ARM = ('f407-bmi088-debug', 'dmmc02-bmi088-debug', 'f407-robot-debug', 'dmmc02-r
        'f407-robot-release', 'dmmc02-robot-release', 'f407-rtos-release', 'dmmc02-rtos-release',
        'f407-can-bench-debug', 'dmmc02-can-bench-debug')
 
+STANDARD_PRESETS = ('host-debug', *ARM)
+
 MIXED = 'robot-bmi088'
 MIXED_PROFILES = (
     ('board_c', 'f407', 'RMEC_BOARD_C_RTOS'),
@@ -192,7 +194,7 @@ def pack(output, version, robot_bmi088=False, commit=None):
         toolchain = files['tools/team/toolchain.json']
     manifest = {'version': version, 'git_base': head, 'source': source,
                 'toolchain': json.loads(toolchain),
-                'presets': ['host-debug', *ARM], 'sha256': {k: sha(v) for k,v in files.items()}}
+                'presets': list(STANDARD_PRESETS), 'sha256': {k: sha(v) for k,v in files.items()}}
     if robot_bmi088:
         profiles = json.loads(files['tools/team/system-core-profiles.json'])
         manifest.update(recipe=MIXED, arm_variants=mixed_variants(profiles))
@@ -229,6 +231,8 @@ def verify(package, rebuild, host_only=False, check_commit=None):
                 raise ValueError(f'source files differ from Git commit {head}')
             if manifest.get('toolchain') != json.loads(files['tools/team/toolchain.json']):
                 raise ValueError(f'toolchain metadata differs from Git commit {head}')
+            if manifest.get('presets') != list(STANDARD_PRESETS):
+                raise ValueError('standard presets do not match the release build recipe')
             print(f'verified Git commit {head}', flush=True)
         variants = []
         if 'recipe' in manifest or 'arm_variants' in manifest:
@@ -242,11 +246,10 @@ def verify(package, rebuild, host_only=False, check_commit=None):
             return
         rebuild.mkdir(parents=True)
         archive.extractall(rebuild)
-    presets = ('host-debug',)
+    presets = STANDARD_PRESETS[:1] if host_only else STANDARD_PRESETS
     if not host_only:
         for dependency in ('board-c-deps', 'dmmc02-deps', 'dmmc02-freertos'):
             run('cmake', '-P', f'tools/setup/{dependency}.cmake', cwd=rebuild)
-        presets += ARM
     for preset in presets:
         run('cmake','--preset',preset,cwd=rebuild)
         run('cmake','--build','--preset',preset,'--parallel','2',cwd=rebuild)
