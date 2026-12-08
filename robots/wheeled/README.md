@@ -4,6 +4,10 @@
 
 正式应用另有 `f407-robot-release` 和 `dmmc02-robot-release`。产物分别为 `rmec_board_c_rtos_robot.elf` 和 `rmec_dmmc02_rtos_robot.elf`，对应目录同时生成 MAP 和 HEX。板端 RTOS 调用 `rmec_wheeled_robot_create_task`，由装配把板级输入端口和整机参数交给 `rmec_robot_create_task`。
 
+控制任务在调度器运行后独占 CAN 实例。`rmec_robot_can_status` 报告控制器启动或恢复结果，`rmec_robot_can_generation` 记录成功启动的代次，`rmec_robot_can_last_fault` 保留最近观测到的实例故障。初次启动超时且已确认隔离时按 100 ms 退避重试。资源占用、其他硬件初始化错误及配置错误保持停用。CAN 和反馈监督就绪后启动 UART 输入。
+
+运行期控制器故障撤销使能并清除反馈的有效边界。任务按至少 100 ms 间隔尝试恢复。成功隔离后取走旧发送终态，再释放并用同一实例重新认领和启动。FIFO 溢出按接收重同步处理。主动模式下，每个配置的发送组须取得该代次安全帧的控制器终态和总线 ACK。恢复输出还需可信空 FIFO 边界后的新反馈、有效输入和新的显式使能。实板状态为 **HARDWARE VERIFICATION PENDING**。
+
 | 用途 | Board C | DM-MC02 |
 |---|---|---|
 | DBUS | USART3 PC11 AF7，100000 8E1 | UART5 PD2 AF8，100000 8E2 |
@@ -13,7 +17,7 @@ DM-MC02 的裁判对端使用 921600 时，执行 `cmake --preset dmmc02-robot-r
 
 DBUS 使用末字节接收时标，裁判使用 CRC 尾字节接收时标，两者都来自 ISR 的 HAL 毫秒时钟。裁判接收错误或队列溢出会清空积压并报告断流，控制任务丢弃半帧并将两种裁判状态置离线。可观察 `rmec_referee_rx_dropped`、`rmec_referee_rx_high_water`、`rmec_referee_rx_gaps`、`rmec_robot_input_stats` 和 `rmec_robot_tasks`。目前软件台架允许每轮最多取 384 字节，实际持续吞吐、调度抖动与 ISR 对时标的影响仍需量测。
 
-DBUS 使用 UART IDLE 对齐 18 字节原始帧，坏帧和 UART 错误会丢弃。之前的附加 CRC 邮箱继续用于 `*-chassis-debug`。Board C 参考配置采用 `UART_WORDLENGTH_8B` 加偶校验，示例选择 9 位寄存器字长以容纳八位数据和校验，实物帧格式须复核。裁判解析支持跃鹿固定参考的 13 字节 0x0201 与 16 字节 0x0202，并验证头 CRC8 与整帧 CRC16。任一数据超过 500 ms、裁判关闭输出或有效功率上限为零，底盘撤销使能。有效时按实测功率与缓冲能量同比衰减电流命令。该算法的实际功率约束与响应待台架标定。
+DBUS 使用 UART IDLE 对齐 18 字节原始帧，坏帧和 UART 错误会丢弃。同一轮收到有效的遥控撤销帧时，底盘当轮撤销使能。后续使能帧可以更新遥控数据，恢复输出仍需新的显式使能。之前的附加 CRC 邮箱继续用于 `*-chassis-debug`。Board C 参考配置采用 `UART_WORDLENGTH_8B` 加偶校验，示例选择 9 位寄存器字长以容纳八位数据和校验，实物帧格式须复核。裁判解析支持跃鹿固定参考的 13 字节 0x0201 与 16 字节 0x0202，并验证头 CRC8 与整帧 CRC16。任一数据超过 500 ms、裁判关闭输出或有效功率上限为零，底盘撤销使能。有效时按实测功率与缓冲能量同比衰减电流命令。该算法的实际功率约束与响应待台架标定。
 
 DJI 反馈字段提取适配自 HNUYueLuRM/basic_framework `c1394f37123a36f58a02cf3ddc60db69725bbd35`，MIT 许可见组件目录。GM6020 提供旧版电压组帧和反馈解码接口。GM6020 的独立发送台架及型号协议实测待完成。传感器继续使用已有 BMI088、IST8310 和外接 VL53L0X 路径。实际底盘尺寸、轴向、接线、裁判协议版本、掉线与限功率效果待现场核验。
 
@@ -21,4 +25,4 @@ DJI 反馈字段提取适配自 HNUYueLuRM/basic_framework `c1394f37123a36f58a02
 
 ## 装配选项
 
-正式 preset 使用 `robots/wheeled/assembly.c` 的台架配置。轮序为左前、右前、左后、右后。用独立构建目录配置 `-DRMEC_ROBOT_FIXTURE=ON` 可启用第二套合成验收夹具。夹具使用 ID `7, 2, 5, 4`、方向 `− + + −`、80 mm 半径、210 mm 半轴距、190 mm 半轮距和 12:1 减速比。夹具仅供软件验收，实际接线与实物尺寸应从装配记录取得。跨组装配按成功入队交替调度 `0x200` 和 `0x1FF`。默认镜像静默监听。
+正式 preset 使用 `robots/wheeled/assembly.c` 的台架配置。轮序为左前、右前、左后、右后。用独立构建目录配置 `-DRMEC_ROBOT_FIXTURE=ON` 可启用第二套合成验收夹具。夹具使用 ID `7, 2, 5, 4`、方向 `− + + −`、80 mm 半径、210 mm 半轴距、190 mm 半轮距和 12:1 减速比。实际接线与实物尺寸应从装配记录取得。跨组装配在上个票据终态取回后轮转 `0x200` 和 `0x1FF`，每组发送确认时限为 20 ms。默认镜像静默监听。

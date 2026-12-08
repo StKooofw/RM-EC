@@ -30,6 +30,6 @@ Board C 的原厂上游为 RoboMaster `Development-Board-C-Examples`。需要复
 
 ## 调试与 Flash
 
-常规读写、Verify、Reset、Halt/Resume、调试、UART/GPIO/SPI 实板验证及恢复默认采用 Horco CMSIS-DAP FW 2.1.0、项目 OpenOCD 配置和 250 kHz。保持默认接线，只有 Horco 问题可复现且备用工具能提供新增证据时才考虑 ST-LINK。日常开发遵循既有备份、擦除范围与恢复规则。异常调查按专项门禁升级取证。 [DM-MC02 工作流](../../../docs/development/dmmc02_debug_workflow.md) · [Flash 专用技能](../rmec-flash-readback/SKILL.md)
+常规读写、Verify、Reset、Halt/Resume、调试、UART/GPIO/SPI 实板验证及恢复默认采用 Horco CMSIS-DAP FW 2.1.0、项目 OpenOCD 配置和 250 kHz。适用于现有及后续板卡。Horco 不可用、操作不兼容或需要备用链路时使用 ST-LINK 并记录原因。新板速率按目标验证。日常开发遵循既有备份、擦除范围与恢复规则。异常调查按专项门禁升级取证。 [DM-MC02 工作流](../../../docs/development/dmmc02_debug_workflow.md) · [Flash 专用技能](../rmec-flash-readback/SKILL.md)
 
 已明确授权的常规实板操作按当前阶段范围和门禁执行，沿用该授权。

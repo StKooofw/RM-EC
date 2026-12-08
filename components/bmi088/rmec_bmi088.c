@@ -1,4 +1,4 @@
-#include "rmec_bmi088.h"
+#include "rmec_bmi088_binding.h"
 
 #include <string.h>
 
@@ -79,10 +79,7 @@ static rmec_status_t configure(const rmec_bmi088_binding_t *binding, bool accel)
 
 rmec_status_t rmec_bmi088_init(rmec_bmi088_t *sensor, const rmec_bmi088_binding_t *binding)
 {
-    if (sensor == NULL || binding == NULL || binding->transfer == NULL ||
-        binding->select_accel == NULL || binding->select_gyro == NULL ||
-        binding->select_accel == binding->select_gyro ||
-        binding->time == NULL || binding->time->delay_ms == NULL) {
+    if (sensor == NULL || !rmec_bmi088_binding_valid(binding)) {
         return RMEC_ERROR_INVALID_PARAM;
     }
     if (sensor->binding != NULL) {
