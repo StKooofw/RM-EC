@@ -43,3 +43,20 @@
 | Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |
 
 现场证据按[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md)收集，限制及继续推进范围见[阻塞记录](../development/BLOCKERS.md)。各步骤完成后更新[能力矩阵](capability-matrix.md)、[差距分析](architecture-gap-analysis.md)和[执行日志](execution-log.md)。其他板卡在获得目标和板级原始资料后按相同流程接入。
+
+## 2026-12-08 Robot Application Framework 交付盘点
+
+本盘点绑定远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，以及尚未集成的 PR #113 `cd5b6acaab7774ca9b86f975bfd5dcb8ba535ecf`、PR #114 `a5e0db041ecfb4db7244ae917b79ba2460c1c756`。两个 PR 的 push 和 PR Actions 均对准确 head 成功。当前 GitHub 正式 Review 记录未见。PR #113 的独立技术审查仍在进行，未批准之前不升级审查状态。
+
+| L6 能力 | 当前代码和实际消费者 | 状态与缺口 |
+|---|---|---|
+| 应用入口与生命周期 | `components/system/rmec_system.h` 的 `rmec_system_application_t` 以回调描述应用任务创建；两板 RTOS 入口向 System Core 交付应用描述符。PR #114 的 `robots/starter/application.c` 提供独立入口。 | **IMPLEMENTED**。starter 与默认 RTOS 应用配置有 Host/ARM 证据。两板 starter 实际启动仍 **HARDWARE VERIFICATION PENDING**。 |
+| Robot Configuration | `robots/wheeled/assembly.c` 注入板级 CAN、UART/DBUS 端口及轮式应用参数。PR #114 允许通过 `RMEC_APPLICATION_SOURCE` 选择独立应用，并使用隔离构建目录。 | 轮式配置和双板构建已验证。模板说明如何选择公开组件、配置设备并构建；队员独立换手尚未完成。 |
+| 公共组件装配 | 轮式应用使用 DBUS、裁判、DJI Motor、Motor Supervision 和控制接口。BMI088 示例是另一独立应用消费者。 | 多个软件消费者与双板构建已存在。当前版本的实物输入及设备联验仍待完成。 |
+| Tasks 与周期 | Robot 与 starter 分别由应用回调创建静态 FreeRTOS 任务。starter 每 100 ms 发布并读取 Topic 消息。 | Host/ARM 和 GDB 启动参数验证已有记录。starter 板端周期观察及队员调试待验。 |
+| 应用 State 与 Safety | System Core 管理平台初始化、板卡就绪、Ready、Running、Error。轮式应用独立管理使能、输入时效、电机监督和故障恢复。 | 系统生命周期和参考应用安全逻辑已实现。通用层未提供独立的整机 State/Safety facade。先按公开服务和应用组合保持边界，遇到真实多消费者需求后再扩展，不增加无消费者的包装接口。 |
+| Message/Event 与 Diagnostics | 轮式应用使用 Topic、Daemon、Logger、Motor Supervision；starter 消费 Topic；INFRA 诊断有独立运行时与 Host 回归。 | Topic、诊断的生产消费者已验证。独立 Event API 与 L6 组合的完整合同仍须对照原稿进一步确认。 |
+| 模板与开发工作流 | PR #114 的 `robots/starter/README.md` 记录复制应用源、设置 `RMEC_APPLICATION_SOURCE`、选择板卡 preset、隔离构建和观察运行 tick。 | 模板构建、配置负例、descriptor 绑定门禁及干净源码重建有软件证据。实际板端启动、独立开发者操作回执尚未取得。 |
+| 跨 MCU 与机器人复用 | starter 和轮式应用是不同消费者；同一 starter 源码为 F407/H723 分别配置构建。 | 软件复用证据已有。跨板现场运行与队员独立新建、修改应用仍待验。第二种完整车型业务不作为通用框架的验收前置条件。 |
+
+当前 L6 可标记为入口、静态任务、轮式装配和 Topic 消费 **IMPLEMENTED**；对应 Host/ARM、配置门禁和构建 **SOFTWARE VERIFIED**；独立审查以 PR #113/#114 准确 head 的报告为准；两项 PR 均未 **INTEGRATED**；当前参考应用和 starter 的实物联验 **HARDWARE VERIFICATION PENDING**；尚未 **RELEASED**。实现和职责细节见[六层架构](overview.md)与[轮式参考应用](../../robots/wheeled/README.md)。

@@ -4,6 +4,12 @@
 
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写入、擦除等破坏性 Flash 操作，并按每次操作核验条件。现有镜像的非破坏性运行、通信、外设与状态采集，Board C 实板工作，以及不依赖该写入的软件开发和集成继续推进。#14–#16 的真实对端项目按各自缺少的现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 
+## 2026-12-08 路线校正与 L6 审计
+
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，develop 比 main 多 255 个提交。最新开放 PR 清单共 51 项，依赖、stacked base、当前 head Actions 和正式 GitHub review 状态见[PR 依赖表](pr-dependencies.md#2026-12-08-当前远端核验)。PR #108 的 push workflow `47901009601` 为 `startup_failure`，其 PR workflow `47900938428` success；#77 review endpoint 本轮无法核实。其余 review endpoint 未返回正式 APPROVED/CHANGES_REQUESTED。PR #71 当前 head 在本次台账更新前为 `ef39337c613a30ae8657a37650da8aed27fbb2fb`，base `develop`，该 SHA 的 push/PR Actions 成功，PR 保持 OPEN。
+
+L6 代码盘点及 `IMPLEMENTED`、`SOFTWARE VERIFIED`、`INDEPENDENTLY REVIEWED`、`INTEGRATED`、`HARDWARE VERIFIED`、`RELEASED` 状态见[路线图的 L6 验收盘点](../architecture/roadmap.md#2026-12-08-robot-application-framework-交付盘点)。当前公开源码已有 System Core 应用描述符、双板独立 starter、轮式装配和 Topic/Daemon/Logger/Motor Supervision 的实际消费者；其软件证据分属不同 SHA，PR #113/#114 尚未进入 develop，板端启动与队员换手待验。轮式 Robot 是参考应用，具体车型业务由机器人应用开发者实现。
+
 ## 2026-12-08 系统验证与交接（UTC+08:00）
 
 轮式应用超预算恢复 [PR #111](https://github.com/StKooofw/RM-EC/pull/111) 的 `f3e43e8fc3e17b3123a62936a2e5a01c2fa4e2d4` 已独立复审并进入系统验证提交 `569a1de8e8659df1c87167096ba29caf9a359743`。当轮超预算后失效 DBUS、裁判状态与功率数据，下一轮按既有截止时标丢弃积压。旧实现复现四项失败，修复后超预算专项 8/8、Host 183/183、双板 ARM 6/6，六份 HEX 与 ELF 重导一致。当前候选实板待验，正式 `develop` 合入待依赖收敛和团队非作者审阅。 [组合 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47989604366)

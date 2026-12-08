@@ -1,5 +1,13 @@
 # RM-EC 执行日志
 
+## 2026-12-08 路线与 L6 执行校正
+
+远端基线 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`、`main` `93ec76f6d7b449d34475d98623d6636725d0ed80`。develop 比 main 多 255 个提交。GitHub 返回 51 个开放 PR。逐项核对 PR head/base、Actions 和正式 review 后，确认当前积压来自大量 develop 直连 PR 与 BMI088、CAN/Robot、源码包 stacked 链同时开放。PR #108 push workflow 启动失败但 PR workflow 成功；#77 正式 review endpoint 本轮无法核验。其余 review endpoint 未返回正式 APPROVED/CHANGES_REQUESTED。完整分组与安全集成原则见[PR 依赖快照](../development/pr-dependencies.md#2026-12-08-当前远端核验)。
+
+六层核对以 `develop` 源码为准。L1 F407/H723 启动与链接已有构建和历史板端证据；L2 有 System Core 生命周期、FreeRTOS、静态任务和时基；L3 两板 BSP/HAL 接口存在，外设线侧按各验收项待测；L4 Motor、BMI088、DBUS、Referee 等有真实软件消费者；L5 算法、Topic、Daemon、Diagnostics 和 Supervision 有 Host/ARM 回归及应用调用；L6 已有双板轮式参考应用，PR #113 定义框架/应用责任，PR #114 增加双板自定义应用 starter。#113/#114 的 Actions 各自对当前 head 成功，但尚未合并。本次路线图新增 L6 按层状态盘点及其证据边界。当前 starter 的实际双板启动、不同板上外设组合运行及队员独立换手仍 **HARDWARE VERIFICATION PENDING**。
+
+Issue #18 现行原文采用 Horco 单工具逐次写入准入。2026-12-08 的 MC02 S0/S1 两次完整只读和双盘归档已 PASS，3.29 V 与执行器断开已有记录。新镜像写入仍需对具体候选核对目标、线束、保护、涉写扇区备份和恢复载荷。此局部 Flash 操作门禁不限制现有镜像非破坏性验证、Board C 实测或无关软件工作。
+
 ## 2026-11-28 基线
 
 - 基线在 `out/architecture-audit-20261128-203805/`，包含 355 个项目文件的快照、SHA-256、Git 状态和 83 份历史报告索引。
