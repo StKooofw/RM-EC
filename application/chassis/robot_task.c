@@ -6,6 +6,9 @@
 #include "robot_supervision.h"
 #include "robot_tx.h"
 #include "task.h"
+#ifdef RMEC_BMI088_EXAMPLE
+#include "wheeled_imu.h"
+#endif
 static const rmec_robot_ports_t *io;
 static bool monitor_only;
 static rmec_robot_control_t robot;
@@ -133,6 +136,9 @@ static void run(void *argument) {
   for (;;) {
     const uint32_t now = rmec_time_now_ms(io->time);
     (void)rmec_task_start(&rmec_robot_tasks, 0, now);
+#ifdef RMEC_BMI088_EXAMPLE
+    rmec_wheeled_imu_observe(io->time);
+#endif
     const uint32_t elapsed = now - previous;
     previous = now;
     const bool gap = elapsed >= RMEC_ROBOT_FEEDBACK_TIMEOUT_MS;
