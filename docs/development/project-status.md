@@ -6,6 +6,12 @@
 
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写入、擦除等破坏性 Flash 操作，并按每次操作核验条件。现有镜像的非破坏性运行、通信、外设与状态采集，Board C 实板工作，以及不依赖该写入的软件开发和集成继续推进。#14–#16 的真实对端项目按各自缺少的现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 
+## `develop` 集成核验
+
+- #92 合入 `7dbef644a0adcb1976cff1f634e32513e21fb670`，合并 Actions 33/33。Board C I2C 地址 NACK 后恢复有既有 Debug/Release 镜像的实板证据。强制 RCC 复位和仲裁丢失仍为 Host 证据。 [PR #92](https://github.com/StKooofw/RM-EC/pull/92) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48089661259)
+- #112 合入 `8786826ad93a66386ac2961d998c6acd3ab43684`，合并 Actions 33/33。增加诊断输出、计数饱和及时间戳回绕回归。 [PR #112](https://github.com/StKooofw/RM-EC/pull/112) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48090093639)
+- #69 的 `eef61a82673244203a583e897e5400669794a9db` 已获独立技术复审 APPROVE。与当前 `develop` 的冲突集中在路线图和历史台账，采用现行记录并保留 [PR #69](https://github.com/StKooofw/RM-EC/pull/69) 的审查记录。#73 → #74 → #104 继续按祖先顺序处理。此候选现场验收待执行。
+
 ## 2026-12-08 路线校正与 L6 审计
 
 ### 独立应用与系统候选

@@ -27,7 +27,7 @@
 |---|---|---|
 | 1 双板应用入口 | 软件 PASS，已集成 | 两板 Robot Debug/Release、入口、默认静默与启动门禁通过。正式实板行为仍需按 #14–#16 证据验收。 |
 | 2 两板启动与通信 | 软件 PASS，实板 PARTIAL | CAN、异步 UART、V1 兼容和 MC02 RS485 候选均已集成。真实对端、持续通信、错误及恢复仍 NOT TESTED。 |
-| 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。其余外设按真实消费者继续验证。 |
+| 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。PR #69 将轮式 DJI 分组协议移至 L4，组合验证与集成状态见[项目台账](../development/project-status.md#develop-集成核验)。其余外设按真实消费者继续验证。 |
 | 4 外设剩余覆盖 | 部分软件 PASS | SPI2 DMA、I2C、ADC、PWM 等有实现和专项回归。具体物理信号、DMA 线侧数据与定时资源仍分项验收。 |
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
 | 6 交付 | 进行中 | 系统候选 `bf87d69` 的干净源码离线复建通过 Host 183/183、ARM 38/38。源码、配置及镜像摘要见[交接台账](../development/project-status.md)。正式发布仍需锁定 `develop` 候选，完成双板实板和团队换手。 |
