@@ -156,12 +156,14 @@ For a source candidate that includes the isolated Robot + BMI088 profiles, add `
 
 任务登记表为固定八槽，支持周期、事件、后台三类。正常机器人入口登记控制周期并采集运行时间、栈余量及超预算数。跨任务消息包装用 FreeRTOS 临界区保护拷贝，通知位仅提示读取最新值。每个消费者保留自己的游标，通知可能合并。
 
-诊断台架的 UART 在六列故障记录之外发送 `drop`、`recover`、`timeout` 三种行。两种累计计数可合并到最新值，恢复保留最近一次待发记录。用 `python tools/team/engineering.py timeline capture.txt --html timeline.html` 生成可离线打开的时间线。运行 `tools/team/check-increment.ps1` 对选定增量执行 clang-format 和 Clang 静态分析。 [模块成熟度](docs/modules/maturity.md)
+诊断台架的 UART 在六列故障记录之外发送 `drop`、`recover`、`timeout` 三种行。两种累计计数可合并到最新值，恢复保留最近一次待发记录。用 `python tools/team/engineering.py timeline capture.txt --html timeline.html` 生成可离线打开的时间线。HTML 输出使用新文件路径，以保留原始采集和已有报告。运行 `tools/team/check-increment.ps1` 对选定增量执行 clang-format 和 Clang 静态分析。 [模块成熟度](docs/modules/maturity.md)
 
 ### RTOS 任务占用与机器人诊断导出
 
 常规 RTOS 镜像默认启用 `RMEC_CPU_PROFILE`。Bootstrap 每约 1 秒从 FreeRTOS 任务表采样，包括 Idle 和当前镜像启用的任务。`rmec_cpu_profile` 最多容纳 16 项。`permille` 是该任务两次累计周期差除以同窗 DWT 总周期差后乘 1000、向下取整。`UINT32_MAX` 代表首窗、新任务、空窗或不一致的窗口。DWT 32 位差值扩展为 64 位累计值，相邻取样必须短于一次硬件计数回绕。中断时间可能归到被中断的任务。
 
-暂停目标后，在 GDB 执行 `source tools/debug/robot-diagnostics.gdb`。`rmec-task-profile` 导出任务名、占用和栈余量。正式机器人用 `rmec-robot-log` 导出最近 16 条诊断文本，可交给 `engineering.py timeline`。默认诊断经 SWD 内存读取，不使用 DBUS 或裁判串口。可在 `robot.log` 检查离线和恢复状态转换。
+暂停目标后，在 GDB 执行固件同版本的 `source tools/debug/robot-diagnostics.gdb`。`rmec-task-profile` 导出任务名、占用和栈余量。正式机器人用 `rmec-robot-log` 按写入顺序导出最近 16 条完整记录，可交给 `engineering.py timeline`。收到 `Robot log write in progress` 时，恢复运行后重新暂停并导出。保留条数或记录长度超出缓冲区容量时，导出命令报告原因并跳过整次输出。诊断经 SWD 内存读取，可在 `robot.log` 检查离线和恢复状态转换。
+
+使用具有调试类型的 Robot ELF，在控制周期之间暂停并运行 `rmec-robot-link-log`。该命令按写入顺序导出 `robot.log` 的最近链路转换。来源 `0` 是遥控，`1–8` 是 CAN 电机 ID，`9` 是裁判状态，`10` 是裁判功率。`engineering.py timeline` 可将这些记录转成带在线状态和板端时标的事件。保留同次暂停的原始输出，并用外部采样核对实际停机时序。
 
 ADC 和 RS485 的独立候选、资源所有权及验证范围见 [ADC、TIM 与 RS485](docs/modules/adc_rs485.md)。工作区快照的 `git_base` 表示起点提交。采用 `--commit` 的源码包由所选提交、版本和归档 SHA-256 共同标识。正式 tag 由团队发布流程创建。
