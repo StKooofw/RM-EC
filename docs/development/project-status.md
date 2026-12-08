@@ -10,7 +10,7 @@
 
 现行离线交接包 `RM-EC-team-handoff-bf87d69.zip` 固定系统提交 `bf87d69e5589dbc743627ce60c1d6260b8831a1c`，SHA-256 `1af11931fbef57eed060d5293c850c2541fd3e57b00b105ab221efbb2090ed13`。本机从空目录复建用时 465.23 秒，Host 183/183、ARM 38/38，全部 HEX 匹配原参考值。双盘副本、114 个产物摘要及四项完整性负控均通过独立技术复核。包内 `TEAM-RECEIPT.md` 供未参与实现的队员记录首次构建、完整复建、独立修改、诊断与恢复。当前待取得队员实际回执与双板实测。 [交接 PR #84](https://github.com/StKooofw/RM-EC/pull/84) · [系统 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47970661884)
 
-2026-12-08 MC02 只读 S0 复核：Horco `0340448332`、H723 ID `0x10016483`。当前两次整扇区读取及与 12 月 6 日同路径归档均逐字节一致。S0 SHA-256 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`。PWR_CSR1 已读为 `0x00004000`，但现场电压、测点和执行器隔离仍未实测确认。Flash 写入保持 **BLOCKED**。 [归档记录](HARDWARE_ACCEPTANCE.md#2026-12-08-mc02-horco-只读-s0-复核)
+2026-12-08 MC02 S0/S1 只读归档工作包 **PASS**。现场报告 SWD VTref 对 GND 为 3.29 V，执行器已物理断开。四份整扇区读回匹配可信归档，两盘证据包经完整性核验。候选烧录与运行 **NOT TESTED**，写入准入由仍开放的 Issue #18 跟踪。 [归档记录](HARDWARE_ACCEPTANCE.md#2026-12-08-mc02-s0-和-s1-只读归档)
 
 系统验证提交 `0a0f2ebc3367d8406fdcc113e4bde2e073dca64a` 已纳入复审通过的 Robot/BMI088 现场索引。组合 Actions 37/37。正式 `develop` 为 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。 [现场索引 PR #71](https://github.com/StKooofw/RM-EC/pull/71) · [组合 Actions](https://github.com/StKooofw/RM-EC/actions/runs/47963609991)
 
