@@ -229,6 +229,16 @@ jobs:
           cmake --preset ${{ matrix.preset }} @boardOptions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset ${{ matrix.preset }} --parallel 2
+      - name: Build an application outside the framework checkout
+        if: ${{ matrix.application == true }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-application.c'
+          Copy-Item -LiteralPath robots/starter/application.c -Destination $source
+          $build = 'out/build/external-application'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Check Robot BMI088 composition
         if: ${{ matrix.robot_bmi088 == true }}
         shell: pwsh

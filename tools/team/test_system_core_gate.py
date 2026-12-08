@@ -8,8 +8,11 @@ from unittest.mock import patch
 
 from system_core_gate import (
     ContractError,
+    application_compile_record,
     is_platform_peripheral_backend,
     reject_reverse_symbol_dependencies,
+    runtime_sources,
+    verify_custom_runtime_dependencies,
     verify_diagnostic_entry_relocations,
     verify_layer_objects,
     verify_mixed_startup_argument,
@@ -18,6 +21,53 @@ from system_core_gate import (
 
 
 class LayerDependencyTests(unittest.TestCase):
+    def test_custom_runtime_cannot_include_an_external_application_header(self):
+        root = Path.cwd().resolve()
+        runtime = root / "platform" / "runtime.c"
+        app = root.parent / "custom_app" / "application.c"
+        args = SimpleNamespace(
+            board="board_c", build=root / "out", source=root,
+            arm_bin=root / "toolchain" / "bin", application_source=app,
+        )
+        deps = (
+            "runtime.obj: #deps 3 (VALID)\n"
+            f"    {runtime}\n"
+            "    ../components/system/rmec_system.h\n"
+            f"    {args.arm_bin.parent / 'include/stdint.h'}\n"
+        )
+        policy = {"runtime_includes": {"board_c": ["platform", "components/system"]}}
+        with patch("system_core_gate.POLICY", policy):
+            verify_custom_runtime_dependencies(args, deps, {"file": str(runtime)})
+            for forbidden in (app.with_name("custom_contract.h"), app):
+                with self.subTest(forbidden=forbidden), self.assertRaisesRegex(
+                    ContractError, "outside approved roots"
+                ):
+                    verify_custom_runtime_dependencies(
+                        args, deps + f"    {forbidden}\n", {"file": str(runtime)}
+                    )
+            with self.assertRaisesRegex(ContractError, "Missing Ninja dependencies"):
+                verify_custom_runtime_dependencies(
+                    args, deps.replace("(VALID)", "(STALE)"), {"file": str(runtime)}
+                )
+
+    def test_external_application_must_be_a_link_input(self):
+        source = Path.cwd() / "framework"
+        build = source / "out"
+        application = source.parent / "independent" / "application.c"
+        external = {"file": str(application), "directory": str(build), "output": "app.obj"}
+        internal = {"file": str(source / "runtime.c"), "directory": str(build), "output": "core.obj"}
+        args = SimpleNamespace(build=build, application_source=application)
+        graph = "image.elf:\n  input: LINK\n    core.obj\n    app.obj\n  outputs:\n"
+        with patch("system_core_gate.SOURCE", source):
+            self.assertEqual(runtime_sources([external, internal], build), {
+                (build / "app.obj").resolve(): application.as_posix(),
+                (build / "core.obj").resolve(): "runtime.c",
+            })
+        self.assertIs(application_compile_record(args, [internal, external], graph), external)
+        for edge in ("    other.obj", "    || app.obj"):
+            with self.subTest(edge=edge), self.assertRaisesRegex(ContractError, "linked compile record"):
+                application_compile_record(args, [internal, external], graph.replace("    app.obj", edge))
+
     def test_platform_backend_filter_excludes_runtime_and_non_c_files(self):
         self.assertTrue(
             is_platform_peripheral_backend(
