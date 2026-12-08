@@ -101,6 +101,12 @@ HEX 地址范围与涉写扇区：
 
 Codex 负责准备并复核以上测试步骤与候选文件。用户按包执行现场接线、烧录和仪器采集后，将原始文件及记录交回。Codex 负责整理证据和异常分析。硬件结论须由独立审查者复核。软件验证通过但未有现场证据的项目标记 **HARDWARE VERIFICATION PENDING**，不得记录为实板 PASS。
 
+## Issue #15 单帧物理 ACK 对账工具
+
+`codex/can-active-tx-audit` 从 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 增加 active TX 线侧证据核验。command 3 的序号默认维持 0，台架可在每次命令前写入独一序号，生成可将该次 `tx_last_ticket`、CAN 线侧帧、ACK 槽和唯一对端接收关联的证据。离线 Host 与双板编译结果记录在对应 Issue/PR 交付中。
+
+CAN 现场仍 **HARDWARE VERIFICATION PENDING**。需使用隔离且无执行器的总线，一次只启用指定 ACK 对端。原始分析仪采样须能复核每次 TX 尝试和其 ACK 槽。另保存对端实际 RX 原始记录与板端同一试次的稳定双快照。应用层消费不从链路 ACK 推断。独立有线探针安全门禁只约束 MC02 Flash，新候选写入按 #18 继续 **BLOCKED**。
+
 | Issue / 工作流 | 当前状态与前置条件 | 执行步骤与判定 |
 | --- | --- | --- |
 | [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | **HARDWARE VERIFICATION PENDING**。Board C Horco 身份和只读已核验。真实 DBUS、裁判对端和采样链路尚未接入。MC02 可用现有镜像做非破坏性验证；写新 UART 候选时按 #18 逐次核验具体镜像与扇区条件。 | 锁定下文登记的 UART RX 专用候选。Board C 新路径 Sector 0/1 各两份全量读回及当前候选预期见下文。每次写入前按双板流程核对备份、恢复和目标状态。记录真实输入、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |

@@ -123,6 +123,10 @@ UART、CAN、P4 补充件与实测条件见[现场索引](HARDWARE_ACCEPTANCE.md
 
 UART/CAN/P4、Robot 故障恢复及 Robot＋BMI088 三份现场包绑定 `6b239a8`。双板外部通信、实际停机及姿态精度均为 **HARDWARE VERIFICATION PENDING**。MC02 首次新镜像写入仍待记录实测电压、测点和执行器隔离。完整车型工作包还需实际车型物料、连接、机构与负载参数，以确定云台、发射机构、视觉通信和功率管理的验收对象。 [现场入口](HARDWARE_ACCEPTANCE.md#可用现场包) · [车型工作包](../architecture/implementation-plan.md#交付与起点) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
+## 2026-12-03 Issue #15 物理 ACK 单帧软件证据工具
+
+从 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 单独开发 CAN command 3 唯一试次序号和物理 ACK 后处理对账。此工作包只增强验收工具，不修改 CAN 公共组件或板级驱动。Host CTest 与双板 Debug 镜像完成回归，工程 Python 审计与原有静默 CAN 审计各自记录。Board C、DM-MC02 真实 ACK 槽和 peer RX 尚 **NOT TESTED**，按 [现场验收卡](../architecture/ra04-can-bench-validation.md#命令-3-单帧发送ack-槽和对端接收对账)准备物理采证。Issue #18 MC02 Flash 写入继续 **BLOCKED**。
+
 ## 2026-12-02 远端状态历史快照
 
 以下为当时的 GitHub 远端核验记录。当前交付查阅[系统验证与交付入口](#2026-12-06-系统验证与交付入口utc0800)，阶段映射查阅[实施路线](../architecture/roadmap.md#五阶段与六项交付映射)，现行 MC02 Flash 准入查阅 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。

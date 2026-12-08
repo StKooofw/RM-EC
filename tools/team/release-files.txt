@@ -503,9 +503,11 @@ tools/team/system_core_gate.py
 tools/team/system_core_gate_support.py
 tools/team/system_core_profiles.py
 tools/team/test_engineering.py
+tools/team/can_active_tx_audit.py
 tools/team/can_silent_audit.py
 tools/team/imu_field_audit.py
 tools/team/rs485_p4_audit.py
+tools/team/test_can_active_tx_audit.py
 tools/team/test_can_silent_audit.py
 tools/team/test_rs485_p4_audit.py
 tools/team/test_system_core_gate.py
