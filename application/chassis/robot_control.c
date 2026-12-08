@@ -1,6 +1,7 @@
 #include "robot_control.h"
 #include "rmec_dbus.h"
 #include "rmec_motor_dji.h"
+#include <math.h>
 
 enum { REMOTE = 0, REFEREE_STATUS = 9, REFEREE_POWER = 10, MOTOR_TIMEOUT = 50 };
 
@@ -9,7 +10,11 @@ bool rmec_robot_init(rmec_robot_control_t *robot, const rmec_robot_config_t *con
     *robot = (rmec_robot_control_t){0};
     robot->config = config;
     robot->topic = (rmec_topic_t){.storage = &robot->storage, .size = sizeof robot->storage};
-    if (!(config->radius > 0 && config->reduction > 0 && config->half_length > 0 && config->half_width > 0)) {
+    if (!(isfinite(config->radius) && config->radius > 0.0f &&
+          isfinite(config->reduction) && config->reduction > 0.0f &&
+          isfinite(config->half_length) && config->half_length > 0.0f &&
+          isfinite(config->half_width) && config->half_width > 0.0f &&
+          isfinite(config->forward_scale) && isfinite(config->left_scale) && isfinite(config->yaw_scale))) {
         return false;
     }
     rmec_dji_group_device_t devices[4];
@@ -221,8 +226,12 @@ bool rmec_robot_control_step(rmec_robot_control_t *robot, uint32_t now, uint32_t
         armed &= motor->online;
     }
     for (unsigned int i = 0; i < 4; ++i) { robot->target_rpm[i] = 0; }
-    if (command_valid) { rmec_chassis_mix_geometry(&robot->command, robot->config->radius, robot->config->half_length,
-                                  robot->config->half_width, robot->config->reduction, robot->target_rpm); }
+    if (command_valid &&
+        !rmec_chassis_mix_geometry_checked(&robot->command, robot->config->radius, robot->config->half_length,
+                                          robot->config->half_width, robot->config->reduction, robot->target_rpm)) {
+        robot->inhibit = true;
+        armed = false;
+    }
     bool command_failed = false;
     for (unsigned int i = 0; i < 4; ++i) {
         const rmec_wheel_config_t *wheel = &robot->config->wheels[i];

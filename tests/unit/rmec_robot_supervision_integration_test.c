@@ -3,6 +3,7 @@
 #include "rmec_diagnostics.h"
 #include "robot_ports.h"
 #include "task.h"
+#include <float.h>
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,6 +34,7 @@ static unsigned int cycle, clock_reads, rx_cursor, sent_count, cancel_count;
 static unsigned int can_starts, startup_delays, input_starts;
 static uint32_t offset;
 static bool silent, expires, hardware_error, pending_nonzero;
+static bool kinematics_overflow;
 static bool observation_only;
 static bool fail_task_create;
 static unsigned int task_create_calls;
@@ -75,7 +77,7 @@ static bool output_overrun(void) {
 
 static bool inhibits_at_boundary(void) {
   return expires || late_input != NO_INPUT_TIMEOUT || hardware_error ||
-         output_overrun() || inject_service_overrun;
+         output_overrun() || inject_service_overrun || kinematics_overflow;
 }
 
 static bool zero_frame(const rmec_can_frame_t *frame) {
@@ -394,13 +396,19 @@ static void delay(uint32_t ms) {
       CHECK(rmec_robot_can_last_fault == RMEC_CAN_RX_OVERRUN);
     }
     for (unsigned int wheel = 0; wheel < 4; ++wheel) {
-      CHECK(observed_robot->wheel_motor[wheel].online == (late_input != NO_INPUT_TIMEOUT));
+      CHECK(observed_robot->wheel_motor[wheel].online == (late_input != NO_INPUT_TIMEOUT || kinematics_overflow));
       CHECK(!observed_robot->wheel_motor[wheel].enabled);
       CHECK(observed_robot->motors.requests[wheel] == 0);
+      if (kinematics_overflow) {
+        CHECK(observed_robot->target_rpm[wheel] == 0);
+      }
     }
   }
   if (hardware_error && (cycle == 11U || cycle == 12U)) {
     CHECK(!observed_robot->wheel_motor[0].online);
+  }
+  if (kinematics_overflow && cycle == boundary + 1U) {
+    CHECK(rmec_robot_arm == 0U);
   }
   CHECK(inhibits_at_boundary() || overrun_case == FINISH_OVERRUN ||
         cycle != boundary || silent || rmec_robot_arm == 1U);
@@ -531,7 +539,14 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot,
         robot->motors.watchdogs[wheel].state = RMEC_LINK_OFFLINE;
     }
   }
-  if (cycle == 0U || ((hardware_error || late_input != NO_INPUT_TIMEOUT) &&
+  if (kinematics_overflow && cycle == boundary) {
+    CHECK(rmec_robot_arm == 1U && pending_nonzero);
+    rmec_robot_command_t command = robot->storage;
+    command.forward_m_s = FLT_MAX;
+    command.received_ms = stamp;
+    rmec_topic_publish(&robot->topic, &command, stamp);
+  }
+  if (cycle == 0U || ((hardware_error || kinematics_overflow || late_input != NO_INPUT_TIMEOUT) &&
                       cycle == boundary + 1U) ||
       (overrun_case != NO_OVERRUN && cycle == boundary + 2U) ||
       (inject_service_overrun && cycle == boundary + 2U) ||
@@ -574,6 +589,7 @@ int main(int argc, char **argv) {
   silent = strcmp(argv[1], "silent") == 0;
   expires = strcmp(argv[1], "deadline") == 0 || strcmp(argv[1], "wrap") == 0;
   hardware_error = strcmp(argv[1], "rx-fault") == 0;
+  kinematics_overflow = strcmp(argv[1], "kinematics-overflow") == 0;
   observation_only = strcmp(argv[1], "observation-only") == 0;
   recover_can_start = strcmp(argv[1], "start-retry") == 0;
   fault_during_tx = strcmp(argv[1], "runtime-tx-fault") == 0;
