@@ -255,12 +255,38 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build $release --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $debug = "out/build/$env:RMEC_CHASSIS_PRESET"
+          $activeDebug = "$debug-active"
+          $activeRelease = "$release-active"
+          $activeBuilds = [ordered]@{ $activeDebug = 'Debug'; $activeRelease = 'Release' }
+          foreach ($build in $activeBuilds.Keys) {
+            cmake --preset $env:RMEC_CHASSIS_PRESET -B $build "-DCMAKE_BUILD_TYPE=$($activeBuilds[$build])" -DRMEC_CAN_BENCH_ACTIVE=ON
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $build --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           $nm = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-nm.exe'
           $objcopy = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-objcopy.exe'
-          foreach ($build in "out/build/$env:RMEC_CHASSIS_PRESET", $release) {
+          foreach ($build in $debug, $release, $activeDebug, $activeRelease) {
             $images = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter "rmec_$($env:RMEC_CHASSIS_BOARD)_rtos_can_bench.elf")
             if ($images.Count -ne 1) { throw "Expected one chassis ELF in $build" }
             $elf = $images[0].FullName
+            $registration = @(Import-Csv -LiteralPath "$build/system-core-registration.tsv" -Delimiter "`t" -ErrorAction Stop)
+            $config = if ($build -in $release, $activeRelease) { 'Release' } else { 'Debug' }
+            $active = $build -in $activeDebug, $activeRelease
+            if ($registration.Count -ne 1 -or $registration[0].mode -cne 'isolated' -or
+                $registration[0].board -cne $env:RMEC_CHASSIS_BOARD -or $registration[0].config -cne $config -or
+                $registration[0].target -cne $images[0].BaseName -or $registration[0].profile -cnotmatch '^sc-[0-9a-f]{12}$' -or
+                (($registration[0].effective -split ';') -ccontains 'RMEC_CAN_BENCH_ACTIVE') -ne $active) {
+              throw "Expected isolated chassis runtime registration in $build"
+            }
+            $profile = $registration[0].profile
+            foreach ($stage in 'prelink', 'postlink') {
+              $report = Get-Content -LiteralPath "$build/system-core-gate/$profile-$stage.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+              if ($report.profile -cne $profile -or $report.stage -cne $stage -or $report.target -cne $images[0].BaseName) {
+                throw "Unexpected chassis System Core $stage evidence in $build"
+              }
+            }
             $symbols = & $nm --defined-only $elf
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             foreach ($symbol in 'rmec_dbus_decode', 'rmec_chassis_ingest', 'rmec_chassis_ingest_dbus') {
