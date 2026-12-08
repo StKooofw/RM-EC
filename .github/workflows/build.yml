@@ -221,6 +221,13 @@ jobs:
           $image = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter '*_bmi088_example_robot.elf')
           $runtime = @(Get-ChildItem -LiteralPath $build -Recurse -File -Include 'board_c_rtos.c.obj','dmmc02_rtos.c.obj')
           if ($image.Count -ne 1 -or $runtime.Count -ne 1) { throw 'Expected one combined image and runtime object' }
+          $profile = if ('${{ matrix.preset }}' -eq 'f407-robot-release') { 'sc-260787355b03' } else { 'sc-021bd91f6727' }
+          foreach ($stage in 'prelink', 'postlink') {
+            $record = Get-Content -LiteralPath "$build/system-core-gate/$profile-$stage.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+            if ($record.profile -ne $profile -or $record.stage -ne $stage -or $record.target -ne $image[0].BaseName) {
+              throw "Unexpected mixed Robot BMI088 $stage gate result"
+            }
+          }
           $nm = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-nm.exe'
           $imports = & $nm -u $runtime[0].FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

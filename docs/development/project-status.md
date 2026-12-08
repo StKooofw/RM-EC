@@ -347,6 +347,10 @@ PR #33（Issue #17）`6747e2aece033c60f522e1cf48c391f451e96491` 基于 #7 `9cfd0
 
 `codex/wheeled-imu-observer` 以双板组合装配候选为基线。使用生产采样入口发布带代次的 IMU Topic，双板轮式 Robot 消费并在实际周期输出只读倾角状态。超时和断点触发重建，物理精度与运行预算待双板现场测量。实板 **HARDWARE VERIFICATION PENDING**。MC02 写入受 #18 门禁约束。
 
+### Robot 与 BMI088 组合镜像的 System Core 门禁（Issue #17）
+
+Board C 与 DM-MC02 的四个 Robot＋BMI088 Debug/Release 配置进入 System Core 链接前后统一门禁。组合镜像由应用回调创建两项任务，独立 BMI088 镜像继续通过诊断回调装配。检查从镜像入口到应用描述和回调的重定位链，以及 L2、BSP、Platform 依赖、实际链接输入和 ELF。实板仍为 **HARDWARE VERIFICATION PENDING**，MC02 Flash #18 **BLOCKED**。
+
 ### 轮式 Robot 监督及 UART V1 回归修复
 
 #39 恢复 DM-MC02 裸机 UART V1 的 Debug/Release 配置，保留同步与异步端口所有权互斥。合并至 `3fe3ac2f4a6c57c1de550130a2a2e017febb2af3`，源码包 Host 127/127，发布 ARM 10/10，六种 UART V1 兼容镜像通过。 [合并 Actions 12/12](https://github.com/StKooofw/RM-EC/actions/runs/46605049712)
