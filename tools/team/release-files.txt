@@ -329,6 +329,8 @@ README.md
 reference/.gitignore
 reference/README.md
 robots/README.md
+robots/starter/application.c
+robots/starter/README.md
 robots/wheeled/assembly.c
 robots/wheeled/assembly.h
 robots/wheeled/bench.inc
@@ -362,6 +364,7 @@ tests/hardware/README.md
 tests/hardware/rmec_m3508_bench.h
 tests/unit/board_c_io_mock/stm32f4xx.h
 tests/unit/board_c_io_mock/stm32f4xx_hal.h
+tests/unit/board_c_i2c_mock/stm32f407xx.h
 tests/unit/board_c_spi_mock/stm32f4xx_hal.h
 tests/unit/board_c_spi_mock/stm32f4xx.h
 tests/unit/can_filter_mock/can_hal_mock.h
@@ -456,6 +459,7 @@ tests/unit/robot_serial_mock/stm32f4xx_hal.h
 tests/unit/robot_serial_mock/stm32h7xx_hal.h
 tests/unit/rs485_mock/stm32h7xx_hal.h
 tests/unit/stm32f407_rgb_pwm_test.c
+tests/unit/stm32f407_i2c_test.c
 tests/unit/stm32f407_spi_test.c
 tests/unit/stm32h7_gpio_test.c
 tests/unit/stm32h7_i2c_test.c

@@ -14,7 +14,7 @@
 | ADC | `rmec_adc.h`、两板 ADC 后端与 `RMEC_ADC_BENCH` 的 `rmec_adc_observe` | 换算、MC02 ADC12 资源清理、真实观察入口超时重试和外部占用 | ADC1 观察入口在启动超时后重试一次。Host 验证 ADC12 释放再获取、模拟引脚初始化和双通道采样。实板 PC4/PA5 **NOT TESTED** | 观察入口单次启动。PF10、温度通道和 VREFINT 有历史采样，物理标定待验 |
 | Classic CAN | `rmec_can.h`、`rmec_can_rx.h` 与 `rmec_can_instance.h`，两板实例后端 | 过滤、溢出、bus-off 检测、批次时效、应用组帧和台架故障后积压丢弃 | FDCAN1 经典帧接入 Robot/台架/静默监听，三个入口共用接收时效合同。外部收发待验 | CAN1 接入相同消费者。历史静默内环回 128/128、外部 5067 帧及 C620 台架收发 |
 | RS485 | `rmec_rs485_port.h`、`rmec_rs485_rx.h`、`rmec_rs485_async.h`、MC02 USART2 后端及板级绑定 | V1/异步 claim 互斥、TXE/TC 超时回滚、字节预算与断流恢复 | BSP 持有 P4 绑定及 V1 端口，V1 与异步实例共享 USART2 资源。异步只收／应答工装已集成，默认只收。方向、周转和对端 **NOT TESTED** | 无内建端口 |
-| Motor | `rmec_motor.h`、`rmec_dji_motor.h`、`rmec_dm_motor.h` 和自定义后端示例 | 能力、反馈和量程、控制组帧及独立 Motor Supervision | 轮式 Robot 已接入 DJI 电机反馈监督，保持默认静默。线侧取消、周期和栈余量待验 | 同一监督链路及默认静默。历史 C620/M3508 测试另见执行日志，当前候选待验 |
+| Motor | `rmec_motor.h`、`rmec_dji_motor.h`、`rmec_dm_motor.h` 和自定义后端示例 | 轴能力、反馈、量程、DJI 组适配与安全帧、通用 Motor Supervision | Robot 通过 L4 DJI 组适配路由反馈并编码控制/安全帧。实现提交 Host 155/155、双板 Robot ARM Debug/Release 及 921600 Release 5/5、PR Actions 29/29，独立审查 APPROVE；PR #69 尚未集成。线侧取消、周期和栈余量待验 | 同一 Robot 和 DJI 组适配源码，Debug/Release 构建通过。DM-MC02 实板当前固件及 #18 写入准入均 **NOT TESTED / BLOCKED** |
 | IMU、磁力计、距离 | `rmec_imu.h`、`rmec_bmi088.h`、`rmec_ist8310.h`、`rmec_vl53l0x.h` | 协议、轴向/时效、故障恢复 | BMI088 两板共用，Phase 14 实测。VL53L0X I2C2 历史 10 轮启停与近远对照 | BMI088 历史实测，后续 IMU 连续窗口。IST8310 历史实测 |
 | 输入协议与算法 | `rmec_dbus.h`、`rmec_referee.h`、PID/Filter/CRC 头文件 | CRC、断流、积压、回绕、控制计算 | Robot 消费 DBUS 和 Referee，921600 构建。真实 UART 对端待验 | 同一解析和算法。真实 UART 对端待验 |
 | 服务与诊断 | `rmec_services.h`、`rmec_task_registry.h`、`rmec_diagnostics.h`、消息与 RTOS 通知 | 多订阅、失联、静态服务、诊断与计数饱和 | Robot 与 RTOS 中链接。新版应用负载待验 | Robot 与 RTOS 中链接。历史调度负载、通知恢复等独立候选实测 |

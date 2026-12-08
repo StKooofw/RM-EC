@@ -111,7 +111,8 @@ rmec_status_t rmec_can_instance_deinit(rmec_can_instance_t *instance);
 rmec_status_t rmec_can_instance_submit(rmec_can_instance_t *instance, const rmec_can_frame_t *frame,
                                       uint32_t now_ms, uint32_t wait_ms, rmec_can_ticket_t *ticket);
 rmec_status_t rmec_can_instance_service(rmec_can_instance_t *instance, uint32_t now_ms);
-/* OK acknowledges the cancel request. Take the terminal result to learn its outcome. */
+/* RX overrun does not delay cancellation of a live ticket. OK acknowledges the
+ * cancel request. Take the terminal result to learn its outcome. */
 rmec_status_t rmec_can_instance_cancel(rmec_can_instance_t *instance, rmec_can_ticket_t ticket, uint32_t now_ms);
 rmec_status_t rmec_can_instance_take_tx(rmec_can_instance_t *instance, rmec_can_tx_result_t *result);
 /* BUSY means empty. During RX resync, NOT_INITIALIZED means a frame was discarded
