@@ -16,27 +16,33 @@ python tools/debug/firmware_evidence.py inspect dmmc02 <candidate.hex>
 
 2026-11-28 的 Board C Robot 两种构建均涉及 Sector 0 和 1，MC02 两种构建均在 Sector 0 内。该批次的写前读回和恢复预期覆盖 Sector 0 和 1。后续 Board C 镜像须以当前 HEX 确定覆盖范围，在两个独立会话中完整读取每个涉写扇区，分别核对写后预期与恢复预期。本轮在 C 板实际验证了 Debug／Release 下载、整扇区读回、静默运行和普通固件恢复。Sector 1 含大量既有数据，恢复使用交叉复核的完整快照。 [板端验收记录](../architecture/execution-log.md#c-板链路恢复与当前固件验收--2026-11-28)
 
+Board C 候选覆盖 S0–S2 时，可用仓库的 `board_c_images.py` 生成三个完整写后预期与恢复件。S0/S1 的归档和两轮读回按原分组传入，S2 通过 `--sector2` 传入同批可信归档及两份当次完整读回。输出的 `images.json` 记录地址、长度和摘要。
+
+```powershell
+python tests/diagnostics/ra03g/board_c_images.py candidate.hex `
+    archive-s0.bin archive-s1.bin read-a-s0.bin read-a-s1.bin read-b-s0.bin read-b-s1.bin `
+    --sector2 archive-s2.bin read-a-s2.bin read-b-s2.bin --output out/board-c-preflight
+```
+
 ## 身份、备份、下载与恢复
 
-用支持相应 ST-LINK 或 CMSIS-DAP 驱动的 xPack OpenOCD。对同一目标仅接一只探针。Board C 当前使用 Horco，ST-LINK 属于历史链路。Board C 只读前先核实实物线束、目标供电和执行器隔离，并将对应的 USB 探针序列号显式传给 OpenOCD。擦除、写入或恢复 Board C Sector 1 前，须确认完整原始扇区归档和已核对的恢复预期，保全扇区内的既有数据。
+两板默认使用 Horco 和支持 CMSIS-DAP 的 xPack OpenOCD。对同一目标仅接一只探针。用 ST-LINK 作备用时，记录原因和实际接线。只读前先核实目标板、实物线束、目标供电和执行器隔离，并将对应的 USB 探针序列号显式传给 OpenOCD。擦除、写入或恢复 Board C Sector 1 前，须确认完整原始扇区归档和已核对的恢复预期，保全扇区内的既有数据。
 
-**DM-MC02 的 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 约束新镜像写入、Flash 擦除和其他破坏性 Flash 操作。** 当前运行的历史固件可通过日常 Horco 链路执行非破坏性运行、通信、外设测试及状态采集。核对目标身份、接线与供电后，可只读检查保护状态和整扇区内容。根据现有镜像与匹配 ELF 选择可观测的用例。Board C 按自身备份、写入范围和恢复流程验证。
+DM-MC02 按 Issue #18 的 Horco 单工具流程执行。写前用同一 Horco 分别启动两次只读进程，完整采集每个涉写扇区，核对可信现有镜像及扇区尾部，保存原始数据、日志和 SHA-256。两次采集共用物理链路，证据覆盖读回复现性。锁定设备外的恢复载荷、范围和整扇区预期。出现身份、保护状态、链路或内容差异时停止并保存证据。候选写入按 Issue #18 的当前状态和当次准入要求执行。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
 
-#18 的独立路径复核等待可用的独立有线探针、实物 SWD 线束和供电实测。条件齐备后，通过两次独立会话采集完整受涉扇区，核对可信基线、实际尾部和恢复载荷。Horco 同路径复读归入重复性证据。身份、保护、链路或内容出现异常时，保留原件并进入专项诊断。总控逐项审查现场证据后另行评估写入准入。受控历史附录由专项负责人保管。
-
-以下命令示例用于已满足只读前置条件且已获现场准入的目标。DM-MC02 的 ST-LINK 示例仅适用于已核实的独立有线探针。从仓库根执行，路径和 Board C 探针序列号换成实际环境。
+以下命令适用于已核实目标和接线的只读会话。从仓库根执行，将两只探针的 USB 序列号和输出路径替换为本次核实值。
 
 ```powershell
 New-Item -ItemType Directory -Force -Path out/board-run | Out-Null
-& $env:RMEC_OPENOCD -l out/board-run/c-1.log -c 'set BOARD board_c' -c 'set PROBE horco' `
+& $env:RMEC_OPENOCD -s . -l out/board-run/c-1.log -c 'set BOARD board_c' `
     -c 'set PROBE_SERIAL {confirmed-board-c-usb-serial}' -c 'set OUTPUT out/board-run/c-1.bin' -f tools/debug/read-sector.cfg
-& $env:RMEC_OPENOCD -l out/board-run/h-1.log -c 'set BOARD dmmc02' -c 'set PROBE stlink' `
-    -c 'set OUTPUT out/board-run/h-1.bin' -f tools/debug/read-sector.cfg
+& $env:RMEC_OPENOCD -s . -l out/board-run/h-1.log -c 'set BOARD dmmc02' `
+    -c 'set PROBE_SERIAL {confirmed-mc02-usb-serial}' -c 'set OUTPUT out/board-run/h-1.bin' -f tools/debug/read-sector.cfg
 ```
 
-MC02 日常只读使用 `PROBE=horco` 并显式指定 `PROBE_SERIAL`，证据归入既有调试路径。每次使用新的日志和输出文件。脚本只建立 MEM-AP 目标并读取 DAP、MCU、容量、保护与核心状态，检查成功后转储完整扇区。默认读取 Sector 0，采集 Sector 1 时在 `-f` 前加 `-c 'set SECTOR 1'`。用 `python tools/debug/firmware_evidence.py compare-sector <board> <trusted.bin> <capture1.bin> <capture2.bin> --sector <n>` 记录每份 SHA-256 和逐字节差异。保存退出码和 `READ_COMPLETE`。文件匹配用于核对内容，物理独立性由探针、接线和会话记录确认。
+每次使用新的日志和输出文件。脚本只建立 MEM-AP 目标并读取 DAP、MCU、容量、保护与核心状态，检查成功后转储完整扇区。默认读取 Sector 0，采集 Sector 1 时在 `-f` 前加 `-c 'set SECTOR 1'`。用 `python tools/debug/firmware_evidence.py compare-sector <board> <trusted.bin> <capture1.bin> <capture2.bin> --sector <n>` 记录每份 SHA-256 和逐字节差异。保存退出码和 `READ_COMPLETE`。
 
-以下写入及恢复流程仅适用于已获明确放行的目标。DM-MC02 新镜像写入仍为 **BLOCKED**。只有确认恢复载荷和每个扇区的原始内容后，才执行对应写入。在已确认的 Cortex 目标配置下，暂停并显式擦除已备份的扇区，执行 `flash write_image <HEX> 0 ihex` 和 `verify_image <HEX> 0 ihex`。在另一次会话读取完整扇区并与由候选及已核定擦除尾部得到的预期逐字节比对，随后复位运行。恢复归档普通镜像时按同样步骤执行。 [Flash 读回流程](../../.agents/skills/rmec-flash-readback/SKILL.md) · [历史验收结论](../architecture/execution-log.md)
+以下写入及恢复流程仅适用于已获准的目标。确认恢复载荷和每个涉写扇区的原始内容后，在已确认的 Cortex 目标配置下暂停，显式擦除这些扇区，执行 `flash write_image <HEX> 0 ihex` 和 `verify_image <HEX> 0 ihex`。在另一次会话读取完整扇区，与由候选及已核定擦除尾部得到的预期逐字节比对，匹配后复位并核实运行。传输、Verify 或读回异常时停止操作。经只读对账后，按当次准入使用已核定的恢复载荷。Flash 全片擦除、Option Bytes 和计划外扇区均不属于该流程。 [Flash 读回流程](../../.agents/skills/rmec-flash-readback/SKILL.md) · [历史验收结论](../architecture/execution-log.md)
 
 ## 正常启动与外设证据
 

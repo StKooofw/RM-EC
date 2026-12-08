@@ -25,10 +25,11 @@ bool rmec_fault_report(rmec_fault_slot_t *slot, uint16_t source, uint16_t code, 
     const bool first = !slot->active;
     const bool emit = first || level > record->level || now - record->emitted_ms >= interval;
     if (first) {
-        *record = (rmec_fault_t){.first_ms = now, .source = source, .code = code, .level = level};
+        *record = (rmec_fault_t){.first_ms = now, .source = source, .level = level};
         slot->active = true;
     }
     if (level > record->level) { record->level = level; }
+    record->code = code;
     record->last_ms = now;
     if (record->count != UINT32_MAX) { ++record->count; }
     if (emit) { record->emitted_ms = now; }
