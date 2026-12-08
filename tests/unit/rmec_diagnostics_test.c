@@ -22,6 +22,34 @@ static bool append_line(void *context, const char *data, uint32_t length)
     return true;
 }
 
+static int test_diagnostic_text_boundaries(void)
+{
+    fault_log_t log = {0};
+    CHECK(rmec_diag_event_write(RMEC_EVENT_TIMEOUT, UINT32_MAX, UINT32_MAX, append_line, &log));
+    CHECK(log.count == 1U);
+    CHECK(strcmp(log.lines[0], "timeout 4294967295 4294967295\r\n") == 0);
+
+    CHECK(!rmec_diag_event_write((rmec_diag_event_t)99, 0U, 0U, append_line, &log));
+    CHECK(log.count == 1U);
+    log.blocked = true;
+    CHECK(!rmec_diag_event_write(RMEC_EVENT_DROP, 0U, 0U, append_line, &log));
+    CHECK(log.count == 1U);
+    log.blocked = false;
+    CHECK(rmec_diag_event_write(RMEC_EVENT_DROP, 0U, 0U, append_line, &log));
+    CHECK(log.count == 2U && strcmp(log.lines[1], "drop 0 0\r\n") == 0);
+
+    rmec_fault_slot_t fault = {0};
+    CHECK(rmec_fault_report(&fault, UINT16_MAX, UINT16_MAX, RMEC_DIAG_FATAL, UINT32_MAX, 10U));
+    fault.record.count = UINT32_MAX - 1U;
+    CHECK(!rmec_fault_report(&fault, UINT16_MAX, UINT16_MAX, RMEC_DIAG_FATAL, 0U, 10U));
+    CHECK(!rmec_fault_report(&fault, UINT16_MAX, UINT16_MAX, RMEC_DIAG_FATAL, 1U, 10U));
+    CHECK(fault.record.count == UINT32_MAX);
+    CHECK(rmec_fault_write(&fault.record, append_line, &log));
+    CHECK(log.count == 3U);
+    CHECK(strcmp(log.lines[2], "00000004 0000ffff 0000ffff ffffffff 00000001 ffffffff\r\n") == 0);
+    return 0;
+}
+
 static int test_fault_retention_under_saturation(void)
 {
     rmec_isr_diag_t queue = {0};
@@ -203,6 +231,21 @@ static int test_infra_recovery_with_backlog(void)
     return 0;
 }
 
+static int test_fault_latest_code(void)
+{
+    rmec_fault_slot_t fault = {0};
+    CHECK(rmec_fault_report(&fault, 2, 3, RMEC_DIAG_ERROR, UINT32_MAX - 1U, 10));
+    CHECK(!rmec_fault_report(&fault, 2, 7, RMEC_DIAG_ERROR, 1, 10));
+    CHECK(fault.record.code == 7 && fault.record.emitted_ms == UINT32_MAX - 1U);
+    CHECK(rmec_fault_report(&fault, 2, 7, RMEC_DIAG_ERROR, 8, 10));
+    char expected[] = "00000003 00000002 00000007 fffffffe 00000008 00000003\r\n";
+    CHECK(rmec_fault_write(&fault.record, capture, expected));
+    CHECK(rmec_fault_recover(&fault, 9));
+    CHECK(rmec_fault_report(&fault, 2, 3, RMEC_DIAG_WARNING, 10, 10));
+    CHECK(fault.record.code == 3 && fault.record.count == 1 && fault.record.first_ms == 10);
+    return 0;
+}
+
 int main(void)
 {
     rmec_fault_slot_t fault = {0};
@@ -236,6 +279,10 @@ int main(void)
         CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == i);
     }
     CHECK(!rmec_isr_diag_pop(&queue, &event));
+    const int boundaries = test_diagnostic_text_boundaries();
+    if (boundaries != 0) { return boundaries; }
+    const int latest = test_fault_latest_code();
+    if (latest != 0) { return latest; }
     const int retention = test_fault_retention_under_saturation();
     if (retention != 0) { return retention; }
     const int output = test_infra_fault_output();
