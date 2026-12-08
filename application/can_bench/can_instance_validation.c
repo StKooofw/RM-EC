@@ -46,9 +46,11 @@ typedef struct {
     rmec_can_mode_t mode;
     uint32_t start_generation, start_rx_epoch;
     uint32_t rx_probe, rx_peer, rx_unexpected, rx_bad_payload, rx_out_of_order;
+    uint32_t rx_first_sequence;
     uint32_t rx_last_sequence, rx_first_ms, rx_last_ms, rx_budget_hits;
     uint32_t rx_hardware_errors, rx_resync_steps, rx_last_empty_ms;
     uint32_t rx_read_paused_ms, rx_read_resumed_ms;
+    uint32_t tx_sequence_base;
     uint32_t tx_accepted, tx_terminal, tx_enqueued, tx_controller_terminal, tx_sent, tx_ack;
     uint32_t tx_errors, tx_last_sequence;
     uint32_t tx_failed, tx_unconfirmed, tx_cancelled, tx_fault;
@@ -59,6 +61,8 @@ typedef struct {
 /* Write one aligned word from the debugger after running becomes false.
  * Read the report between equal, even snapshot values while the target runs. */
 volatile uint32_t rmec_can_validation_command;
+/* Set to a unique trial sequence before command 3 to bind the line trace. */
+volatile uint32_t rmec_can_validation_sequence;
 volatile can_validation_report_t rmec_can_validation_report;
 
 static rmec_can_instance_t instance;
@@ -149,6 +153,7 @@ static bool record_rx(const rmec_can_rx_result_t *rx)
                               ((uint32_t)frame->data[6] << 16U) | ((uint32_t)frame->data[7] << 24U);
     const uint32_t received_ms = now_ms();
     if (!rx_sequence_initialized) {
+        report.rx_first_sequence = sequence;
         report.rx_first_ms = received_ms;
         rx_sequence_initialized = true;
     } else if (sequence != report.rx_last_sequence + 1U) {
@@ -170,7 +175,7 @@ static void receive(bool capture)
             const bool valid = record_rx(&rx);
             if (valid && report.recovery_tracking && rx.generation == report.recovery_generation &&
                 report.recovery_rx_frames == 0U) {
-                report.recovery_rx_first_ms = now_ms();
+                report.recovery_rx_first_ms = report.rx_last_ms;
             }
             if (valid && report.recovery_tracking && rx.generation == report.recovery_generation) {
                 ++report.recovery_rx_frames;
@@ -225,7 +230,7 @@ static void probe(rmec_can_mode_t mode, uint32_t limit, uint32_t window_ms)
         const uint32_t now = now_ms();
         const bool in_window = now - begin < window_ms;
         if (in_window && report.tx_accepted < limit && report.tx_accepted == report.tx_terminal) {
-            report.tx_last_sequence = report.tx_accepted;
+            report.tx_last_sequence = report.tx_sequence_base + report.tx_accepted;
             const rmec_can_frame_t frame = probe_frame(report.tx_last_sequence);
             const rmec_status_t status = rmec_can_instance_submit(&instance, &frame, now, TX_WAIT_MS,
                                                                  &report.tx_last_ticket);
@@ -262,12 +267,22 @@ static void run(uint32_t command)
     const bool bus_off_detected = previous_bus_off_detected;
     const uint32_t bus_off_detected_ms = previous_bus_off_detected_ms;
     const uint32_t bus_off_generation = previous_bus_off_generation;
-    report = (can_validation_report_t){.command_number = number, .command = command, .running = true,
-        .started_ms = now_ms(), .mode = report.mode, .stop_status = RMEC_ERROR_NOT_INITIALIZED,
-        .deinit_status = RMEC_ERROR_NOT_INITIALIZED, .init_status = RMEC_ERROR_NOT_INITIALIZED,
-        .start_status = RMEC_ERROR_NOT_INITIALIZED, .restore_status = RMEC_ERROR_NOT_INITIALIZED,
-        .bus_off_detected = bus_off_detected, .bus_off_detected_ms = bus_off_detected_ms,
-        .bus_off_generation = bus_off_generation};
+    report = (can_validation_report_t){
+        .command_number = number,
+        .command = command,
+        .running = true,
+        .started_ms = now_ms(),
+        .mode = report.mode,
+        .stop_status = RMEC_ERROR_NOT_INITIALIZED,
+        .tx_sequence_base = rmec_can_validation_sequence,
+        .deinit_status = RMEC_ERROR_NOT_INITIALIZED,
+        .init_status = RMEC_ERROR_NOT_INITIALIZED,
+        .start_status = RMEC_ERROR_NOT_INITIALIZED,
+        .restore_status = RMEC_ERROR_NOT_INITIALIZED,
+        .bus_off_detected = bus_off_detected,
+        .bus_off_detected_ms = bus_off_detected_ms,
+        .bus_off_generation = bus_off_generation,
+    };
     rx_sequence_initialized = false;
     remember_generation();
     publish();

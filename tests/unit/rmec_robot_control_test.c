@@ -1,5 +1,7 @@
 #include "robot_control.h"
 #include "rmec_power_limit.h"
+#include <float.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); return 1; } } while (0)
@@ -34,8 +36,84 @@ static void referee(rmec_robot_control_t *robot, uint32_t now)
     for (size_t i = 0; i < sizeof power; ++i) { accepted |= rmec_referee_feed(&parser, power[i], now); }
     rmec_robot_publish_referee(robot, &parser, accepted, now);
 }
+
+static int verify_command_readers(void)
+{
+    rmec_robot_control_t robot;
+    CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
+    rmec_subscription_t observer = {0};
+    rmec_robot_command_t observed = {.enabled = true};
+    const uint32_t stamp = UINT32_MAX - 20U;
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp) == RMEC_TOPIC_EMPTY);
+    CHECK(!observed.enabled && !observer.seen);
+    CHECK(rmec_robot_remote(&robot, dbus, stamp));
+    CHECK(motors(&robot, stamp));
+    referee(&robot, stamp);
+    rmec_robot_poll(&robot, stamp, false);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp) == RMEC_TOPIC_NEW);
+    CHECK(observed.enabled && observed.received_ms == stamp && observed.forward_m_s > 0.0f);
+    CHECK(!robot.cursor.seen);
+    rmec_can_frame_t command[2];
+    CHECK(rmec_robot_step(&robot, stamp, 3, true, command));
+    CHECK(robot.cursor.sequence == observer.sequence && robot.command.enabled);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp + 99U) == RMEC_TOPIC_SAME);
+    CHECK(observed.enabled && observed.received_ms == stamp);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp + 100U) == RMEC_TOPIC_STALE);
+    CHECK(!observed.enabled && observed.forward_m_s == 0.0f);
+
+    CHECK(rmec_robot_remote(&robot, dbus, stamp + 101U));
+    const uint32_t previous_sequence = observer.sequence;
+    rmec_robot_invalidate_remote(&robot, stamp + 102U);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp + 102U) == RMEC_TOPIC_STALE);
+    CHECK(!observed.enabled && observer.sequence == previous_sequence);
+    CHECK(motors(&robot, stamp + 102U));
+    rmec_robot_poll(&robot, stamp + 102U, false);
+    CHECK(!rmec_robot_step(&robot, stamp + 102U, 3, true, command));
+    CHECK(!robot.command.enabled && robot.cursor.sequence == previous_sequence);
+    for (unsigned int i = 0; i < 8; ++i) { CHECK(command[0].data[i] == 0); }
+
+    CHECK(rmec_robot_remote(&robot, dbus, stamp + 103U));
+    rmec_robot_poll(&robot, stamp + 103U, false);
+    CHECK(rmec_robot_step(&robot, stamp + 103U, 3, true, command));
+    CHECK(observer.sequence == previous_sequence);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, stamp + 103U) == RMEC_TOPIC_NEW);
+    CHECK(observed.enabled && observed.received_ms == stamp + 103U);
+    CHECK(observer.sequence == robot.cursor.sequence && observer.sequence == previous_sequence + 2U);
+    return 0;
+}
+
+static int verify_invalid_geometry(void)
+{
+    rmec_robot_control_t robot;
+    rmec_robot_config_t config = rmec_robot_bench_config;
+    config.radius = INFINITY;
+    CHECK(!rmec_robot_init(&robot, &config));
+    config = rmec_robot_bench_config;
+    config.forward_scale = NAN;
+    CHECK(!rmec_robot_init(&robot, &config));
+
+    config = rmec_robot_bench_config;
+    config.forward_scale = FLT_MAX;
+    CHECK(rmec_robot_init(&robot, &config));
+    CHECK(rmec_robot_remote(&robot, dbus, 1U) && motors(&robot, 1U));
+    referee(&robot, 1U);
+    rmec_robot_poll(&robot, 1U, false);
+    rmec_can_frame_t frames[2];
+    CHECK(!rmec_robot_step(&robot, 1U, 3U, true, frames) && robot.inhibit);
+    for (unsigned int wheel = 0; wheel < 4U; ++wheel) {
+        CHECK(robot.target_rpm[wheel] == 0 && !robot.wheel_motor[wheel].enabled);
+        CHECK(robot.motors.requests[wheel] == 0);
+    }
+    const uint8_t zeros[8] = {0};
+    CHECK(memcmp(frames[0].data, zeros, sizeof zeros) == 0);
+    CHECK(memcmp(frames[1].data, zeros, sizeof zeros) == 0);
+    return 0;
+}
+
 int main(void)
 {
+    if (verify_invalid_geometry() != 0) { return 1; }
+    CHECK(verify_command_readers() == 0);
     rmec_robot_control_t robot;
     CHECK(rmec_robot_init(&robot, &rmec_robot_bench_config));
     rmec_can_frame_t tx[2];
@@ -65,16 +143,17 @@ int main(void)
     rmec_robot_poll(&robot, 479, false);
     CHECK(!rmec_robot_step(&robot, 479, 3, true, tx) && robot.scale == 0);
     CHECK(rmec_robot_init(&robot, &rmec_robot_fixture_config));
-    CHECK(robot.motors.configured == 0x5a && robot.wheel_motor[0].speed_pid.kp == 3);
-    CHECK(robot.motors.models[6] == RMEC_DJI_C610 && robot.motors.models[1] == RMEC_DJI_C620);
+    CHECK(rmec_dji_group_set_mask(&robot.motors.group_set) == 3U &&
+          robot.wheel_motor[0].speed_pid.kp == 3);
     CHECK(robot.wheel_motor[0].capabilities.effort_limit == 10000);
     CHECK(robot.wheel_motor[1].capabilities.effort_limit == 16384);
-    for (unsigned int i = 0; i < 8U; ++i) {
-        robot.motors.requests[i] = (i == 1U || i == 6U) ? INT16_MIN : INT16_MAX;
-    }
-    rmec_robot_motor_frames(&robot, true, tx);
-    const uint8_t group_one[] = {0, 0, 0xc0, 0, 0, 0, 0x40, 0};
-    const uint8_t group_two[] = {0x40, 0, 0, 0, 0xd8, 0xf0, 0, 0};
+    robot.motors.requests[0] = INT16_MAX;
+    robot.motors.requests[1] = INT16_MIN;
+    robot.motors.requests[2] = 1000;
+    robot.motors.requests[3] = 2000;
+    CHECK(rmec_robot_motor_frames(&robot, true, tx));
+    const uint8_t group_one[] = {0, 0, 0xc0, 0, 0, 0, 0x07, 0xd0};
+    const uint8_t group_two[] = {0x03, 0xe8, 0, 0, 0x27, 0x10, 0, 0};
     CHECK(tx[0].id == 0x200U && tx[0].length == sizeof group_one &&
           memcmp(tx[0].data, group_one, sizeof group_one) == 0);
     CHECK(tx[1].id == 0x1ffU && tx[1].length == sizeof group_two &&
@@ -92,7 +171,7 @@ int main(void)
     CHECK(robot.target_rpm[0] == -57 && robot.target_rpm[1] == 57);
     CHECK(tx[0].id == 0x200 && tx[0].data[2] == 0 && tx[0].data[3] == 92);
     CHECK(tx[1].id == 0x1ff && tx[1].data[1] == 180 && tx[1].data[4] == 0xff && tx[1].data[5] == 55);
-    CHECK(robot.motors.feedback[6].temperature == 0 && robot.motors.feedback[1].temperature == 42);
+    CHECK(robot.motors.feedback[0].temperature == 0 && robot.motors.feedback[1].temperature == 42);
     const rmec_can_frame_t high_rpm = {.id = 0x207, .length = 8, .data = {0, 0, 0x7f, 0xff}};
     CHECK(rmec_robot_motor_receive(&robot, &high_rpm, 12));
     rmec_can_frame_t low_rpm = {.id = 0x202, .length = 8, .data = {0, 0, 0x80, 0}};
