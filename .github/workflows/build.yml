@@ -60,6 +60,18 @@ jobs:
           Write-Host 'Build host-debug'
           cmake --build --preset host-debug --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'Verify Host Debug runtime dependencies'
+          $testImages = @('out/build/host-debug/tests/unit/rmec_system_core_test.exe',
+                          (Join-Path $unpacked 'out/build/host-debug/tests/unit/rmec_system_core_test.exe'))
+          foreach ($testImage in $testImages) {
+            if (!(Test-Path -LiteralPath $testImage -PathType Leaf)) { throw "Missing Host test image: $testImage" }
+            $imports = & dumpbin.exe /dependents $testImage
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not ($imports -match '^\s+KERNEL32\.dll\s*$')) { throw "Could not verify the import table for $testImage" }
+            $runtimeImports = $imports -match '^\s+(?:VCRUNTIME|MSVCP|MSVCR|UCRTBASE|API-MS-WIN-CRT)[^\s]*\.dll\s*$'
+            if ($runtimeImports) { throw "Unexpected dynamic C/C++ runtime in ${testImage}: $($runtimeImports -join ', ')" }
+            Write-Host "No dynamic C/C++ runtime dependencies: $testImage"
+          }
           Write-Host 'Test host-debug'
           ctest --preset host-debug
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
