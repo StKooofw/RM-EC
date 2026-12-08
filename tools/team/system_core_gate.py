@@ -436,10 +436,10 @@ def verify_referee_921600_assembly(args, db, linked_objects):
             raise ContractError(f"Robot assembly is missing an active {macro} in {origin}")
 
 
-def verify_diagnostic_entry_relocations(output, startup, creator):
+def verify_entry_address_binding(output, startup, binding):
     main_sections = {".text.main", ".text.startup.main"}
     section = None
-    creator_refs = []
+    binding_refs = []
     startup_sections = set()
     for line in output.splitlines():
         header = re.fullmatch(r"RELOCATION RECORDS FOR \[(.+)\]:", line)
@@ -450,8 +450,8 @@ def verify_diagnostic_entry_relocations(output, startup, creator):
         if not row:
             continue
         kind, symbol = row.groups()
-        if re.split(r"[+-]", symbol, maxsplit=1)[0] == creator:
-            creator_refs.append((section, kind, symbol))
+        if re.split(r"[+-]", symbol, maxsplit=1)[0] == binding:
+            binding_refs.append((section, kind, symbol))
         if (
             section in main_sections
             and symbol == startup
@@ -459,11 +459,11 @@ def verify_diagnostic_entry_relocations(output, startup, creator):
         ):
             startup_sections.add(section)
 
-    # The firmware toolchain emits a literal address for the callback in main.
-    if not any(creator_refs == [(section, "R_ARM_ABS32", creator)] for section in startup_sections):
+    # The firmware toolchain emits the callback or descriptor address in main.
+    if not any(binding_refs == [(section, "R_ARM_ABS32", binding)] for section in startup_sections):
         raise ContractError(
-            f"Diagnostic {creator} must have one address binding in main's section with a call to "
-            f"{startup}; creator relocations={creator_refs}, startup calls={sorted(startup_sections)}"
+            f"{binding} must have one address binding in main's section with a call to "
+            f"{startup}; binding relocations={binding_refs}, startup calls={sorted(startup_sections)}"
         )
 
 
@@ -488,12 +488,16 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
     elif "RMEC_CAN_BENCH" in effective:
         if "rmec_can_bench_application" not in nm_symbols(nm, elf, "defined"):
             raise ContractError("CAN application creator missing from linked image")
+    elif "RMEC_CUSTOM_APPLICATION" in effective:
+        if "rmec_application" not in nm_symbols(nm, elf, "defined"):
+            raise ContractError("Custom application descriptor missing from linked image")
     else:
         concrete = {
             "rmec_wheeled_robot_create_task",
             "create_wheeled_robot_task",
             "rmec_can_bench_create_task",
             "rmec_can_bench_application",
+            "rmec_application",
         }
         if main_refs & concrete:
             raise ContractError(
@@ -799,16 +803,18 @@ def gate(args):
         raise ContractError(f"Runtime references L6 exports {sorted(l6_imports)}")
     if args.stage == "prelink":
         verify_prelink_imports(args, runtime_record)
-        for option in sorted(effective & DIAGNOSTIC_CREATORS.keys()):
+        bindings = [DIAGNOSTIC_CREATORS[option] for option in sorted(effective & DIAGNOSTIC_CREATORS.keys())]
+        if "RMEC_CUSTOM_APPLICATION" in effective:
+            bindings.append("rmec_application")
+        if bindings:
             objdump = args.arm_bin / "arm-none-eabi-objdump.exe"
             relocations = subprocess.check_output(
                 [objdump, "-r", get_object(args.build, entry_record)],
                 text=True,
                 encoding="utf-8",
             )
-            verify_diagnostic_entry_relocations(
-                relocations, f"{args.board}_rtos_start", DIAGNOSTIC_CREATORS[option]
-            )
+            for binding in bindings:
+                verify_entry_address_binding(relocations, f"{args.board}_rtos_start", binding)
         if robot_objects is not None:
             if args.config == "Release" and "RMEC_DMMC02_REFEREE_921600" in effective:
                 verify_referee_921600_assembly(args, db, robot_objects)

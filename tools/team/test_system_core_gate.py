@@ -10,7 +10,7 @@ from system_core_gate import (
     ContractError,
     is_platform_peripheral_backend,
     reject_reverse_symbol_dependencies,
-    verify_diagnostic_entry_relocations,
+    verify_entry_address_binding,
     verify_layer_objects,
 )
 
@@ -110,12 +110,12 @@ class LayerDependencyTests(unittest.TestCase):
         )
 
 
-class DiagnosticEntryTests(unittest.TestCase):
+class EntryAddressBindingTests(unittest.TestCase):
     def test_topic_entry_uses_address_and_calls_board_runtime(self):
         for startup in ("board_c_rtos_start", "dmmc02_rtos_start"):
             for section in (".text.main", ".text.startup.main"):
                 with self.subTest(startup=startup, section=section):
-                    verify_diagnostic_entry_relocations(
+                    verify_entry_address_binding(
                         f"""RELOCATION RECORDS FOR [{section}]:
 OFFSET   TYPE              VALUE
 00000006 R_ARM_THM_CALL    {startup}
@@ -147,5 +147,18 @@ OFFSET   TYPE              VALUE
             ),
         ):
             with self.subTest(label=label):
-                with self.assertRaisesRegex(ContractError, "Diagnostic rmec_topic_board_create"):
-                    verify_diagnostic_entry_relocations(output, startup, "rmec_topic_board_create")
+                with self.assertRaisesRegex(ContractError, "rmec_topic_board_create must"):
+                    verify_entry_address_binding(output, startup, "rmec_topic_board_create")
+
+    def test_custom_application_requires_descriptor_in_both_board_entries(self):
+        for startup in ("board_c_rtos_start", "dmmc02_rtos_start"):
+            with self.subTest(startup=startup):
+                call = f"""RELOCATION RECORDS FOR [.text.startup.main]:
+OFFSET   TYPE              VALUE
+00000008 R_ARM_THM_CALL    {startup}
+"""
+                with self.assertRaisesRegex(ContractError, "rmec_application must"):
+                    verify_entry_address_binding(call, startup, "rmec_application")
+                verify_entry_address_binding(
+                    call + "0000000c R_ARM_ABS32       rmec_application\n", startup, "rmec_application"
+                )

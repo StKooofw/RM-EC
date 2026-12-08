@@ -16,7 +16,7 @@ cmake --build out/build/dmmc02-starter-debug
 
 Release 使用 `f407-rtos-release` 和 `dmmc02-rtos-release`，并选择独立的 Release 构建目录。Board C 固件目标为 `rmec_board_c_rtos_application`，DM-MC02 固件目标为 `rmec_dmmc02_rtos_application`。各目标生成 ELF、MAP、HEX 和 System Core 依赖检查结果。
 
-连接板卡后，按[双板验收流程](../../docs/development/dual-board-validation.md)执行。用 ELF 的 Debug 符号查看 `rmec_starter_observed_tick`。让调度器运行至少 500 ms，在前后两次暂停时读取该值。后一次应大于前一次，计数按 32 位无符号时标回绕。记录板卡、源码 SHA、固件哈希和两次读数。MC02 写入按 Issue #18 准入。
+连接板卡后，按[双板验收流程](../../docs/development/dual-board-validation.md)执行。用 ELF 的 Debug 符号查看 `rmec_starter_observed_tick`。在前后两次暂停时读取该值，中间让调度器自由运行约 1 秒。用 `(uint32_t)(after - before)` 计算无符号前向差值，回绕时算法相同。按实际运行窗口核对增量，双板时基均为每毫秒 1 tick，允许至多一个 100 ms 发布周期的采样误差和已记录的计时误差。记录板卡、源码 SHA、固件哈希、运行窗口和两次读数。MC02 写入按 Issue #18 准入。
 
 ## 创建新应用
 
