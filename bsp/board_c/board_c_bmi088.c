@@ -17,9 +17,9 @@ static rmec_status_t start(void)
     return rmec_spi_init(&board_c_spi1, &config);
 }
 
-static void stop(void)
+static rmec_status_t stop(void)
 {
-    (void)rmec_spi_deinit(&board_c_spi1);
+    return rmec_spi_deinit(&board_c_spi1);
 }
 
 const rmec_bmi088_port_t rmec_board_bmi088 = {
