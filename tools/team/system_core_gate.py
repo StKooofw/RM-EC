@@ -59,10 +59,27 @@ class ContractError(ValueError):
 
 
 def runtime_sources(db, build):
-    return {
-        get_object(build, record): Path(record["file"]).relative_to(SOURCE).as_posix()
-        for record in db
-    }
+    sources = {}
+    for record in db:
+        path = Path(record["file"])
+        if path.is_relative_to(SOURCE):
+            path = path.relative_to(SOURCE)
+        sources[get_object(build, record)] = path.as_posix()
+    return sources
+
+
+def application_compile_record(args, db, graph):
+    inputs = graph.partition("\n  outputs:")[0]
+    paths = {line.strip().replace("\\", "/") for line in inputs.splitlines()[2:]}
+    return exactly_one(
+        [
+            record
+            for record in db
+            if real(record["file"]) == args.application_source
+            and get_object(args.build, record).relative_to(args.build).as_posix() in paths
+        ],
+        f"linked compile record for application source {args.application_source}",
+    )
 
 
 def verify_archive_member(args, archive, item, symbol, policy, sources):
@@ -837,6 +854,12 @@ def gate(args):
     ):
         raise ContractError("Runtime depfile imports application headers")
     l6 = l6_inputs(db)
+    if "RMEC_CUSTOM_APPLICATION" in effective:
+        if args.application_source is None:
+            raise ContractError("Custom application profile requires an application source")
+        application_record = application_compile_record(args, db, graph)
+        if application_record not in l6:
+            l6.append(application_record)
     robot_objects = None
     if "RMEC_WHEELED_ROBOT" in effective:
         robot_objects = linked_robot_objects(args, graph, runtime_sources(db, args.build))
@@ -926,6 +949,7 @@ def main():
     parser.add_argument("--ar", type=Path)
     parser.add_argument("--objcopy", type=Path)
     parser.add_argument("--arm-bin", required=True, type=Path)
+    parser.add_argument("--application-source", type=Path)
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_]+", args.target):
         parser.error("invalid firmware target name")
@@ -933,6 +957,8 @@ def main():
     args.build = real(args.build)
     args.workdir = real(args.workdir)
     args.arm_bin = real(args.arm_bin)
+    if args.application_source is not None:
+        args.application_source = real(args.application_source)
     if args.ar is None:
         args.ar = args.arm_bin / "arm-none-eabi-ar.exe"
     global POLICY, SOURCE

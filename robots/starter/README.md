@@ -21,6 +21,6 @@ Release 使用 `f407-rtos-release` 和 `dmmc02-rtos-release`，并选择独立�
 ## 创建新应用
 
 1. 复制 `application.c` 到自己的应用目录，保留 `rmec_application` 描述符，替换任务名称、周期和任务代码。创建函数负责静态分配并返回任务创建结果。
-2. 在自己的配置命令中填写 `RMEC_APPLICATION_SOURCE`，并用 `-B` 指定独立构建目录。该入口使用双板的基本 RTOS 配置，System Core 矩阵会核对实际配置。
+2. 在自己的配置命令中填写 `RMEC_APPLICATION_SOURCE`。应用可置于框架仓库外，此时填写源码绝对路径。用 `-B` 指定独立构建目录。System Core 检查会从实际链接输入识别应用对象，并检查运行时对应用符号的依赖。
 3. 从[接口文档](../../docs/modules/interface.md)和[移植指南](../../docs/development/porting.md)选择所需组件。应用声明设备配置、任务所有权、失效行为和恢复策略，板卡提供实际资源绑定。使用新外设时，为对应固件补充源码、库和资源配置。
 4. 保存新应用的构建命令、产物摘要、任务运行结果及所用公共接口。用独立的参考应用构建记录核对共用组件和板卡适配。
