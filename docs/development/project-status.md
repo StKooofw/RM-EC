@@ -14,6 +14,10 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 `RM-EC-starter-field-dbb5efc.zip` 固定系统候选 `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b`。63 项文件经摘要核对，两个盘上的副本逐字节一致，SHA-256 `edf9a1b910633546fe595fe68a2c20130eef9bdddca55b7c6385c38b93492318`。包内含精确源码、外置应用、八份配对固件、现场步骤和回执。空目录复建通过 Host 183/183 和双板两种应用 Debug/Release 8/8，八份 HEX 与检出构建及 ELF 重导一致。按包内 `START-HERE.md` 和 `RECEIPT.md` 记录双板任务、写后读回、回退和队员换手。板端调度、超时和恢复待验。 [PR #115](https://github.com/StKooofw/RM-EC/pull/115) · [团队换手](team_workflow.md#换手回执)
 
+同一候选另从空目录运行原生源码包 `verify --rebuild`，由包内脚本重新获取固定版本的 Board C 参考、DM-MC02 SDK 和 FreeRTOS。发布复建耗时 362.7 秒，Host 183/183、ARM 标准 10/10 和混合 Robot/BMI088 6/6。随后复建八份应用镜像，HEX 与现场包清单一致。原始日志与摘要收录于双盘归档 `RM-EC-cold-rebuild-dbb5efc-evidence.zip`，SHA-256 `c5f652346e4779e65e05d413f94180f9023790428c270e9ef30558d80e09a6cb`。 [复建记录 PR #115](https://github.com/StKooofw/RM-EC/pull/115)
+
+外置应用的 GDB 采样补充包 `RM-EC-external-application-sampling-dbb5efc.zip` 已在两板 Debug/Release 的四份归档 ELF 上通过合成样本验证。脚本读取状态、样本时间戳、接收次数、超时、恢复计数及原始字节。双盘包 SHA-256 `a39ad421cb9355ac2591176213fbe1ba28efe18bd17f4f911abb123db22c629b`。实际双板调度和队员独立换手待验。
+
 | 工作状态 | 本轮处理 |
 |---|---|
 | 可继续开发 | 框架与 #72/#84 发布链离线预演 `975d207962040db27d0c57db33fc7c4ed68c3f52` 通过 Host 155/155、标准 ARM 10/10、两种应用 ARM 8/8。混合 BMI088 配方从包含 #83 的系统候选另行验证。 |
