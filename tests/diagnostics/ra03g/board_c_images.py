@@ -10,36 +10,45 @@ sys.path.insert(0, str(ROOT / "tools" / "debug"))
 from firmware_evidence import FLASH, SECTORS, compare, digest, read_hex
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("trusted", type=Path, nargs=2, metavar="ARCHIVE")
     parser.add_argument("capture_a", type=Path, nargs=2, metavar="READ_A")
     parser.add_argument("capture_b", type=Path, nargs=2, metavar="READ_B")
+    parser.add_argument("--sector2", type=Path, nargs=3, metavar=("ARCHIVE", "READ_A", "READ_B"),
+                        help="three complete Sector 2 files for a candidate that reaches Sector 2")
     parser.add_argument("--output", type=Path, required=True, help="new directory under ignored out/")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if not args.output.resolve().is_relative_to(ROOT / "out"):
         parser.error("output must be under this worktree's ignored out/")
 
-    sizes = SECTORS["board_c"][:2]
+    inputs = list(zip(args.trusted, args.capture_a, args.capture_b))
+    if args.sector2:
+        inputs.append(args.sector2)
+    sizes = SECTORS["board_c"][:len(inputs)]
+    sector_range = "0/1/2" if args.sector2 else "0/1"
     candidate = args.candidate.read_bytes()
+    ranges = read_hex(candidate.decode("ascii"))
+    if args.sector2 and not any(address + len(payload) > FLASH + sum(sizes[:2])
+                                for address, payload in ranges):
+        parser.error("--sector2 requires candidate HEX payload in Sector 2")
     expected = bytearray(b"\xff" * sum(sizes))
-    for address, payload in read_hex(candidate.decode("ascii")):
+    for address, payload in ranges:
         offset = address - FLASH
         if offset + len(payload) > len(expected):
-            parser.error("candidate HEX must fit in Board C Sector 0/1")
+            parser.error(f"candidate HEX must fit in Board C Sector {sector_range}")
         expected[offset:offset + len(payload)] = payload
 
     files = []
     sectors = []
     offset = 0
-    for sector, size in enumerate(sizes):
-        inputs = [args.trusted[sector], args.capture_a[sector], args.capture_b[sector]]
-        sources = compare("board_c", inputs, sector)
+    for sector, (size, captures) in enumerate(zip(sizes, inputs)):
+        sources = compare("board_c", captures, sector)
         if any(source["differences"] for source in sources):
             print(json.dumps(sources, indent=2), file=sys.stderr)
             parser.error(f"Sector {sector} backup mismatch")
-        restore = inputs[0].read_bytes()
+        restore = captures[0].read_bytes()
         if len(restore) != size or digest(restore) != sources[0]["sha256"]:
             parser.error(f"Sector {sector} archive changed during comparison")
         candidate_sector = bytes(expected[offset:offset + size])

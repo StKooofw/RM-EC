@@ -130,6 +130,7 @@ extern bool spi_clock;
 #define __HAL_RCC_GPIOC_CLK_ENABLE() ((void)0)
 #define __HAL_RCC_SYSCFG_CLK_ENABLE() ((void)0)
 #define __HAL_RCC_DMA1_CLK_ENABLE() ((void)0)
+#define __HAL_RCC_DMA1_IS_CLK_ENABLED() (1U)
 #define __get_IPSR() 0U
 #define __get_PRIMASK() 0U
 #define __get_BASEPRI() 0U

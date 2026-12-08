@@ -20,14 +20,13 @@ typedef struct {
 } rmec_robot_config_t;
 extern const rmec_robot_config_t rmec_robot_bench_config, rmec_robot_fixture_config;
 enum { RMEC_ROBOT_REFEREE_TIMEOUT_MS = 500 };
-/* Debugger view indexed by DJI ID minus one. The Robot task projects supervision
- * into watchdogs. The controller uses wheel_motor[] and publishes group requests. */
+/* Debugger view and pending requests are indexed by configured wheel order.
+ * The L4 adapter owns translation between wheel keys and DJI bus slots. */
 typedef struct {
-    rmec_dji_model_t models[8];
-    rmec_dji_feedback_t feedback[8];
-    rmec_daemon_t watchdogs[8];
-    int16_t requests[8];
-    uint8_t configured;
+    rmec_dji_group_set_t group_set;
+    rmec_dji_feedback_t feedback[4];
+    rmec_daemon_t watchdogs[4];
+    int16_t requests[4];
 } rmec_robot_motor_observations_t;
 
 typedef struct {
@@ -44,15 +43,18 @@ typedef struct {
     rmec_event_log_t log;
     rmec_robot_motor_observations_t motors;
     rmec_motor_t wheel_motor[4];
+    rmec_can_frame_t safe_motor_frames[RMEC_DJI_GROUP_COUNT];
     int16_t target_rpm[4];
     float scale;
     bool inhibit;
 } rmec_robot_control_t;
 bool rmec_robot_init(rmec_robot_control_t *robot, const rmec_robot_config_t *config);
 void rmec_robot_poll_inputs(rmec_robot_control_t *robot, uint32_t now, bool gap);
-void rmec_robot_motor_observe(rmec_robot_control_t *robot, uint8_t id, rmec_dji_feedback_t feedback, uint32_t stamp);
+void rmec_robot_motor_observe(rmec_robot_control_t *robot, unsigned int wheel,
+                              rmec_dji_feedback_t feedback, uint32_t stamp);
 void rmec_robot_motor_offline(rmec_robot_control_t *robot, unsigned int wheel, uint32_t now);
-void rmec_robot_motor_frames(const rmec_robot_control_t *robot, bool enabled, rmec_can_frame_t frames[2]);
+bool rmec_robot_motor_frames(const rmec_robot_control_t *robot, bool enabled,
+                             rmec_can_frame_t frames[2]);
 /* Direct-feedback entry points for the independent motor bench and Host fixtures. */
 void rmec_robot_poll(rmec_robot_control_t *robot, uint32_t now, bool gap);
 bool rmec_robot_motor_receive(rmec_robot_control_t *robot, const rmec_can_frame_t *frame, uint32_t now);
