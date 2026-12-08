@@ -336,6 +336,8 @@ reference/README.md
 robots/README.md
 robots/wheeled/assembly.c
 robots/wheeled/assembly.h
+robots/wheeled/assembly_board_c.c
+robots/wheeled/assembly_dmmc02.c
 robots/wheeled/bench.inc
 robots/wheeled/bench.json
 robots/wheeled/firmware.cmake

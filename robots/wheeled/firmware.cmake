@@ -15,6 +15,7 @@ if(RMEC_CAN_BENCH_ACTIVE)
 endif()
 target_sources(${robot_target} PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/assembly.c"
+    "${CMAKE_CURRENT_LIST_DIR}/assembly_${RMEC_TARGET}.c"
     "${PROJECT_SOURCE_DIR}/bsp/${RMEC_TARGET}/robot_inputs.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c"

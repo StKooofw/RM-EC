@@ -427,7 +427,7 @@ def object_compile_commands(args, record):
 
 def verify_referee_921600_assembly(args, db, linked_objects):
     macro = "RMEC_DMMC02_REFEREE_921600"
-    source = args.source / "robots/wheeled/assembly.c"
+    source = args.source / "robots/wheeled/assembly_dmmc02.c"
     assembly = exactly_one(
         [
             row for row in db
