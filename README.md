@@ -54,6 +54,8 @@ ctest --preset host-debug
 
 安装 xPack ARM GCC `13.3.1-1.1`。将变量指向解压后的 `bin`，也可从 PATH 提供同版工具链。首次运行依赖准备命令需要访问 GitHub。
 
+DM-MC02 的依赖准备和 ARM 配置均校验 H7 SDK 的 SHA-256。可复用与固定版本摘要一致的本地缓存。若校验失败，按错误中的路径保留并移开异常文件，再运行依赖准备命令获取同版本副本。
+
 ```powershell
 $env:ARM_GNU_TOOLCHAIN_BIN = 'C:/Tools/xpack-arm-none-eabi-gcc-13.3.1-1.1/bin'
 cmake -P tools/setup/board-c-deps.cmake
