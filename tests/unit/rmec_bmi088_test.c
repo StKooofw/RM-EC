@@ -1,8 +1,12 @@
 #include "rmec_bmi088_port.h"
 
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Run the production task and observe its private diagnostic snapshot. */
+#include "../../application/bmi088_example/bmi088_example.c"
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 static uint8_t registers[2][128];
@@ -16,13 +20,30 @@ static unsigned int gyro_polls, gyro_ready_after;
 static bool advance_clock;
 static unsigned int bus_starts, bus_stops;
 static rmec_status_t bus_status;
+static bool task_retries, task_fatal;
+static unsigned int task_waits;
+static jmp_buf task_finished;
+static void (*task_entry)(void *);
+static void *task_argument;
 
 static rmec_status_t start_bus(void) { ++bus_starts; return bus_status; }
 static void stop_bus(void) { ++bus_stops; }
 
 static void accel(bool active) { CHECK(!active || !selected[1]); selected[0] = active; }
 static void gyro(bool active) { CHECK(!active || !selected[0]); selected[1] = active; }
-static void delay(uint32_t ms) { ticks += ms; }
+static void delay(uint32_t ms)
+{
+    ticks += ms;
+    if (task_retries && rmec_bmi088_example_output.valid) {
+        CHECK(ms == 20U && bus_starts == 3U && bus_stops == 1U && task_waits == 2U);
+        CHECK(rmec_bmi088_example_output.startup_attempts == 3U &&
+              rmec_bmi088_example_output.valid_samples == 1U &&
+              rmec_bmi088_example_output.sample.state == RMEC_IMU_FRESH &&
+              rmec_bmi088_example_output.sample.accel_m_s2[0] > 0.0f);
+        CHECK(!selected[0] && !selected[1]);
+        longjmp(task_finished, 1);
+    }
+}
 static uint32_t now(void) { return advance_clock ? ticks++ : ticks; }
 
 static rmec_status_t transfer(void *context, const uint8_t *tx, uint8_t *rx,
@@ -53,16 +74,67 @@ static rmec_status_t transfer(void *context, const uint8_t *tx, uint8_t *rx,
     return RMEC_OK;
 }
 
+static const rmec_time_source_t time = {.delay_ms = delay, .now_ms = now};
+const rmec_bmi088_port_t rmec_board_bmi088 = {
+    .sensor = {registers, transfer, accel, gyro, &time},
+    .start_bus = start_bus, .stop_bus = stop_bus, .mount = {{1, 2, 3}},
+};
+
+TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
+                               configSTACK_DEPTH_TYPE words, void *arg,
+                               UBaseType_t priority, StackType_t *stack_words,
+                               StaticTask_t *storage_ptr)
+{
+    CHECK(strcmp(name, "BMI088") == 0 && words == 320U && priority == 1U);
+    CHECK(arg == &rmec_board_bmi088 && stack_words != NULL && storage_ptr != NULL);
+    task_entry = entry;
+    task_argument = arg;
+    return storage_ptr;
+}
+
+void vTaskDelay(TickType_t interval)
+{
+    CHECK(!rmec_bmi088_example_output.valid && rmec_bmi088_example_output.valid_samples == 0U);
+    CHECK(!selected[0] && !selected[1]);
+    ++task_waits;
+    if (task_fatal) {
+        CHECK(interval == pdMS_TO_TICKS(1000U) && bus_starts == 1U && bus_stops == 1U);
+        CHECK(rmec_bmi088_example_output.status == RMEC_ERROR_NOT_SUPPORTED);
+        CHECK(rmec_bmi088_example_output.startup_attempts == 1U);
+        if (task_waits == 2U) { longjmp(task_finished, 1); }
+    } else {
+        CHECK(task_retries && interval == pdMS_TO_TICKS(100U));
+        CHECK(bus_starts == task_waits && rmec_bmi088_example_output.startup_attempts == task_waits);
+        CHECK(task_waits <= 2U && bus_stops == task_waits - 1U);
+        CHECK(rmec_bmi088_example_output.status == (task_waits == 1U ? RMEC_ERROR_BUSY : RMEC_ERROR_TIMEOUT));
+        bus_status = RMEC_OK;
+        failure = task_waits == 1U ? RMEC_ERROR_TIMEOUT : RMEC_OK;
+    }
+    ticks += interval;
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 2);
-    static const rmec_time_source_t time = { .delay_ms = delay, .now_ms = now };
     rmec_bmi088_binding_t binding = { registers, transfer, accel, gyro, &time };
     rmec_bmi088_t sensor = {0};
     rmec_bmi088_sample_t sample = {0};
     registers[0][0] = 0x1e;
     registers[1][0] = 0x0f;
     CHECK(rmec_bmi088_read(&sensor, &sample) == RMEC_ERROR_NOT_INITIALIZED);
+    task_retries = strcmp(argv[1], "task-retry") == 0;
+    task_fatal = strcmp(argv[1], "task-unsupported") == 0;
+    if (task_retries || task_fatal) {
+        ticks = UINT32_MAX - 55U;
+        registers[0][3] = registers[1][0x0a] = 0x80U;
+        registers[0][0x12] = 0x10U;
+        if (task_fatal) { registers[1][0] = 0xffU; }
+        if (task_retries) { bus_status = RMEC_ERROR_BUSY; }
+        CHECK(rmec_bmi088_example_create_task() && task_entry != NULL);
+        if (setjmp(task_finished) == 0) { task_entry(task_argument); }
+        CHECK(task_waits == 2U);
+        return 0;
+    }
     if (strcmp(argv[1], "errors") == 0) {
         binding.select_gyro = accel;
         CHECK(rmec_bmi088_init(&sensor, &binding) == RMEC_ERROR_INVALID_PARAM);
