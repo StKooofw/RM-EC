@@ -2,6 +2,14 @@
 
 此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。双板镜像构建及 Board C 的身份核验、备份和恢复见[双板验收流程](dual-board-validation.md)。MC02 的写入准入、备份、恢复和中止条件以 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 为准。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
 
+
+
+## 2026-12-08 MC02 Horco 只读 S0 复核
+
+USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。使用项目 `read-sector.cfg` 的 AP0 `mem_ap` 只读流程和 `reset_config none`，以 Horco FW 2.1.0、250 kHz 两次独立进程读取 STM32H723 S0（`0x08000000`，131072 B）。目标标识 `0x10016483`、Flash 1024 KiB；两次开始和结束均为运行状态，RTOS tick 推进，CFSR/HFSR 为零。两份原始文件 SHA-256 均为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`，逐字节一致。各份也分别与 2026-12-06 同一 Horco 读取的归档 S0 逐字节一致。保护快照符合 Issue #18 记录，PWR_CSR1 为 `0x00004000`。
+
+证据包 `RM-EC-issue18-live-read-20261208-r2.zip`，SHA-256 `c37d48133c76655e30ab7f33e7fd285ead44fdfb2c4de6f1ad419b4d9cb270c7`，在 E: 与 D: 有逐字节相同的副本。此结果只覆盖当前 S0 只读内容和该时刻的运行观察。实际 3.3 V/VTref 对 GND 数值与测点、执行器物理隔离尚未确认，MC02 新镜像写入继续 **BLOCKED**。该复读复用同一 Horco 与 SWD 线路，不构成独立硬件路径。
+
 通信工装补充离线核验绑定 `0a0f2ebc3367d8406fdcc113e4bde2e073dca64a`。UART 6/6、Classic CAN 4/4、MC02 P4 RS485 4/4 共 14 套 ARM 构建通过，14 份 HEX 均与各自 ELF 重导及原现场归档逐字节一致。对账工具回归分别为 17/17、24/24 和 14/14。双盘证据包 `RM-EC-wire-offline-0a0f2eb.zip` 的 SHA-256 为 `30e84bca2ab927a08882902a2ca6169c135f8cd54c4a817d81839906e3f7c1bf`。现场沿用各原包配对 ELF/HEX 及步骤，真实线路验收仍为 **HARDWARE VERIFICATION PENDING**。 [组合 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47963609991)
 
 ## 可用现场包
