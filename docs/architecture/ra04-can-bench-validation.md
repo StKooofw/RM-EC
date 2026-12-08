@@ -107,6 +107,8 @@ python tools/team/can_silent_audit.py `
 
 ## 本轮证据和台架状态
 
+命令 4 读空后和命令 6 进入新代次后，分别发送一批与故障前序号不同的连续测试帧。用同一条命令的稳定报告将 `rx_first_sequence` 和 `rx_last_sequence` 与外部捕获逐项核对，同时检查有效帧数和 `rx_out_of_order`。首帧字段保存通过 ID 和载荷检查的第一帧，即使后续还有有效帧。首帧序号可以为 0，是否已收到有效帧由计数判定。命令 6 还须核对 `recovery_rx_frames`、`recovery_rx_first_ms` 以及对应代次。线侧时间以外部采集为准。
+
 | 验证 | 结果 |
 | --- | --- |
 | 根 Host `ctest --preset host-debug` | 104/104，含 4 项 CAN。新增 `rmec_ra04_can_validation_task` 从实际静态任务入口运行，使用真实实例状态机、可控 RTOS tick 和 CAN 模拟后端。验证静默启动、内部完成、ACK 与未确认、过载后读空恢复、bus-off 保持 claim、显式重启和下一代单发。两板寄存器用例另覆盖实际 BSP 配置及映射。 |

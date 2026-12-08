@@ -131,6 +131,8 @@ int main(void)
 
     /* A stream that still reports EN owns its buffer even after an error. */
     streams[0].CR = DMA_SxCR_EN;
+    CHECK(stm32h7_spi2_backend.stop(&binding) == RMEC_ERROR_BUSY);
+    CHECK(spi_clock && resets == 2U && streams[0].CR == DMA_SxCR_EN);
     CHECK(stm32h7_spi2_dma_exchange(tx, rx, sizeof tx, 5U) == RMEC_ERROR_BUSY);
     CHECK(cleans == 1U && invalidations == 1U);
     CHECK(rx[0] == 0xCC && rx[1] == 0xCC);
@@ -143,5 +145,7 @@ int main(void)
     CHECK(spi.CFG1 == expected_cfg1 && spi.CFG2 == expected_cfg2);
     CHECK(!irq_enabled[0] && !irq_enabled[1]);
     CHECK(((streams[0].CR | streams[1].CR) & DMA_SxCR_EN) == 0U);
+    CHECK(stm32h7_spi2_backend.stop(&binding) == RMEC_OK);
+    CHECK(!spi_clock && resets == 3U);
     return EXIT_SUCCESS;
 }

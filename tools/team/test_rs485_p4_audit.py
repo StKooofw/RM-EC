@@ -216,6 +216,24 @@ class P4AuditTest(unittest.TestCase):
         reversed_raw = raw[pair_size:] + raw[:pair_size]
         self.assertEqual(audit(board, peer, reversed_raw)["status"], "MISMATCH")
 
+    def test_unindexed_board_reads_reject_the_session(self):
+        for offset in (0, 108, 216, 432):
+            with self.subTest(offset=offset):
+                board, peer = documents(window(checkpoint(), 1, "echo"))
+                raw = raw_reads(board)
+                extra = raw[:108]
+                raw[offset:offset] = extra
+                reads = board["windows"][0]["snapshot_reads"]
+                for name, pair in reads.items():
+                    reads[name] = [position + len(extra) if position >= offset else position
+                                   for position in pair]
+                report = audit(board, peer, raw)
+                self.assertEqual(report["status"], "MISMATCH")
+                self.assertEqual(report["trials"][0]["status"], "MATCH")
+                self.assertEqual(report["unassigned_board_byte_ranges"], [
+                    {"begin_byte": offset, "end_byte": offset + len(extra)},
+                ])
+
     def test_impossible_terminal_even_with_matching_binary_reads(self):
         board, peer = documents(window(checkpoint(), 1, "echo"))
         board["windows"][0]["after"]["terminal"]["isolation_confirmed"] = True
@@ -225,6 +243,18 @@ class P4AuditTest(unittest.TestCase):
         board, peer = documents(window(checkpoint(), 1, "cancel"))
         board["windows"][0]["after"]["terminal"]["isolation_confirmed"] = True
         self.assertEqual(audit_captured(board, peer)["status"], "MISMATCH")
+
+    def test_ordinary_echo_cannot_skip_recovery_after_a_fault(self):
+        fault = window(checkpoint(), 1, "timeout", probe=None)
+        previous = fault[0]["after"]
+        previous.update(tx_armed=False, run_status=7, gap_flags=8, rx_gaps=4)
+        previous["terminal"].update(tc_prefix=0, outcome="FAULT", rx_turnaround_observed=False,
+                                    isolation_confirmed=True, link=dict(de=1, usart_rx_enabled=False))
+        fault[1]["rx_hex"] = None
+        echo = window(dict(previous, tx_armed=True, run_status=0), 2, "echo", 0x72)
+        result = audit_captured(*documents(fault, echo))
+        self.assertEqual([row["status"] for row in result["trials"]], ["UNKNOWN", "MISMATCH"])
+        self.assertIn("unrecorded arm or run-state transition between trials", result["trials"][1]["reasons"])
 
     def test_recovery_can_match_with_a_previous_unconfirmed_tc_tail(self):
         fault = window(checkpoint(), 1, "timeout", probe=None)
@@ -285,6 +315,103 @@ class P4AuditTest(unittest.TestCase):
             run = subprocess.run(cmd, capture_output=True, text=True)
             self.assertEqual(run.returncode, 1)
             self.assertEqual(json.loads(run.stdout)["status"], "MISMATCH")
+
+    def test_ordered_export_reports_unassigned_records_before_and_between_trials(self):
+        first = window(checkpoint(), 1, "echo")
+        second = window(first[0]["after"], 2, "echo", sequence=0x72)
+        board, peer = documents(first, second)
+        records = [{"kind": "received", "hex": "ff"}]
+        for row in peer["windows"]:
+            row["begin_record"] = len(records)
+            records.extend([
+                {"kind": "begin", "trial": row["trial"]},
+                {"kind": "request", "hex": row["tx_hex"]},
+                {"kind": "received", "hex": row["rx_hex"]},
+                {"kind": "probe", "hex": row["probe_tx_hex"]},
+                {"kind": "end", "trial": row["trial"]},
+            ])
+            row["end_record"] = len(records)
+            if row["trial"] == 1:
+                records.append({"kind": "received", "hex": "ee"})
+        export = {"session": peer["session"], "records": records}
+        report = audit(board, peer, raw_reads(board), export)
+        self.assertEqual(report["status"], "MISMATCH")
+        self.assertEqual([trial["status"] for trial in report["trials"]], ["MATCH", "MATCH"])
+        self.assertEqual(report["unassigned_peer_record_ranges"], [
+            {"begin_record": 0, "end_record": 1}, {"begin_record": 6, "end_record": 7},
+        ])
+
+    def test_cli_checks_peer_window_against_ordered_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            board, peer = documents(window(checkpoint(), 1, "echo"))
+            board_path, peer_path = directory / "board.json", directory / "peer.json"
+            board_raw, peer_raw = directory / "gdb.bin", directory / "capture.log"
+            export_path = directory / "records.json"
+            board_raw.write_bytes(raw_reads(board))
+            peer_raw.write_bytes(b"synthetic original log")
+            export = {
+                "session": board["session"],
+                "original_sha256": hashlib.sha256(peer_raw.read_bytes()).hexdigest(),
+                "records": [
+                    {"kind": "begin", "trial": 1},
+                    {"kind": "request", "hex": "a55a5271"},
+                    {"kind": "received", "hex": "a55a"},
+                    {"kind": "received", "hex": "7271"},
+                    {"kind": "probe", "hex": "81"},
+                    {"kind": "end", "trial": 1},
+                ],
+            }
+            row = peer["windows"][0]
+            row.update(begin_record=0, end_record=len(export["records"]))
+            for path, data in ((board_path, board), (peer_path, peer)):
+                path.write_text(json.dumps(data), encoding="utf-8")
+            command = [sys.executable, str(Path(__file__).with_name("rs485_p4_audit.py")),
+                       str(board_path), str(peer_path), "--board-raw", str(board_raw),
+                       "--peer-raw", str(peer_raw), "--peer-records", str(export_path)]
+
+            def run(records, code):
+                export_path.write_text(json.dumps(records), encoding="utf-8")
+                result = subprocess.run(command, capture_output=True, text=True)
+                self.assertEqual(result.returncode, code, result.stderr or result.stdout)
+                return json.loads(result.stdout) if code != 2 else result.stderr
+
+            report = run(export, 0)
+            self.assertEqual(report["peer_records"], "CHECKED")
+            self.assertEqual(report["trials"][0]["status"], "MATCH")
+            self.assertEqual(report["inputs"]["peer_records"]["sha256"],
+                             hashlib.sha256(export_path.read_bytes()).hexdigest())
+            self.assertEqual(set(report["physical_evidence"].values()), {"NOT_ASSESSED"})
+
+            trailing = {**export, "records": [*export["records"], {"kind": "received", "hex": "ff"}]}
+            report = run(trailing, 1)
+            self.assertEqual(report["status"], "MISMATCH")
+            self.assertEqual(report["trials"][0]["status"], "MATCH")
+            self.assertEqual(report["unassigned_peer_record_ranges"], [{"begin_record": 6, "end_record": 7}])
+
+            altered = copy.deepcopy(export)
+            altered["records"][3]["hex"] = "7272"
+            self.assertIn("peer rx_hex disagrees", run(altered, 1)["trials"][0]["reasons"][-1])
+            altered = copy.deepcopy(export)
+            altered["records"][1], altered["records"][4] = altered["records"][4], altered["records"][1]
+            self.assertIn("out of transaction order", run(altered, 1)["trials"][0]["reasons"][-1])
+            altered = copy.deepcopy(export)
+            altered["records"][-1]["trial"] = 2
+            self.assertIn("boundary markers", run(altered, 1)["trials"][0]["reasons"][-1])
+            altered = copy.deepcopy(export)
+            altered["records"].pop()
+            self.assertIn("outside the decoded capture", run(altered, 1)["trials"][0]["reasons"][-1])
+            self.assertIn("does not identify", run({**export, "original_sha256": "0" * 64}, 2))
+            self.assertIn("same session", run({**export, "session": "other-boot"}, 2))
+
+            peer_raw.write_bytes(b"")
+            empty_capture = {**export, "original_sha256": hashlib.sha256(b"").hexdigest()}
+            self.assertIn("original peer capture is empty", run(empty_capture, 2))
+
+            for reused in (board_path, peer_path, board_raw, export_path):
+                with self.subTest(reused=reused.name):
+                    command[command.index("--peer-raw") + 1] = str(reused)
+                    self.assertIn("original peer capture must be a separate file", run(export, 2))
 
 
 if __name__ == "__main__":
