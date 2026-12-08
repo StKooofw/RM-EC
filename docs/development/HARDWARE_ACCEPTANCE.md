@@ -6,7 +6,7 @@
 
 ## 2026-12-08 MC02 Horco 只读 S0 复核
 
-USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。使用项目 `read-sector.cfg` 的 AP0 `mem_ap` 只读流程和 `reset_config none`，以 Horco FW 2.1.0、250 kHz 两次独立进程读取 STM32H723 S0（`0x08000000`，131072 B）。目标标识 `0x10016483`、Flash 1024 KiB；两次开始和结束均为运行状态，RTOS tick 推进，CFSR/HFSR 为零。两份原始文件 SHA-256 均为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`，逐字节一致。各份也分别与 2026-12-06 同一 Horco 读取的归档 S0 逐字节一致。保护快照符合 Issue #18 记录，PWR_CSR1 为 `0x00004000`。
+USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 0.12.0 载入项目 `read-sector.cfg` 时，`cmsis-dap backend hid` 在配置阶段报错。随后改用 xPack OpenOCD 0.12.0-7 和归档中的 `mc02-s0-r1.cfg`、`mc02-s0-r2.cfg`，各启动一次独立进程。两份配置使用 AP0 `mem_ap` 与 `reset_config none`，以 Horco FW 2.1.0、250 kHz 读取 STM32H723 S0（`0x08000000`，131072 B），并采样 PWR 和运行状态。目标标识 `0x10016483`、Flash 1024 KiB；两次开始和结束均为运行状态，RTOS tick 推进，CFSR/HFSR 为零。两份原始文件 SHA-256 均为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`，逐字节一致。各份也分别与 2026-12-06 同一 Horco 读取的归档 S0 逐字节一致。保护快照符合 Issue #18 记录，PWR_CSR1 为 `0x00004000`。
 
 证据包 `RM-EC-issue18-live-read-20261208-r2.zip`，SHA-256 `c37d48133c76655e30ab7f33e7fd285ead44fdfb2c4de6f1ad419b4d9cb270c7`，在 E: 与 D: 有逐字节相同的副本。此结果只覆盖当前 S0 只读内容和该时刻的运行观察。实际 3.3 V/VTref 对 GND 数值与测点、执行器物理隔离尚未确认，MC02 新镜像写入继续 **BLOCKED**。该复读复用同一 Horco 与 SWD 线路，不构成独立硬件路径。
 
