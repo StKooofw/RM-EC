@@ -142,6 +142,14 @@ static rmec_status_t configure(void *context, const rmec_spi_config_t *config)
 
 static rmec_status_t stop(void *context)
 {
+#ifdef RMEC_SPI2_DMA_BENCH
+    /* This image reserves streams 0/1. Keep the SPI claim while a stream
+     * still has access to the peripheral or the static transfer buffers. */
+    if (__HAL_RCC_DMA1_IS_CLK_ENABLED() &&
+        ((DMA1_Stream0->CR | DMA1_Stream1->CR) & DMA_SxCR_EN) != 0U) {
+        return RMEC_ERROR_BUSY;
+    }
+#endif
     __HAL_RCC_SPI2_CLK_ENABLE();
     __HAL_RCC_SPI2_FORCE_RESET();
     __HAL_RCC_SPI2_RELEASE_RESET();
