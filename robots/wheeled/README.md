@@ -2,7 +2,7 @@
 
 使用 README 的固定依赖步骤，再执行 `cmake --preset f407-robot-debug` 或 `cmake --preset dmmc02-robot-debug`，以及对应的 `cmake --build --preset`。VS Code 提供两板 Build 与 Attach 入口。默认 CAN 静默监听。独立台架的主动构建另设 `RMEC_CAN_BENCH_ACTIVE=ON`，下载按板卡调试文档的备份、地址范围、Verify、读回及恢复流程执行。
 
-正式应用另有 `f407-robot-release` 和 `dmmc02-robot-release`。产物分别为 `rmec_board_c_rtos_robot.elf` 和 `rmec_dmmc02_rtos_robot.elf`，对应目录同时生成 MAP 和 HEX。板端 RTOS 调用 `rmec_wheeled_robot_create_task`，由装配把板级输入端口和整机参数交给 `rmec_robot_create_task`。
+正式应用另有 `f407-robot-release` 和 `dmmc02-robot-release`。产物分别为 `rmec_board_c_rtos_robot.elf` 和 `rmec_dmmc02_rtos_robot.elf`，对应目录同时生成 MAP 和 HEX。固件入口通过应用回调调用 `rmec_wheeled_robot_create_task`。构建按板卡选入 `assembly_board_c.c` 或 `assembly_dmmc02.c`，提供 CAN、时基和两路 UART 的物理绑定与配置。共享的 `assembly.c` 选用整机参数和输出模式，并交给 `rmec_robot_create_task`。
 
 控制任务在调度器运行后独占 CAN 实例。`rmec_robot_can_status` 报告控制器启动或恢复结果，`rmec_robot_can_generation` 记录成功启动的代次，`rmec_robot_can_last_fault` 保留最近观测到的实例故障。初次启动超时且已确认隔离时按 100 ms 退避重试。资源占用、其他硬件初始化错误及配置错误保持停用。CAN 和反馈监督就绪后启动 UART 输入。
 

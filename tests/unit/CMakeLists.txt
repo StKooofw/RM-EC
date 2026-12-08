@@ -435,7 +435,9 @@ function(add_robot_serial_test profile board platform)
         "${PROJECT_SOURCE_DIR}/application/chassis/robot_input.c"
         "${PROJECT_SOURCE_DIR}/application/chassis/robot_command.c"
         "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
-        "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c" "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c")
+        "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
+        "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c"
+        "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly_${board}.c")
     if(board STREQUAL "board_c")
         target_sources(${target} PRIVATE uart_board_c/uart_board_c_test.c)
         target_include_directories(${target} PRIVATE uart_board_c)
