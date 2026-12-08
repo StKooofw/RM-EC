@@ -245,17 +245,28 @@ static rmec_status_t abort_transfer(const void *opaque, rmec_i2c_reason_t reason
     const stm32f407_i2c_binding_t *binding = opaque;
     I2C_TypeDef *i2c = binding->instance;
     const uint32_t saved = lock_irqs();
-    i2c->CR1 &= ~(I2C_CR1_ACK | I2C_CR1_POS);
+    const uint32_t cr1 = i2c->CR1;
+    const uint32_t pending = I2C_CR1_START | I2C_CR1_STOP;
+    /* RM0090 forbids writing CR1 while START or STOP is pending. */
+    if ((cr1 & pending) != 0U) {
+        if (force) {
+            reset_instance(binding);
+        }
+        __set_PRIMASK(saved);
+        return force ? RMEC_ERROR_HARDWARE : RMEC_ERROR_BUSY;
+    }
     const uint32_t sr1 = i2c->SR1;
     const uint32_t sr2 = i2c->SR2;
     const bool lost = reason == RMEC_I2C_REASON_ARBITRATION_LOST || (sr1 & I2C_SR1_ARLO) != 0U;
-    if (!lost && (sr2 & I2C_SR2_MSL) != 0U &&
-        (i2c->CR1 & (I2C_CR1_START | I2C_CR1_STOP)) == 0U) {
-        i2c->CR1 |= I2C_CR1_STOP;
+    const uint32_t cleanup = cr1 & ~(I2C_CR1_ACK | I2C_CR1_POS);
+    if (!lost && (sr2 & I2C_SR2_MSL) != 0U) {
+        i2c->CR1 = cleanup | I2C_CR1_STOP;
+    } else {
+        i2c->CR1 = cleanup;
     }
     /* SR1 error bits are cleared by writing zero. Preserve unobserved errors. */
     i2c->SR1 = (uint32_t)I2C_ERROR_FLAGS & ~sr1;
-    const bool idle = (i2c->CR1 & (I2C_CR1_START | I2C_CR1_STOP)) == 0U &&
+    const bool idle = (i2c->CR1 & pending) == 0U &&
                       (i2c->SR2 & (I2C_SR2_BUSY | I2C_SR2_MSL)) == 0U &&
                       lines_released(binding);
     if (idle && (reason == RMEC_I2C_REASON_ADDRESS_NACK || reason == RMEC_I2C_REASON_DATA_NACK ||
@@ -265,7 +276,7 @@ static rmec_status_t abort_transfer(const void *opaque, rmec_i2c_reason_t reason
         return RMEC_OK;
     }
     if (idle || force) {
-        i2c->CR1 = 0U;
+        reset_instance(binding);
         __set_PRIMASK(saved);
         return RMEC_ERROR_HARDWARE;
     }
