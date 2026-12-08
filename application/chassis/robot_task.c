@@ -289,11 +289,12 @@ static void run(void *argument) {
         }
         rx.empty_seen = false;
         (void)rmec_robot_supervision_check(&supervision, &robot, finish_ms, true);
-        rmec_robot_invalidate_remote(&robot, finish_ms);
-        rmec_robot_invalidate_referee(&robot, finish_ms);
-        input.require_fresh_pair = true;
         rmec_robot_supervision_stop_output(&robot, command);
       }
+      /* An earlier output decision may already have revoked the arm request. */
+      rmec_robot_invalidate_remote(&robot, finish_ms);
+      rmec_robot_invalidate_referee(&robot, finish_ms);
+      input.require_fresh_pair = true;
       if (rmec_fault_report(&rmec_robot_deadline_fault, 3, RMEC_ERROR_TIMEOUT,
                             RMEC_DIAG_ERROR, fault_ms, 1000)) {
         (void)rmec_diag_event_write(RMEC_EVENT_TIMEOUT, fault_ms,

@@ -364,13 +364,17 @@ static void delay(uint32_t ms) {
     CHECK(rmec_robot_arm == 0U && cancel_count == 1U &&
           cancel_cycle == boundary && !pending_nonzero);
     CHECK(observed_robot->inhibit);
-    CHECK(observed_robot->remote.state == RMEC_LINK_OFFLINE &&
-          observed_robot->referee_status.state == RMEC_LINK_OFFLINE &&
-          observed_robot->referee_power.state == RMEC_LINK_OFFLINE);
     for (unsigned int wheel = 0; wheel < 4U; ++wheel) {
       CHECK(!observed_robot->wheel_motor[wheel].enabled);
       CHECK(observed_robot->motors.requests[wheel] == 0);
     }
+  }
+  if (overrun_case != NO_OVERRUN &&
+      (cycle == boundary || cycle == boundary + 1U)) {
+    CHECK(rmec_robot_arm == 0U && observed_robot->inhibit);
+    CHECK(observed_robot->remote.state == RMEC_LINK_OFFLINE &&
+          observed_robot->referee_status.state == RMEC_LINK_OFFLINE &&
+          observed_robot->referee_power.state == RMEC_LINK_OFFLINE);
   }
   if (cycle == 2U) {
     for (unsigned int wheel = 0; wheel < 4; ++wheel) {
@@ -480,7 +484,7 @@ void rmec_robot_read_input(rmec_robot_input_t *input,
   (void)ports;
   (void)stamp;
   (void)stats;
-  if (overrun_case == FINISH_OVERRUN) {
+  if (overrun_case != NO_OVERRUN) {
     CHECK(input->require_fresh_pair == (cycle == boundary + 1U));
     input->require_fresh_pair = false;
   }
@@ -527,10 +531,9 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot,
         robot->motors.watchdogs[wheel].state = RMEC_LINK_OFFLINE;
     }
   }
-  if (cycle == 0U || ((hardware_error || overrun_case == EARLY_OVERRUN ||
-                       late_input != NO_INPUT_TIMEOUT) &&
+  if (cycle == 0U || ((hardware_error || late_input != NO_INPUT_TIMEOUT) &&
                       cycle == boundary + 1U) ||
-      (overrun_case == FINISH_OVERRUN && cycle == boundary + 2U) ||
+      (overrun_case != NO_OVERRUN && cycle == boundary + 2U) ||
       (inject_service_overrun && cycle == boundary + 2U) ||
       (recover_can_runtime && cycle == 15U)) {
     publish_input(robot, stamp);
