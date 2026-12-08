@@ -8,7 +8,7 @@
 
 USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 0.12.0 载入项目 `read-sector.cfg` 时，`cmsis-dap backend hid` 在配置阶段报错。随后改用 xPack OpenOCD 0.12.0-7 和归档中的 `mc02-s0-r1.cfg`、`mc02-s0-r2.cfg`，各启动一次独立进程。两份配置使用 AP0 `mem_ap` 与 `reset_config none`，以 Horco FW 2.1.0、250 kHz 读取 STM32H723 S0（`0x08000000`，131072 B），并采样 PWR 和运行状态。目标标识 `0x10016483`、Flash 1024 KiB；两次开始和结束均为运行状态，RTOS tick 推进，CFSR/HFSR 为零。两份原始文件 SHA-256 均为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`，逐字节一致。各份也分别与 2026-12-06 同一 Horco 读取的归档 S0 逐字节一致。保护快照符合 Issue #18 记录，PWR_CSR1 为 `0x00004000`。
 
-证据包 `RM-EC-issue18-live-read-20261208-r2.zip`，SHA-256 `c37d48133c76655e30ab7f33e7fd285ead44fdfb2c4de6f1ad419b4d9cb270c7`，在 E: 与 D: 有逐字节相同的副本。此结果只覆盖当前 S0 只读内容和该时刻的运行观察。实际 3.3 V/VTref 对 GND 数值与测点、执行器物理隔离尚未确认，MC02 新镜像写入继续 **BLOCKED**。该复读复用同一 Horco 与 SWD 线路，不构成独立硬件路径。
+证据包 `RM-EC-issue18-live-read-20261208-r2.zip`，SHA-256 `c37d48133c76655e30ab7f33e7fd285ead44fdfb2c4de6f1ad419b4d9cb270c7`，在 E: 与 D: 有逐字节相同的副本。此较早试次只覆盖当前 S0 只读内容和该时刻的运行观察，当时未记录实测电压与执行器隔离。后续同日 S0/S1 归档已记录 3.29 V（SWD VTref–GND）及执行器物理断开，见下节。该复读复用同一 Horco 与 SWD 线路，不构成独立硬件路径。每次新镜像写入仍按 Issue #18 核验当次目标、线束、保护、涉写完整扇区备份、恢复件和写后 Verify。
 
 通信工装补充离线核验绑定 `0a0f2ebc3367d8406fdcc113e4bde2e073dca64a`。UART 6/6、Classic CAN 4/4、MC02 P4 RS485 4/4 共 14 套 ARM 构建通过，14 份 HEX 均与各自 ELF 重导及原现场归档逐字节一致。对账工具回归分别为 17/17、24/24 和 14/14。双盘证据包 `RM-EC-wire-offline-0a0f2eb.zip` 的 SHA-256 为 `30e84bca2ab927a08882902a2ca6169c135f8cd54c4a817d81839906e3f7c1bf`。现场沿用各原包配对 ELF/HEX 及步骤，真实线路验收仍为 **HARDWARE VERIFICATION PENDING**。 [组合 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47963609991)
 
@@ -17,6 +17,8 @@ USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 
 同日后续试次由现场报告 SWD VTref 对 GND 实测 3.29 V，执行器已物理断开。Horco 通过四个独立 OpenOCD 进程，各读两份完整 S0 和 S1，每份 131072 B。各扇区两份读回与 2026-12-06 归档逐字节一致。S0 SHA-256 为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`，S1 为 `b5a41c3758763bbec72769fab4a2533bf2db0b6312d93d25a695f9e4b9e02260`。
 
 只读归档 **PASS**。`mc02-bmi088-trial-20261208-175514/mc02-readonly-evidence.zip` 的 23 个成员与原始文件逐字节一致，SHA-256 为 `e69eae8b7ae21c1e8ac1dd4696f43c64d108b69a2313dbbddc717198fd21bced`。E、D 双盘各保留一份同内容归档和 `archive-integrity-receipt.json`。本试次烧录及候选运行 **NOT TESTED**。写入审批状态及每次操作要求见 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。
+
+该试次记录了 SWD VTref 对 GND 实测 3.29 V，执行器物理断开。该状态完成只读与归档工作包，不代替后续具体候选写入前的目标、保护状态、涉写扇区备份和恢复预期核对，也不将候选烧录或运行升级为 PASS。
 
 ## 可用现场包
 
@@ -63,8 +65,8 @@ DM-MC02 破坏性 Flash 操作继续执行 Issue #18 的 Horco 准入。最近�
 | 批次 | 测试顺序 | 共用条件 | 当前准入 |
 | --- | --- | --- | --- |
 | Board C 通信批次 | 先按[UART Issue #14 验收矩阵](uart-bench-validation.md#issue-14-验收矩阵)完成输入、吞吐和故障恢复并保存日志；按双板流程回退镜像并核对恢复后，再按[CAN Issue #15 台架流程](../architecture/ra04-can-bench-validation.md)下载 CAN 候选，执行静默 RX/过滤、隔离 ACK/TX 和恢复用例 | Board C、映射已确认的 Horco、核实供电与执行器隔离；UART 信号源和协议对端；CAN 活动对端、终端和可记录 ACK 槽的监听器。按对应子节准备逻辑分析仪或示波器 | **HARDWARE VERIFICATION PENDING**。当前现场只有两块板与两只 Horco，缺少 UART 对端、CAN 对端/监听器及已记录的隔离与供电状态 |
-| DM-MC02 通信批次 | 满足 #18 写入准入后，先按 UART 矩阵测试真实输入和 921600 RX，再按 [CAN Issue #15 台架流程](../architecture/ra04-can-bench-validation.md)测试静默 RX/过滤、物理 ACK、RX 溢出及 Bus-Off/恢复，最后按 RS485 P4 指南测试 RX-only、DE/RE/TC 周转、对端应答和恢复。CAN 需要活动对端、独立 ACK 槽监听/抓帧设备、正确终端与隔离总线；各工作包按对应工装命令和判据采原始数据。每次更换候选前按双板流程回退并核对镜像 | UART/DBUS 与裁判输入源；CAN 活动对端、端接和 ACK 槽监听器；RS485 对端、差分及 GPIO 同步采样设备；现场核对的线序和供电 | 新镜像写入 **BLOCKED**，待 #18 现场供电实测及执行器隔离记录。现有镜像可继续非破坏性验证 |
-| MC02 Flash 安全准入 | 核对 Horco 序列号、链路、MCU 身份、保护状态、线束、供电及隔离，复核备份和恢复件 | 同一 Horco 的两次独立进程整扇区采集、可信恢复载荷、实测电压与测点、执行器隔离记录 | 写入 **BLOCKED**。ST-LINK 用于备用或专项诊断，使用时记录原因 |
+| DM-MC02 通信批次 | 现有镜像可做非破坏性运行、状态和外设观察。新候选按 Issue #18 逐次满足 Flash 写入条件后，先按 UART 矩阵测试真实输入和 921600 RX，再按 [CAN Issue #15 台架流程](../architecture/ra04-can-bench-validation.md)测试静默 RX/过滤、物理 ACK、RX 溢出及 Bus-Off/恢复，最后按 RS485 P4 指南测试 RX-only、DE/RE/TC 周转、对端应答和恢复。CAN 需要活动对端、独立 ACK 槽监听/抓帧设备、正确终端与隔离总线；各工作包按对应工装命令和判据采原始数据。每次更换候选前按双板流程回退并核对镜像 | UART/DBUS 与裁判输入源；CAN 活动对端、端接和 ACK 槽监听器；RS485 对端、差分及 GPIO 同步采样设备；现场核对的线序和供电 | 新候选烧录按具体试次门禁审查，不能由只读归档单独放行。当前只读归档 **PASS**；当前候选烧录/运行 **NOT TESTED**。现有镜像非破坏性验证可继续 |
+| MC02 Flash 安全准入 | 核对 Horco 序列号、链路、MCU 身份、保护状态、线束、供电及隔离，复核备份和恢复件 | 同一 Horco 的两次独立进程整扇区采集、可信恢复载荷、实测电压与测点、执行器隔离记录 | 只读归档工作包 **PASS**。当前候选烧录及运行 **NOT TESTED**；每次写入按 Issue #18 核验候选、涉写扇区、恢复件及 Verify。ST-LINK 仅作备用或专项诊断，使用时记录原因 |
 
 ### 首轮集中回执
 
@@ -99,10 +101,10 @@ Codex 负责准备并复核以上测试步骤与候选文件。用户按包执�
 
 | Issue / 工作流 | 当前状态与前置条件 | 执行步骤与判定 |
 | --- | --- | --- |
-| [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | **NOT TESTED**。Board C 探针已改为 Horco。COM11 探针映射和 Board C 只读已验证。现场核实供电与隔离后，接入两板真实 DBUS、裁判对端和采样链路。MC02 新镜像写入受 #18 门禁约束，保持 **BLOCKED**。 | 锁定下文登记的 UART RX 专用候选。Board C 新路径 Sector 0/1 各两份全量读回及当前候选预期见下文。正式写入前按双板流程核对备份、恢复及目标现场条件。真实输入验收记录发送与接收、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
+| [#14 UART](https://github.com/StKooofw/RM-EC/issues/14) | **HARDWARE VERIFICATION PENDING**。Board C Horco 身份和只读已核验。真实 DBUS、裁判对端和采样链路尚未接入。MC02 可用现有镜像做非破坏性验证；写新 UART 候选时按 #18 逐次核验具体镜像与扇区条件。 | 锁定下文登记的 UART RX 专用候选。Board C 新路径 Sector 0/1 各两份全量读回及当前候选预期见下文。每次写入前按双板流程核对备份、恢复和目标状态。记录真实输入、持续 RX、溢出、错误及恢复，另按工装判据核对 V1 与 MC02 921600。 |
 | [#15 CAN](https://github.com/StKooofw/RM-EC/issues/15) | **NOT TESTED**。两板需隔离总线、端接、真实活动对端和抓帧设备。锁定下文登记的 CAN 实例候选。 | 对端核验帧和 ACK。分别记录发送终态、定序接收、接受和拒绝的过滤帧、FIFO 溢出以及硬件报告的 Bus-Off。恢复后重新验证新帧和 ACK。 |
 | [#16 RS485](https://github.com/StKooofw/RM-EC/issues/16) | **NOT TESTED**。MC02 P4 新候选受 #18 约束。确认真实对端、终端、差分采样和 P4 模式。使用下文登记的异步 P4 候选，基线已含 #35 的 V1/异步所有权收敛。 | 先同步采集 DE/RE 与 A/B，测外部末位、线路释放和半双工周转。精确 USART2 内部 TC 到 A/B 释放的延迟需经同步校验的观测链路，保持待验，见 [RS485 工装判据](rs485-p4-bench-validation.md)。用真实对端验证应答、部分发送、中止和超时，恢复后对账一条独立的新应答。 |
-| [#18 MC02 Flash 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | Horco 单工具路径。S0/S1 只读归档 **PASS**，最近一次试次已记录 3.29 V 和执行器隔离。写入准入仍在 Issue #18 跟踪。 | 每次写前复核 MCU、保护状态、线束及全部涉写扇区，另起两次 Horco 进程采集整扇区，核对哈希、字节和恢复预期。写后保存 Verify 与新会话整扇区读回，匹配后复位并核实运行。按 Issue #18 执行异常中止和回退。 |
+| [#18 MC02 Flash 安全准入](https://github.com/StKooofw/RM-EC/issues/18) | Horco 单工具路径。S0/S1 只读归档 **PASS**，最近一次试次已记录 3.29 V 和执行器隔离。当前候选烧录/运行 **NOT TESTED**。 | 每次写前复核 MCU、保护状态、线束及全部涉写扇区，另起两次 Horco 进程采集整扇区，核对哈希、字节和恢复预期。写后保存 Verify 与新会话整扇区读回，匹配后复位并核实运行。按 Issue #18 执行异常中止和回退。 |
 | MC02 SPI2 DMA / BMI088 | **NOT TESTED**，当前新镜像受 #18 约束。锁定 DMA 候选、缓存配置及轮询对照。 | 对比同一传感器轮询与 DMA 的有效样本、超时、缓冲区内容和恢复后样本。负载窗口应记录缓存配置、可复现数据来源及错误计数。 |
 
 双板 Topic 工装见 [PR #21](https://github.com/StKooofw/RM-EC/pull/21)。独立 RTOS 镜像中核对双订阅者的合并通知、过期和新消息恢复，保存两路调试结果和导出的 timeout、recover 日志。双板 **NOT TESTED**，MC02 受 #18 门禁。
