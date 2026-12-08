@@ -16,6 +16,14 @@ python tools/debug/firmware_evidence.py inspect dmmc02 <candidate.hex>
 
 2026-11-28 的 Board C Robot 两种构建均涉及 Sector 0 和 1，MC02 两种构建均在 Sector 0 内。该批次的写前读回和恢复预期覆盖 Sector 0 和 1。后续 Board C 镜像须以当前 HEX 确定覆盖范围，在两个独立会话中完整读取每个涉写扇区，分别核对写后预期与恢复预期。本轮在 C 板实际验证了 Debug／Release 下载、整扇区读回、静默运行和普通固件恢复。Sector 1 含大量既有数据，恢复使用交叉复核的完整快照。 [板端验收记录](../architecture/execution-log.md#c-板链路恢复与当前固件验收--2026-11-28)
 
+Board C 候选覆盖 S0–S2 时，可用仓库的 `board_c_images.py` 生成三个完整写后预期与恢复件。S0/S1 的归档和两轮读回按原分组传入，S2 通过 `--sector2` 传入同批可信归档及两份当次完整读回。输出的 `images.json` 记录地址、长度和摘要。
+
+```powershell
+python tests/diagnostics/ra03g/board_c_images.py candidate.hex `
+    archive-s0.bin archive-s1.bin read-a-s0.bin read-a-s1.bin read-b-s0.bin read-b-s1.bin `
+    --sector2 archive-s2.bin read-a-s2.bin read-b-s2.bin --output out/board-c-preflight
+```
+
 ## 身份、备份、下载与恢复
 
 两板默认使用 Horco 和支持 CMSIS-DAP 的 xPack OpenOCD。对同一目标仅接一只探针。用 ST-LINK 作备用时，记录原因和实际接线。只读前先核实目标板、实物线束、目标供电和执行器隔离，并将对应的 USB 探针序列号显式传给 OpenOCD。擦除、写入或恢复 Board C Sector 1 前，须确认完整原始扇区归档和已核对的恢复预期，保全扇区内的既有数据。
