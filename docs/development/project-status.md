@@ -4,6 +4,8 @@
 
 轮式装配 [PR #110](https://github.com/StKooofw/RM-EC/pull/110) 的 `d7256e3b8909fe7000ac049cc70de04504aef90c` 已通过独立技术复审，合入系统验证分支 `3f5bc67a80b5e224e988ee51726436d4506526d9`。两板各自绑定 CAN、时基和 UART，共享轮式装配负责选择整机参数和输出模式。本机 Host 183/183、工程 Python 80/80、ARM 6/6，涵盖双板 Robot Debug/Release 与 MC02 921600。六份 HEX 均匹配各自 ELF 重导。候选双板实测待验，正式 `develop` 合入依赖上述系统基线相关改动与团队非作者审阅。 [组合 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47981688933)
 
+轮式装配启动现场包 r2 已通过独立复核。包固定 #110 源码，带六套候选、三份同载荷 Release 调试配对和启动失败采证流程。GDB 模拟器 24/24，双板实际启动待验。 [现场包索引](HARDWARE_ACCEPTANCE.md#现场包补充件)
+
 现行离线交接包 `RM-EC-team-handoff-bf87d69.zip` 固定系统提交 `bf87d69e5589dbc743627ce60c1d6260b8831a1c`，SHA-256 `1af11931fbef57eed060d5293c850c2541fd3e57b00b105ab221efbb2090ed13`。本机从空目录复建用时 465.23 秒，Host 183/183、ARM 38/38，全部 HEX 匹配原参考值。双盘副本、114 个产物摘要及四项完整性负控均通过独立技术复核。包内 `TEAM-RECEIPT.md` 供未参与实现的队员记录首次构建、完整复建、独立修改、诊断与恢复。当前待取得队员实际回执与双板实测。 [交接 PR #84](https://github.com/StKooofw/RM-EC/pull/84) · [系统 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47970661884)
 
 2026-12-08 MC02 只读 S0 复核：Horco `0340448332`、H723 ID `0x10016483`。当前两次整扇区读取及与 12 月 6 日同路径归档均逐字节一致。S0 SHA-256 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`。PWR_CSR1 已读为 `0x00004000`，但现场电压、测点和执行器隔离仍未实测确认。Flash 写入保持 **BLOCKED**。 [归档记录](HARDWARE_ACCEPTANCE.md#2026-12-08-mc02-horco-只读-s0-复核)
