@@ -164,6 +164,10 @@ jobs:
             deps: dmmc02-deps
           - preset: dmmc02-infra-release
             deps: dmmc02-deps
+          - preset: f407-rgb-debug
+            deps: board-c-deps
+          - preset: f407-rgb-release
+            deps: board-c-deps
           - preset: f407-rtos-release
             deps: board-c-deps
           - preset: dmmc02-rtos-release

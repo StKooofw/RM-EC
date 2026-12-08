@@ -174,6 +174,10 @@ PR #61 以总控审查合入 `dc4703067b30e30a527b8a4fa23f8556b974f2eb`。独立
 
 旧 MC02 ADC 观察入口在第一次启动超时后返回，实际调用方无法使用 ADC12 回退。修订后记录第一次启动结果，并在 H723 启动超时时重试一次。Host 经真实观察入口、BSP 和平台 ADC 后端验证一次失败后回退和 64 次采样、两次超时后退出、外部占用时保持资源。两板 ADC Debug/Release 构建 **4/4**。候选实板 **NOT TESTED**，#18 Flash **BLOCKED**。
 
+### Issue #13 Board C 独立 RGB 观察
+
+基线 `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`。独立裸机 RGB 镜像和原 Sensor RTOS 镜像共用 `board_c_rgb_observe()`。Host 在真实 PWM V1、BSP 绑定与寄存器替身上核对三路寄存器、100 ms 延时请求、外部占用和部分资源释放。裸机 RGB 与 Sensor 各构建 Debug/Release。板级计时器所有权见[资源审计](timer-resource-audit.md#时钟与系统所有权)。示波器采集仍待验。既有板端预检见[实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检)。
+
 ### Issue #13 Robot DJI 组适配候选
 
 基线 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，独立工作分支 `feature/robot-dji-group-adapter`。L4 `components/dji_motor` 新增调用方静态配置的组适配器，校验逻辑键、物理电机 ID、型号和组归属，按逻辑键路由反馈并生成 C610/C620 分组命令及协议安全帧。L6 Robot 按轮序维护状态和请求，L6 TX 调度只发送上层提供的已编码命令或安全帧，不再直接解释 DJI CAN ID、组 ID 或固定八字节零帧。

@@ -353,6 +353,8 @@ tests/hardware/board_c_can_internal.c
 tests/hardware/board_c_can_motor_chain.c
 tests/hardware/board_c_m3508_once.c
 tests/hardware/board_c_sensor_validation.c
+tests/hardware/board_c_rgb_observe.c
+tests/hardware/board_c_rgb_observe.h
 tests/hardware/board_c_topic_validation.c
 tests/hardware/dmmc02_bmi088_validation.c
 tests/hardware/dmmc02_pwm_validation.c

@@ -74,9 +74,9 @@ def main():
     data = json.loads(SRC.read_bytes())
     rows = data.get("candidates", [])
     configs = Counter(row["config"] for row in rows)
-    if (data.get("schema") != 1 or configs != {"Debug": 316, "Release": 316}
+    if (data.get("schema") != 1 or configs != {"Debug": 317, "Release": 317}
             or len({row["candidate"] for row in rows}) != len(rows)):
-        raise ValueError("Need exactly 316 unique candidates per build configuration")
+        raise ValueError("Need exactly 317 unique candidates per build configuration")
     opts = set(DM)
     for row in rows:
         opts.update(set(row["requested"]) - META)

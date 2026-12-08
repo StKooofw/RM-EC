@@ -5,6 +5,7 @@
     "RMEC_ADC_BENCH",
     "RMEC_BMI088_EXAMPLE",
     "RMEC_BOARD_C_IST8310_DIAGNOSTIC",
+    "RMEC_BOARD_C_RGB_DIAGNOSTIC",
     "RMEC_BOARD_C_RTOS",
     "RMEC_BOARD_C_SENSOR_DIAGNOSTIC",
     "RMEC_CAN_BENCH",
@@ -534,6 +535,22 @@
       "reason": "",
       "aliases": [
         "290-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-1593b9d99b85",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_board_c_rgb",
+      "effective": [
+        "RMEC_BOARD_C_RGB_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "board-c-rgb-debug"
       ]
     },
     {
@@ -4890,6 +4907,22 @@
       ]
     },
     {
+      "id": "sc-cb878f417b0b",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_board_c_rgb",
+      "effective": [
+        "RMEC_BOARD_C_RGB_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "board-c-rgb-release"
+      ]
+    },
+    {
       "id": "sc-cbf5ff170442",
       "board": "dmmc02",
       "config": "Debug",
@@ -6109,5 +6142,5 @@
       ]
     }
   ],
-  "candidate_count": 632
+  "candidate_count": 634
 }
