@@ -7,7 +7,7 @@ $openocd = $env:RMEC_OPENOCD
 if (!$openocd) {
     $openocd = (Get-Command openocd -CommandType Application).Source
 }
-$options = @()
+$options = @('-s', $root)
 if ($env:RMEC_OPENOCD_SCRIPTS) {
     $options += @('-s', $env:RMEC_OPENOCD_SCRIPTS.Replace('\', '/'))
 }

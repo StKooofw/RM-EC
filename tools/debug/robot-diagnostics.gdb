@@ -91,3 +91,17 @@ define rmec-task-profile
     end
   end
 end
+
+# Internal data formatter used by robot-imu-capture.py.
+define rmec-imu-values
+  if $argc != 1
+    printf "Usage: rmec-imu-values ID\n"
+  else
+    set $rmec_slot = &rmec_robot_tasks.slots[0]
+    if !$rmec_slot->occupied || $rmec_slot->running || !$rmec_slot->stats.runs
+      printf "RMEC_IMU_SKIP %u (Robot task has no completed snapshot or is running)\n", $arg0
+    else
+      printf "RMEC_IMU_V1 %u %u %u %u %u %u %u %u %u %u %u %u %u %.9g %.9g %.9g\n", $arg0, uwTick, $rmec_slot->stats.runs, $rmec_slot->stats.overruns, $rmec_slot->stats.max_execution_ms, $rmec_slot->stats.max_jitter_ms, $rmec_slot->stats.stack_free_words, $rmec_slot->contract.budget_ms, $rmec_slot->contract.stack_words, rmec_bmi088_example_output.valid_samples, rmec_wheeled_tilt.valid, rmec_wheeled_tilt.sequence, rmec_wheeled_tilt.completed_ms, rmec_wheeled_tilt.up[0], rmec_wheeled_tilt.up[1], rmec_wheeled_tilt.up[2]
+    end
+  end
+end
