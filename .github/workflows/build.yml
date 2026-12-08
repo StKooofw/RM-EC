@@ -380,3 +380,34 @@ jobs:
             cmake --build $common --parallel 2
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Build and check asynchronous P4 field fixtures
+        if: ${{ matrix.rs485 == true }}
+        shell: pwsh
+        run: |
+          $bin = $env:ARM_GNU_TOOLCHAIN_BIN
+          foreach ($config in 'debug', 'release') {
+            foreach ($mode in 'rx-only', 'echo') {
+              $build = "out/build/p4-$mode-$config"
+              $echo = if ($mode -eq 'echo') { 'ON' } else { 'OFF' }
+              cmake --preset "dmmc02-$config" -B $build -DRMEC_RS485_BENCH=ON -DRMEC_RS485_ASYNC_BENCH=ON "-DRMEC_RS485_ECHO_BENCH=$echo"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              cmake --build $build --parallel 2
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $image = Join-Path $build 'rmec_dmmc02_minimal'
+              if ((Get-Item -LiteralPath "$image.map" -ErrorAction Stop).Length -eq 0) { throw "Empty MAP: $image.map" }
+              $symbols = & (Join-Path $bin 'arm-none-eabi-nm.exe') --defined-only "$image.elf"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              foreach ($symbol in 'rmec_rs485_bench_command', 'rmec_rs485_bench_observation') {
+                if (-not ($symbols -cmatch " [BD] $symbol$")) { throw "Missing P4 fixture symbol $symbol" }
+              }
+              $export = Join-Path $build 'from-elf.hex'
+              & (Join-Path $bin 'arm-none-eabi-objcopy.exe') -O ihex "$image.elf" $export
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              if ((Get-FileHash -LiteralPath "$image.hex").Hash -ne (Get-FileHash -LiteralPath $export).Hash) { throw "HEX differs from ELF export: $image.hex" }
+              $report = python tools/debug/firmware_evidence.py inspect dmmc02 "$image.hex"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $sectors = @(($report | ConvertFrom-Json).sectors)
+              if ($sectors.Count -ne 1 -or $sectors[0].index -ne 0) { throw "P4 fixture must fit in sector 0: $image.hex" }
+              Write-Host "Async P4 field fixture verified: $mode $config"
+            }
+          }
