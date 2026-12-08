@@ -15,6 +15,7 @@
         "out/build/dmmc02-debug/openocd.log"
       ],
       "searchDir": [
+        "${workspaceFolder}",
         "${env:RMEC_OPENOCD_SCRIPTS}"
       ],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
@@ -33,12 +34,12 @@
       "serverpath": "${env:RMEC_OPENOCD}",
       "serverArgs": [],
       "searchDir": [
+        "${workspaceFolder}",
         "${env:RMEC_OPENOCD_SCRIPTS}"
       ],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
       "configFiles": [
-        "interface/stlink.cfg",
-        "target/stm32f4x.cfg"
+        "tools/debug/board-c-openocd.cfg"
       ]
     },
     {
@@ -52,6 +53,7 @@
       "serverpath": "${env:RMEC_OPENOCD}",
       "serverArgs": [],
       "searchDir": [
+        "${workspaceFolder}",
         "${env:RMEC_OPENOCD_SCRIPTS}"
       ],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
@@ -68,17 +70,14 @@
       "executable": "${workspaceFolder}/out/build/f407-bmi088-debug/platform/stm32f407/firmware/rmec_board_c_rtos_bmi088_example.elf",
       "servertype": "openocd",
       "serverpath": "${env:RMEC_OPENOCD}",
-      "serverArgs": [
-        "-c",
-        "adapter speed 240"
-      ],
+      "serverArgs": [],
       "searchDir": [
+        "${workspaceFolder}",
         "${env:RMEC_OPENOCD_SCRIPTS}"
       ],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
       "configFiles": [
-        "interface/stlink.cfg",
-        "target/stm32f4x.cfg"
+        "tools/debug/board-c-openocd.cfg"
       ]
     },
     {
@@ -90,11 +89,9 @@
       "executable": "${workspaceFolder}/out/build/dmmc02-bmi088-debug/rmec_dmmc02_rtos_bmi088_example.elf",
       "servertype": "openocd",
       "serverpath": "${env:RMEC_OPENOCD}",
-      "serverArgs": [
-        "-c",
-        "adapter speed 250"
-      ],
+      "serverArgs": [],
       "searchDir": [
+        "${workspaceFolder}",
         "${env:RMEC_OPENOCD_SCRIPTS}"
       ],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",

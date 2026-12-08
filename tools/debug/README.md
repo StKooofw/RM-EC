@@ -1,12 +1,15 @@
-# CMSIS-DAP 板端调试接入
+# 板端调试与烧录探针
 
-双板正式镜像的身份识别、扇区读回、写入及恢复流程见[双板正式固件与台架验收](../../docs/development/dual-board-validation.md)。
+Horco CMSIS-DAP 是 Board C、DM-MC02 及后续板卡的默认烧录器和调试器。ST-LINK 用于 Horco 不可用、操作不兼容或需要备用链路的场景。记录使用原因和实际探针。后续板卡按其 MCU、接线和已验证参数选择 OpenOCD target。
 
-Flash 和 Debug 当前处于待接入状态。配置由板端工程提供可链接的 ELF 后启用。
+## 默认入口
 
-1. 核实 MCU 与板卡版本、SWD 接线、复位方式和适配器速率，选择 OpenOCD 的 `interface/cmsis-dap.cfg` 与经实板验证的 target 配置。
-2. 完成目标识别、下载和校验后，再将共享 `Flash` 任务加入 `.vscode/tasks.json`。从对应的板端构建任务获取 ELF。
-3. 在 `.vscode/launch.json` 接入 Cortex-Debug，使用 OpenOCD 和 ARM GDB，引用相同的 ELF 及板级配置。需要查看外设时关联与 MCU 匹配的 SVD。
-4. 验证复位后能停在断点，并可查看调用栈、局部变量、寄存器和内存。接入 FreeRTOS 后，用实际固件验证任务列表和任务状态。
+- Board C 与 DM-MC02 的 VS Code Cortex-Debug 和 OpenOCD TCP 配置默认选择 Horco HID，SWD 250 kHz。环境变量 `RMEC_BOARD_C_PROBE_SERIAL` 和 `RMEC_DMMC02_PROBE_SERIAL` 用于绑定各板的 Horco USB 序列号。两只探针同时连接时逐板设置。单次命令可在载入配置前用 `-c 'set PROBE_SERIAL {序列号}'` 覆盖。串口编号用于串行采集，SWD 使用对应 USB 父设备的序列号。
+- 启动前核实目标供电、接线与执行器隔离。调试时使用与板上镜像匹配的 ELF。命令行从仓库根启动并加 `-s .`，VS Code 入口已设置搜索路径。
+- `read-sector.cfg` 的默认探针为 Horco。脚本使用 MEM-AP 读取身份、保护与整扇区。Flash 擦除、写入、Verify、回退及 MC02 #18 单独按[双板验收流程](../../docs/development/dual-board-validation.md)执行。
 
-记录实板验证结果时使用 [硬件验证记录](../../tests/hardware/README.md)。
+## 备用 ST-LINK
+
+在配置之前传入 `-c 'set PROBE stlink'` 和 `-c 'set PROBE_REASON {实际原因}'`，原因会写入 OpenOCD 日志。需要按 USB 序列号绑定 ST-LINK 时另传 `PROBE_SERIAL`。同一时刻每个目标只连接一只探针。
+
+硬件验收按[实板记录模板](../../tests/hardware/README.md)保存固件 SHA、目标、探针及现场日志。分别记录实际运行、工具 Verify 和整扇区读回的覆盖范围。

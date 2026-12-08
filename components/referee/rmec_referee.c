@@ -16,6 +16,8 @@ static unsigned int accept(rmec_referee_t *rx, unsigned int payload, uint32_t no
         rx->enabled = (data[12] & 2U) != 0U;
         rx->state_ms = now;
         rx->state_seen = true;
+        if (!rx->enabled) { rx->feed_constraints |= RMEC_REFEREE_OUTPUT_DISABLED; }
+        if (rx->limit_w == 0U) { rx->feed_constraints |= RMEC_REFEREE_ZERO_LIMIT; }
         return RMEC_REFEREE_STATE;
     } else if (command == 0x0202U && payload == 16U) {
         _Static_assert(sizeof(float) == 4, "Referee wire float requires binary32");
@@ -27,6 +29,7 @@ static unsigned int accept(rmec_referee_t *rx, unsigned int payload, uint32_t no
         rx->buffer_j = le16(&data[8]);
         rx->power_ms = now;
         rx->power_seen = true;
+        if (rx->buffer_j == 0U) { rx->feed_constraints |= RMEC_REFEREE_EMPTY_BUFFER; }
         return RMEC_REFEREE_POWER;
     }
     return 0;
@@ -35,6 +38,7 @@ static unsigned int accept(rmec_referee_t *rx, unsigned int payload, uint32_t no
 
 unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now)
 {
+    rx->feed_constraints = 0;
     if (rx->used && now - rx->byte_ms >= 30U) {
         ++rx->rejected;
         rx->used = 0;
