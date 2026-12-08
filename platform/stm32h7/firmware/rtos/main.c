@@ -2,7 +2,9 @@
 
 #include <stddef.h>
 
-#ifdef RMEC_WHEELED_ROBOT
+#if defined(RMEC_CUSTOM_APPLICATION)
+extern const rmec_system_application_t rmec_application;
+#elif defined(RMEC_WHEELED_ROBOT)
 #include "wheeled/assembly.h"
 #ifdef RMEC_BMI088_EXAMPLE
 bool rmec_bmi088_example_create_task(void);
@@ -36,7 +38,9 @@ bool rmec_bmi088_example_create_task(void);
 
 int main(void)
 {
-#ifdef RMEC_WHEELED_ROBOT
+#if defined(RMEC_CUSTOM_APPLICATION)
+    dmmc02_rtos_start(&rmec_application, NULL);
+#elif defined(RMEC_WHEELED_ROBOT)
     dmmc02_rtos_start(&robot_application, NULL);
 #elif defined(RMEC_CAN_BENCH)
     dmmc02_rtos_start(&rmec_can_bench_application, NULL);
