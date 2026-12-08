@@ -8,7 +8,7 @@ static bool capture(void *context, const char *data, uint32_t length)
 }
 
 typedef struct {
-    char lines[4][56];
+    char lines[5][56];
     unsigned int count;
     bool blocked;
 } fault_log_t;
@@ -16,7 +16,8 @@ typedef struct {
 static bool append_line(void *context, const char *data, uint32_t length)
 {
     fault_log_t *log = context;
-    if (log->blocked || log->count == 4U || length >= sizeof log->lines[0]) { return false; }
+    if (log->blocked || log->count == sizeof log->lines / sizeof log->lines[0] ||
+        length >= sizeof log->lines[0]) { return false; }
     memcpy(log->lines[log->count], data, length);
     log->lines[log->count++][length] = '\0';
     return true;
@@ -169,6 +170,60 @@ static int test_infra_fault_output(void)
     return 0;
 }
 
+static int test_infra_final_fault_summary(void)
+{
+    rmec_isr_diag_t queue = {0};
+    rmec_fault_slot_t fault = {0};
+    rmec_infra_fault_output_t output = {0};
+    fault_log_t log = {0};
+    uint32_t consumed = 0U, recovered = 0U;
+    const rmec_isr_event_t first = {10U, 9U, 7U, RMEC_DIAG_WARNING};
+    const rmec_isr_event_t repeat = {20U, 9U, 7U, RMEC_DIAG_WARNING};
+
+    CHECK(rmec_isr_diag_push(&queue, first));
+    cycle_ms = first.ms;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 1U && consumed == 1U && fault.active);
+    CHECK(strcmp(log.lines[0], "00000002 00000009 00000007 0000000a 0000000a 00000001\r\n") == 0);
+
+    CHECK(rmec_isr_diag_push(&queue, repeat));
+    log.blocked = false;
+    cycle_ms = repeat.ms;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 1U && consumed == 2U && fault.active);
+
+    log.blocked = true;
+    cycle_ms = 120U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 1U && recovered == 1U && !fault.active);
+
+    CHECK(rmec_isr_diag_push(&queue, (rmec_isr_event_t){121U, 3U, 8U, RMEC_DIAG_ERROR}));
+    log.blocked = false;
+    cycle_ms = 121U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 2U && consumed == 2U);
+    CHECK(strcmp(log.lines[1], "00000002 00000009 00000007 0000000a 00000014 00000002\r\n") == 0);
+
+    log.blocked = false;
+    cycle_ms = 122U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 3U && consumed == 2U && recovered == 1U);
+    CHECK(strcmp(log.lines[2], "recover 120 9\r\n") == 0);
+
+    log.blocked = false;
+    cycle_ms = 123U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 4U && consumed == 3U && fault.active);
+    CHECK(strcmp(log.lines[3], "00000003 00000003 00000008 00000079 00000079 00000001\r\n") == 0);
+    return 0;
+}
+
 static int test_infra_recovery_with_backlog(void)
 {
     rmec_isr_diag_t queue = {0};
@@ -227,7 +282,13 @@ static int test_infra_recovery_with_backlog(void)
     rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
                                  append_one_line, &log, &consumed, &recovered);
     CHECK(!fault.active && recovered == 2U && log.count == 4U);
-    CHECK(strcmp(log.lines[3], "recover 304 3\r\n") == 0);
+    CHECK(strcmp(log.lines[3], "00000003 00000003 00000008 00000068 000000cc 00000002\r\n") == 0);
+    log.blocked = false;
+    cycle_ms = 305U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(consumed == 10U && recovered == 2U && log.count == 5U);
+    CHECK(strcmp(log.lines[4], "recover 304 3\r\n") == 0);
     return 0;
 }
 
@@ -286,5 +347,7 @@ int main(void)
     const int retention = test_fault_retention_under_saturation();
     if (retention != 0) { return retention; }
     const int output = test_infra_fault_output();
-    return output != 0 ? output : test_infra_recovery_with_backlog();
+    if (output != 0) { return output; }
+    const int backlog = test_infra_recovery_with_backlog();
+    return backlog != 0 ? backlog : test_infra_final_fault_summary();
 }
