@@ -1,6 +1,18 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-08 当前远端核验
+## 2026-12-09 集成核验
+
+本次核验基线为 `develop` `2d360dd19fd98d371acb6bc2faec68b0dc9eb592`（[Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48144642588)），发布分支为 `main` `93ec76f6d7b449d34475d98623d6636725d0ed80`。`develop` 包含 `main`。#68 和 #70 分别合入 `a0de94444f8db9d3c351f69d35dc96ab2a13f899` 和 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592`。上轮 #69 → #73 → #74 → #104、BMI088、源码包及底盘隔离依赖均已按序集成。现场验收仍按对应项登记。
+
+| 开放 PR | 当前目标及 head | 核验与处理 |
+|---|---|---|
+| #3 MC02 历史 Flash 证据 | `develop`，`965255fd1853d9d69ba136159526e4f98423a31c` | 旧有线准入文字与 Issue #18 现行 Horco 规则冲突。历史取证按原记录保留，后续文档更新须按现行门禁。 |
+| #5 双板 Classic CAN | `codex/ra-04-shared-contract`，`27b705ab4902544fb8e9d290ac9f90e89edd97c4` | head 是 `develop` 祖先，实现随 #7 集成。 |
+| #6 MC02 P4 异步 RS485 | `codex/ra-04-shared-contract`，`d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | head 是 `develop` 祖先，实现随 #7 集成。 |
+| #12 Board C 启动 | `feature/ra03-uart-review`，`ec3eb0fddecf99d550c210ebc7e44682d95e3767` | 稳定 patch-id `2e697dcb199973f1efb8c2e58b15d46f68cd1e97` 与 `bff55f266d667ef0de7186d5ce7bef736db060c8` 相同，后者已随 #4 集成。 |
+| #115 系统验证分支的双板 starter | `codex/reviewed-system-reconciliation`，`dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` | #114 的受审 head `167be207186da77e8356553711f09246f344faf5` 已在 `develop` 祖先中。#115 保留为候选和证据入口，外置应用和板端调度按 `develop` 候选重新核验。 |
+
+## 2026-12-08 远端核验历史快照
 
 本节为 2026-12-08 核验快照。后面的 12 月 2 日及更早表格保留历史记录，不作为现状。仓库为 `StKooofw/RM-EC`，远端 `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`。`develop` 包含 `main`，两者相差 255 个提交。PR #71 在写入本节前的 head `ef39337c613a30ae8657a37650da8aed27fbb2fb` 的 push 和 PR Actions 均成功。该 PR 本身承载本节及后续路线校正，提交本次改动会推进其 head，故合并前以 GitHub PR 页显示的最新 head 和对应 Actions 为准。
 
