@@ -2,6 +2,8 @@
 
 此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。双板镜像构建及 Board C 的身份核验、备份和恢复见[双板验收流程](dual-board-validation.md)。MC02 的写入准入、备份、恢复和中止条件以 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 为准。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
 
+通信工装补充离线核验绑定 `0a0f2ebc3367d8406fdcc113e4bde2e073dca64a`。UART 6/6、Classic CAN 4/4、MC02 P4 RS485 4/4 共 14 套 ARM 构建通过，14 份 HEX 均与各自 ELF 重导及原现场归档逐字节一致。对账工具回归分别为 17/17、24/24 和 14/14。双盘证据包 `RM-EC-wire-offline-0a0f2eb.zip` 的 SHA-256 为 `30e84bca2ab927a08882902a2ca6169c135f8cd54c4a817d81839906e3f7c1bf`。现场沿用各原包配对 ELF/HEX 及步骤，真实线路验收仍为 **HARDWARE VERIFICATION PENDING**。 [组合 Actions 37/37](https://github.com/StKooofw/RM-EC/actions/runs/47963609991)
+
 ## 可用现场包
 
 本轮双板现场包采用系统验证候选 `6b239a8ea339f02dde40daf92cb3f41821845648`。每项现场结果绑定对应包的源码、构建配置和 HEX SHA-256。按包内清单核对所选 ELF、HEX 和实际扇区范围。当前所列试次均为 **HARDWARE VERIFICATION PENDING**。
