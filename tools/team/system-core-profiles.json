@@ -5,6 +5,7 @@
     "RMEC_ADC_BENCH",
     "RMEC_BMI088_EXAMPLE",
     "RMEC_BOARD_C_IST8310_DIAGNOSTIC",
+    "RMEC_BOARD_C_RGB_DIAGNOSTIC",
     "RMEC_BOARD_C_RTOS",
     "RMEC_BOARD_C_SENSOR_DIAGNOSTIC",
     "RMEC_CAN_BENCH",
@@ -16,6 +17,7 @@
     "RMEC_CAN_MOTOR_DROP",
     "RMEC_CHASSIS_EXAMPLE",
     "RMEC_CPU_PROFILE",
+    "RMEC_CUSTOM_APPLICATION",
     "RMEC_DMMC02_BMI088_DIAGNOSTIC",
     "RMEC_DMMC02_FPU_DIAGNOSTIC",
     "RMEC_DMMC02_GPIO_V1",
@@ -80,11 +82,47 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
         "160-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-03c8f3f17d87",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_application",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_CUSTOM_APPLICATION"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "f407-application-release"
+      ]
+    },
+    {
+      "id": "sc-04d81fb0b52d",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_board_c_rtos_application",
+      "effective": [
+        "RMEC_BOARD_C_RTOS",
+        "RMEC_CPU_PROFILE",
+        "RMEC_CUSTOM_APPLICATION"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "f407-application-debug"
       ]
     },
     {
@@ -500,6 +538,22 @@
       ]
     },
     {
+      "id": "sc-1593b9d99b85",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_board_c_rgb",
+      "effective": [
+        "RMEC_BOARD_C_RGB_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "board-c-rgb-debug"
+      ]
+    },
+    {
       "id": "sc-1609a5f45425",
       "board": "board_c",
       "config": "Release",
@@ -512,7 +566,7 @@
         "RMEC_CHASSIS_EXAMPLE",
         "RMEC_CPU_PROFILE"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -532,7 +586,7 @@
         "RMEC_ROBOT_FIXTURE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -810,7 +864,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -1094,7 +1148,7 @@
         "RMEC_CHASSIS_EXAMPLE",
         "RMEC_CPU_PROFILE"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -1209,7 +1263,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_DMMC02_RTOS"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -1284,7 +1338,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_DMMC02_RTOS"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -2252,7 +2306,7 @@
         "RMEC_ROBOT_FIXTURE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -2975,7 +3029,7 @@
         "RMEC_CHASSIS_EXAMPLE",
         "RMEC_CPU_PROFILE"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -3991,7 +4045,7 @@
         "RMEC_CHASSIS_EXAMPLE",
         "RMEC_CPU_PROFILE"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4029,7 +4083,7 @@
         "RMEC_DMMC02_RTOS",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4389,7 +4443,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4487,7 +4541,7 @@
         "RMEC_ROBOT_FIXTURE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4507,7 +4561,7 @@
         "RMEC_ROBOT_FIXTURE",
         "RMEC_WHEELED_ROBOT"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4716,7 +4770,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_DMMC02_RTOS"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4877,6 +4931,22 @@
       ]
     },
     {
+      "id": "sc-cb878f417b0b",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_board_c_rgb",
+      "effective": [
+        "RMEC_BOARD_C_RGB_DIAGNOSTIC"
+      ],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "board-c-rgb-release"
+      ]
+    },
+    {
       "id": "sc-cbf5ff170442",
       "board": "dmmc02",
       "config": "Debug",
@@ -4908,7 +4978,7 @@
         "RMEC_CPU_PROFILE",
         "RMEC_DMMC02_RTOS"
       ],
-      "mode": "legacy",
+      "mode": "isolated",
       "status": "allow",
       "reason": "",
       "aliases": [
@@ -4947,6 +5017,24 @@
       "reason": "",
       "aliases": [
         "308-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-ce62c2271e46",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_application",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_CUSTOM_APPLICATION",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "dmmc02-application-debug"
       ]
     },
     {
@@ -5914,6 +6002,24 @@
       ]
     },
     {
+      "id": "sc-fa7fe97d5388",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "rtos",
+      "target": "rmec_dmmc02_rtos_application",
+      "effective": [
+        "RMEC_CPU_PROFILE",
+        "RMEC_CUSTOM_APPLICATION",
+        "RMEC_DMMC02_RTOS"
+      ],
+      "mode": "isolated",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "dmmc02-application-release"
+      ]
+    },
+    {
       "id": "sc-fab9fd150f6b",
       "board": "dmmc02",
       "config": "Release",
@@ -6060,5 +6166,5 @@
       ]
     }
   ],
-  "candidate_count": 628
+  "candidate_count": 634
 }

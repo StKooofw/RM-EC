@@ -7,13 +7,26 @@
 #ifdef RMEC_BOARD_C_RTOS
 #include "board_c_rtos.h"
 #endif
+#ifdef RMEC_BOARD_C_RGB_DIAGNOSTIC
+#include "board_c_rgb_observe.h"
+#endif
 
-#ifdef RMEC_WHEELED_ROBOT
+#if defined(RMEC_CUSTOM_APPLICATION)
+extern const rmec_system_application_t rmec_application;
+#elif defined(RMEC_WHEELED_ROBOT)
 #include "wheeled/assembly.h"
+#ifdef RMEC_BMI088_EXAMPLE
+bool rmec_bmi088_example_create_task(void);
+#endif
 
 static rmec_status_t create_wheeled_robot_task(void *context)
 {
     (void)context;
+#ifdef RMEC_BMI088_EXAMPLE
+    if (!rmec_bmi088_example_create_task()) {
+        return RMEC_ERROR_INTERNAL;
+    }
+#endif
     return rmec_wheeled_robot_create_task() ? RMEC_OK : RMEC_ERROR_INTERNAL;
 }
 
@@ -135,7 +148,9 @@ int main(void)
 {
     rmec_status_t status = rmec_system_init(&system_state, &system_config);
 #ifdef RMEC_BOARD_C_RTOS
-#if defined(RMEC_WHEELED_ROBOT)
+#if defined(RMEC_CUSTOM_APPLICATION)
+    board_c_rtos_start(&system_state, status, &rmec_application, NULL);
+#elif defined(RMEC_WHEELED_ROBOT)
     board_c_rtos_start(&system_state, status, &application, NULL);
 #elif defined(RMEC_CAN_BENCH)
     board_c_rtos_start(&system_state, status, &rmec_can_bench_application, NULL);
@@ -162,6 +177,9 @@ int main(void)
     }
 #ifdef RMEC_BOARD_C_IST8310_DIAGNOSTIC
     board_c_ist8310_diagnostic();
+#endif
+#ifdef RMEC_BOARD_C_RGB_DIAGNOSTIC
+    board_c_rgb_observe();
 #endif
 #ifdef RMEC_ADC_BENCH
     extern void rmec_adc_observe(void);

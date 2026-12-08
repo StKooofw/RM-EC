@@ -66,7 +66,8 @@ elseif(RMEC_BOARD_C_SENSOR_DIAGNOSTIC)
     target_sources(${board_c_target} PRIVATE stm32f407_diagnostics.c stm32f407_board_io.c
         "${board_c_bsp}/board_c_io.c" "${board_c_hal}/Src/stm32f4xx_hal_gpio.c"
         "${board_c_bsp}/board_c_diagnostics.c"
-        "${hardware_tests}/bmi088_validation.c" "${hardware_tests}/board_c_sensor_validation.c")
+        "${hardware_tests}/bmi088_validation.c" "${hardware_tests}/board_c_sensor_validation.c"
+        "${hardware_tests}/board_c_rgb_observe.c")
 endif()
 
 if(RMEC_TOPIC_BOARD_BENCH)

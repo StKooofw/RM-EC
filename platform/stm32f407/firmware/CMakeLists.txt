@@ -24,7 +24,11 @@ endforeach()
 option(RMEC_BOARD_C_IST8310_DIAGNOSTIC "Enable the separate IST8310 diagnostic image" OFF)
 option(RMEC_BOARD_C_RTOS "Build the separate Board C static FreeRTOS image" OFF)
 option(RMEC_BOARD_C_SENSOR_DIAGNOSTIC "Enable the separate RTOS sensor diagnostic" OFF)
+option(RMEC_BOARD_C_RGB_DIAGNOSTIC "Build the dedicated bare-metal RGB PWM diagnostic" OFF)
 option(RMEC_BMI088_EXAMPLE "Build the shared BMI088 sampling example" OFF)
+if(RMEC_BOARD_C_RGB_DIAGNOSTIC AND (RMEC_BOARD_C_RTOS OR RMEC_BOARD_C_IST8310_DIAGNOSTIC OR RMEC_ADC_BENCH))
+    message(FATAL_ERROR "Use a dedicated bare-metal Board C RGB diagnostic")
+endif()
 if(RMEC_WHEELED_ROBOT AND (RMEC_BOARD_C_SENSOR_DIAGNOSTIC OR RMEC_BOARD_C_IST8310_DIAGNOSTIC))
     message(FATAL_ERROR "The wheeled robot referee input and Board C diagnostic console both own USART6")
 endif()
@@ -47,11 +51,16 @@ elseif(RMEC_BOARD_C_RTOS)
 elseif(RMEC_BOARD_C_IST8310_DIAGNOSTIC)
     set(board_c_uart_hal "${PROJECT_SOURCE_DIR}/reference/board_c/8.USART_receive_and_send/Drivers/STM32F4xx_HAL_Driver")
     set(board_c_target rmec_board_c_ist8310)
+elseif(RMEC_BOARD_C_RGB_DIAGNOSTIC)
+    set(board_c_target rmec_board_c_rgb)
 endif()
 if(RMEC_WHEELED_ROBOT)
     string(APPEND board_c_target "_robot")
 elseif(RMEC_CAN_BENCH)
     string(APPEND board_c_target "_can_bench")
+endif()
+if(RMEC_CUSTOM_APPLICATION)
+    string(APPEND board_c_target "_application")
 endif()
 set(board_c_linker "${CMAKE_CURRENT_SOURCE_DIR}/stm32f407ig.ld")
 add_executable(${board_c_target} main.c startup_stm32f407xx.s
@@ -170,6 +179,7 @@ if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_CA
             target_sources(${board_c_target} PRIVATE
                 "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_can_motor_chain.c"
                 "${PROJECT_SOURCE_DIR}/robots/wheeled/assembly.c"
+                "${PROJECT_SOURCE_DIR}/application/chassis/robot_command.c"
                 "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
                 "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
                 "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c")
@@ -194,7 +204,22 @@ if(RMEC_ADC_BENCH)
     target_sources(${board_c_target} PRIVATE stm32f407_adc.c "${board_c_bsp}/board_c_adc.c"
         "${PROJECT_SOURCE_DIR}/components/adc/rmec_adc.c" "${PROJECT_SOURCE_DIR}/tests/hardware/adc_observe.c")
 endif()
+if(RMEC_BOARD_C_RGB_DIAGNOSTIC)
+    add_subdirectory("${PROJECT_SOURCE_DIR}/components/pwm" "${PROJECT_BINARY_DIR}/components/pwm")
+    target_compile_options(rmec_pwm PRIVATE ${f407_cpu_flags} -ffunction-sections -fdata-sections)
+    target_compile_definitions(${board_c_target} PRIVATE RMEC_BOARD_C_RGB_DIAGNOSTIC)
+    target_include_directories(${board_c_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
+        "${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_SOURCE_DIR}/components/uart"
+        "${PROJECT_SOURCE_DIR}/tests/hardware")
+    target_sources(${board_c_target} PRIVATE stm32f407_board_io.c "${board_c_bsp}/board_c_io.c"
+        "${board_c_hal}/Src/stm32f4xx_hal_gpio.c"
+        "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_rgb_observe.c")
+    target_link_libraries(${board_c_target} PRIVATE rmec_pwm)
+endif()
 include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")
 rmec_core_resolve_profile(${board_c_target} ${RMEC_TARGET})
+if(RMEC_CUSTOM_APPLICATION)
+    rmec_attach_custom_application(${board_c_target})
+endif()
 include("${PROJECT_SOURCE_DIR}/cmake/system-core-runtime.cmake")
 rmec_core_configure_image(${board_c_target} "rtos/board_c_rtos.c" board_c "${CMAKE_OBJCOPY}")

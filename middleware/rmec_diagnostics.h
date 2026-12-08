@@ -10,7 +10,7 @@ typedef struct {
     rmec_diag_level_t level;
 } rmec_fault_t;
 
-/* Static one-owner records. Give each fault source/code its own slot. */
+/* Static one-owner records. A slot tracks one source during an active episode. */
 typedef struct {
     uint32_t period_ms, budget_ms, stack_words;
     uint8_t priority;
@@ -21,8 +21,9 @@ typedef struct {
     uint64_t elapsed_execution_ms;
 } rmec_task_stats_t;
 
-/* Report only on first occurrence, escalation, or interval expiry. The retained
- * record survives transport congestion. Recovery clears the active state only. */
+/* Retain the latest code, peak severity and aggregate timestamps and count.
+ * Report on activation, severity escalation or interval expiry. Recovery clears
+ * the active state while preserving the episode's record. */
 typedef struct {
     rmec_fault_t record;
     uint32_t recovered_ms;

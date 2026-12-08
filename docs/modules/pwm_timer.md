@@ -62,6 +62,8 @@ PWM1 内部高电平计数为 `round(duty_permyriad × (ARR + 1) / 10000)`，半
 
 使用 `f407-rtos-debug` 或 `f407-rtos-release` 并传入 `-DRMEC_BOARD_C_SENSOR_DIAGNOSTIC=ON` 构建 `rmec_board_c_rtos_sensors`。同一个 Sensor 任务在 1 kHz 下启动蓝、绿、红三路，占空比分别为 10%、20%、30%，保持约 100 ms 后释放全部通道。`board_c_rgb_status[0..2]` 依次记录蓝、绿、红，原 `board_c_blue_led_status` 仍记录蓝灯结果。Host 替身可验证寄存器与引脚配置。三路实际电平、占空比和启停瞬态均为 **NOT TESTED**。
 
+独立 RGB 镜像使用 `cmake --preset f407-rgb-debug` 和 `cmake --build --preset f407-rgb-debug`，Release 使用同名的 `-release` preset。`rmec_board_c_rgb` 在 System Core 启动成功后通过 `board_c_rgb_observe()` 执行同一段指示，随后进入普通心跳循环。裸机延时由 HAL SysTick 提供，Sensor 任务由现有 RTOS 延时提供。两条入口均只释放自己取得的通道。
+
 ## 验证边界及 V2
 
 | 证据 | 归档结果 |
@@ -70,6 +72,7 @@ PWM1 内部高电平计数为 `round(duty_permyriad × (ARR + 1) / 10000)`，半
 | Phase 10.1 ARM 与静态检查 | PWM 裸机/RTOS Debug/Release 4 项及既有 26 项均 PASS，66 对历史 HEX 逐字节一致 |
 | Phase 10.1 PB15 实板数字 | 5,000、2,400、3,300 Hz 请求期间观察到高低状态。停用、重复停用和反初始化后 IDR 均读低 |
 | Phase 10.2 P11 仪器 | PA0／TIM2 CH1 独立诊断共 21 组。5 kHz／25% 首笔为 5,000 Hz、25.00%，高电平 3.20 V。最大频率自动读数偏差 0.364%，最大占空比偏差 0.38 个百分点。恒高结束后记录窗内保持低电平，导出间隔约 1 µs，仪器校准 UNKNOWN |
+| Board C 独立 RGB | `9ab49ca` Debug/Release 实测 TIM5 三路配置、引脚低电平释放与整扇区回退。三路波形仍为 **HARDWARE VERIFICATION PENDING**。见[原始证据索引和现场步骤](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-board-c-rgb-pwm-台架预检) |
 | 系统运行与恢复 | 10.1、10.2 均留有 Horco 双备份、Verify 与完整 Sector 0 恢复读回证据。恢复后 131,072 B 与可信基线一致，FreeRTOS、HAL 和 System Core 时基推进，Fault 和 Error Manager 均为零 |
 
 TIM12 CH2／PB15 AF2 作为 DM-MC02 板载蜂鸣器 PWM V1 资源 **ACCEPTED**。直接波形及瞬态测量仍为 **NOT TESTED**，PCB Revision 仍为 **UNKNOWN**，两项均为非阻塞。后续复核以可复现的蜂鸣器功能异常、板卡修订差异或实际电气问题为触发条件。原始记录见本机 `out/phase101/phase101-report.md`、`out/phase102/phase102-report.md`，收尾归档见 `out/phase103/phase103-report.md`。
