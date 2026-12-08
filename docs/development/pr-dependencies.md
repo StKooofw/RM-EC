@@ -1,5 +1,23 @@
 # RM-EC PR 依赖与合并顺序
 
+## 2026-12-08 当前远端核验
+
+本节为 2026-12-08 核验快照。后面的 12 月 2 日及更早表格保留历史记录，不作为现状。仓库为 `StKooofw/RM-EC`，远端 `develop`=`ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`，`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`。`develop` 包含 `main`，两者相差 255 个提交。PR #71 在写入本节前的 head `ef39337c613a30ae8657a37650da8aed27fbb2fb` 的 push 和 PR Actions 均成功。该 PR 本身承载本节及后续路线校正，提交本次改动会推进其 head，故合并前以 GitHub PR 页显示的最新 head 和对应 Actions 为准。
+
+远端有 49 个开放 PR。REST API 对其逐项核对了 head、base、草稿状态、当前 SHA 对应的 Actions 及正式 GitHub review。表中 Actions 指 GitHub 返回的该 SHA 最新 push/PR workflow，不等同独立审查。本次查询返回的正式 Review 无 APPROVED 或 CHANGES_REQUESTED。#77 首次查询失败，重查后确认 0 条。独立技术审查的本地结论另按精确 SHA 记录，不能替代 GitHub 非作者批准。
+
+| 依赖/主题 | 当前开放 PR | 集成判断 |
+|---|---|---|
+| 应用框架合同与模板 | #113 `cd5b6acaab7774ca9b86f975bfd5dcb8ba535ecf`、#114 `a5e0db041ecfb4db7244ae917b79ba2460c1c756`，均 base `develop`。各自 push/PR Actions 均 success。 | #113 定义框架与业务边界，#114 实施独立双板 starter。可分别审查，集成次序先 #113 再 #114。两者均未合并，实际启动及队员独立换手未验证。 |
+| 现场批次与项目状态 | #71，base `develop`。该 PR 承载当前核验快照，head 随本次提交及后续修订同步变化。 | 文档包可独立审查；不依赖应用模板代码。当前记录已限定 #18 范围及只读归档结果。合并前重新核对最新 head、Actions 与正式 review。 |
+| 诊断回归 | #112 `fed6943699403e6fcaed9f397ef9d73d6afa0206`，base `develop`。push/PR Actions 均 success。 | 可独立集成，不影响六层接口。 |
+| BMI088 链 | #78 → #79 → #80 → #81 → #82/#83；#107/#109 以 `codex/bmi088-confirmed-release` 为 base，#108 以 `codex/wheeled-imu-field-evidence` 为 base。 | 堆叠 PR 不能直接并入 develop。先审查并按祖先顺序收敛基础链，再复核下游三点差异与来源清单。#108 的 push workflow 为 `startup_failure`，PR workflow success，必须分别处理。 |
+| CAN 与底盘运行链 | #69 → #73 → #74 → #104；#87/#106 以 CAN 审计分支为基线，#101 → #102。 | 分支头显示真实堆叠关系。先核对祖先、三点 diff 和重复提交，再按依赖顺序集成。CI 通过不代表硬件 CAN ACK/Bus-Off 验收。 |
+| 源码包链 | #72 → #84。 | #84 以 `codex/source-package-ec2c37f` 为 base，待 #72 合入后复核清单差异并更新 base。当前有 `bf87d69` 空目录复建证据，但目标 develop 尚未包含该后续系统候选。 |
+| 保留/过时 PR | #3、#5、#6、#12。 | #5/#6 的实现已包含在既有 #7 集成祖先中，不得重复合并。#12 等价启动修复已由 #4 集成。#3 原独立探针文字已过时，Issue #18 当前采用 Horco 单工具逐次操作准入，需单独更新其文档差异后再考虑集成。 |
+
+**依赖原则：** 一条 stacked PR 的 base 尚未进入目标时，先处理其父 PR。合并前检查 `merge-base`、三点 diff、祖先关系、文件差异、同 SHA Actions 和独立审查。PR 描述和独立 Codex 报告均不等于 GitHub 正式 review。合并后再检查目标 SHA、Actions 和下游 PR 的差异。
+
 ## 2026-12-02 当前远端状态
 
 GitHub `StKooofw/RM-EC` 的 `develop` 为 PR #66 合并提交 `2d6ebf94898d92a7de7d58ff24061ae8c92515dc`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。[#66 合并 Actions 27/27](https://github.com/StKooofw/RM-EC/actions/runs/46735953544) · [#62 和 #63 集成证据](project-status.md#62-与-63-集成记录)
