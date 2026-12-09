@@ -12,9 +12,13 @@ PR [#122](https://github.com/StKooofw/RM-EC/pull/122) 登记了 Topic/Daemon 双
 
 初次从 C 盘工作树启动复建时没有 Visual Studio 编译器环境，Host 配置失败且未产生构建产物。随后将复建工作放到 H 盘，并在 Visual Studio 2022 Developer 环境中从头完成。该软件复建不构成实板验收或正式发布。当前 Board C/DM-MC02 实板状态继续按集中验收表记录。
 
+## 2026-12-10 `develop` 4ca7d1b 固定源码复建
+
+远端 `develop` 固定提交 `4ca7d1b544d7295d0deff9aa1fc443d64d767b52`，其 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48353742109) 成功。固定源码包 SHA-256 `b4608a49dd0ba57602e4d5725fdd666acaac8f96e107e4aacafc5e2313fc150d`，530 项提交绑定通过。H 盘空目录完整复建 Host CTest 183/183、标准双板 ARM 10/10。Topic/Daemon 外置应用四套双板 Debug/Release 4/4，零 warning，HEX 与上一份已审候选逐字节一致。r4 的 SHA 清单和 ZIP 已复核，但 `FIELD.md` 解包路径仍引用旧目录，故 r4 不作为现场操作包。已修正为 r5，固定固件与源码未变，现场包 SHA-256 `3b98036d299517e16d5ecaec7d297f7be03eb55026965b7aa9bcff9ffca9106f`，51 项清单与 52 个 ZIP 成员逐项匹配。实板均未执行，Board C **NOT TESTED**，MC02 当前准入 **BLOCKED**，未解除 Issue #18。
+
 ## 2026-12-10 `develop` 003c171 最终候选复建
 
-最新远端 `develop` 为 `003c171cd9e218909fbf3ea99f421bb6456ebebc`，其 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48336515945) 成功。固定提交源码包 `RM-EC-develop-003c171.zip` SHA-256 `62d1c8f1910169e94c39685f5368ab31cf96534316972b3ade915baf1c970ebd`，提交绑定 530 项核验通过。H 盘空目录完整复建 Host CTest 183/183、Board C/DM-MC02 标准 ARM 10/10，30 个 ELF/MAP/HEX 产物逐项索引。以同一提交另构建 Topic/Daemon 外置应用四套 Debug/Release 4/4，0 warning；四份 HEX 与已审候选 SHA 完全一致。r3 现场包 `TOPIC-DAEMON-FIELD-r3.zip` SHA-256 `8bced2f1b55b9e9e833c3a45c4e5847a2611f5c0c5606b48f647ea6908cde0fb`，包内 51 个文件及四份固件摘要复核通过。源码包、复建目录、产物及现场包均位于 H 盘 RM-EC `out/`。现场测试未执行，Board C 为 **NOT TESTED**，MC02 对应试次为 **BLOCKED**；现场包尚未上传 Team Drive。
+固定源码 SHA `003c171cd9e218909fbf3ea99f421bb6456ebebc` 的 H 盘清洁复建通过 Host 183/183、双板 ARM 10/10。r3 是该 SHA 的现场包历史版本。
 
 ## 2026-12-09 双任务 Topic/Daemon 外置应用集成
 
