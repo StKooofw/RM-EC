@@ -42,6 +42,12 @@ USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 
 
 采样补充包 `RM-EC-external-application-sampling-2d360dd.zip` SHA-256 `5dfd148369f0cba8be4d5a9090e1bffe7fe99ad931d76ceec78e1ee167389b16`。四份外置应用 ELF 的 GDB 采样已用合成状态复核。两个归档位于外置证据目录 `develop-release-2d360dd/`，D、E 两盘副本逐字节一致。实际调度、超时、恢复及换手 **HARDWARE VERIFICATION PENDING**。MC02 写入按 Issue #18 当次准入。
 
+### 双板 Topic/Daemon 外置应用现场包 · `4ed1fa9`
+
+`TOPIC-DAEMON-FIELD.zip` 固定应用源码基线 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`，SHA-256 `a49ef77b450e81a2e29e503e28d56419b1f8253146ee33e6e2cbaaf45538d842`。完整包和分项 SHA 索引位于 H 盘 `out/team/topic-daemon-field-4ed1fa9/`。包内有四份板端候选、匹配 ELF/MAP、System Core 检查、两种探针目标配置、只读/候选写入/恢复配置、离线完整扇区预检器、可信 S0 基线及独立试次回执。
+
+候选 SHA 与当前前序现场包 `2d360dd` 的双任务外置应用 HEX 逐字节一致。源码 529 项固定包 Host 183/183、双板 ARM 10/10；外置 Topic/Daemon 四套 Debug/Release 独立构建 4/4、无编译警告。两个应用任务的实板运行、超时/恢复计数和最终回退仍 **NOT TESTED**。Issue #18 当前继续 OPEN，MC02 Debug/Release 试次回执初始为 **BLOCKED**，须按本次操作重新完成门禁；Board C 两项为 **NOT TESTED**，不受该门禁限制。
+
 ### 双板 Topic 与 INFRA 诊断现场包 · `01a1978`
 
 `RM-EC-topic-infra-field-01a1978-r2.zip` 固定 `develop` `01a1978367ce81c7ccb0a09f992f5c2c37302441`。包内 82 项，SHA-256 `efca63f01ba7e7ddb37cf8299fe2ed2d4e480ef4e604590b46e145ca4209d3be`。两板 Topic 与 INFRA 各有 Debug/Release 镜像，共八套 ARM 构建，HEX 均与配对 ELF 重导一致。包内含 `firmware.csv`、实际 Flash 范围、符号地址、预链接与链接后检查及构建日志。在 D、E 两盘的 `topic-infra-01a1978/` 留存逐字节一致副本。 [同 SHA Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48147770679)
