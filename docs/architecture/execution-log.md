@@ -4,7 +4,9 @@
 
 PR [#121](https://github.com/StKooofw/RM-EC/pull/121) 合入 `develop` 的 merge SHA `b75f302e578141f30024f9fa987a8e4367f363ef`。功能提交 `90d69afd543696f3cafde51f3a4bb1e656f6198d` 新增 `tests/diagnostics/ra03g/firmware_images.py`，在离线核对可信完整扇区与两次独立读取逐字节相等后，按 HEX 生成写后完整扇区预期及原扇区恢复件。涵盖 F407 与 H723 擦除布局。新增正反向用例后工程 Python 测试 87/87，历史 Board C/DM-MC02 Debug/Release 镜像扇区预检回放 4/4。PR 和 push 同 head Actions 各 41/41，合并 SHA 的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48318588300)。该工具不连接硬件、不烧录、不解除 MC02 Issue #18 门禁。
 
-同一 Topic/Daemon 双任务参考应用已按源码固定提交 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d` 制作 H 盘现场包 `out/team/topic-daemon-field-4ed1fa9/TOPIC-DAEMON-FIELD.zip`，SHA-256 `a49ef77b450e81a2e29e503e28d56419b1f8253146ee33e6e2cbaaf45538d842`。包内包括四个双板 Debug/Release 候选、完整候选/恢复扇区离线准备流程、当次 MC02 写入门禁、实测判据及分项哈希索引。四项板端运行仍 **NOT TESTED**；MC02 两项当前试次准入未完成，状态 **BLOCKED**；Board C 两项可独立执行，状态 **NOT TESTED**。
+PR [#122](https://github.com/StKooofw/RM-EC/pull/122) 登记了 Topic/Daemon 双任务参考应用的 H 盘现场包，固件源码固定提交 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`。`TOPIC-DAEMON-FIELD.zip` 含 67 个归档成员，其中 66 个文件列入 SHA 索引，索引完整核验通过，ZIP SHA-256 为 `33ff1d64d18a1628e2ed4ec84ea4293c777253e0a73069e9063b006876532ebf`。包内四份双板 Debug/Release 候选与先前现场验证的外置应用 HEX 逐字节一致，另含完整扇区离线预检工具、当次 MC02 写入条件、运行判据和逐试次回执。四项板端运行仍 **NOT TESTED**；MC02 两项当前试次准入未完成，状态 **BLOCKED**；Board C 两项可独立执行，状态 **NOT TESTED**。
+
+PR #123 更新现场包 r2，固件 SHA 不变。它同步当前集成 SHA `713a5253d83a687afa98f6c6633946bcc05b3445`，并明确 MC02 当前两项必须按 Issue #18 重新完成逐次准入。r2 包 SHA-256 `aad0b3a42d885fbe9454e647d06ea342a13da33e58036fd7d3c6bb832836a48e`。初始包保留以便追溯，现场执行使用 r2。
 
 ## 2026-12-09 `develop` 4ed1fa9 源码包独立复建
 
