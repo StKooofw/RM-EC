@@ -1,5 +1,11 @@
 # RM-EC 执行日志
 
+## 2026-12-09 `develop` 4ed1fa9 源码包独立复建
+
+远端 `develop` 固定提交 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。按固定提交打包源码 529 项，包 SHA-256 `97e19a482c685dc307a51efb149af947118f7c942f2c116574e14b60555edf91`，提交绑定、文件集合和摘要校验通过。复建在 H 盘空目录完成，Host CTest 183/183，标准双板 ARM 10/10，30 份 ELF/MAP/HEX 产物均生成并单独记录 SHA-256。固定 SHA 的 GitHub Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48256698895) 成功。复建包、CTest 原始日志、产物哈希表和摘要位于 H 盘仓库 `out/team/rebuild-4ed1fa9/`。
+
+初次从 C 盘工作树启动复建时没有 Visual Studio 编译器环境，Host 配置失败且未产生构建产物。随后将复建工作放到 H 盘，并在 Visual Studio 2022 Developer 环境中从头完成。该软件复建不构成实板验收或正式发布。当前 Board C/DM-MC02 实板状态继续按集中验收表记录。
+
 ## 2026-12-09 双任务 Topic/Daemon 外置应用集成
 
 PR [#118](https://github.com/StKooofw/RM-EC/pull/118) 将双任务应用示例并入 `develop`。基线为 `f28a59d6da969dd9c1c1e839b8e6aa320ffb6eac`，分支 head `d254626c2e09b07c2fdbe1bb04b0fdd0a02cc496`，合并提交 `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac`。PR head Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254286326) 与合并后 `develop` Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254789935) 均成功。Board C 与 DM-MC02 外置 Debug/Release 本地验证 4/4，零警告，HEX 与先前现场候选一致。示例展示独立发布和订阅任务、Topic 通知、Daemon 超时及恢复计数。实际双板任务调度保持 **HARDWARE VERIFICATION PENDING**。Issue #13、#17 保持开放。
