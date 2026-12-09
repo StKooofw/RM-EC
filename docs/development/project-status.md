@@ -8,10 +8,13 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 ## 2026-12-09 `develop` 核验
 
+当前最新目标 SHA 为 `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac`，由 PR #118 合并产生。该 SHA 的 push Actions 48254789935 为 41/41 成功。`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
+
 | 交付 | 合并 SHA / Actions | 验证范围 |
 |---|---|---|
 | [#68 Board C 独立 RGB](https://github.com/StKooofw/RM-EC/pull/68) | `a0de94444f8db9d3c351f69d35dc96ab2a13f899` · [39/39](https://github.com/StKooofw/RM-EC/actions/runs/48143255879) | Host 182/182、工程 Python 83/83，独立 RGB 与 Sensor Debug/Release 4/4。RGB HEX 与既有寄存器和回退证据一致。示波器波形仍待采证。 |
 | [#70 双板达妙只收监督](https://github.com/StKooofw/RM-EC/pull/70) | `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` · [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48144642588) | Host 183/183、双板 listener Debug/Release 4/4。四份 ELF/MAP/HEX 已对账。真实达妙对端和恢复待验。 |
+| [#118 双任务 Topic/Daemon 应用示例](https://github.com/StKooofw/RM-EC/pull/118) | `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac` · [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254789935) | 双任务仓库外应用构建、源码清单和开发说明已集成。PR head `d254626c2e09b07c2fdbe1bb04b0fdd0a02cc496` 的 PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254286326)。双板 Debug/Release 4/4，HEX 与现场候选逐字节一致。硬件调度实测 **NOT TESTED**。 |
 
 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` 的固定提交源码包 `RM-EC-develop-2d360dd.zip`（528 项，SHA-256 `af2bf518c9b32acbd8eb93d3b347f71c5e9fe3d49037d40b67bc41d4ea1a2ae1`）由空目录按锁定依赖复建。Host **183/183**，双板标准 ARM **10/10**、混合 Robot/BMI088 ARM **6/6**，16 份 HEX 均与各自 ELF 重导一致。相同提交另完成 starter 和独立外置应用双板 Debug/Release **8/8**，四套外置 ELF 的 GDB 证据命令合成检查 **4/4**。包、回执、SHA 和板端判定见[现场验收](HARDWARE_ACCEPTANCE.md#双板应用框架现场包--2d360dd)。
 
@@ -20,6 +23,8 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 剩余 PR 的目标分支、重复补丁和证据用途见[当前依赖表](pr-dependencies.md#2026-12-09-集成核验)。`main` 保持发布基线；Issue #13–#18 均开放。#18 的 Horco 准入仅适用于当次 DM-MC02 破坏性 Flash 操作。
 
 ## `develop` 集成核验
+
+PR #118 的实际合并提交为 `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac`，目标 Actions 48254789935 同 SHA 41/41 成功。改动已进入 `develop`，未进入 `main`。Issue #13/#17 继续开放，PR #118 仅关联这两个目标，不满足其整体关闭条件。
 
 - #92 合入 `7dbef644a0adcb1976cff1f634e32513e21fb670`，合并 Actions 33/33。Board C I2C 地址 NACK 后恢复有既有 Debug/Release 镜像的实板证据。强制 RCC 复位和仲裁丢失仍为 Host 证据。 [PR #92](https://github.com/StKooofw/RM-EC/pull/92) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48089661259)
 - #112 合入 `8786826ad93a66386ac2961d998c6acd3ab43684`，合并 Actions 33/33。增加诊断输出、计数饱和及时间戳回绕回归。 [PR #112](https://github.com/StKooofw/RM-EC/pull/112) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48090093639)

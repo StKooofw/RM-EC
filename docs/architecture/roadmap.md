@@ -34,7 +34,7 @@
 
 ## 2026-12-09 Robot Application Framework 集成状态
 
-[本轮台账](../development/project-status.md#2026-12-09-develop-核验)记录 `develop` 的合并提交和同 SHA Actions。#113 的框架边界与 #114 的双板 starter、仓库外应用入口及 System Core 门禁均已 **INTEGRATED**。#115 继续保存组合候选的验证资料。现行候选的双板任务调度、通信线侧、团队独立换手及正式发布分别验收。历史候选的镜像和结论按原 SHA 追溯。
+[本轮台账](../development/project-status.md#2026-12-09-develop-核验)记录 `develop` 的合并提交和同 SHA Actions。#113 的框架边界与 #114 的双板 starter、仓库外应用入口及 System Core 门禁均已 **INTEGRATED**。PR #118 已将双任务 Topic/Daemon 仓库外应用示例集成到 `develop`，合并 SHA `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac` 的 Actions 41/41 通过。#115 继续保存组合候选的验证资料。现行候选的双板任务调度、通信线侧、团队独立换手及正式发布分别验收。历史候选的镜像和结论按原 SHA 追溯。
 
 ## 2026-12-08 Robot Application Framework 历史盘点
 
@@ -51,7 +51,7 @@
 | 模板与开发工作流 | PR #114 的 `robots/starter/README.md` 记录复制应用源、设置 `RMEC_APPLICATION_SOURCE`、选择板卡 preset、隔离构建和观察运行 tick。 | 模板构建、配置负例、descriptor 绑定门禁及干净源码重建有软件证据。实际板端启动、独立开发者操作回执尚未取得。 |
 | 跨 MCU 与机器人复用 | starter 和轮式应用是不同消费者；同一 starter 源码为 F407/H723 分别配置构建。 | 软件复用证据已有。跨板现场运行与队员独立新建、修改应用仍待验。第二种完整车型业务不作为通用框架的验收前置条件。 |
 
-当前 L6 可标记为入口、静态任务、轮式装配和 Topic 消费 **IMPLEMENTED**；对应 Host/ARM、配置门禁和构建 **SOFTWARE VERIFIED**；PR #113/#114 的上述 head 均 **INDEPENDENTLY REVIEWED**；两项 PR 均未 **INTEGRATED**；当前参考应用和 starter 的实物联验 **HARDWARE VERIFICATION PENDING**；尚未 **RELEASED**。实现和职责细节见[六层架构](overview.md)与[轮式参考应用](../../robots/wheeled/README.md)。
+截至 2026-12-08 历史盘点，L6 的入口、静态任务、轮式装配和 Topic 消费已 **IMPLEMENTED**，对应 Host/ARM、配置门禁和构建 **SOFTWARE VERIFIED**，PR #113/#114 的当时 head 已 **INDEPENDENTLY REVIEWED**。该盘点之后 #113、#114 已集成，#118 又增加双任务 Topic/Daemon 外置应用示例。当前参考应用、starter 与双任务示例的实物调度仍 **HARDWARE VERIFICATION PENDING**，团队独立换手待完成，尚未 **RELEASED**。实现和职责细节见[六层架构](overview.md)与[轮式参考应用](../../robots/wheeled/README.md)。
 
 ## 双板验收证据与当前候选
 
