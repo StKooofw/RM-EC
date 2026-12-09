@@ -24,6 +24,18 @@ python tests/diagnostics/ra03g/board_c_images.py candidate.hex `
     --sector2 archive-s2.bin read-a-s2.bin read-b-s2.bin --output out/board-c-preflight
 ```
 
+Board C 和 DM-MC02 的独立候选都可用 `firmware_images.py` 生成完整写后 Sector 预期及逐扇区恢复件。每个参数列表按 Sector 0 起的顺序提供可信归档、第一次完整读回和第二次完整读回。两次读取必须来自不同只读会话并保存为不同文件。工具检查三份扇区逐字节一致、目标型号扇区长度、HEX 地址范围及候选空洞擦除值，然后输出 `candidate-sN.bin`、`restore-sN.bin` 和 SHA-256 清单。它只准备离线文件，不连接探针或操作 Flash。任何差异、长度错误或未覆盖的 HEX 扇区都会拒绝生成输出。
+
+```powershell
+python tests/diagnostics/ra03g/firmware_images.py dmmc02 candidate.hex `
+    --trusted out/preflight/archive-s0.bin `
+    --read-a out/preflight/read-a-s0.bin `
+    --read-b out/preflight/read-b-s0.bin `
+    --output out/preflight/dmmc02-candidate
+```
+
+Board C 使用相同格式并将首个参数替换为 `board_c`。需要多个涉写扇区时，为三个参数分别按 S0、S1 等顺序添加完整扇区文件。MC02 的每次写入仍须满足 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 的现场准入要求。
+
 ## 身份、备份、下载与恢复
 
 两板默认使用 Horco 和支持 CMSIS-DAP 的 xPack OpenOCD。对同一目标仅接一只探针。用 ST-LINK 作备用时，记录原因和实际接线。只读前先核实目标板、实物线束、目标供电和执行器隔离，并将对应的 USB 探针序列号显式传给 OpenOCD。擦除、写入或恢复 Board C Sector 1 前，须确认完整原始扇区归档和已核对的恢复预期，保全扇区内的既有数据。
