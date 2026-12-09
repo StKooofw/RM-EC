@@ -21,6 +21,11 @@ PR #128 的 head `7f62a029a59fd9126f6fac2acf3f3882d0f1f75b` 以 merge commit `16
 
 PR #3 的 head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` 以 merge commit `bfa4518ab01c6c107933ff26187e3054a9a519c5` 进入 `develop`，push/PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48375265295) / [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48375277207)，合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48376436973)。分支合并前同步到准确 base `1649330043076593fcd5a064af408c840c7fee07`，最终 PR diff 仅含两份 RA-02 历史说明。新说明保留 2026-11-29 的证据结论，明确 2026-12-04 Issue #18 决策取消独立有线探针强制要求。实际写入安全门禁仍逐次执行，Issue #18 保持 OPEN。
 
+## 2026-12-10 PR #129 PR #115 过期候选状态更新
+
+PR #129 的 head `c738768ac60f897071bbdd1026566fad2fc4d784` 以 merge commit `bacbd7ee2ae1ee96aa9f3938a31a3025b73df1f8` 进入 `develop`，push/PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48378250915) / [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48378334125)，合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48379219870)。更新是状态台账。
+
+PR #115 `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` 对比当前 develop 后确认不适合作为集成分支。它的 Starter README 回退已集成的双任务 Topic/Daemon 示例，CI 改回从单任务 starter 取应用，System Core gate 与当前版本有差异，发布清单还移除了 `firmware_images.py`。关闭 PR #115 但保留其分支及原始 Actions，便于回溯历史候选。未修改其代码，也未将其内容合入 develop。
 ## 2026-12-10 `develop` 4ca7d1b 固定源码复建
 
 远端 `develop` 固定提交 `4ca7d1b544d7295d0deff9aa1fc443d64d767b52`，其 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48353742109) 成功。固定源码包 SHA-256 `b4608a49dd0ba57602e4d5725fdd666acaac8f96e107e4aacafc5e2313fc150d`，530 项提交绑定通过。H 盘空目录完整复建 Host CTest 183/183、标准双板 ARM 10/10。Topic/Daemon 外置应用四套双板 Debug/Release 4/4，零 warning，HEX 与上一份已审候选逐字节一致。r4 的 SHA 清单和 ZIP 已复核，但 `FIELD.md` 解包路径仍引用旧目录，故 r4 不作为现场操作包。已修正为 r5，固定固件与源码未变，现场包 SHA-256 `3b98036d299517e16d5ecaec7d297f7be03eb55026965b7aa9bcff9ffca9106f`，51 项清单与 52 个 ZIP 成员逐项匹配。实板均未执行，Board C **NOT TESTED**，MC02 当前准入 **BLOCKED**，未解除 Issue #18。
