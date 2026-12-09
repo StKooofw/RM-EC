@@ -8,13 +8,14 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 ## 2026-12-09 `develop` 核验
 
-当前最新目标 SHA 为 `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac`，由 PR #118 合并产生。该 SHA 的 push Actions 48254789935 为 41/41 成功。`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
+当前最新目标 SHA 为 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`，由 PR #119 合并产生。该 SHA 的 push Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48256698895) 成功。`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
 
 | 交付 | 合并 SHA / Actions | 验证范围 |
 |---|---|---|
 | [#68 Board C 独立 RGB](https://github.com/StKooofw/RM-EC/pull/68) | `a0de94444f8db9d3c351f69d35dc96ab2a13f899` · [39/39](https://github.com/StKooofw/RM-EC/actions/runs/48143255879) | Host 182/182、工程 Python 83/83，独立 RGB 与 Sensor Debug/Release 4/4。RGB HEX 与既有寄存器和回退证据一致。示波器波形仍待采证。 |
 | [#70 双板达妙只收监督](https://github.com/StKooofw/RM-EC/pull/70) | `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` · [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48144642588) | Host 183/183、双板 listener Debug/Release 4/4。四份 ELF/MAP/HEX 已对账。真实达妙对端和恢复待验。 |
 | [#118 双任务 Topic/Daemon 应用示例](https://github.com/StKooofw/RM-EC/pull/118) | `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac` · [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254789935) | 双任务仓库外应用构建、源码清单和开发说明已集成。PR head `d254626c2e09b07c2fdbe1bb04b0fdd0a02cc496` 的 PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254286326)。双板 Debug/Release 4/4，HEX 与现场候选逐字节一致。硬件调度实测 **NOT TESTED**。 |
+| `develop` 固定提交源码包复建 | `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48256698895) | 529 文件源码包摘要和提交绑定通过。空目录 Host CTest 183/183，双板 ARM 10/10；30 个 ELF/MAP/HEX 均生成并记录 SHA-256。ZIP SHA-256 `97e19a482c685dc307a51efb149af947118f7c942f2c116574e14b60555edf91`。H 盘本地归档 `out/team/rebuild-4ed1fa9/` 含源码包、CTest 原始日志、产物哈希表和复建摘要。实板 **NOT TESTED**，未发布。 |
 
 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` 的固定提交源码包 `RM-EC-develop-2d360dd.zip`（528 项，SHA-256 `af2bf518c9b32acbd8eb93d3b347f71c5e9fe3d49037d40b67bc41d4ea1a2ae1`）由空目录按锁定依赖复建。Host **183/183**，双板标准 ARM **10/10**、混合 Robot/BMI088 ARM **6/6**，16 份 HEX 均与各自 ELF 重导一致。相同提交另完成 starter 和独立外置应用双板 Debug/Release **8/8**，四套外置 ELF 的 GDB 证据命令合成检查 **4/4**。包、回执、SHA 和板端判定见[现场验收](HARDWARE_ACCEPTANCE.md#双板应用框架现场包--2d360dd)。
 
@@ -24,7 +25,7 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 ## `develop` 集成核验
 
-PR #118 的实际合并提交为 `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac`，目标 Actions 48254789935 同 SHA 41/41 成功。改动已进入 `develop`，未进入 `main`。Issue #13/#17 继续开放，PR #118 仅关联这两个目标，不满足其整体关闭条件。
+PR #119 的实际合并提交为 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`，目标 Actions 48256698895 同 SHA 41/41 成功。PR #118 的双任务示例及 PR #119 的路线和台账记录均已进入 `develop`，未进入 `main`。Issue #13/#17 继续开放，PR #118 仅关联这两个目标，不满足其整体关闭条件。当前 `develop` 另完成固定提交源码包独立复建，详情见本节记录。
 
 - #92 合入 `7dbef644a0adcb1976cff1f634e32513e21fb670`，合并 Actions 33/33。Board C I2C 地址 NACK 后恢复有既有 Debug/Release 镜像的实板证据。强制 RCC 复位和仲裁丢失仍为 Host 证据。 [PR #92](https://github.com/StKooofw/RM-EC/pull/92) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48089661259)
 - #112 合入 `8786826ad93a66386ac2961d998c6acd3ab43684`，合并 Actions 33/33。增加诊断输出、计数饱和及时间戳回绕回归。 [PR #112](https://github.com/StKooofw/RM-EC/pull/112) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48090093639)
