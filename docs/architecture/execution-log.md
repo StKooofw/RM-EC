@@ -12,6 +12,9 @@ PR [#122](https://github.com/StKooofw/RM-EC/pull/122) 登记了 Topic/Daemon 双
 
 初次从 C 盘工作树启动复建时没有 Visual Studio 编译器环境，Host 配置失败且未产生构建产物。随后将复建工作放到 H 盘，并在 Visual Studio 2022 Developer 环境中从头完成。该软件复建不构成实板验收或正式发布。当前 Board C/DM-MC02 实板状态继续按集中验收表记录。
 
+## 2026-12-10 PR #127 现场包说明纠偏集成
+
+PR #127 的 head `38ad2502f52ea05c678c56f7d5a70f892641d30d` 以 merge commit `e528724e870afb0ba7725442c4c767b4dc7c929b` 进入 `develop`。Push Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48368545936)、PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48368659448) 和合并后 `develop` Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48370129812) 均绑定对应准确 SHA。变更仅更新项目状态、现场验收和执行记录，并将 r5 外层 ZIP 与内层固定源码 ZIP 的解包步骤分开。r5 候选仍绑定源码 `4ca7d1b544d7295d0deff9aa1fc443d64d767b52`，不含新固件。Board C 实测 NOT TESTED，DM-MC02 写入按 Issue #18 保持 BLOCKED。
 ## 2026-12-10 `develop` 4ca7d1b 固定源码复建
 
 远端 `develop` 固定提交 `4ca7d1b544d7295d0deff9aa1fc443d64d767b52`，其 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48353742109) 成功。固定源码包 SHA-256 `b4608a49dd0ba57602e4d5725fdd666acaac8f96e107e4aacafc5e2313fc150d`，530 项提交绑定通过。H 盘空目录完整复建 Host CTest 183/183、标准双板 ARM 10/10。Topic/Daemon 外置应用四套双板 Debug/Release 4/4，零 warning，HEX 与上一份已审候选逐字节一致。r4 的 SHA 清单和 ZIP 已复核，但 `FIELD.md` 解包路径仍引用旧目录，故 r4 不作为现场操作包。已修正为 r5，固定固件与源码未变，现场包 SHA-256 `3b98036d299517e16d5ecaec7d297f7be03eb55026965b7aa9bcff9ffca9106f`，51 项清单与 52 个 ZIP 成员逐项匹配。实板均未执行，Board C **NOT TESTED**，MC02 当前准入 **BLOCKED**，未解除 Issue #18。
