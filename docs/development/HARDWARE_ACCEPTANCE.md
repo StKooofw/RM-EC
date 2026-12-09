@@ -54,6 +54,12 @@ USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 
 
 现场用 r3 的 `FIELD.md` 和独立试次回执。Board C Debug/Release 为 **NOT TESTED**，可独立执行。DM-MC02 Debug/Release 当前准入为 **BLOCKED**，在对应试次满足 Issue #18 后才可写入。该现场包不验外部通信。
 
+### 双板 Topic/Daemon 外置应用现场包 r5 · `4ca7d1b`
+
+`TOPIC-DAEMON-FIELD-r5.zip` 绑定 `develop` 固定源码 `4ca7d1b544d7295d0deff9aa1fc443d64d767b52`。源码包 SHA-256 `b4608a49dd0ba57602e4d5725fdd666acaac8f96e107e4aacafc5e2313fc150d`，Host CTest 183/183、双板标准 ARM 10/10，外置应用四套 Debug/Release 4/4，零 warning。r5 ZIP SHA-256 `3b98036d299517e16d5ecaec7d297f7be03eb55026965b7aa9bcff9ffca9106f`，51 项 SHA 清单与 52 个 ZIP 成员逐项一致。r5 修正了现场说明中的归档解包路径，保留同一提交和四份候选固件。
+
+现场包位于 `H:\rm27\RM-EC\out\team\topic-daemon-field-4ca7d1b-r5\`。Board C Debug/Release 仍 **NOT TESTED**，可以在无外设、执行器隔离条件下执行。DM-MC02 Debug/Release 写入当前 **BLOCKED**，现场须重新完成 Issue #18 当次准入。该包不验 UART/CAN/RS485 线侧通信。
+
 ### 双板 Topic 与 INFRA 诊断现场包 · `01a1978`
 
 `RM-EC-topic-infra-field-01a1978-r2.zip` 固定 `develop` `01a1978367ce81c7ccb0a09f992f5c2c37302441`。包内 82 项，SHA-256 `efca63f01ba7e7ddb37cf8299fe2ed2d4e480ef4e604590b46e145ca4209d3be`。两板 Topic 与 INFRA 各有 Debug/Release 镜像，共八套 ARM 构建，HEX 均与配对 ELF 重导一致。包内含 `firmware.csv`、实际 Flash 范围、符号地址、预链接与链接后检查及构建日志。在 D、E 两盘的 `topic-infra-01a1978/` 留存逐字节一致副本。 [同 SHA Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48147770679)
