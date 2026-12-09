@@ -8,7 +8,7 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 ## 2026-12-10 `develop` 核验
 
-本次核验基线为 `bfa4518ab01c6c107933ff26187e3054a9a519c5`，PR #3 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48376436973) 成功。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 包含 `main`。
+本次核验基线为 `bacbd7ee2ae1ee96aa9f3938a31a3025b73df1f8`，PR #129 状态更新合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48379219870) 成功。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 包含 `main`。
 
 | 交付 | 合并 SHA / Actions | 验证范围 |
 |---|---|---|
@@ -24,6 +24,7 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 | PR #128 依赖台账更新 | `1649330043076593fcd5a064af408c840c7fee07` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48374752962) | PR head `7f62a029a59fd9126f6fac2acf3f3882d0f1f75b` 的 push/PR Actions 各 41/41。登记当时开放 PR 的准确 base/head、CI 和依赖关系。|
 | PR #3 RA-02 Horco 门禁说明 | `bfa4518ab01c6c107933ff26187e3054a9a519c5` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48376436973) | PR head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` 的 push/PR Actions 各 41/41。保留 11 月历史离线证据，明确 12 月 4 日 Horco 单工具决定覆盖旧独立探针前置要求。Issue #18 仍 OPEN，逐次写入仍按当次准入。|
 | 重复开放 PR #5/#6/#12 清理 | 同批 `develop` Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48376436973) | #5/#6 head 已是 develop 祖先并通过 #7 集成。#12 完整提交 patch-id 与 develop 中的启动修复提交相同，且六个 PR 文件均存在于 develop。三个 PR 已关闭，未删除远端分支。|
+| PR #129 PR #115 过期候选清理记录 | `bacbd7ee2ae1ee96aa9f3938a31a3025b73df1f8` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48379219870) | 比较 `dbb5efc5` 与当前 `develop` 后确认其 starter/发布清单和 System Core 检查已过时。#115 作为草稿关闭但保留远端分支和历史 Actions 证据。未更改固件或硬件状态。|
 
 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` 的固定提交源码包 `RM-EC-develop-2d360dd.zip`（528 项，SHA-256 `af2bf518c9b32acbd8eb93d3b347f71c5e9fe3d49037d40b67bc41d4ea1a2ae1`）由空目录按锁定依赖复建。Host **183/183**，双板标准 ARM **10/10**、混合 Robot/BMI088 ARM **6/6**，16 份 HEX 均与各自 ELF 重导一致。相同提交另完成 starter 和独立外置应用双板 Debug/Release **8/8**，四套外置 ELF 的 GDB 证据命令合成检查 **4/4**。包、回执、SHA 和板端判定见[现场验收](HARDWARE_ACCEPTANCE.md#双板应用框架现场包--2d360dd)。
 
