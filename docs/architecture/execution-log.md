@@ -1,5 +1,11 @@
 # RM-EC 执行日志
 
+## 2026-12-09 双任务 Topic/Daemon 外置应用集成
+
+PR [#118](https://github.com/StKooofw/RM-EC/pull/118) 将双任务应用示例并入 `develop`。基线为 `f28a59d6da969dd9c1c1e839b8e6aa320ffb6eac`，分支 head `d254626c2e09b07c2fdbe1bb04b0fdd0a02cc496`，合并提交 `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac`。PR head Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254286326) 与合并后 `develop` Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254789935) 均成功。Board C 与 DM-MC02 外置 Debug/Release 本地验证 4/4，零警告，HEX 与先前现场候选一致。示例展示独立发布和订阅任务、Topic 通知、Daemon 超时及恢复计数。实际双板任务调度保持 **HARDWARE VERIFICATION PENDING**。Issue #13、#17 保持开放。
+
+本地 Git 在 fetch/检出期间报告已有对象索引损坏导致自动 GC 失败。远端分支、提交对象、PR head、合并 SHA 与 Actions 均已通过 GitHub 和 `git ls-remote` 核验。未执行仓库清理，也未触碰其他检出。
+
 ## 2026-12-08 路线与 L6 执行校正
 
 远端基线 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71`、`main` `93ec76f6d7b449d34475d98623d6636725d0ed80`。develop 比 main 多 255 个提交。GitHub 返回 49 个开放 PR。逐项核对 PR head/base、Actions 和正式 review 后，确认当前积压来自大量 develop 直连 PR 与 BMI088、CAN/Robot、源码包 stacked 链同时开放。PR #108 push workflow 启动失败但 PR workflow 成功；#77 正式 Review 首次查询失败，重查返回 0 条。已查询的开放 PR 未见正式 APPROVED 或 CHANGES_REQUESTED。完整分组与安全集成原则见[PR 依赖快照](../development/pr-dependencies.md#2026-12-08-远端核验历史快照)。
