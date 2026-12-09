@@ -18,8 +18,8 @@
 | Phase 1 · 工程基础 | 1、6 | PARTIAL。F407/H723 工程和工作流已建立，G431 板级接入未开始 | PASS for Board C / DM-MC02 Host 与 ARM presets | PASS。CI、构建和提交流程有实际审查 | PASS 到 `develop` | PARTIAL。Board C 有历史调试与恢复证据，当前换手验收未做 | NO | Board C 与 DM-MC02 从同一源码包完成队员换手、调试与回退演练。原阶段另要求选定 G431 板卡后完成干净构建。版本发布按既有门禁选 Tag。 |
 | Phase 2 · 基础设施 | 1、2、4 | PARTIAL。System Core、两板 RTOS、UART/CAN/SPI/I2C/PWM/ADC/RS485 已实现，通用 Timer 和完整日志出口仍有余项 | PASS for registered Host/ARM profiles and dependency gates | PASS。#17 由 PR #60 收敛并合入 | PASS 到 `develop` | PARTIAL。部分 Board C 外设有历史实测。当前通信线侧仍 NOT TESTED。MC02 S0/S1 只读归档已 PASS；新候选写入须逐次满足 Issue #18 的目标、保护、涉写完整扇区备份与恢复条件 | NO | 完成两板当前候选的真实通信、外设与故障恢复采证。 |
 | Phase 3 · 核心模块 | 3、4 | PARTIAL。当前选定 Motor、算法、IMU、DBUS、裁判、Message Center 与监督服务已实现 | PASS。当前组件和调用链有 Host/ARM 回归 | PASS。主要模块及集成 PR 已审 | PASS 到 `develop`。Robot 使用遥控/裁判、Topic/Daemon、DJI CAN 与反馈监督 | PARTIAL。C620/M3508、BMI088 等有历史证据，当前全链路未完成复测 | NO | 对实际选用设备核验协议、量纲、失联、恢复和状态输出。 |
-| Phase 4 · 机器人应用 | 1、5 | PARTIAL。已有双板轮式参考应用。应用模板和第二种应用装配待验 | PASS。当前轮式 Robot Debug/Release、周期、输入恢复与输出安全回归通过 | PASS。相关启动、UART 和监督变更已独立审查 | PASS 到 `develop`。两板使用同一轮式业务源码 | NOT TESTED。当前候选的真实遥控、裁判、CAN 电机和失联停车仍待联验 | NO | 完成[应用框架验收](#应用框架验收)。原阶段的云台、发射机构、电容、Robot Command、视觉通信和功率管理继续在工作包 7 跟踪公共接口与应用需求。具体机构和整机行为由应用开发者验收。 |
-| Phase 5 · 工程化提升 | 2–6 | PARTIAL。Host/CI、源码清单、台架、诊断和构建门禁已建设 | PASS。对应 SHA 的 CI 与干净源码复建已归档 | PASS。PR #60 已获独立 APPROVE | PASS 到 `develop` | PARTIAL。2026-11-28 的 Board C 台架覆盖静默内环回、ADC 采样和 I2C 地址 NACK 恢复。当前通信候选尚未实测 | NO | 基于最终候选 `develop` 重建发布源码包，归档候选哈希、限制和恢复件，完成真实台架与团队交接。 |
+| Phase 4 · 机器人应用 | 1、5 | PARTIAL。双板轮式参考应用和外置双任务 Topic/Daemon 示例已实现。队员独立新建、配置和调试应用的换手仍待验 | PASS。当前 `ba2d995` 源码 Host/ARM 与双板外置应用 4/4 | PASS。框架合并 PR 有独立审查记录；现场候选按当前 SHA 验证 | PASS 到 `develop`。双板共用框架入口和公开 Topic/Daemon API | PARTIAL。Board C 双任务 Topic/Daemon Debug/Release PASS WITH CONDITIONS；完整 Robot 输入输出和 DM-MC02 当前应用仍待验 | NO | 完成[应用框架验收](#应用框架验收)。云台、底盘、发射机构、传感器、视觉通信与功率管理公共接口继续按复用能力跟踪，具体车型业务由应用开发者验收。 |
+| Phase 5 · 工程化提升 | 2–6 | PARTIAL。Host/CI、源码清单、台架、诊断和构建门禁已建设 | PASS。`ba2d995` 同 SHA Actions 41/41；固定 ZIP 清洁复建 Host 183/183、标准双板 ARM 10/10、外置应用 4/4 | PASS。System Core 与应用边界变更按实际 PR/head 核验 | PASS 到 `develop` | PARTIAL。Board C Topic/Daemon 参考应用 Debug/Release 为 PASS WITH CONDITIONS；UART/CAN/RS485 与完整 Robot 线侧仍待验 | NO | 完成当前 SHA 源码包归档、现场包外部备份、双板通信/外设现场批次和团队交接，达到正式发布条件后再发布。 |
 
 ### 六项交付状态
 
@@ -30,7 +30,11 @@
 | 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。PR #69 将轮式 DJI 分组协议移至 L4，组合验证与集成状态见[项目台账](../development/project-status.md#develop-集成核验)。其余外设按真实消费者继续验证。 |
 | 4 外设剩余覆盖 | 部分软件 PASS | SPI2 DMA、I2C、ADC、PWM 等有实现和专项回归。具体物理信号、DMA 线侧数据与定时资源仍分项验收。 |
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
-| 6 交付 | 进行中 | 系统候选 `bf87d69` 的干净源码离线复建通过 Host 183/183、ARM 38/38。源码、配置及镜像摘要见[交接台账](../development/project-status.md)。正式发布仍需锁定 `develop` 候选，完成双板实板和团队换手。 |
+| 6 交付 | 进行中 | `develop` `ba2d99593add0a4d67a05ca207e43360fedd4465` 的干净源码 ZIP SHA-256 `aed47ab8bbd9adf5184bfb12ce0380fca23fb1d8172d4611cfac017e1cac49a0`，Host 183/183、标准双板 ARM 10/10、外置 Topic/Daemon ARM 4/4。Board C 限定 Topic/Daemon 试次完成 PASS WITH CONDITIONS；MC02 写入、UART/CAN/RS485 线侧、完整双板系统和团队换手仍待验，尚未 RELEASED。见[交接台账](../development/project-status.md)与[现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-board-c-topicdaemon-双任务现场试次)。|
+
+## 2026-12-10 Robot Application Framework 板端消费者验证
+
+`ba2d99593add0a4d67a05ca207e43360fedd4465` 的双任务 Topic/Daemon 外置应用已在 Board C Debug/Release 实板启动。每种配置的 16 个 GDB 样本均观察到 ONLINE/OFFLINE，tick、sample、timeout 与 recovery 计数推进；两板共享应用源码的软件 4/4 ARM 构建通过。Board C 两种配置写后完整 Sector 0 读回与候选预期匹配，之后恢复原始 S0 并再次匹配，结果 PASS WITH CONDITIONS。供电电压未记录，Debug 有一次可恢复探针计数异常。MC02 现场试次 BLOCKED 于 Issue #18 当次写入准入，未执行写入。原始证据见[现场包 r2](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-board-c-topicdaemon-双任务现场试次)。该结果仅验证参考应用消费者，UART/CAN/RS485 与整机功能仍独立验收。
 
 ## 2026-12-09 Robot Application Framework 集成状态
 

@@ -1,20 +1,21 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-10 实时状态（PR #3 集成后）
+## 2026-12-10 实时状态（PR #130 合并后）
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`bacbd7ee2ae1ee96aa9f3938a31a3025b73df1f8`，`develop` 包含 `main`。PR #129 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48379219870) 成功。Issue #13–#18 均 OPEN。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ba2d99593add0a4d67a05ca207e43360fedd4465`，`develop` 包含 `main`。PR #130 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48384403385) 成功。当前开放 PR 数为 0。Issue #13–#18 均 OPEN。
 
-| PR | 当前远端 base / head | 状态与集成结论 |
+| PR | 当前状态与 head | 依赖和集成结论 |
 |---|---|---|
-| [#115 双板 starter 系统组合验证](https://github.com/StKooofw/RM-EC/pull/115) | `codex/reviewed-system-reconciliation` `af9a1a8865502213d2166c4a90016b3801db9ad3` / `codex/starter-system-combination` `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` | CLOSED，未合并。保留该 head push/PR Actions 各 41/41 的历史记录。与当前 develop 对比显示它会恢复单任务 starter、旧版 System Core gate 和缺少 `firmware_images.py` 的发布清单；故判为过期验证候选。远端分支保留。 |
-| #5 双板 Classic CAN | base `codex/ra-04-shared-contract`，head `27b705ab4902544fb8e9d290ac9f90e89edd97c4` | CLOSED。head 是 develop 祖先，CAN 实现已通过 #7 集成。 |
-| #6 MC02 P4 异步 RS485 | base `codex/ra-04-shared-contract`，head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | CLOSED。head 是 develop 祖先，RS485 实现已通过 #7 集成。 |
-| #12 Board C 启动修复 | base `feature/ra03-uart-review`，head `ec3eb0fddecf99d550c210ebc7e44682d95e3767` | CLOSED。patch-id `2e697dcb199973f1efb8c2e58b15d46f68cd1e97` 与 develop 中 `bff55f266d667ef0de7186d5ce7bef736db060c8` 相同。六个改动文件均在 develop 中。 |
-| #3 RA-02 Flash 离线证据 | `develop` / head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` | CLOSED，已合并为 `bfa4518ab01c6c107933ff26187e3054a9a519c5`。历史独立探针清单已注明被 2026-12-04 Horco 单工具决策取代，Issue #18 仍要求逐次写入准入。 |
-| #127 r5 现场包说明纠偏 | `develop` / head `38ad2502f52ea05c678c56f7d5a70f892641d30d` | CLOSED，已合并为 `e528724e870afb0ba7725442c4c767b4dc7c929b`，合并后 Actions 41/41。 |
-| #128 PR 依赖台账更新 | `develop` / head `7f62a029a59fd9126f6fac2acf3f3882d0f1f75b` | CLOSED，已合并为 `1649330043076593fcd5a064af408c840c7fee07`，合并后 Actions 41/41。 |
+| #3 RA-02 Flash 离线证据 | CLOSED；head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` | Horco 单工具决定已在报告中说明，Issue #18 仍逐次控制破坏性操作。|
+| #5 双板 Classic CAN | CLOSED；head `27b705ab4902544fb8e9d290ac9f90e89edd97c4` | Head 已是 develop 祖先，代码通过 #7 集成。|
+| #6 MC02 P4 RS485 | CLOSED；head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | Head 已是 develop 祖先，代码通过 #7 集成。|
+| #12 Board C 启动修复 | CLOSED；head `ec3eb0fddecf99d550c210ebc7e44682d95e3767` | Patch-id `2e697dcb199973f1efb8c2e58b15d46f68cd1e97` 与已集成提交 `bff55f266d667ef0de7186d5ce7bef736db060c8` 匹配。|
+| #115 双板 starter 系统组合候选 | CLOSED，未合并；head `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` | 与当前 develop 对比会回退双任务 Topic/Daemon 资料和发布清单，并恢复旧 System Core gate。远端分支和历史 41/41 Actions 保留。|
+| #127–#130 台账与交付记录 | CLOSED | 合并后对应目标 Actions 均 41/41，变更只修订文档、依赖快照和过期候选状态。|
 
-PR #115 于 2026-12-10 关闭为过期验证候选。比较实际工作树后确认其 head 会从已集成的双任务 Topic/Daemon 示例退回单任务 starter，改变 System Core gate 检查，并从发布清单移除已集成的 Flash 扇区工具。其历史 head 的 CI 41/41 继续可追溯，但不适用于当前 develop 的集成。
+## 2026-12-10 当前 Board C 现场试次
+
+`ba2d995` 双任务 Topic/Daemon 外置应用已在 Board C Debug/Release 完成现场试次，均 PASS WITH CONDITIONS。供电电压未测，Debug 观察期间有一次可恢复 CMSIS-DAP 计数异常。现场 ZIP r2 SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989`。MC02 两项未写入，按 Issue #18 保持 BLOCKED；UART/CAN/RS485 线侧仍待真实对端与仪器。
 
 ## 2026-12-10 集成核验（PR #127 合并后快照）
 

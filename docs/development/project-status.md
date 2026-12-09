@@ -8,7 +8,7 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 ## 2026-12-10 `develop` 核验
 
-本次核验基线为 `bacbd7ee2ae1ee96aa9f3938a31a3025b73df1f8`，PR #129 状态更新合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48379219870) 成功。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 包含 `main`。
+当前 `develop`=`ba2d99593add0a4d67a05ca207e43360fedd4465`，同 SHA Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48384403385) 成功；`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 包含 `main`。当前无开放 PR，Issue #13–#18 保持 OPEN。
 
 | 交付 | 合并 SHA / Actions | 验证范围 |
 |---|---|---|
@@ -25,6 +25,9 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 | PR #3 RA-02 Horco 门禁说明 | `bfa4518ab01c6c107933ff26187e3054a9a519c5` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48376436973) | PR head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` 的 push/PR Actions 各 41/41。保留 11 月历史离线证据，明确 12 月 4 日 Horco 单工具决定覆盖旧独立探针前置要求。Issue #18 仍 OPEN，逐次写入仍按当次准入。|
 | 重复开放 PR #5/#6/#12 清理 | 同批 `develop` Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48376436973) | #5/#6 head 已是 develop 祖先并通过 #7 集成。#12 完整提交 patch-id 与 develop 中的启动修复提交相同，且六个 PR 文件均存在于 develop。三个 PR 已关闭，未删除远端分支。|
 | PR #129 PR #115 过期候选清理记录 | `bacbd7ee2ae1ee96aa9f3938a31a3025b73df1f8` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48379219870) | 比较 `dbb5efc5` 与当前 `develop` 后确认其 starter/发布清单和 System Core 检查已过时。#115 作为草稿关闭但保留远端分支和历史 Actions 证据。未更改固件或硬件状态。|
+| PR #130 PR #115 过期候选状态记录 | `ba2d99593add0a4d67a05ca207e43360fedd4465` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48384403385) | PR head `a1bd37b475ceb77bb98656f57e8754c2d7f67887` 的 push/PR Actions 各 41/41，merge commit 保留祖先关系。#115 已关闭，历史分支保留。|
+| 当前固定源码包独立复建 | `ba2d99593add0a4d67a05ca207e43360fedd4465` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48384403385) | 源码 ZIP SHA-256 `aed47ab8bbd9adf5184bfb12ce0380fca23fb1d8172d4611cfac017e1cac49a0`，530 项提交绑定通过；H 盘清洁复建 Host CTest 183/183、标准 ARM 10/10，外置 Topic/Daemon 应用 ARM 4/4，ELF/MAP/HEX 与独立 ELF 重导核对一致。|
+| Board C Topic/Daemon 现场批次 r2 | `ba2d99593add0a4d67a05ca207e43360fedd4465` · 现场 ZIP SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989` | Board C Debug/Release 两次实板运行、Sector 0 写后读回和原镜像恢复完成，均 **PASS WITH CONDITIONS**。供电电压未记录，Debug GDB 观察期间有一次可恢复 CMSIS-DAP 计数异常。DM-MC02 两项未写入，按 Issue #18 **BLOCKED**。|
 
 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` 的固定提交源码包 `RM-EC-develop-2d360dd.zip`（528 项，SHA-256 `af2bf518c9b32acbd8eb93d3b347f71c5e9fe3d49037d40b67bc41d4ea1a2ae1`）由空目录按锁定依赖复建。Host **183/183**，双板标准 ARM **10/10**、混合 Robot/BMI088 ARM **6/6**，16 份 HEX 均与各自 ELF 重导一致。相同提交另完成 starter 和独立外置应用双板 Debug/Release **8/8**，四套外置 ELF 的 GDB 证据命令合成检查 **4/4**。包、回执、SHA 和板端判定见[现场验收](HARDWARE_ACCEPTANCE.md#双板应用框架现场包--2d360dd)。
 

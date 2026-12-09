@@ -4,6 +4,8 @@
 
 2026-12-04 完成 Board C `303b77c` Robot 静默 Debug/Release 的写入、全扇区读回、运行和恢复。DM-MC02 在历史普通 RTOS Debug 上通过非破坏性镜像及运行状态复核。当前真实外设与通信对端仍按对应候选执行。 [本轮板端证据](../development/HARDWARE_ACCEPTANCE.md#2026-12-04-双板运行与-flash-复核)
 
+2026-12-10 Board C 的 `ba2d995` 双任务 Topic/Daemon 外置应用 Debug/Release 已完成现场运行、超时/恢复采样、Sector 0 候选读回及原扇区恢复，结果 PASS WITH CONDITIONS；供电电压未记录，Debug GDB 采样发生一次可恢复 CMSIS-DAP 计数异常。该结果不提升 UART/CAN/RS485 或整车验收状态。MC02 本批未写入，逐次门禁仍按 Issue #18。 [r2 现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-board-c-topicdaemon-双任务现场试次)
+
 板端栏引用指定历史镜像或本轮读回。Host 表示对应合同或替身测试，ARM 表示代码编译链接，集成说明实际消费者。实板结果按配置和实测范围继承。`out/` 证据路径相对于仓库根。
 
 | 层和能力 | 接口与实现 | Host | DM-MC02 ARM、集成与板端 | Board C ARM、集成与板端 |
@@ -22,9 +24,9 @@
 | 达妙只收监听 | `application/can_bench/dm_listen.c` 复用通用 Motor Supervision | 精确过滤、在线反馈、普通空 FIFO、超时、旧批次拒绝与恢复 | 两板各有只收 Debug/Release 配置。MC02 启动只对 FDCAN 配置前的 HSE 等待超时重试。真实对端待验 | 相同监督与反馈入口。真实对端待验 |
 | IMU、磁力计、距离 | `rmec_imu.h`、`rmec_bmi088.h`、`rmec_ist8310.h`、`rmec_vl53l0x.h` | 协议、轴向/时效、故障恢复 | BMI088 两板共用，Phase 14 实测。VL53L0X I2C2 历史 10 轮启停与近远对照 | BMI088 历史实测，后续 IMU 连续窗口。IST8310 历史实测 |
 | 输入协议与算法 | `rmec_dbus.h`、`rmec_referee.h`、PID/Filter/CRC 头文件 | CRC、断流、积压、回绕、控制计算 | Robot 消费 DBUS 和 Referee，921600 构建。真实 UART 对端待验 | 同一解析和算法。真实 UART 对端待验 |
-| 服务与诊断 | `rmec_services.h`、`rmec_task_registry.h`、`rmec_diagnostics.h`、消息与 RTOS 通知 | 多订阅、失联、静态服务、诊断与计数饱和 | Robot 与 RTOS 中链接。新版应用负载待验 | Robot 与 RTOS 中链接。历史调度负载、通知恢复等独立候选实测 |
+| 服务与诊断 | `rmec_services.h`、`rmec_task_registry.h`、`rmec_diagnostics.h`、Message/Topic/Daemon 与 RTOS 通知 | 多订阅、失联、静态服务、诊断与计数饱和 | 当前外置双任务 Topic/Daemon Debug/Release ARM 4/4；现场写入按 Issue #18 BLOCKED，未测板端 | `ba2d995` 双任务 Topic/Daemon 外置应用 Debug/Release 现场运行、状态转换和恢复计数 PASS WITH CONDITIONS；供电电压未记录。UART/CAN/RS485 另行验收 |
 | 轮式应用 | `rmec_chassis.h`、`robot_ports.h`、`robots/wheeled/assembly.c` | 默认及合成装配、限幅、失联与重使能 | 同一正式控制应用 Debug/Release，默认静默。实体整机待验 | 同一正式控制应用 Debug/Release，默认静默。实体整机待验 |
-| 构建交付 | `CMakePresets.json`、`tools/team`、CI、VS Code | 当前 `develop` `ec2c37f` 源码包 Host 155/155，源码 ZIP 清单验证和空目录复建通过 | 裸机、RTOS 和 Robot Debug/Release；当前源码包发布 ARM 预设 10/10 | 裸机、RTOS 和 Robot Debug/Release；当前源码包发布 ARM 预设 10/10 |
+| 构建交付 | `CMakePresets.json`、`tools/team`、CI、VS Code | `develop` `ba2d995` 固定源码包提交绑定 530 项通过，Host CTest 183/183 | H 盘空目录复建 Debug/Release、RTOS、Robot、BMI088、CAN bench；ELF/MAP/HEX 10/10 | H 盘空目录复建 Debug/Release、RTOS、Robot、BMI088、CAN bench；ELF/MAP/HEX 10/10。外置 Topic/Daemon 应用 2/2 |
 
 关键证据为 `out/phase083/phase083-report.md`、`out/phase103/phase103-report.md`、`out/phase14/phase14-report.md`、`out/board-c-swd-review/report.md`、`out/peripheral-closeout/report.md`、`out/m3508-12rpm/report.md`、`out/m3508-drop/report.md`、`out/m3508-position-retest/report.md`、`out/topic-board/report.md`、`out/can-freshness/report.md` 和 `out/a-layer-acceptance/report.md`。当前实施与本轮验证见[执行日志](execution-log.md)。
 
