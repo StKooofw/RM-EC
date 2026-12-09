@@ -1,6 +1,20 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-10 实时依赖与集成核验
+## 2026-12-10 实时状态（PR #3 集成后）
+
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`bfa4518ab01c6c107933ff26187e3054a9a519c5`，`develop` 包含 `main`。PR #3 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48376436973) 成功。Issue #13–#18 均 OPEN。
+
+| PR | 当前远端 base / head | 状态与集成结论 |
+|---|---|---|
+| [#115 双板 starter 系统组合验证](https://github.com/StKooofw/RM-EC/pull/115) | `codex/reviewed-system-reconciliation` `af9a1a8865502213d2166c4a90016b3801db9ad3` / `codex/starter-system-combination` `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` | OPEN 草稿；push/PR Actions 各 41/41。验证候选基于较早的系统组合分支，head 不是 develop 祖先，和 develop 有多个 merge-base。保留作组合验证证据入口，未批准为直接集成分支。任何代码集成前需基于当前 develop 复核真实差集、重复提交、架构方向与测试证据。 |
+| #5 双板 Classic CAN | base `codex/ra-04-shared-contract`，head `27b705ab4902544fb8e9d290ac9f90e89edd97c4` | CLOSED。head 是 develop 祖先，CAN 实现已通过 #7 集成。 |
+| #6 MC02 P4 异步 RS485 | base `codex/ra-04-shared-contract`，head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | CLOSED。head 是 develop 祖先，RS485 实现已通过 #7 集成。 |
+| #12 Board C 启动修复 | base `feature/ra03-uart-review`，head `ec3eb0fddecf99d550c210ebc7e44682d95e3767` | CLOSED。patch-id `2e697dcb199973f1efb8c2e58b15d46f68cd1e97` 与 develop 中 `bff55f266d667ef0de7186d5ce7bef736db060c8` 相同。六个改动文件均在 develop 中。 |
+| #3 RA-02 Flash 离线证据 | `develop` / head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` | CLOSED，已合并为 `bfa4518ab01c6c107933ff26187e3054a9a519c5`。历史独立探针清单已注明被 2026-12-04 Horco 单工具决策取代，Issue #18 仍要求逐次写入准入。 |
+| #127 r5 现场包说明纠偏 | `develop` / head `38ad2502f52ea05c678c56f7d5a70f892641d30d` | CLOSED，已合并为 `e528724e870afb0ba7725442c4c767b4dc7c929b`，合并后 Actions 41/41。 |
+| #128 PR 依赖台账更新 | `develop` / head `7f62a029a59fd9126f6fac2acf3f3882d0f1f75b` | CLOSED，已合并为 `1649330043076593fcd5a064af408c840c7fee07`，合并后 Actions 41/41。 |
+
+## 2026-12-10 集成核验（PR #127 合并后快照）
 
 远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`e528724e870afb0ba7725442c4c767b4dc7c929b`，已确认 `develop` 包含 `main`。PR #127 的 merge commit 为 `e528724e870afb0ba7725442c4c767b4dc7c929b`，合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48370129812) 成功。Issue #13–#18 均保持 OPEN。
 
