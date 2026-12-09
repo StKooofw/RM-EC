@@ -11,6 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "debug"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests/diagnostics/ra03g"))
 import board_c_images
+import firmware_images
 from firmware_evidence import compare, inspect, read_hex
 
 
@@ -51,6 +52,131 @@ class FirmwareEvidenceTests(unittest.TestCase):
             capture.write_bytes(bytes(0x3fff))
             with self.assertRaises(ValueError):
                 compare("board_c", [expected, capture])
+
+    def test_dmmc02_preflight_creates_candidate_and_restore_for_sector_zero(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            output = root / "out" / "prepared"
+            candidate = root / "candidate.hex"
+            candidate.write_text("\n".join([
+                record(4, 0, b"\x08\x00"),
+                record(0, 0, bytes(8)),
+                record(0, 0x100, b"\x12\x34"),
+                record(1, 0),
+            ]), encoding="ascii")
+            trusted = root / "trusted-s0.bin"
+            read_a = root / "read-a-s0.bin"
+            read_b = root / "read-b-s0.bin"
+            sector = bytes([0x5A]) * 0x20000
+            for path in (trusted, read_a, read_b):
+                path.write_bytes(sector)
+
+            with patch.object(firmware_images, "ROOT", root):
+                firmware_images.main([
+                    "dmmc02", str(candidate),
+                    "--trusted", str(trusted),
+                    "--read-a", str(read_a),
+                    "--read-b", str(read_b),
+                    "--output", str(output),
+                ])
+
+            manifest = json.loads((output / "images.json").read_text(encoding="utf-8"))
+            expected = bytearray(b"\xff" * 0x20000)
+            expected[:8] = bytes(8)
+            expected[0x100:0x102] = b"\x12\x34"
+            self.assertEqual(manifest["board"], "dmmc02")
+            self.assertEqual([row["sector"] for row in manifest["sectors"]], [0])
+            self.assertEqual((output / "candidate-s0.bin").read_bytes(), bytes(expected))
+            self.assertEqual((output / "restore-s0.bin").read_bytes(), sector)
+
+    def test_generic_preflight_rejects_mismatched_readback_without_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            output = root / "out" / "rejected"
+            candidate = root / "candidate.hex"
+            candidate.write_text("\n".join([
+                record(4, 0, b"\x08\x00"),
+                record(0, 0, bytes(8)),
+                record(1, 0),
+            ]), encoding="ascii")
+            trusted = root / "trusted-s0.bin"
+            read_a = root / "read-a-s0.bin"
+            read_b = root / "read-b-s0.bin"
+            trusted.write_bytes(bytes(0x20000))
+            read_a.write_bytes(bytes(0x20000))
+            read_b.write_bytes(bytes([1]) + bytes(0x1FFFF))
+
+            with patch.object(firmware_images, "ROOT", root):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+                    firmware_images.main([
+                        "dmmc02", str(candidate),
+                        "--trusted", str(trusted),
+                        "--read-a", str(read_a),
+                        "--read-b", str(read_b),
+                        "--output", str(output),
+                    ])
+            self.assertEqual(caught.exception.code, 2)
+            self.assertFalse(output.exists())
+
+    def test_generic_preflight_rejects_unbacked_candidate_sector(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            output = root / "out" / "rejected"
+            candidate = root / "candidate.hex"
+            candidate.write_text("\n".join([
+                record(4, 0, b"\x08\x00"),
+                record(0, 0, bytes(8)),
+                record(4, 0, b"\x08\x02"),
+                record(0, 0, b"\x42"),
+                record(1, 0),
+            ]), encoding="ascii")
+            trusted = root / "trusted-s0.bin"
+            read_a = root / "read-a-s0.bin"
+            read_b = root / "read-b-s0.bin"
+            for path in (trusted, read_a, read_b):
+                path.write_bytes(bytes(0x20000))
+
+            with patch.object(firmware_images, "ROOT", root):
+                with self.assertRaisesRegex(ValueError, "exceeds the 1 supplied sectors"):
+                    firmware_images.prepare("dmmc02", candidate, [trusted], [read_a], [read_b], output)
+            self.assertFalse(output.exists())
+
+    def test_board_c_preflight_prepares_each_supplied_sector(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            output = root / "out" / "prepared"
+            candidate = root / "candidate.hex"
+            candidate.write_text("\n".join([
+                record(4, 0, b"\x08\x00"),
+                record(0, 0, bytes(8)),
+                record(0, 0x4000, b"\x9a"),
+                record(1, 0),
+            ]), encoding="ascii")
+            trusted, read_a, read_b = [], [], []
+            for session in ("trusted", "read-a", "read-b"):
+                captures = []
+                for sector in range(2):
+                    capture = root / f"{session}-s{sector}.bin"
+                    capture.write_bytes(bytes([sector + 1]) * 0x4000)
+                    captures.append(capture)
+                if session == "trusted":
+                    trusted = captures
+                elif session == "read-a":
+                    read_a = captures
+                else:
+                    read_b = captures
+
+            with patch.object(firmware_images, "ROOT", root):
+                firmware_images.prepare("board_c", candidate, trusted, read_a, read_b, output)
+
+            manifest = json.loads((output / "images.json").read_text(encoding="utf-8"))
+            self.assertEqual([row["sector"] for row in manifest["sectors"]], [0, 1])
+            sector0 = bytearray(b"\xff" * 0x4000)
+            sector0[:8] = bytes(8)
+            self.assertEqual((output / "candidate-s0.bin").read_bytes(), bytes(sector0))
+            self.assertEqual((output / "candidate-s1.bin").read_bytes(),
+                             b"\x9a" + b"\xff" * 0x3fff)
+            self.assertEqual((output / "restore-s1.bin").read_bytes(), bytes([2]) * 0x4000)
 
     def test_board_c_preflight_requires_separate_verified_sector2_reads(self):
         with tempfile.TemporaryDirectory() as directory:
