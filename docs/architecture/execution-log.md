@@ -1,8 +1,16 @@
 # RM-EC 执行日志
 
+## 2026-12-10 Issue #18 关闭与 MC02 Topic/Daemon 实板验证
+
+GitHub Issue [#18](https://github.com/StKooofw/RM-EC/issues/18) 已于 2026-12-09 22:35:19 UTC 关闭。最终说明确认 Horco 为主用工具、ST-LINK 为备用，取消额外独立有线探针要求，历史备份和恢复材料继续保留。关闭 Issue 不会把尚未执行的实板项目升级为 PASS。
+
+远端 `develop` `979a11dbfd4776182532ef697893c1106048e01f` 上重新构建 MC02 Topic/Daemon Debug/Release。Horco `0340448332`、FW 2.1.0、250 kHz，OpenOCD xPack `0.12.0+dev-02228-ge5888bda3-dirty`。只写 Sector 0。Debug HEX Verify 12,804 B、Release 15,456 B 均通过。两次独立的写后完整 S0 读取分别与候选 131,072 B 预期逐字节一致。Debug 与 Release 的 ELF/MAP/HEX SHA、整扇区读回和运行结果见[硬件验收记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)及 H 盘 `out/team/mc02-topic-develop-979a11db-20261210/`。两配置均观察到两个消费者读到 11、Topic 状态转为 STALE、恢复到 29，错误计数为零，完成标志为 1。结果 **PASS WITH CONDITIONS**，本轮沿用 2026-12-08 的 3.29 V 供电记录，未重新测量。
+
+Issue #18 关闭后，既有日志中带日期的 BLOCKED 结论保留为当时状态。当前状态以项目台账及本节为准。
+
 ## 2026-12-09 双板 Flash 扇区离线预检
 
-PR [#121](https://github.com/StKooofw/RM-EC/pull/121) 合入 `develop` 的 merge SHA `b75f302e578141f30024f9fa987a8e4367f363ef`。功能提交 `90d69afd543696f3cafde51f3a4bb1e656f6198d` 新增 `tests/diagnostics/ra03g/firmware_images.py`，在离线核对可信完整扇区与两次独立读取逐字节相等后，按 HEX 生成写后完整扇区预期及原扇区恢复件。涵盖 F407 与 H723 擦除布局。新增正反向用例后工程 Python 测试 87/87，历史 Board C/DM-MC02 Debug/Release 镜像扇区预检回放 4/4。PR 和 push 同 head Actions 各 41/41，合并 SHA 的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48318588300)。该工具不连接硬件、不烧录、不解除 MC02 Issue #18 门禁。
+PR [#121](https://github.com/StKooofw/RM-EC/pull/121) 合入 `develop` 的 merge SHA `b75f302e578141f30024f9fa987a8e4367f363ef`。功能提交 `90d69afd543696f3cafde51f3a4bb1e656f6198d` 新增 `tests/diagnostics/ra03g/firmware_images.py`，在离线核对可信完整扇区与两次独立读取逐字节相等后，按 HEX 生成写后完整扇区预期及原扇区恢复件。涵盖 F407 与 H723 擦除布局。新增正反向用例后工程 Python 测试 87/87，历史 Board C/DM-MC02 Debug/Release 镜像扇区预检回放 4/4。PR 和 push 同 head Actions 各 41/41，合并 SHA 的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48318588300)。该离线工具本身不连接硬件或烧录；本次 MC02 实板流程另见 2026-12-10 记录。
 
 PR [#122](https://github.com/StKooofw/RM-EC/pull/122) 登记了 Topic/Daemon 双任务参考应用现场包，#123/#124 按当时集成状态修订记录，#125 将源码包复建证据纳入当前 develop。现场执行改用 `003c171` r3 包。四项板端运行仍 **NOT TESTED**；MC02 两项准入 **BLOCKED**；Board C 可独立执行且仍 **NOT TESTED**。
 
@@ -34,6 +42,18 @@ Board C Topic/Daemon 现场试次使用 Horco `8147221232`、FW 2.1.0、250 kHz�
 
 两项结果均为 **PASS WITH CONDITIONS**，现场未记录数值供电电压。Debug GDB 采样遇到一次 CMSIS-DAP `expected 2, got 54`，OpenOCD 重新检查后继续，未观察到重启或数据不一致。Release 首次 GDB 连接因本机调试服务未启动超时；该次随后恢复并核验原始 S0，第二次完整预检、写入、运行、读回和恢复试次完成。现场 ZIP r2 SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989`，162 项文件摘要及 163 个 ZIP 成员已校验。MC02 本批未写入，Issue #18 仍逐次控制其破坏性 Flash 操作。UART/CAN/RS485、传感器和整车行为不属于此试次。
 
+## PR #131 当前交付台账同步
+
+PR #131 文档 head `878d8184a923b54a95aab3c946a3a85f06318e90` 的 push/PR Actions 分别 [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48406851018) 和 [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48406990951)，merge commit `979a11dbfd4776182532ef697893c1106048e01f` 的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) 成功。此 PR 更新路线、能力矩阵、当前依赖和 Board C Topic/Daemon 现场记录，不含固件代码。
+
+## 2026-12-10 Board C CAN instance internal silent-loopback
+
+使用当前固定源码 `ba2d99593add0a4d67a05ca207e43360fedd4465` 构建 Board C `f407-can-bench-debug`，设置 `RMEC_CAN_INSTANCE_VALIDATION=ON`、`RMEC_CAN_BENCH_ACTIVE=OFF`，clean-first 编译通过、警告 0，HEX `a2c0cf090b4c30a3eb6cfd887cfea2e03dc16e153d62d1d71871090c215cb9e8` 与同 ELF 独立重导相同。两份 S0/S1 写前全扇区读回逐字节一致；S0 符合可信基线，S1 来源 UNKNOWN，保留现场读取作为恢复基线。离线预检只覆盖完整 S0/S1。
+
+Horco `8147221232`、FW 2.1.0、250 kHz、F407 ID `0x100f6413`。CAN 验证应用默认启动 SILENT。GDB command 2 调用 public CAN instance internal silent-loopback，16/16 发收顺序一致，错误与 Bus-Off 为零，调用结束重新运行 SILENT；未连接外部 CAN 对端，未发 normal-active 命令。两份写后 full-sector 读回均匹配候选 S0/S1。
+
+随后恢复 S0/S1 的擦写及工具 Verify 退出码 0。恢复后独立 readback 在 S0 遇到 Horco CMSIS-DAP/DAP count mismatch，只生成 4096 B 部分文件；新建 125 kHz 只读配置再次因 DP IDR 传输错误失败。ST-LINK 未连接，未继续重试或执行更多写入。恢复的独立全扇区读回 **BLOCKED**，故硬件记录为 internal-loopback functional subtest PASS、完整现场操作 PARTIAL。证据包 `BOARD-C-CAN-INTERNAL-ba2d995-r1.zip` SHA-256 `355d21d3fd35e1902208e399603863c32c9bb4d739beb26f7ef44064b810be0a`。物理 CAN、ACK 和对端验收仍 NOT TESTED。
+
 ## 2026-12-10 `develop` 4ca7d1b 固定源码复建
 
 远端 `develop` 固定提交 `4ca7d1b544d7295d0deff9aa1fc443d64d767b52`，其 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48353742109) 成功。固定源码包 SHA-256 `b4608a49dd0ba57602e4d5725fdd666acaac8f96e107e4aacafc5e2313fc150d`，530 项提交绑定通过。H 盘空目录完整复建 Host CTest 183/183、标准双板 ARM 10/10。Topic/Daemon 外置应用四套双板 Debug/Release 4/4，零 warning，HEX 与上一份已审候选逐字节一致。r4 的 SHA 清单和 ZIP 已复核，但 `FIELD.md` 解包路径仍引用旧目录，故 r4 不作为现场操作包。已修正为 r5，固定固件与源码未变，现场包 SHA-256 `3b98036d299517e16d5ecaec7d297f7be03eb55026965b7aa9bcff9ffca9106f`，51 项清单与 52 个 ZIP 成员逐项匹配。实板均未执行，Board C **NOT TESTED**，MC02 当前准入 **BLOCKED**，未解除 Issue #18。
@@ -62,7 +82,7 @@ Issue #18 现行原文采用 Horco 单工具逐次写入准入。2026-12-08 的 
 
 Issue #15 另增只读后处理工具，用同一 32 位试次序号核对板端 command 3 ticket、normal-mode 控制器终态、逐笔线路 TX/ACK 槽记录和指定对端 RX。command 3 支持由调试器在命令启动前设置序号，默认仍从零开始，既有静默与内部环回工装语义不变。8 个独立 Host 用例覆盖 ACK、重试、listen-only 负对照、缺帧/错序号、错误票据和窗口。
 
-工具实现通过真实硬件试次仍 **NOT TESTED**。分析仪/对端导出格式须在物理台架上核实后才可接受线侧结论。MC02 #18 Flash 继续 **BLOCKED**。
+工具实现通过真实硬件试次仍 **NOT TESTED**。分析仪/对端导出格式须在物理台架上核实后才可接受线侧结论。Issue #18 已关闭，当前不构成 MC02 烧录阻塞；协议对端验收仍单独待测。
 
 ## 2026-12-04 双板运行与 Flash 复核
 

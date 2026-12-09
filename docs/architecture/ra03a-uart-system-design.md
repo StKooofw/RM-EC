@@ -1,6 +1,8 @@
 # RA-03a · UART 多实例异步收发与 System Core 分工
 
-2026-11-29，北京时间。设计提交供主控独立审核，实施待批准。审计起点为 `dec3f19a43d989d71e7ebb23f793b2b6a5302774`，专项分支 `codex/ra-03a-uart-design`。取证和构建在专项工作树完成，`H:/rm27/RM-EC` 用于读取接管索引和固定参考。板端连接、烧录、运行及真实对端均为 **NOT TESTED**。DM-MC02 新镜像写入准入为 **BLOCKED**。
+Issue #18 已于 2026-12-10 关闭；本设计中更早的 MC02 烧录 BLOCKED 快照已过期。UART 真实对端接收、丢包及恢复仍需现场验收。
+
+2026-11-29，北京时间。设计提交供主控独立审核，实施待批准。审计起点为 `dec3f19a43d989d71e7ebb23f793b2b6a5302774`，专项分支 `codex/ra-03a-uart-design`。取证和构建在专项工作树完成，`H:/rm27/RM-EC` 用于读取接管索引和固定参考。板端连接、烧录、运行及真实对端均为 **NOT TESTED**。当时 DM-MC02 新镜像写入为 **BLOCKED**。Issue #18 已关闭，当前 UART 线侧仍待真实输入和采样。
 
 建议保留同步 UART V1，设计一个支持 RX-only、TX-only 和全双工能力的实例化异步端口。首期只实现正式 DBUS、裁判所需的 RX，统一端口的异步 TX 合同在本报告定义，建议随首个实际发送消费者单独实施。首期由 MCU 后端采集字节、IDLE、错误及时间戳，由 DBUS 和裁判组件判断帧及数据有效性，由轮式 Robot 组合绑定两个 RX-only 实例。先沿用 IRQ 与已有控制任务，再用真实对端验证 921600 的 IRQ 预算。分层依据见[原案第 2–4、7–9、14–20 章](original-proposal.txt)、[六层依赖](overview.md)、[System Core](system_core.md)和 [UART V1](../modules/uart.md)。
 

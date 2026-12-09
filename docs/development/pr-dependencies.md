@@ -1,21 +1,23 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-10 实时状态（PR #130 合并后）
+## 2026-12-10 实时状态（PR #131 合并后）
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ba2d99593add0a4d67a05ca207e43360fedd4465`，`develop` 包含 `main`。PR #130 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48384403385) 成功。当前开放 PR 数为 0。Issue #13–#18 均 OPEN。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`979a11dbfd4776182532ef697893c1106048e01f`，`develop` 包含 `main`。PR #131 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) 成功。当前开放 PR 数为 0。Issue #13–#17 OPEN，Issue #18 CLOSED。
 
 | PR | 当前状态与 head | 依赖和集成结论 |
 |---|---|---|
-| #3 RA-02 Flash 离线证据 | CLOSED；head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` | Horco 单工具决定已在报告中说明，Issue #18 仍逐次控制破坏性操作。|
+| #3 RA-02 Flash 离线证据 | CLOSED；head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` | Horco 单工具决策及 Issue #18 关闭说明已记录；项目正常逐次 Flash 流程继续适用。|
 | #5 双板 Classic CAN | CLOSED；head `27b705ab4902544fb8e9d290ac9f90e89edd97c4` | Head 已是 develop 祖先，代码通过 #7 集成。|
 | #6 MC02 P4 RS485 | CLOSED；head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | Head 已是 develop 祖先，代码通过 #7 集成。|
-| #12 Board C 启动修复 | CLOSED；head `ec3eb0fddecf99d550c210ebc7e44682d95e3767` | Patch-id `2e697dcb199973f1efb8c2e58b15d46f68cd1e97` 与已集成提交 `bff55f266d667ef0de7186d5ce7bef736db060c8` 匹配。|
-| #115 双板 starter 系统组合候选 | CLOSED，未合并；head `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` | 与当前 develop 对比会回退双任务 Topic/Daemon 资料和发布清单，并恢复旧 System Core gate。远端分支和历史 41/41 Actions 保留。|
-| #127–#130 台账与交付记录 | CLOSED | 合并后对应目标 Actions 均 41/41，变更只修订文档、依赖快照和过期候选状态。|
+| #12 Board C 启动修复 | CLOSED；head `ec3eb0fddecf99d550c210ebc7e44682d95e3767` | Patch-id `2e697dcb199973f1efb8c2e58b15d46f68cd1e97` 与已集成提交匹配。|
+| #115 starter 系统组合候选 | CLOSED，未合并；head `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` | 过期候选会回退当前双任务 Topic/Daemon 资料、System Core gate 和源码清单。历史分支和 Actions 保留。|
+| #127–#131 文档和状态记录 | CLOSED | 准确 merge SHA 的目标 Actions 均 41/41；当前活动 Issue 不因记录 PR 关闭。|
 
-## 2026-12-10 当前 Board C 现场试次
+以上表格是 2026-12-10 远端状态快照。其后 Issue #18 已于 2026-12-10 关闭，MC02 Topic/Daemon Debug 与 Release 也已完成独立现场试次，详细记录见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
 
-`ba2d995` 双任务 Topic/Daemon 外置应用已在 Board C Debug/Release 完成现场试次，均 PASS WITH CONDITIONS。供电电压未测，Debug 观察期间有一次可恢复 CMSIS-DAP 计数异常。现场 ZIP r2 SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989`。MC02 两项未写入，按 Issue #18 保持 BLOCKED；UART/CAN/RS485 线侧仍待真实对端与仪器。
+## 2026-12-10 板端现场状态
+
+Board C Topic/Daemon Debug/Release PASS WITH CONDITIONS，包 r2 SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989`。CAN 公共 instance 内部 silent-loopback 16/16 功能 PASS，包 `BOARD-C-CAN-INTERNAL-ba2d995-r1.zip` SHA-256 `355d21d3fd35e1902208e399603863c32c9bb4d739beb26f7ef44064b810be0a`。CAN 候选恢复工具 Verify 成功，恢复后完整读回因 Horco DAP 错误 BLOCKED，现场记录 PARTIAL。Issue #15 物理总线、ACK、对端和恢复仍 NOT TESTED。MC02 Topic/Daemon Debug/Release 已按 S0 单扇区流程完成写入、读回及运行验证，具体证据见硬件验收记录。Issue #18 已关闭。
 
 ## 2026-12-10 集成核验（PR #127 合并后快照）
 

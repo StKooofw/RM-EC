@@ -1,5 +1,7 @@
 # RA-04c Classic CAN 实例实现
 
+Issue #18 已于 2026-12-10 关闭，取消 MC02 烧录的额外独立探针前置条件。下文较早的 BLOCKED 状态属于历史快照；真实 CAN 线路、ACK 和 Bus-Off 验收仍单独待测。
+
 冻结基线为 `bb52238eb13ce37431548afe45b84869cf0d4640`，继承 RA-03 `a0fee6d2b65613a1043d4ea4face1986827d6dde`。CAN 设计输入为 RA-04a `25f8f2c08bea213dbb7c2a5c6807c0c4da0116d2`，接口行为以[共享合同](ra04-shared-contract.md)为准。
 
 ## 入口和使用约定
@@ -29,4 +31,4 @@
 | 根 Host | 保留独立 V1 CAN 过滤、DM listen、Robot TX freshness 和控制链等既有回归。 |
 | ARM | 两板 Robot Debug/Release、CAN bench Debug、DM listen Debug、C 板内环回/capture/单电机候选。DM listen 使用 `COMMAND_ID=0x31`、`FEEDBACK_ID=0x19`、位置/速度/力矩量程 `12.5/45/18`、反馈超时 `20 ms` 的既有离线参数。 |
 
-两板新 API 的物理 CAN 线路、真实 ACK、峰值流量、bus-off 和重新同步均为 **NOT TESTED**。固定 HAL 和 CMSIS 已审核，适用硅修订勘误与实际板卡修订仍待核对。第二个控制器需独立核对板级连线、共享时钟、bxCAN 过滤区和 FDCAN Message RAM 分配。当前 RA-02 DM-MC02 新镜像写入 **BLOCKED**。本阶段的验证限于 Host、ARM 镜像和 CI。
+两板新 API 的物理 CAN 线路、真实 ACK、峰值流量、bus-off 和重新同步均为 **NOT TESTED**。固定 HAL 和 CMSIS 已审核，适用硅修订勘误与实际板卡修订仍待核对。第二个控制器需独立核对板级连线、共享时钟、bxCAN 过滤区和 FDCAN Message RAM 分配。候选固件可按项目 Horco 写入流程部署，本阶段现有验证限于 Host、ARM 镜像和 CI。

@@ -1,5 +1,7 @@
 # RA-04 CAN / RS485 共享合同冻结
 
+状态更新 · 2026-12-10。Issue #18 已关闭。文中较早的 RA-02 门禁引用是当时历史状态，不限制 CAN/RS485 软件开发或 MC02 候选部署。真实总线、ACK 和 P4 电气验收仍按各自现场条件推进。
+
 主控于 2026-11-29 批准。实现基线为本记录所在提交。代码核对基线为 `a0fee6d2b65613a1043d4ea4face1986827d6dde`。设计输入为 CAN 审查 `25f8f2c08bea213dbb7c2a5c6807c0c4da0116d2` 和 RS485 审查 `daad375fa0087d65eb888dddc234f6184a65ed97` 中各自的 `docs/architecture/ra04-*-boundary-review.md`。两份报告以 `30b03aa` 为起点。当前正式 Robot 的 DBUS 和裁判已切到异步 RX，资源以当前两板 `bsp/*/rmec_uart_async.c` 及 `application/chassis/robot_task.c` 为准。旧 UART V1 诊断与正式 Robot 的同实例组合继续受构建互斥约束。
 
 ## 两个模块共用的行为合同
@@ -34,4 +36,4 @@
 | RA-04c CAN | `components/can/`、两板 `*_can.c` 及对应私有头、`tests/unit/ra04_can/`、`docs/architecture/ra04-can-implementation.md` | 两板 Classic 实际后端、Host 公共与后端测试、两板 Robot 和 CAN/DM 诊断 ARM 回归 |
 | RA-04d RS485 | `components/rs485/`、`platform/stm32h7/firmware/stm32h7_rs485.*`、`bsp/dmmc02/dmmc02_rs485.*` 与 `rmec_rs485.h`、`tests/unit/ra04_rs485/`、`docs/architecture/ra04-rs485-implementation.md` | MC02 P4 实际后端、Host 公共和寄存器测试、RX-only 与 Echo ARM；以测试证明 USART2 与 UART5 时钟组规则 |
 
-主控持有本记录、根构建、固件入口、共享测试注册、CI、UART、System Core 和 Robot 装配。可选包含入口由主控在冻结基线预置，各模块在其 `firmware.cmake` 给现有目标加入自身源文件，在专属测试目录注册 CTest。两专项分别提交并推送，主控核对同一冻结祖先、文件交集、现有调用路径、每项 CI 对应 SHA，再在独立组合树回归。两板当前均无本合同的新硬件验收结论。MC02 新镜像写入继续由 RA-02 门禁约束。
+主控持有本记录、根构建、固件入口、共享测试注册、CI、UART、System Core 和 Robot 装配。可选包含入口由主控在冻结基线预置，各模块在其 `firmware.cmake` 给现有目标加入自身源文件，在专属测试目录注册 CTest。两专项分别提交并推送，主控核对同一冻结祖先、文件交集、现有调用路径、每项 CI 对应 SHA，再在独立组合树回归。合同自身不构成烧录门禁；Issue #18 已关闭，后续依项目正常 Flash 操作流程。
