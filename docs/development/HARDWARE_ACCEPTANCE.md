@@ -6,6 +6,16 @@
 
 
 
+## 2026-12-10 Board C Topic/Daemon 双任务现场试次
+
+现场包 `TOPIC-DAEMON-FIELD-ba2d995-r2.zip` 固定 `develop` `ba2d99593add0a4d67a05ca207e43360fedd4465`，源码 ZIP SHA-256 `aed47ab8bbd9adf5184bfb12ce0380fca23fb1d8172d4611cfac017e1cac49a0`，现场 ZIP SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989`。ZIP 含 162 项文件摘要、163 个成员。H 盘现场包目录为 `H:\rm27\RM-EC\out\team\topic-daemon-field-ba2d995-r2\`。空目录源码复建 Host CTest 183/183、双板标准 ARM 10/10，仓库外双任务 Topic/Daemon 应用 Debug/Release 4/4。530 个源码文件重新解包和 Git 提交绑定均核对通过。
+
+现场 PnP 对照 COM5/Horco `8147221232` 为 Board C，COM11/Horco `0340448332` 枚举于 H723/MC02 路径。Board C 试次采用 Horco FW 2.1.0、250 kHz、F407 MCU ID `0x100f6413`。执行器及外部外设未连接；现场由负责人确认板卡已供电，但未记录数值电压。Debug 与 Release 均保留两份独立完整 Sector 0 写前读回，与可信原始 SHA `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239` 逐字节相同。两种候选经离线预检后只写 Sector 0。工具写入/Verify 退出码为 0；之后新会话完整 16,384 B 读回分别与候选整扇区预期完全相同。每种配置结束后恢复原始 Sector 0，恢复读回仍与可信原件完全相同。
+
+两种固件均以 16 次 GDB 样本观察到 `ONLINE`/`OFFLINE` 周期、任务 tick 前进，以及 samples/timeouts/recoveries 递增。Debug 结果 **PASS WITH CONDITIONS**，其 GDB 采样期间出现一次 CMSIS-DAP `expected 2, got 54`，OpenOCD 重新检查后继续采样，未观察到重启或 Flash 差异。Release 结果 **PASS WITH CONDITIONS**，首次 GDB 连接因本机服务未启动而超时；板卡随后恢复并读回确认，第二次独立完整试次完成采样与恢复。两项保留条件是本轮没有数值供电记录。原始回执、写前双读、工具 Verify、写后读回、GDB 样本和恢复材料见 r2 包的 `trials/`、`evidence/BOARD-C-FIELD-RESULT.json` 和 `tests/hardware/TRIAL-RECEIPT.csv`。
+
+该现场试次只验证 Board C 上的双任务 Topic/Daemon 参考应用调度、通知、新鲜度超时和恢复。UART、CAN、RS485、传感器、PWM、整车输入输出和执行器行为仍须独立验收。DM-MC02 Debug/Release **NOT TESTED / BLOCKED**，本批未对其写入，Issue #18 仍按逐次准入执行。
+
 ## 2026-12-08 MC02 Horco 只读 S0 复核
 
 USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 0.12.0 载入项目 `read-sector.cfg` 时，`cmsis-dap backend hid` 在配置阶段报错。随后改用 xPack OpenOCD 0.12.0-7 和归档中的 `mc02-s0-r1.cfg`、`mc02-s0-r2.cfg`，各启动一次独立进程。两份配置使用 AP0 `mem_ap` 与 `reset_config none`，以 Horco FW 2.1.0、250 kHz 读取 STM32H723 S0（`0x08000000`，131072 B），并采样 PWR 和运行状态。目标标识 `0x10016483`、Flash 1024 KiB；两次开始和结束均为运行状态，RTOS tick 推进，CFSR/HFSR 为零。两份原始文件 SHA-256 均为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`，逐字节一致。各份也分别与 2026-12-06 同一 Horco 读取的归档 S0 逐字节一致。保护快照符合 Issue #18 记录，PWR_CSR1 为 `0x00004000`。

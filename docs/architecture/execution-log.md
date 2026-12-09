@@ -26,6 +26,14 @@ PR #3 的 head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` 以 merge commit `bfa4
 PR #129 的 head `c738768ac60f897071bbdd1026566fad2fc4d784` 以 merge commit `bacbd7ee2ae1ee96aa9f3938a31a3025b73df1f8` 进入 `develop`，push/PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48378250915) / [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48378334125)，合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48379219870)。更新是状态台账。
 
 PR #115 `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` 对比当前 develop 后确认不适合作为集成分支。它的 Starter README 回退已集成的双任务 Topic/Daemon 示例，CI 改回从单任务 starter 取应用，System Core gate 与当前版本有差异，发布清单还移除了 `firmware_images.py`。关闭 PR #115 但保留其分支及原始 Actions，便于回溯历史候选。未修改其代码，也未将其内容合入 develop。
+## 2026-12-10 `ba2d995` 固定源码复建与 Board C Topic/Daemon 现场试次
+
+远端 `develop` `ba2d99593add0a4d67a05ca207e43360fedd4465` 的固定源码 ZIP `RM-EC-develop-ba2d995.zip` SHA-256 `aed47ab8bbd9adf5184bfb12ce0380fca23fb1d8172d4611cfac017e1cac49a0`，530 项提交绑定通过。H 盘短路径清洁复建 Host CTest 183/183、标准 ARM 10/10；Board C/DM-MC02 BMI088、Robot、RTOS、CAN bench 十套 ELF/MAP/HEX 均生成并通过 System Core postlink 与 ELF 重导 HEX 核对。双板外置 Topic/Daemon Debug/Release 应用 4/4，构建日志未见警告，四份固件绑定当前提交。源码包、复建目录及产物均位于 H 盘 `out/`。
+
+Board C Topic/Daemon 现场试次使用 Horco `8147221232`、FW 2.1.0、250 kHz，F407 MCU ID `0x100f6413`。Debug 与 Release 各两份独立完整 Sector 0 写前读回，与可信原件 `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239` 逐字节一致。两种 HEX 均只影响 Sector 0。工具写入与 Verify 退出码 0；新会话整扇区读回和候选完整 Sector 0 预期一致。每个运行窗口 16 次 GDB 样本覆盖 ONLINE/OFFLINE 状态，tick、samples、timeouts、recoveries 均前进。两次配置结束后恢复原始 Sector 0，恢复读回再次与可信基线匹配。
+
+两项结果均为 **PASS WITH CONDITIONS**，现场未记录数值供电电压。Debug GDB 采样遇到一次 CMSIS-DAP `expected 2, got 54`，OpenOCD 重新检查后继续，未观察到重启或数据不一致。Release 首次 GDB 连接因本机调试服务未启动超时；该次随后恢复并核验原始 S0，第二次完整预检、写入、运行、读回和恢复试次完成。现场 ZIP r2 SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989`，162 项文件摘要及 163 个 ZIP 成员已校验。MC02 本批未写入，Issue #18 仍逐次控制其破坏性 Flash 操作。UART/CAN/RS485、传感器和整车行为不属于此试次。
+
 ## 2026-12-10 `develop` 4ca7d1b 固定源码复建
 
 远端 `develop` 固定提交 `4ca7d1b544d7295d0deff9aa1fc443d64d767b52`，其 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48353742109) 成功。固定源码包 SHA-256 `b4608a49dd0ba57602e4d5725fdd666acaac8f96e107e4aacafc5e2313fc150d`，530 项提交绑定通过。H 盘空目录完整复建 Host CTest 183/183、标准双板 ARM 10/10。Topic/Daemon 外置应用四套双板 Debug/Release 4/4，零 warning，HEX 与上一份已审候选逐字节一致。r4 的 SHA 清单和 ZIP 已复核，但 `FIELD.md` 解包路径仍引用旧目录，故 r4 不作为现场操作包。已修正为 r5，固定固件与源码未变，现场包 SHA-256 `3b98036d299517e16d5ecaec7d297f7be03eb55026965b7aa9bcff9ffca9106f`，51 项清单与 52 个 ZIP 成员逐项匹配。实板均未执行，Board C **NOT TESTED**，MC02 当前准入 **BLOCKED**，未解除 Issue #18。
