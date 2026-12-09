@@ -44,7 +44,7 @@ USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 
 
 ### 双板 Topic/Daemon 外置应用现场包 · `4ed1fa9`
 
-`TOPIC-DAEMON-FIELD.zip` 固定应用源码基线 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`，SHA-256 `a49ef77b450e81a2e29e503e28d56419b1f8253146ee33e6e2cbaaf45538d842`。完整包和分项 SHA 索引位于 H 盘 `out/team/topic-daemon-field-4ed1fa9/`。包内有四份板端候选、匹配 ELF/MAP、System Core 检查、两种探针目标配置、只读/候选写入/恢复配置、离线完整扇区预检器、可信 S0 基线及独立试次回执。
+`TOPIC-DAEMON-FIELD.zip` 固定应用源码基线 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`，67 个归档成员，其中 66 个文件列于 SHA 索引，包 SHA-256 为 `33ff1d64d18a1628e2ed4ec84ea4293c777253e0a73069e9063b006876532ebf`。完整包和分项 SHA 索引位于 H 盘 `out/team/topic-daemon-field-4ed1fa9/`。包内有四份板端候选、匹配 ELF/MAP、System Core 检查、两种探针目标配置、只读/候选写入/恢复配置、离线完整扇区预检器、可信 S0 基线及独立试次回执。索引中所有 66 个文件都已按 SHA-256 回读校验。
 
 候选 SHA 与当前前序现场包 `2d360dd` 的双任务外置应用 HEX 逐字节一致。源码 529 项固定包 Host 183/183、双板 ARM 10/10；外置 Topic/Daemon 四套 Debug/Release 独立构建 4/4、无编译警告。两个应用任务的实板运行、超时/恢复计数和最终回退仍 **NOT TESTED**。Issue #18 当前继续 OPEN，MC02 Debug/Release 试次回执初始为 **BLOCKED**，须按本次操作重新完成门禁；Board C 两项为 **NOT TESTED**，不受该门禁限制。
 

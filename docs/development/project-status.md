@@ -8,7 +8,7 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 ## 2026-12-09 `develop` 核验
 
-当前最新目标 SHA 为 `b75f302e578141f30024f9fa987a8e4367f363ef`，由 PR #121 合并产生。该 SHA 的 push Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48318588300) 成功。`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
+当前最新目标 SHA 为 `713a5253d83a687afa98f6c6633946bcc05b3445`，由 PR #122 合并产生。该 SHA 的 push Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48322514125) 成功。`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
 
 | 交付 | 合并 SHA / Actions | 验证范围 |
 |---|---|---|
@@ -17,6 +17,7 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 | [#118 双任务 Topic/Daemon 应用示例](https://github.com/StKooofw/RM-EC/pull/118) | `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac` · [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254789935) | 双任务仓库外应用构建、源码清单和开发说明已集成。PR head `d254626c2e09b07c2fdbe1bb04b0fdd0a02cc496` 的 PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48254286326)。双板 Debug/Release 4/4，HEX 与现场候选逐字节一致。硬件调度实测 **NOT TESTED**。 |
 | `develop` 固定提交源码包复建 | `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48256698895) | 529 文件源码包摘要和提交绑定通过。空目录 Host CTest 183/183，双板 ARM 10/10；30 个 ELF/MAP/HEX 均生成并记录 SHA-256。ZIP SHA-256 `97e19a482c685dc307a51efb149af947118f7c942f2c116574e14b60555edf91`。H 盘本地归档 `out/team/rebuild-4ed1fa9/` 含源码包、CTest 原始日志、产物哈希表和复建摘要。实板 **NOT TESTED**，未发布。 |
 | PR #121 双板 Flash 扇区预检 | `b75f302e578141f30024f9fa987a8e4367f363ef` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48318588300) | 新增双板离线完整扇区候选/恢复镜像生成工具；工程测试 87/87，Board C/DM-MC02 历史扇区输入回放 4/4。仅验证离线数据处理，不放行当前写入，也不改变 Issue #18。 |
+| PR #122 双板 Topic/Daemon 现场包记录 | `713a5253d83a687afa98f6c6633946bcc05b3445` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48322514125) | 登记四份候选镜像、Sector 0 写前双读/恢复步骤、观测判据和回执。现场包 67 个归档成员，66 个文件 SHA 索引验证通过，ZIP SHA-256 `33ff1d64d18a1628e2ed4ec84ea4293c777253e0a73069e9063b006876532ebf`。本轮硬件未执行，Board C NOT TESTED，MC02 当前试次准入 BLOCKED。 |
 
 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` 的固定提交源码包 `RM-EC-develop-2d360dd.zip`（528 项，SHA-256 `af2bf518c9b32acbd8eb93d3b347f71c5e9fe3d49037d40b67bc41d4ea1a2ae1`）由空目录按锁定依赖复建。Host **183/183**，双板标准 ARM **10/10**、混合 Robot/BMI088 ARM **6/6**，16 份 HEX 均与各自 ELF 重导一致。相同提交另完成 starter 和独立外置应用双板 Debug/Release **8/8**，四套外置 ELF 的 GDB 证据命令合成检查 **4/4**。包、回执、SHA 和板端判定见[现场验收](HARDWARE_ACCEPTANCE.md#双板应用框架现场包--2d360dd)。
 
@@ -26,7 +27,7 @@ RM-EC 长期目标保持 **ACTIVE**。Issue #18 仅约束 DM-MC02 新镜像写�
 
 ## `develop` 集成核验
 
-PR #121 的实际合并提交为 `b75f302e578141f30024f9fa987a8e4367f363ef`，目标 Actions 48318588300 同 SHA 41/41 成功。#118 双任务 Topic/Daemon 示例、#119 状态记录和 #121 双板离线 Flash 扇区镜像预检均已进入 `develop`，未进入 `main`。Issue #13/#17 继续开放。MC02 Flash 写入仍严格按 Issue #18 当次准入；工具只准备离线文件。
+PR #122 的实际合并提交为 `713a5253d83a687afa98f6c6633946bcc05b3445`，目标 Actions 48322514125 同 SHA 41/41 成功。#118 双任务 Topic/Daemon 示例、#119 状态记录、#121 双板离线 Flash 扇区镜像预检和 #122 现场包记录均已进入 `develop`，未进入 `main`。Issue #13/#17 继续开放。MC02 Flash 写入仍严格按 Issue #18 当次准入；工具只准备离线文件。
 
 - #92 合入 `7dbef644a0adcb1976cff1f634e32513e21fb670`，合并 Actions 33/33。Board C I2C 地址 NACK 后恢复有既有 Debug/Release 镜像的实板证据。强制 RCC 复位和仲裁丢失仍为 Host 证据。 [PR #92](https://github.com/StKooofw/RM-EC/pull/92) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48089661259)
 - #112 合入 `8786826ad93a66386ac2961d998c6acd3ab43684`，合并 Actions 33/33。增加诊断输出、计数饱和及时间戳回绕回归。 [PR #112](https://github.com/StKooofw/RM-EC/pull/112) · [Actions](https://github.com/StKooofw/RM-EC/actions/runs/48090093639)
