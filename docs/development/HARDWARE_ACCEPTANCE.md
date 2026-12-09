@@ -48,6 +48,12 @@ USB 复枚举确认 COM5 的父设备为 Horco `0340448332`。首次用 OpenOCD 
 
 候选 SHA 与当前前序现场包 `2d360dd` 的双任务外置应用 HEX 逐字节一致。源码 529 项固定包 Host 183/183、双板 ARM 10/10；外置 Topic/Daemon 四套 Debug/Release 独立构建 4/4、无编译警告。两个应用任务的实板运行、超时/恢复计数和最终回退仍 **NOT TESTED**。Issue #18 当前继续 OPEN，MC02 Debug/Release 试次回执初始为 **BLOCKED**，须按本次操作重新完成门禁；Board C 两项为 **NOT TESTED**，不受该门禁限制。
 
+### 双板 Topic/Daemon 外置应用现场包 r3 · `003c171`
+
+`TOPIC-DAEMON-FIELD-r3.zip` 固定最终 `develop` 源码 `003c171cd9e218909fbf3ea99f421bb6456ebebc`，ZIP SHA-256 `8bced2f1b55b9e9e833c3a45c4e5847a2611f5c0c5606b48f647ea6908cde0fb`。r3 独立复建源码包 SHA-256 `62d1c8f1910169e94c39685f5368ab31cf96534316972b3ade915baf1c970ebd`，提交绑定 530 项校验通过。Host CTest 183/183，标准双板 ARM 10/10，外置应用双板 Debug/Release 4/4，编译 warning 0。文件 SHA 索引在包内 `SHA256SUMS-r3.csv`，四份候选 HEX 与配对 ELF/postlink SHA 一致，且与已审双任务候选逐字节一致。r3 归档、sidecar 和目录位于 H 盘 `out/team/topic-daemon-field-003c171-r3/`。
+
+现场用 r3 的 `FIELD.md` 和独立试次回执。Board C Debug/Release 为 **NOT TESTED**，可独立执行。DM-MC02 Debug/Release 当前准入为 **BLOCKED**，在对应试次满足 Issue #18 后才可写入。该现场包不验外部通信。
+
 ### 双板 Topic 与 INFRA 诊断现场包 · `01a1978`
 
 `RM-EC-topic-infra-field-01a1978-r2.zip` 固定 `develop` `01a1978367ce81c7ccb0a09f992f5c2c37302441`。包内 82 项，SHA-256 `efca63f01ba7e7ddb37cf8299fe2ed2d4e480ef4e604590b46e145ca4209d3be`。两板 Topic 与 INFRA 各有 Debug/Release 镜像，共八套 ARM 构建，HEX 均与配对 ELF 重导一致。包内含 `firmware.csv`、实际 Flash 范围、符号地址、预链接与链接后检查及构建日志。在 D、E 两盘的 `topic-infra-01a1978/` 留存逐字节一致副本。 [同 SHA Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48147770679)

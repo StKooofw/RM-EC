@@ -4,13 +4,17 @@
 
 PR [#121](https://github.com/StKooofw/RM-EC/pull/121) 合入 `develop` 的 merge SHA `b75f302e578141f30024f9fa987a8e4367f363ef`。功能提交 `90d69afd543696f3cafde51f3a4bb1e656f6198d` 新增 `tests/diagnostics/ra03g/firmware_images.py`，在离线核对可信完整扇区与两次独立读取逐字节相等后，按 HEX 生成写后完整扇区预期及原扇区恢复件。涵盖 F407 与 H723 擦除布局。新增正反向用例后工程 Python 测试 87/87，历史 Board C/DM-MC02 Debug/Release 镜像扇区预检回放 4/4。PR 和 push 同 head Actions 各 41/41，合并 SHA 的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48318588300)。该工具不连接硬件、不烧录、不解除 MC02 Issue #18 门禁。
 
-PR [#122](https://github.com/StKooofw/RM-EC/pull/122) 登记了 Topic/Daemon 双任务参考应用现场包，PR #123 和 #124 将包修订及当前基线修正合入。固件源码固定提交 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`，当前 `develop` 为 `3fb0565345e04c060ab6604d9f8718f36dd66c4a`。`TOPIC-DAEMON-FIELD-r2.zip` 含 67 个归档成员，其中 66 个文件列入 SHA 索引，索引完整核验通过，ZIP SHA-256 为 `aad0b3a42d885fbe9454e647d06ea342a13da33e58036fd7d3c6bb832836a48e`。包内四份双板 Debug/Release 候选与先前现场验证的外置应用 HEX 逐字节一致，另含完整扇区离线预检工具、当次 MC02 写入条件、运行判据和逐试次回执。四项板端运行仍 **NOT TESTED**；MC02 两项当前试次准入未完成，状态 **BLOCKED**；Board C 两项可独立执行，状态 **NOT TESTED**。
+PR [#122](https://github.com/StKooofw/RM-EC/pull/122) 登记了 Topic/Daemon 双任务参考应用现场包，#123/#124 按当时集成状态修订记录，#125 将源码包复建证据纳入当前 develop。现场执行改用 `003c171` r3 包。四项板端运行仍 **NOT TESTED**；MC02 两项准入 **BLOCKED**；Board C 可独立执行且仍 **NOT TESTED**。
 
 ## 2026-12-09 `develop` 4ed1fa9 源码包独立复建
 
 远端 `develop` 固定提交 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。按固定提交打包源码 529 项，包 SHA-256 `97e19a482c685dc307a51efb149af947118f7c942f2c116574e14b60555edf91`，提交绑定、文件集合和摘要校验通过。复建在 H 盘空目录完成，Host CTest 183/183，标准双板 ARM 10/10，30 份 ELF/MAP/HEX 产物均生成并单独记录 SHA-256。固定 SHA 的 GitHub Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48256698895) 成功。复建包、CTest 原始日志、产物哈希表和摘要位于 H 盘仓库 `out/team/rebuild-4ed1fa9/`。
 
 初次从 C 盘工作树启动复建时没有 Visual Studio 编译器环境，Host 配置失败且未产生构建产物。随后将复建工作放到 H 盘，并在 Visual Studio 2022 Developer 环境中从头完成。该软件复建不构成实板验收或正式发布。当前 Board C/DM-MC02 实板状态继续按集中验收表记录。
+
+## 2026-12-10 `develop` 003c171 最终候选复建
+
+最新远端 `develop` 为 `003c171cd9e218909fbf3ea99f421bb6456ebebc`，其 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48336515945) 成功。固定提交源码包 `RM-EC-develop-003c171.zip` SHA-256 `62d1c8f1910169e94c39685f5368ab31cf96534316972b3ade915baf1c970ebd`，提交绑定 530 项核验通过。H 盘空目录完整复建 Host CTest 183/183、Board C/DM-MC02 标准 ARM 10/10，30 个 ELF/MAP/HEX 产物逐项索引。以同一提交另构建 Topic/Daemon 外置应用四套 Debug/Release 4/4，0 warning；四份 HEX 与已审候选 SHA 完全一致。r3 现场包 `TOPIC-DAEMON-FIELD-r3.zip` SHA-256 `8bced2f1b55b9e9e833c3a45c4e5847a2611f5c0c5606b48f647ea6908cde0fb`，包内 51 个文件及四份固件摘要复核通过。源码包、复建目录、产物及现场包均位于 H 盘 RM-EC `out/`。现场测试未执行，Board C 为 **NOT TESTED**，MC02 对应试次为 **BLOCKED**；现场包尚未上传 Team Drive。
 
 ## 2026-12-09 双任务 Topic/Daemon 外置应用集成
 
