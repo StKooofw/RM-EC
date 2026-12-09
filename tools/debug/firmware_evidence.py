@@ -61,6 +61,16 @@ def read_hex(text):
     return merged
 
 
+def payload_sha256(ranges):
+    """Bind the Flash bytes to their addresses and lengths, excluding HEX holes."""
+    fingerprint = hashlib.sha256()
+    for address, data in ranges:
+        fingerprint.update(address.to_bytes(4, "big"))
+        fingerprint.update(len(data).to_bytes(4, "big"))
+        fingerprint.update(data)
+    return fingerprint.hexdigest()
+
+
 def inspect(board, image):
     data = image.read_bytes()
     ranges = read_hex(data.decode("ascii"))
@@ -81,7 +91,11 @@ def compare(board, captures, sector=0):
     if not 0 <= sector < len(SECTORS[board]):
         raise ValueError(f"invalid Flash sector {sector} for {board}")
     start = FLASH + sum(SECTORS[board][:sector])
-    if len({path.resolve() for path in captures}) != len(captures):
+    file_ids = set()
+    for path in captures:
+        info = path.stat()
+        file_ids.add((info.st_dev, info.st_ino))
+    if len(file_ids) != len(captures):
         raise ValueError("each readback and the trusted image need separate files")
     images = [path.read_bytes() for path in captures]
     if any(len(image) != SECTORS[board][sector] for image in images):

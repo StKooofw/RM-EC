@@ -15,16 +15,41 @@ if(RMEC_CAN_BENCH_ACTIVE)
 endif()
 target_sources(${robot_target} PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/assembly.c"
-    "${PROJECT_SOURCE_DIR}/platform/robot_serial.c"
     "${PROJECT_SOURCE_DIR}/bsp/${RMEC_TARGET}/robot_inputs.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_supervision.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_input.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_command.c"
     "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c")
 foreach(module IN ITEMS components/algorithms components/dbus components/referee components/dji_motor components/motor middleware)
     add_subdirectory("${PROJECT_SOURCE_DIR}/${module}" "${PROJECT_BINARY_DIR}/${module}")
 endforeach()
-target_link_libraries(${robot_target} PRIVATE rmec_middleware rmec_dbus rmec_referee rmec_motor)
+target_link_libraries(${robot_target} PRIVATE rmec_middleware rmec_dji_motor rmec_dbus rmec_referee rmec_motor)
+if(RMEC_BMI088_EXAMPLE)
+    target_sources(${robot_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis/wheeled_imu.c")
+    target_link_libraries(${robot_target} PRIVATE m)
+endif()
+add_library(rmec_robot_motor_supervision STATIC
+    "${PROJECT_SOURCE_DIR}/middleware/rmec_motor_supervision.c")
+target_include_directories(rmec_robot_motor_supervision PUBLIC "${PROJECT_SOURCE_DIR}/middleware"
+    "${PROJECT_SOURCE_DIR}/components/system")
+target_compile_features(rmec_robot_motor_supervision PUBLIC c_std_11)
+if(RMEC_TARGET STREQUAL "board_c")
+    target_compile_options(rmec_robot_motor_supervision PRIVATE ${f407_cpu_flags})
+elseif(RMEC_TARGET STREQUAL "dmmc02")
+    target_compile_options(rmec_robot_motor_supervision PRIVATE ${cpu_flags})
+else()
+    message(FATAL_ERROR "No Robot motor supervision ABI for ${RMEC_TARGET}")
+endif()
+target_compile_options(rmec_robot_motor_supervision PRIVATE -ffunction-sections -fdata-sections
+    -Wall -Wextra -Werror -fstack-usage)
+target_link_libraries(${robot_target} PRIVATE rmec_robot_motor_supervision)
+set_property(SOURCE "${PROJECT_SOURCE_DIR}/application/chassis/robot_task.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_control.c"
+    "${PROJECT_SOURCE_DIR}/application/chassis/robot_supervision.c"
+    APPEND PROPERTY COMPILE_OPTIONS -fstack-usage)
 foreach(module IN ITEMS rmec_dbus rmec_referee rmec_dji_motor rmec_middleware rmec_motor)
     target_compile_options(${module} PRIVATE $<TARGET_PROPERTY:${robot_target},COMPILE_OPTIONS>
         -ffunction-sections -fdata-sections)

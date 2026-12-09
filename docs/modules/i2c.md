@@ -18,6 +18,8 @@ Phase 11.3 冻结三个 I2C V1 公共入口。V1 使用静态 BSP 单总线、7-
 
 `bsp/board_c/board_c_i2c.h` 提供 `board_c_i2c3`。Platform 使用 F407 CMSIS、I2C3、PA8/PC9 AF4 开漏，依官方例程以 PCLK1 42 MHz、400 kHz Fast-mode duty 2 推导配置。普通镜像 `rmec_board_c_readiness` 启动时保持 I2C3 关闭。配置 `-DRMEC_BOARD_C_IST8310_DIAGNOSTIC=ON` 生成独立诊断镜像 `rmec_board_c_ist8310`，使用 USART6 TX（PG14 AF8）。Board C 裸机通信、UART 和 HAL Tick 共存已实测，RTOS 路径待验。 [资源审计](../architecture/i2c-resource-audit.md) · [Phase 11.3 报告（归档索引）](../development/evidence-index.md#evidence-3)
 
+2026-12-04（UTC+08:00），Board C RTOS 传感器 Debug 的基线镜像在地址 NACK 后未恢复 IST8310 通信。首次地址错误按预期识别，随后的 ID 检查和 24 次采样均失败。F407 后端现在等待硬件清除待处理的 START 或 STOP，符合 RM0090 §27.6.1 的 CR1 访问约束。清理预算耗尽时通过该实例的 RCC 复位进入需显式重建的状态。Host 回归覆盖等待阶段保留 CR1 和 SR1，以及超时期间保留其他 RCC 复位位。修订后的 Debug 和 Release 在同一块 Board C 实测地址 NACK、再次读取正确 ID、持续采样和 I2C 释放均通过。两次测试也验证了 BMI088 持续采样和 SPI 释放，结束后均恢复原 CAN bench 固件并逐扇区核对。实际 I2C 和 UART 线侧波形仍待采集。
+
 ## DM-MC02 集成
 
 配置 `-DRMEC_DMMC02_I2C_V1=ON` 生成裸机或 FreeRTOS `_i2c` 镜像。应用显式使用 `bsp/dmmc02/dmmc02_i2c.h` 的 `dmmc02_i2c1`，配置 `.scl_hz = 100000U`。后端要求 64 MHz D2PCLK1，使用 PB8/PB9 AF4 开漏，P16 针 22/24 与摄像头 SCCB 共线。实板通信和实际线速待验证。G431 后端留待后续移植。 [Phase 12.0 报告（归档索引）](../development/evidence-index.md#evidence-21)
@@ -27,6 +29,8 @@ Phase 12.1 复跑了 Host 与 ARM 回归。现场缺少可用 I2C 对端，DM-MC
 Phase 12.2 在 DM-MC02 的 I2C2（PB10/PB11 AF4）验证了外接的 VL53L0X 模块。BSP 实例为 `dmmc02_i2c2`，首测采用 100 kHz 配置。PB10/PB11 与外接 LCD 控制脚互斥。诊断选项 `RMEC_DMMC02_VL53L0X_DIAGNOSTIC=ON` 只用于候选镜像，普通固件默认关闭两路 I2C。 [Phase 12.2 报告（归档索引）](../development/evidence-index.md#evidence-23)
 
 Phase 12.3 的 `_i2c` 候选同时保留两个静态总线实例。每条总线独立管理事务与故障状态，应用为每条总线指定单一所有者，并保持共享 I2C 内核时钟与当前 64 MHz 绑定一致。 [资源矩阵（归档索引）](../development/evidence-index.md#evidence-2) · [VL53L0X 组件](vl53l0x.md)
+
+Host 的裸机和 RTOS `combined_recovery` 用例通过正式 `rmec_i2c_transfer` 发起 I2C1 组合读。寄存器替身在首字节后保持 SCL 低，触发接收超时并阻止 STOP 完成。检查有效前缀、未读尾部、`needs_reinit` 与 I2C2 的寄存器和 GPIOB、RCC 状态。模拟对端释放 SCL 后，显式重建 I2C1，再验证写地址阶段、重复起始、完整 RX 和 AUTOEND/STOPF 收尾。线侧故障恢复、P16 SCCB 兼容和实际波形仍为 **NOT TESTED**。 [Host 用例](../../tests/unit/stm32h7_i2c_test.c)
 
 ## IST8310 只读示例
 

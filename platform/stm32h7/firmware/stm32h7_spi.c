@@ -142,6 +142,14 @@ static rmec_status_t configure(void *context, const rmec_spi_config_t *config)
 
 static rmec_status_t stop(void *context)
 {
+#ifdef RMEC_SPI2_DMA_BENCH
+    /* This image reserves streams 0/1. Keep the SPI claim while a stream
+     * still has access to the peripheral or the static transfer buffers. */
+    if (__HAL_RCC_DMA1_IS_CLK_ENABLED() &&
+        ((DMA1_Stream0->CR | DMA1_Stream1->CR) & DMA_SxCR_EN) != 0U) {
+        return RMEC_ERROR_BUSY;
+    }
+#endif
     __HAL_RCC_SPI2_CLK_ENABLE();
     __HAL_RCC_SPI2_FORCE_RESET();
     __HAL_RCC_SPI2_RELEASE_RESET();
@@ -291,6 +299,8 @@ rmec_status_t stm32h7_spi2_dma_exchange(const uint8_t *tx, uint8_t *rx, size_t l
         (SPI2->CR1 & SPI_CR1_SPE) != 0U) {
         return RMEC_ERROR_BUSY;
     }
+    const uint32_t cfg1 = SPI2->CFG1 & ~(SPI_CFG1_RXDMAEN | SPI_CFG1_TXDMAEN);
+    const uint32_t cfg2 = SPI2->CFG2;
     for (size_t i = 0; i < length; ++i) { dma_tx[i] = tx[i]; }
     if ((SCB->CCR & SCB_CCR_DC_Msk) != 0U) {
         SCB_CleanDCache_by_Addr((uint32_t *)dma_tx, sizeof dma_tx);
@@ -318,7 +328,7 @@ rmec_status_t stm32h7_spi2_dma_exchange(const uint8_t *tx, uint8_t *rx, size_t l
     NVIC_EnableIRQ(DMA1_Stream1_IRQn);
     SPI2->IFCR = CLEAR_FLAGS;
     SPI2->CR2 = (uint32_t)length << SPI_CR2_TSIZE_Pos;
-    SPI2->CFG1 |= SPI_CFG1_RXDMAEN | SPI_CFG1_TXDMAEN;
+    SPI2->CFG1 = cfg1 | SPI_CFG1_RXDMAEN | SPI_CFG1_TXDMAEN;
     DMA1_Stream0->CR = control | DMA_SxCR_EN;
     DMA1_Stream1->CR = control | DMA_SxCR_DIR_0 | DMA_SxCR_EN;
     SPI2->CR1 = SPI_CR1_SSI | SPI_CR1_SPE;
@@ -344,9 +354,21 @@ rmec_status_t stm32h7_spi2_dma_exchange(const uint8_t *tx, uint8_t *rx, size_t l
     DMA1_Stream1->CR &= ~DMA_SxCR_EN;
     NVIC_DisableIRQ(DMA1_Stream0_IRQn);
     NVIC_DisableIRQ(DMA1_Stream1_IRQn);
+    bool restore_config = false;
     if (result == RMEC_OK) { disable_after_transfer(); }
-    else { (void)abort_transfer(NULL); }
-    SPI2->CFG1 &= ~(SPI_CFG1_RXDMAEN | SPI_CFG1_TXDMAEN);
+    else if (abort_transfer(NULL) != RMEC_OK) {
+        result = RMEC_ERROR_HARDWARE;
+        restore_config = true;
+    }
+    if (!__HAL_RCC_SPI2_IS_CLK_ENABLED()) {
+        return RMEC_ERROR_HARDWARE;
+    }
+    SPI2->CFG1 = cfg1;
+    if (restore_config) {
+        /* Abort may reset SPI2. Restore internal NSS before master mode. */
+        SPI2->CR1 = SPI_CR1_SSI;
+        SPI2->CFG2 = cfg2;
+    }
     for (uint32_t i = 0; i < 4096U; ++i) {
         if (((DMA1_Stream0->CR | DMA1_Stream1->CR) & DMA_SxCR_EN) == 0U) {
             if (result == RMEC_OK && rx != NULL) {

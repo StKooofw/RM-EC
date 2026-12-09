@@ -1,10 +1,312 @@
 #include "rmec_isr_diagnostics.h"
+#include "../../platform/rmec_infra_fault_output.h"
 #include <string.h>
 #define CHECK(test) do { if (!(test)) { return __LINE__; } } while (0)
 static bool capture(void *context, const char *data, uint32_t length)
 {
     return length == 55U && memcmp(context, data, length) == 0;
 }
+
+typedef struct {
+    char lines[5][56];
+    unsigned int count;
+    bool blocked;
+} fault_log_t;
+
+static bool append_line(void *context, const char *data, uint32_t length)
+{
+    fault_log_t *log = context;
+    if (log->blocked || log->count == sizeof log->lines / sizeof log->lines[0] ||
+        length >= sizeof log->lines[0]) { return false; }
+    memcpy(log->lines[log->count], data, length);
+    log->lines[log->count++][length] = '\0';
+    return true;
+}
+
+static int test_diagnostic_text_boundaries(void)
+{
+    fault_log_t log = {0};
+    CHECK(rmec_diag_event_write(RMEC_EVENT_TIMEOUT, UINT32_MAX, UINT32_MAX, append_line, &log));
+    CHECK(log.count == 1U);
+    CHECK(strcmp(log.lines[0], "timeout 4294967295 4294967295\r\n") == 0);
+
+    CHECK(!rmec_diag_event_write((rmec_diag_event_t)99, 0U, 0U, append_line, &log));
+    CHECK(log.count == 1U);
+    log.blocked = true;
+    CHECK(!rmec_diag_event_write(RMEC_EVENT_DROP, 0U, 0U, append_line, &log));
+    CHECK(log.count == 1U);
+    log.blocked = false;
+    CHECK(rmec_diag_event_write(RMEC_EVENT_DROP, 0U, 0U, append_line, &log));
+    CHECK(log.count == 2U && strcmp(log.lines[1], "drop 0 0\r\n") == 0);
+
+    rmec_fault_slot_t fault = {0};
+    CHECK(rmec_fault_report(&fault, UINT16_MAX, UINT16_MAX, RMEC_DIAG_FATAL, UINT32_MAX, 10U));
+    fault.record.count = UINT32_MAX - 1U;
+    CHECK(!rmec_fault_report(&fault, UINT16_MAX, UINT16_MAX, RMEC_DIAG_FATAL, 0U, 10U));
+    CHECK(!rmec_fault_report(&fault, UINT16_MAX, UINT16_MAX, RMEC_DIAG_FATAL, 1U, 10U));
+    CHECK(fault.record.count == UINT32_MAX);
+    CHECK(rmec_fault_write(&fault.record, append_line, &log));
+    CHECK(log.count == 3U);
+    CHECK(strcmp(log.lines[2], "00000004 0000ffff 0000ffff ffffffff 00000001 ffffffff\r\n") == 0);
+    return 0;
+}
+
+static int test_fault_retention_under_saturation(void)
+{
+    rmec_isr_diag_t queue = {0};
+    rmec_fault_slot_t critical = {0};
+    fault_log_t log = {.blocked = true};
+    for (uint32_t i = 0; i < RMEC_ISR_DIAG_CAPACITY; ++i) {
+        CHECK(rmec_isr_diag_push(&queue, (rmec_isr_event_t){i, 1, 2, RMEC_DIAG_WARNING}));
+    }
+    CHECK(!rmec_isr_diag_push(&queue, (rmec_isr_event_t){8, 1, 2, RMEC_DIAG_WARNING}));
+
+    /* The task observes this fault independently of the ordinary ISR queue. */
+    CHECK(rmec_fault_report(&critical, 9, 7, RMEC_DIAG_FATAL, 10, 100));
+    CHECK(!rmec_fault_write(&critical.record, append_line, &log) && log.count == 0U);
+    CHECK(!rmec_isr_diag_push(&queue, (rmec_isr_event_t){11, 1, 2, RMEC_DIAG_WARNING}));
+    CHECK(atomic_load(&queue.dropped) == 2U);
+    CHECK(!rmec_fault_report(&critical, 9, 7, RMEC_DIAG_FATAL, 12, 100));
+
+    log.blocked = false;
+    CHECK(rmec_diag_event_write(RMEC_EVENT_DROP, 12, atomic_load(&queue.dropped), append_line, &log));
+    CHECK(rmec_fault_recover(&critical, 13) && !rmec_fault_recover(&critical, 14));
+    CHECK(!critical.active && critical.recovered_ms == 13);
+    CHECK(rmec_fault_write(&critical.record, append_line, &log));
+    CHECK(rmec_diag_event_write(RMEC_EVENT_RECOVER, critical.recovered_ms,
+                                critical.record.source, append_line, &log));
+    CHECK(rmec_fault_report(&critical, 9, 7, RMEC_DIAG_FATAL, 15, 100));
+    CHECK(critical.active && critical.record.count == 1U && critical.recovered_ms == 13);
+    CHECK(rmec_fault_write(&critical.record, append_line, &log));
+    CHECK(log.count == 4U);
+    CHECK(strcmp(log.lines[0], "drop 12 2\r\n") == 0);
+    CHECK(strcmp(log.lines[1], "00000004 00000009 00000007 0000000a 0000000c 00000002\r\n") == 0);
+    CHECK(strcmp(log.lines[2], "recover 13 9\r\n") == 0);
+    CHECK(strcmp(log.lines[3], "00000004 00000009 00000007 0000000f 0000000f 00000001\r\n") == 0);
+
+    /* Seed the count at its numeric boundary while the queue remains full. */
+    atomic_store(&queue.dropped, UINT32_MAX - 1U);
+    const rmec_isr_event_t later = {16, 1, 2, RMEC_DIAG_WARNING};
+    CHECK(!rmec_isr_diag_push(&queue, later) && atomic_load(&queue.dropped) == UINT32_MAX);
+    CHECK(!rmec_isr_diag_push(&queue, later) && atomic_load(&queue.dropped) == UINT32_MAX);
+    rmec_isr_event_t event;
+    CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == 0U);
+    CHECK(rmec_isr_diag_push(&queue, later));
+    for (uint32_t i = 1; i < RMEC_ISR_DIAG_CAPACITY; ++i) {
+        CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == i &&
+              event.source == 1U && event.code == 2U && event.level == RMEC_DIAG_WARNING);
+    }
+    CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == later.ms);
+    CHECK(!rmec_isr_diag_pop(&queue, &event));
+    CHECK(atomic_load(&queue.dropped) == UINT32_MAX);
+    return 0;
+}
+
+static uint32_t cycle_ms;
+static rmec_isr_diag_t *queue_during_clock_read;
+
+static uint32_t infra_now_ms(void)
+{
+    return cycle_ms;
+}
+
+static uint32_t infra_now_ms_with_isr(void)
+{
+    (void)rmec_isr_diag_push(queue_during_clock_read,
+                            (rmec_isr_event_t){cycle_ms, 3U, 8U, RMEC_DIAG_ERROR});
+    return cycle_ms;
+}
+
+static bool append_one_line(void *context, const char *data, uint32_t length)
+{
+    fault_log_t *log = context;
+    if (!append_line(log, data, length)) { return false; }
+    log->blocked = true;
+    return true;
+}
+
+static int test_infra_fault_output(void)
+{
+    rmec_isr_diag_t queue = {0};
+    rmec_fault_slot_t fault = {0};
+    rmec_infra_fault_output_t output = {0};
+    fault_log_t log = {.blocked = true};
+    uint32_t consumed = 0U, recovered = 0U;
+
+    CHECK(rmec_isr_diag_push(&queue, (rmec_isr_event_t){UINT32_MAX - 20U, 9U, 7U, RMEC_DIAG_WARNING}));
+    cycle_ms = UINT32_MAX - 20U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 0U && consumed == 1U && fault.active);
+    CHECK(rmec_isr_diag_push(&queue, (rmec_isr_event_t){1U, 9U, 7U, RMEC_DIAG_WARNING}));
+    cycle_ms = 100U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(consumed == 2U && fault.record.count == 2U && recovered == 0U);
+    cycle_ms = 101U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 0U && recovered == 1U && !fault.active);
+
+    CHECK(rmec_isr_diag_push(&queue, (rmec_isr_event_t){102U, 3U, 8U, RMEC_DIAG_ERROR}));
+    log.blocked = false;
+    cycle_ms = 102U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 1U && consumed == 2U && recovered == 1U);
+    CHECK(strcmp(log.lines[0], "00000002 00000009 00000007 ffffffeb 00000001 00000002\r\n") == 0);
+    log.blocked = false;
+    cycle_ms = 103U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 2U && consumed == 2U && recovered == 1U);
+    CHECK(strcmp(log.lines[1], "recover 101 9\r\n") == 0);
+    log.blocked = false;
+    cycle_ms = 104U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 3U && consumed == 3U && recovered == 1U && fault.active);
+    CHECK(strcmp(log.lines[2], "00000003 00000003 00000008 00000066 00000066 00000001\r\n") == 0);
+    return 0;
+}
+
+static int test_infra_final_fault_summary(void)
+{
+    rmec_isr_diag_t queue = {0};
+    rmec_fault_slot_t fault = {0};
+    rmec_infra_fault_output_t output = {0};
+    fault_log_t log = {0};
+    uint32_t consumed = 0U, recovered = 0U;
+    const rmec_isr_event_t first = {10U, 9U, 7U, RMEC_DIAG_WARNING};
+    const rmec_isr_event_t repeat = {20U, 9U, 7U, RMEC_DIAG_WARNING};
+
+    CHECK(rmec_isr_diag_push(&queue, first));
+    cycle_ms = first.ms;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 1U && consumed == 1U && fault.active);
+    CHECK(strcmp(log.lines[0], "00000002 00000009 00000007 0000000a 0000000a 00000001\r\n") == 0);
+
+    CHECK(rmec_isr_diag_push(&queue, repeat));
+    log.blocked = false;
+    cycle_ms = repeat.ms;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 1U && consumed == 2U && fault.active);
+
+    log.blocked = true;
+    cycle_ms = 120U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 1U && recovered == 1U && !fault.active);
+
+    CHECK(rmec_isr_diag_push(&queue, (rmec_isr_event_t){121U, 3U, 8U, RMEC_DIAG_ERROR}));
+    log.blocked = false;
+    cycle_ms = 121U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 2U && consumed == 2U);
+    CHECK(strcmp(log.lines[1], "00000002 00000009 00000007 0000000a 00000014 00000002\r\n") == 0);
+
+    log.blocked = false;
+    cycle_ms = 122U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 3U && consumed == 2U && recovered == 1U);
+    CHECK(strcmp(log.lines[2], "recover 120 9\r\n") == 0);
+
+    log.blocked = false;
+    cycle_ms = 123U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(log.count == 4U && consumed == 3U && fault.active);
+    CHECK(strcmp(log.lines[3], "00000003 00000003 00000008 00000079 00000079 00000001\r\n") == 0);
+    return 0;
+}
+
+static int test_infra_recovery_with_backlog(void)
+{
+    rmec_isr_diag_t queue = {0};
+    rmec_fault_slot_t fault = {0};
+    rmec_infra_fault_output_t output = {0};
+    fault_log_t log = {.blocked = true};
+    uint32_t consumed = 0U, recovered = 0U;
+    const uint32_t first_ms = UINT32_MAX - 4U;
+
+    /* Eight events span tick wrap. The task resumes after the quiet window
+     * would already have expired for the first two events. */
+    for (unsigned int i = 0; i < RMEC_ISR_DIAG_CAPACITY; ++i) {
+        CHECK(rmec_isr_diag_push(&queue, (rmec_isr_event_t){first_ms + i, 9U, 7U, RMEC_DIAG_WARNING}));
+    }
+    CHECK(!rmec_isr_diag_push(&queue, (rmec_isr_event_t){3U, 9U, 7U, RMEC_DIAG_WARNING}));
+    CHECK(atomic_load(&queue.dropped) == 1U);
+
+    for (unsigned int step = 0; step < 4U; ++step) {
+        cycle_ms = 100U + step;
+        rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                     append_one_line, &log, &consumed, &recovered);
+        CHECK(consumed == 2U * (step + 1U));
+        CHECK(fault.record.count == consumed && fault.record.last_ms == first_ms + consumed - 1U);
+        CHECK(log.count == 0U);
+        if (step < 3U) {
+            CHECK(fault.active && recovered == 0U && !output.recovery_pending);
+        }
+    }
+    CHECK(!fault.active && recovered == 1U && fault.recovered_ms == 103U);
+    CHECK(rmec_isr_diag_push(&queue, (rmec_isr_event_t){104U, 3U, 8U, RMEC_DIAG_ERROR}));
+    for (unsigned int step = 0; step < 3U; ++step) {
+        cycle_ms = 104U + step;
+        log.blocked = false;
+        rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                     append_one_line, &log, &consumed, &recovered);
+        CHECK(log.count == step + 1U && recovered == 1U);
+        CHECK(consumed == RMEC_ISR_DIAG_CAPACITY + (step == 2U ? 1U : 0U));
+    }
+    CHECK(strcmp(log.lines[0], "00000002 00000009 00000007 fffffffb 00000002 00000008\r\n") == 0);
+    CHECK(strcmp(log.lines[1], "recover 103 9\r\n") == 0);
+    CHECK(strcmp(log.lines[2], "00000003 00000003 00000008 00000068 00000068 00000001\r\n") == 0);
+
+    /* A producer publication during the task clock read extends this incident. */
+    cycle_ms = 204U;
+    queue_during_clock_read = &queue;
+    log.blocked = false;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms_with_isr,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(fault.active && recovered == 1U && consumed == 9U && log.count == 3U);
+    cycle_ms = 205U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(fault.active && fault.record.last_ms == 204U && fault.record.count == 2U);
+    CHECK(recovered == 1U && consumed == 10U && log.count == 3U);
+    cycle_ms = 304U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(!fault.active && recovered == 2U && log.count == 4U);
+    CHECK(strcmp(log.lines[3], "00000003 00000003 00000008 00000068 000000cc 00000002\r\n") == 0);
+    log.blocked = false;
+    cycle_ms = 305U;
+    rmec_infra_fault_output_step(&output, &fault, &queue, infra_now_ms,
+                                 append_one_line, &log, &consumed, &recovered);
+    CHECK(consumed == 10U && recovered == 2U && log.count == 5U);
+    CHECK(strcmp(log.lines[4], "recover 304 3\r\n") == 0);
+    return 0;
+}
+
+static int test_fault_latest_code(void)
+{
+    rmec_fault_slot_t fault = {0};
+    CHECK(rmec_fault_report(&fault, 2, 3, RMEC_DIAG_ERROR, UINT32_MAX - 1U, 10));
+    CHECK(!rmec_fault_report(&fault, 2, 7, RMEC_DIAG_ERROR, 1, 10));
+    CHECK(fault.record.code == 7 && fault.record.emitted_ms == UINT32_MAX - 1U);
+    CHECK(rmec_fault_report(&fault, 2, 7, RMEC_DIAG_ERROR, 8, 10));
+    char expected[] = "00000003 00000002 00000007 fffffffe 00000008 00000003\r\n";
+    CHECK(rmec_fault_write(&fault.record, capture, expected));
+    CHECK(rmec_fault_recover(&fault, 9));
+    CHECK(rmec_fault_report(&fault, 2, 3, RMEC_DIAG_WARNING, 10, 10));
+    CHECK(fault.record.code == 3 && fault.record.count == 1 && fault.record.first_ms == 10);
+    return 0;
+}
+
 int main(void)
 {
     rmec_fault_slot_t fault = {0};
@@ -38,5 +340,14 @@ int main(void)
         CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == i);
     }
     CHECK(!rmec_isr_diag_pop(&queue, &event));
-    return 0;
+    const int boundaries = test_diagnostic_text_boundaries();
+    if (boundaries != 0) { return boundaries; }
+    const int latest = test_fault_latest_code();
+    if (latest != 0) { return latest; }
+    const int retention = test_fault_retention_under_saturation();
+    if (retention != 0) { return retention; }
+    const int output = test_infra_fault_output();
+    if (output != 0) { return output; }
+    const int backlog = test_infra_recovery_with_backlog();
+    return backlog != 0 ? backlog : test_infra_final_fault_summary();
 }

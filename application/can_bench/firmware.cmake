@@ -1,6 +1,16 @@
 target_include_directories(${bench_target} PRIVATE
     "${PROJECT_SOURCE_DIR}/components/can" "${PROJECT_SOURCE_DIR}/components/dji_motor")
 target_compile_definitions(${bench_target} PRIVATE RMEC_CAN_BENCH)
+target_sources(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/assembly.c")
+target_include_directories(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
+option(RMEC_CAN_INSTANCE_VALIDATION "Build the isolated Classic CAN instance fixture" OFF)
+if(RMEC_CAN_INSTANCE_VALIDATION)
+    if(RMEC_DM_LISTEN OR RMEC_CHASSIS_EXAMPLE OR RMEC_CAN_BENCH_ACTIVE OR RMEC_WHEELED_ROBOT)
+        message(FATAL_ERROR "CAN instance validation requires the dedicated CAN bench image")
+    endif()
+    target_sources(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/can_instance_validation.c")
+    return()
+endif()
 if(RMEC_DM_LISTEN)
     if(RMEC_CHASSIS_EXAMPLE OR RMEC_CAN_BENCH_ACTIVE)
         message(FATAL_ERROR "DM listen requires a dedicated receive-only image")
@@ -26,7 +36,10 @@ if(RMEC_DM_LISTEN)
     endforeach()
     target_sources(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/dm_listen.c"
         "${CMAKE_CURRENT_LIST_DIR}/dm_listen_task.c")
-    target_link_libraries(${bench_target} PRIVATE rmec_dm_motor)
+    include("${PROJECT_SOURCE_DIR}/middleware/motor_supervision.cmake")
+    target_compile_options(rmec_motor_supervision PRIVATE $<TARGET_PROPERTY:${bench_target},COMPILE_OPTIONS>
+        -ffunction-sections -fdata-sections -Wall -Wextra -Werror -fstack-usage)
+    target_link_libraries(${bench_target} PRIVATE rmec_dm_motor rmec_motor_supervision)
     return()
 endif()
 target_sources(${bench_target} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/can_bench.c"
@@ -42,6 +55,9 @@ if(RMEC_CHASSIS_EXAMPLE)
     target_include_directories(${bench_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis"
         "${PROJECT_SOURCE_DIR}/middleware/message_center")
     target_sources(${bench_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis/rmec_chassis.c")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/components/dbus" "${PROJECT_BINARY_DIR}/components/dbus")
+    target_compile_options(rmec_dbus PRIVATE $<TARGET_PROPERTY:${bench_target},COMPILE_OPTIONS>)
+    target_link_libraries(${bench_target} PRIVATE rmec_dbus)
 endif()
 
 option(RMEC_WHEELED_ROBOT "Use physical DBUS and referee UART input" OFF)

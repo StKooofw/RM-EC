@@ -74,8 +74,15 @@ static void exercise(void)
     const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,0,0,0,0,0,0,0x8a,0xdc};
     const uint32_t now = HAL_GetTick();
     CHECK(rmec_robot_remote(&robot, remote, now));
-    for (size_t i = 0; i < sizeof status; ++i) { rmec_robot_referee(&robot, status[i], now); }
-    for (size_t i = 0; i < sizeof power; ++i) { rmec_robot_referee(&robot, power[i], now); }
+    rmec_subscription_t observer = {0};
+    rmec_robot_command_t observed = {0};
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, now) == RMEC_TOPIC_NEW);
+    CHECK(observed.enabled && observed.received_ms == now && !robot.cursor.seen);
+    static rmec_referee_t parser;
+    unsigned int accepted = 0;
+    for (size_t i = 0; i < sizeof status; ++i) { accepted |= rmec_referee_feed(&parser, status[i], now); }
+    for (size_t i = 0; i < sizeof power; ++i) { accepted |= rmec_referee_feed(&parser, power[i], now); }
+    rmec_robot_publish_referee(&robot, &parser, accepted, now);
     CHECK(feedback(7, 8190, INT16_MAX, now));
     CHECK(feedback(2, 3, INT16_MIN, now));
     CHECK(feedback(7, 3, INT16_MAX, now));
@@ -92,6 +99,8 @@ static void exercise(void)
     rmec_robot_poll(&robot, now, false);
     bool armed = rmec_robot_step(&robot, now, 3, true, commands);
     CHECK(armed && verify_groups(commands, rmec_chain_result.initial, false));
+    CHECK(robot.cursor.sequence == observer.sequence && robot.cursor.seen);
+    CHECK(rmec_robot_read_command(&robot, &observer, &observed, now) == RMEC_TOPIC_SAME);
     rmec_chain_result.stage = 1;
     vTaskDelay(pdMS_TO_TICKS(55));
     const uint32_t later = HAL_GetTick();

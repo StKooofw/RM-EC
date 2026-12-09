@@ -1,4 +1,5 @@
 #include "board_c_io.h"
+#include "board_c_rgb_observe.h"
 #include "bmi088_validation.h"
 #include "board_c_diagnostics.h"
 #include "board_c_i2c.h"
@@ -62,30 +63,13 @@ static void run_ist8310(void)
     board_c_sensor_result.released = rmec_i2c_deinit(&board_c_i2c3);
 }
 
-/* Dedicated diagnostic owns the on-board blue die for this brief indication. */
-volatile rmec_status_t board_c_blue_led_status;
-
-static void indicate(void)
-{
-    const rmec_pwm_config_t config = {.frequency_hz = 1000U, .duty_permyriad = 1000U};
-    rmec_pwm_rate_t rate;
-    board_c_blue_led_status = rmec_pwm_init(&board_c_blue_led_pwm, &config, &rate);
-    if (board_c_blue_led_status != RMEC_OK) { return; }
-    board_c_blue_led_status = rmec_pwm_set_enabled(&board_c_blue_led_pwm, true);
-    if (board_c_blue_led_status == RMEC_OK) {
-        rmec_delay_ms(&board_c_platform_time, 100U);
-    }
-    const rmec_status_t release = rmec_pwm_deinit(&board_c_blue_led_pwm);
-    if (board_c_blue_led_status == RMEC_OK) { board_c_blue_led_status = release; }
-}
-
 static void run(void *argument)
 {
     (void)argument;
     board_c_key_init();
     board_c_sensor_result.key_high = board_c_key_is_high();
     board_c_sensor_result.uart = board_c_console_write('C');
-    indicate();
+    board_c_rgb_observe();
     board_c_sensor_result.phase = 1U;
     run_ist8310();
     board_c_sensor_result.phase = 2U;

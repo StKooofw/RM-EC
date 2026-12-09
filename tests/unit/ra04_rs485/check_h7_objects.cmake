@@ -1,0 +1,23 @@
+foreach(required IN ITEMS NM V1_OBJECT ASYNC_OBJECT)
+    if(NOT DEFINED ${required} OR NOT EXISTS "${${required}}")
+        message(FATAL_ERROR "Set ${required} to an existing file")
+    endif()
+endforeach()
+
+function(check_platform_object object anchor)
+    execute_process(COMMAND "${NM}" "${object}"
+        RESULT_VARIABLE result OUTPUT_VARIABLE symbols ERROR_VARIABLE error)
+    if(NOT result STREQUAL "0")
+        message(FATAL_ERROR "nm failed for ${object}\n${error}")
+    endif()
+    if(symbols MATCHES "(^|\n)[ \t]+[Uwv][ \t]+_?dmmc02_[^\r\n]*")
+        message(FATAL_ERROR "Platform object references a DM-MC02 BSP symbol\n${CMAKE_MATCH_0}")
+    endif()
+    if(NOT symbols MATCHES "(^|\n)[0-9a-fA-F]+[ \t]+[TDR][ \t]+${anchor}([\r\n]|$)")
+        message(FATAL_ERROR "Expected backend symbol ${anchor} in ${object}")
+    endif()
+    message(STATUS "${object} has no named DM-MC02 BSP dependency")
+endfunction()
+
+check_platform_object("${V1_OBJECT}" stm32h7_rs485_v1_start)
+check_platform_object("${ASYNC_OBJECT}" stm32h7_rs485_usart2_backend)

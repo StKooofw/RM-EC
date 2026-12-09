@@ -18,7 +18,15 @@ typedef enum {
 typedef struct {
     rmec_system_state_t state;
     rmec_error_manager_t errors;
+    const rmec_time_source_t *time;
+    bool application_task_creation_attempted;
+    bool application_task_created;
 } rmec_system_t;
+
+typedef struct {
+    rmec_status_t (*create_task)(void *context);
+    void *context;
+} rmec_system_application_t;
 
 typedef struct {
     rmec_status_t (*platform_init)(void);
@@ -28,6 +36,9 @@ typedef struct {
 
 /* Zero-initialize the instance before first use. Initialization is one-shot per reset. */
 rmec_status_t rmec_system_init(rmec_system_t *system, const rmec_system_config_t *config);
+/* Invoke one statically composed application task creator while the system is READY. */
+rmec_status_t rmec_system_create_application_task(
+    rmec_system_t *system, const rmec_system_application_t *application);
 rmec_status_t rmec_system_start(rmec_system_t *system);
 rmec_system_state_t rmec_system_get_state(const rmec_system_t *system);
 bool rmec_system_is_ready(const rmec_system_t *system);

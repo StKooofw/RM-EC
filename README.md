@@ -17,7 +17,7 @@ RMEC 是 RoboMaster 团队的嵌入式控制框架。团队通过统一的 VS Co
 | 达妙 DM-MC02 | `dmmc02-bmi088-debug` | 静态 FreeRTOS，SPI2 BMI088，历史 I2C2 外接 VL53L0X 已验收，I2C1 实板待测 |
 | STM32G431 | 平台扩展目录 | 等待具体板型及 BSP |
 
-现场只有一只 Horco，所以目前 Board C 接 ST-LINK，DM-MC02 接 Horco。按实际 SWD 接线与工具支持选择探针。VL53L0X 是测试期间外接到 DM-MC02 I2C2 的模块，普通固件可在未安装该模块时运行。
+Horco 是 Board C、DM-MC02 及后续板卡默认的烧录器和调试器。ST-LINK 用于 Horco 不可用、操作不兼容或需要备用链路的场景，使用时记录原因。VL53L0X 是测试期间外接到 DM-MC02 I2C2 的模块，普通固件可在未安装该模块时运行。
 
 普通固件仍可用 `f407-debug` 和 `dmmc02-rtos-debug` 构建。Phase 14 实板使用诊断镜像。本轮团队示例验收覆盖干净构建与链接。
 
@@ -53,6 +53,8 @@ ctest --preset host-debug
 ### 双板 BMI088 示例
 
 安装 xPack ARM GCC `13.3.1-1.1`。将变量指向解压后的 `bin`，也可从 PATH 提供同版工具链。首次运行依赖准备命令需要访问 GitHub。
+
+DM-MC02 的依赖准备和 ARM 配置均校验 H7 SDK 的 SHA-256。可复用与固定版本摘要一致的本地缓存。若校验失败，按错误中的路径保留并移开异常文件，再运行依赖准备命令获取同版本副本。
 
 ```powershell
 $env:ARM_GNU_TOOLCHAIN_BIN = 'C:/Tools/xpack-arm-none-eabi-gcc-13.3.1-1.1/bin'
@@ -93,7 +95,7 @@ cmake --preset dmmc02-robot-debug
 cmake --build --preset dmmc02-robot-debug
 ```
 
-两个入口默认 CAN 静默，使用实际 UART 输入和共享 Middleware。VS Code 的 `Build f407-robot-debug`、`Build dmmc02-robot-debug` 以及对应 `Attach` 配置与产物匹配。按接线和目标支持选择探针。当前 Board C 的示例配置使用 ST-LINK，DM-MC02 使用 Horco。设置 `RMEC_OPENOCD`、`RMEC_OPENOCD_SCRIPTS`、`ARM_GNU_TOOLCHAIN_BIN` 后再连接。Attach 前确认板上镜像与 ELF 匹配。下载前按项目 Flash 门禁识别目标与保护状态，确认 HEX 覆盖范围，对所有受影响扇区独立读取两份完整备份并核对可信基线，写后 Verify 和完整读回。 [调试与下载流程](docs/development/dmmc02_debug_workflow.md) · [Flash 门禁](.agents/skills/rmec-flash-readback/SKILL.md)
+两个入口默认 CAN 静默，使用实际 UART 输入和共享 Middleware。VS Code 的 `Build f407-robot-debug`、`Build dmmc02-robot-debug` 以及对应 `Attach` 配置与产物匹配。两板的默认入口使用 Horco。设置 `RMEC_OPENOCD`、`RMEC_OPENOCD_SCRIPTS`、`ARM_GNU_TOOLCHAIN_BIN`，多探针使用各板的 USB 序列号变量。 [探针配置](tools/debug/README.md)Attach 前确认板上镜像与 ELF 匹配。下载前按项目 Flash 门禁识别目标与保护状态，确认 HEX 覆盖范围，对所有受影响扇区独立读取两份完整备份并核对可信基线，写后 Verify 和完整读回。 [调试与下载流程](docs/development/dmmc02_debug_workflow.md) · [Flash 门禁](.agents/skills/rmec-flash-readback/SKILL.md)
 
 ## Team engineering tools
 
@@ -111,16 +113,57 @@ python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/te
 
 Use `python tools/team/engineering.py timeline capture.txt` for the six hexadecimal columns emitted by the diagnostic UART. The result keeps capture order and raw board millisecond values. The optional `drop`, `recover` and `timeout` lines carry externally observed counters or events, followed by decimal milliseconds and the observed value. UART fault lines alone cannot establish those events. Set `ARM_GNU_TOOLCHAIN_BIN` before rebuilding. The source archive includes a version manifest and file digests. Review the manifest before sharing a working-tree candidate.
 
+For a fast source-archive check from an empty directory, use `python tools/team/release.py verify out/team/RM-EC-A-source.zip --rebuild out/team/unpacked-host --host-only`. This configures and builds `host-debug` and requires CTest to run at least one test. The full rebuild checks the ELF, MAP and HEX for each ARM configuration, re-exports the HEX using the build's `objcopy`, and requires an exact byte match.
+
+For a team release candidate, set `$sha` to the reviewed full Git commit from the handoff record. Run both commands from a checkout that has fetched that commit.
+
+```powershell
+python tools/team/release.py pack out/team/RM-EC-source.zip --version A-engineering-1 --commit $sha
+python tools/team/release.py verify out/team/RM-EC-source.zip --check-commit $sha --rebuild out/team/release-rebuild
+```
+
+`--commit` 从指定 Git 提交读取清单和源文件。`--check-commit` 在解包前对照本地可信提交，核对文件集合、正文摘要和工具链元数据。普通 `pack` 仍打包当前工作区。
+
+#### 仅收到源码包时复建
+
+从发布记录取得源码提交和可信 ZIP SHA-256。将 `RM-EC-source.zip` 与同名 `.zip.sha256` 放在工作目录，安装上文的构建工具并打开已加载 MSVC 环境的 PowerShell。复建 ARM 时仍须安装 Git 命令行以下载固定依赖。
+
+```powershell
+$archive = (Resolve-Path -LiteralPath '.\RM-EC-source.zip').Path
+$expectedSha = '<发布记录中的 64 位 ZIP SHA-256>'
+if ($expectedSha -notmatch '^[0-9a-fA-F]{64}$' -or
+    (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ine $expectedSha) {
+    throw '源码包 SHA-256 与发布记录不符'
+}
+
+$bootstrap = Join-Path $PWD.Path 'rmec-release-bootstrap'
+$rebuild = Join-Path $PWD.Path 'rmec-release-rebuild'
+if ((Test-Path -LiteralPath $bootstrap) -or (Test-Path -LiteralPath $rebuild)) {
+    throw '请使用尚无 bootstrap 和 rebuild 子目录的工作目录'
+}
+
+Expand-Archive -LiteralPath $archive -DestinationPath $bootstrap
+$releaseTool = Join-Path $bootstrap 'tools/team/release.py'
+python $releaseTool verify $archive --rebuild $rebuild
+if ($LASTEXITCODE -ne 0) { throw '源码包复建失败' }
+```
+
+将发布记录的提交、ZIP 摘要、复建日志和产物摘要一并归档。此流程以可信 ZIP 摘要确认收到的包。需要独立对照 Git 提交时，在有该提交的仓库按上文运行 `--check-commit`。
+
+For a source candidate that includes the isolated Robot + BMI088 profiles, add `--with-robot-bmi088` to `release.py pack`. The ZIP records the admitted profile IDs, presets, dedicated build directories and configure options. A full `verify --rebuild` runs the base matrix plus six mixed builds. These cover both boards in Debug, ordinary Release and Release with debugger types. Verification requires fresh System Core prelink and postlink reports, verifies the output hashes, and checks that adding debugger symbols leaves each board's Release HEX unchanged. Existing ZIPs retain the base matrix. `--host-only` still runs Host tests only. Physical board acceptance remains separate.
+
 ## 服务与诊断工具
 
 任务登记表为固定八槽，支持周期、事件、后台三类。正常机器人入口登记控制周期并采集运行时间、栈余量及超预算数。跨任务消息包装用 FreeRTOS 临界区保护拷贝，通知位仅提示读取最新值。每个消费者保留自己的游标，通知可能合并。
 
-诊断台架的 UART 在六列故障记录之外发送 `drop`、`recover`、`timeout` 三种行。两种累计计数可合并到最新值，恢复保留最近一次待发记录。用 `python tools/team/engineering.py timeline capture.txt --html timeline.html` 生成可离线打开的时间线。运行 `tools/team/check-increment.ps1` 对选定增量执行 clang-format 和 Clang 静态分析。 [模块成熟度](docs/modules/maturity.md)
+诊断台架的 UART 在六列故障记录之外发送 `drop`、`recover`、`timeout` 三种行。两种累计计数可合并到最新值，恢复保留最近一次待发记录。用 `python tools/team/engineering.py timeline capture.txt --html timeline.html` 生成可离线打开的时间线。HTML 输出使用新文件路径，以保留原始采集和已有报告。运行 `tools/team/check-increment.ps1` 对选定增量执行 clang-format 和 Clang 静态分析。 [模块成熟度](docs/modules/maturity.md)
 
 ### RTOS 任务占用与机器人诊断导出
 
 常规 RTOS 镜像默认启用 `RMEC_CPU_PROFILE`。Bootstrap 每约 1 秒从 FreeRTOS 任务表采样，包括 Idle 和当前镜像启用的任务。`rmec_cpu_profile` 最多容纳 16 项。`permille` 是该任务两次累计周期差除以同窗 DWT 总周期差后乘 1000、向下取整。`UINT32_MAX` 代表首窗、新任务、空窗或不一致的窗口。DWT 32 位差值扩展为 64 位累计值，相邻取样必须短于一次硬件计数回绕。中断时间可能归到被中断的任务。
 
-暂停目标后，在 GDB 执行 `source tools/debug/robot-diagnostics.gdb`。`rmec-task-profile` 导出任务名、占用和栈余量。正式机器人用 `rmec-robot-log` 导出最近 16 条诊断文本，可交给 `engineering.py timeline`。默认诊断经 SWD 内存读取，不使用 DBUS 或裁判串口。可在 `robot.log` 检查离线和恢复状态转换。
+暂停目标后，在 GDB 执行固件同版本的 `source tools/debug/robot-diagnostics.gdb`。`rmec-task-profile` 导出任务名、占用和栈余量。正式机器人用 `rmec-robot-log` 按写入顺序导出最近 16 条完整记录，可交给 `engineering.py timeline`。收到 `Robot log write in progress` 时，恢复运行后重新暂停并导出。保留条数或记录长度超出缓冲区容量时，导出命令报告原因并跳过整次输出。诊断经 SWD 内存读取，可在 `robot.log` 检查离线和恢复状态转换。
 
-ADC 和 RS485 的独立候选、资源所有权及验证范围见 [ADC、TIM 与 RS485](docs/modules/adc_rs485.md)。`RMEC-MANIFEST.json` 的 `git_base` 是候选所基于的提交。候选身份由版本、源码清单及逐文件 SHA-256 共同确定。团队收到 ZIP 后可验证清单并在新目录构建。正式 tag 由团队发布流程创建。
+使用具有调试类型的 Robot ELF，在控制周期之间暂停并运行 `rmec-robot-link-log`。该命令按写入顺序导出 `robot.log` 的最近链路转换。来源 `0` 是遥控，`1–8` 是 CAN 电机 ID，`9` 是裁判状态，`10` 是裁判功率。`engineering.py timeline` 可将这些记录转成带在线状态和板端时标的事件。保留同次暂停的原始输出，并用外部采样核对实际停机时序。
+
+ADC 和 RS485 的独立候选、资源所有权及验证范围见 [ADC、TIM 与 RS485](docs/modules/adc_rs485.md)。工作区快照的 `git_base` 表示起点提交。采用 `--commit` 的源码包由所选提交、版本和归档 SHA-256 共同标识。正式 tag 由团队发布流程创建。

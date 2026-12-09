@@ -1,11 +1,9 @@
-set(deps "${PROJECT_SOURCE_DIR}/out/deps/dmmc02")
+include("${PROJECT_SOURCE_DIR}/tools/setup/dmmc02-deps.cmake")
+set(deps "${rmec_h7_sdk}")
 set(device "${deps}/device")
 set(hal "${deps}/hal")
 set(startup "${device}/Source/Templates/gcc/startup_stm32h723xx.s")
 set(linker_script "${CMAKE_CURRENT_SOURCE_DIR}/stm32h723vg.ld")
-if(NOT EXISTS "${startup}" OR NOT EXISTS "${hal}/Inc/stm32h7xx_hal_flash_ex.h")
-    message(FATAL_ERROR "DM-MC02 SDK missing. Run cmake -P tools/setup/dmmc02-deps.cmake")
-endif()
 
 option(RMEC_DMMC02_RTOS "Build the separate DM-MC02 FreeRTOS candidate" OFF)
 option(RMEC_RS485_ECHO_BENCH "Enable the addressed RS485 acceptance fixture" OFF)
@@ -39,6 +37,14 @@ if(RMEC_DMMC02_FPU_DIAGNOSTIC AND NOT RMEC_DMMC02_RTOS)
 endif()
 if(RMEC_WHEELED_ROBOT AND RMEC_DMMC02_UART_DIAGNOSTIC)
     message(FATAL_ERROR "The wheeled robot referee input and UART diagnostic both own USART1")
+endif()
+option(RMEC_TOPIC_BOARD_BENCH "Build the dedicated two-subscriber Topic bench" OFF)
+if(RMEC_TOPIC_BOARD_BENCH AND (NOT RMEC_DMMC02_RTOS OR RMEC_WHEELED_ROBOT OR
+   RMEC_CAN_BENCH OR RMEC_RS485_BENCH OR RMEC_INFRA_BENCH OR RMEC_BMI088_EXAMPLE OR
+   RMEC_DMMC02_FPU_DIAGNOSTIC OR RMEC_DMMC02_UART_DIAGNOSTIC OR
+   RMEC_DMMC02_SPI_DIAGNOSTIC OR RMEC_DMMC02_BMI088_DIAGNOSTIC OR
+   RMEC_DMMC02_PWM_DIAGNOSTIC OR RMEC_DMMC02_VL53L0X_DIAGNOSTIC))
+    message(FATAL_ERROR "The Topic bench requires a dedicated DM-MC02 RTOS image")
 endif()
 if(RMEC_DMMC02_RTOS)
     set(target rmec_dmmc02_rtos)
@@ -77,10 +83,18 @@ if(RMEC_DMMC02_VL53L0X_DIAGNOSTIC)
     string(APPEND target "_vl53l0x")
 endif()
 
+if(RMEC_WHEELED_ROBOT AND RMEC_CAN_BENCH)
+    message(FATAL_ERROR "Select exactly one application image: Robot or CAN bench")
+endif()
 if(RMEC_WHEELED_ROBOT)
     string(APPEND target "_robot")
 elseif(RMEC_CAN_BENCH)
     string(APPEND target "_can_bench")
+elseif(RMEC_TOPIC_BOARD_BENCH)
+    string(APPEND target "_topic")
+endif()
+if(RMEC_CUSTOM_APPLICATION)
+    string(APPEND target "_application")
 endif()
 
 add_subdirectory("${PROJECT_SOURCE_DIR}/components/system" "${PROJECT_BINARY_DIR}/components/system")
@@ -114,8 +128,8 @@ set_source_files_properties(${entry} dmmc02_platform.c dmmc02_context.c
 if(RMEC_DMMC02_RTOS)
     include(rtos/integration.cmake)
 endif()
+add_subdirectory("${PROJECT_SOURCE_DIR}/components/uart" "${PROJECT_BINARY_DIR}/components/uart" EXCLUDE_FROM_ALL)
 if(RMEC_DMMC02_UART_DIAGNOSTIC)
-    add_subdirectory("${PROJECT_SOURCE_DIR}/components/uart" "${PROJECT_BINARY_DIR}/components/uart")
     target_compile_options(rmec_uart PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections -fstack-usage
         $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)
     set(uart_sources stm32h7_uart.c
@@ -127,6 +141,14 @@ if(RMEC_DMMC02_UART_DIAGNOSTIC)
     target_sources(${target} PRIVATE ${uart_sources})
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/tests/hardware")
     target_link_libraries(${target} PRIVATE rmec_uart)
+elseif(RMEC_WHEELED_ROBOT)
+    target_compile_options(rmec_uart_async PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
+        -fstack-usage $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)
+    set(uart_async_sources stm32h7_uart_async.c "${PROJECT_SOURCE_DIR}/bsp/dmmc02/rmec_uart_async.c")
+    set_source_files_properties(${uart_async_sources} PROPERTIES
+        COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-fstack-usage;$<$<CONFIG:Release>:-Os>")
+    target_sources(${target} PRIVATE ${uart_async_sources})
+    target_link_libraries(${target} PRIVATE rmec_uart_async)
 endif()
 if(RMEC_DMMC02_GPIO_V1)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_BINARY_DIR}/components/gpio")
@@ -207,29 +229,20 @@ if(RMEC_DMMC02_VL53L0X_DIAGNOSTIC)
     set_source_files_properties("${validation}" PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-fstack-usage")
 endif()
 target_link_options(${target} PRIVATE ${cpu_flags} -nostartfiles
-    -T "${linker_script}" "LINKER:--gc-sections,--fatal-warnings,-Map,${PROJECT_BINARY_DIR}/${target}.map")
+    -T "${linker_script}" "LINKER:--gc-sections,--fatal-warnings,--cref,-Map,${PROJECT_BINARY_DIR}/${target}.map")
 set_target_properties(${target} PROPERTIES
     SUFFIX ".elf" RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}" LINK_DEPENDS "${linker_script}")
 
 get_filename_component(gnu_bin "${CMAKE_C_COMPILER}" DIRECTORY)
 find_program(arm_objcopy NAMES arm-none-eabi-objcopy PATHS "${gnu_bin}" NO_DEFAULT_PATH REQUIRED)
-add_custom_target(${target}_hex ALL
-    COMMAND "${arm_objcopy}" -O ihex "$<TARGET_FILE:${target}>" "${PROJECT_BINARY_DIR}/${target}.hex"
-    BYPRODUCTS "${PROJECT_BINARY_DIR}/${target}.hex"
-    DEPENDS ${target}
-    VERBATIM)
-set_property(TARGET ${target} APPEND PROPERTY ADDITIONAL_CLEAN_FILES "${PROJECT_BINARY_DIR}/${target}.map")
-
 if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT)
     if(NOT RMEC_DMMC02_RTOS)
         message(FATAL_ERROR "The CAN application requires DM-MC02 FreeRTOS")
     endif()
-    if(NOT EXISTS "${hal}/Src/stm32h7xx_hal_fdcan.c")
-        message(FATAL_ERROR "Run cmake -P tools/setup/dmmc02-deps.cmake to prepare FDCAN")
-    endif()
     target_compile_definitions(${target} PRIVATE HAL_FDCAN_MODULE_ENABLED)
     target_sources(${target} PRIVATE stm32h7_can.c "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_can.c"
         "${hal}/Src/stm32h7xx_hal_fdcan.c")
+    include("${PROJECT_SOURCE_DIR}/components/can/firmware.cmake" OPTIONAL)
     if(RMEC_WHEELED_ROBOT)
         set(robot_target ${target})
         include("${PROJECT_SOURCE_DIR}/robots/wheeled/firmware.cmake")
@@ -261,4 +274,14 @@ if(RMEC_RS485_BENCH)
         "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_rs485.c"
         "${PROJECT_SOURCE_DIR}/middleware/rmec_rs485_rx.c"
         "${PROJECT_SOURCE_DIR}/tests/hardware/dmmc02_rs485_observe.c")
+    include("${PROJECT_SOURCE_DIR}/components/rs485/firmware.cmake" OPTIONAL)
 endif()
+include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")
+rmec_core_resolve_profile(${target} ${RMEC_TARGET})
+if(RMEC_CUSTOM_APPLICATION)
+    rmec_attach_custom_application(${target})
+endif()
+include("${PROJECT_SOURCE_DIR}/cmake/system-core-runtime.cmake")
+rmec_core_configure_image(${target} "rtos/dmmc02_rtos.c" dmmc02 "${arm_objcopy}")
+# Keep the existing convenience target for callers that request it explicitly.
+add_custom_target(${target}_hex DEPENDS "${PROJECT_BINARY_DIR}/${target}.hex")

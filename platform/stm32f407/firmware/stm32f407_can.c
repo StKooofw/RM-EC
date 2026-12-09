@@ -2,10 +2,14 @@
 #include "stm32f4xx_hal.h"
 #include "stm32f4xx_hal_can.h"
 
+#ifdef RMEC_CAN_INSTANCE_ENABLED
+#include "stm32f407_can_backend.h"
+#endif
+
 static CAN_HandleTypeDef controller = {.Instance = CAN1};
 static bool silent_mode;
 
-rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent,
+static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent, bool loopback,
                                  uint16_t id, uint16_t mask)
 {
     if (HAL_RCC_GetPCLK1Freq() != 42000000U) { return RMEC_ERROR_HARDWARE; }
@@ -15,35 +19,37 @@ rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
     CAN_FilterTypeDef filter = {.FilterIdHigh = (uint32_t)id << 5, .FilterMaskIdHigh = (uint32_t)mask << 5,
         .FilterMaskIdLow = 6, .FilterFIFOAssignment = CAN_FILTER_FIFO0, .FilterMode = CAN_FILTERMODE_IDMASK,
         .FilterScale = CAN_FILTERSCALE_32BIT, .FilterActivation = ENABLE, .SlaveStartFilterBank = 14};
-#ifdef RMEC_CAN_INTERNAL_TEST
-    /* Request initialization during wake-up with the external RX pad disconnected. */
-    CAN1->MCR = (CAN1->MCR & ~CAN_MCR_SLEEP) | CAN_MCR_INRQ;
-    controller.Init.Mode = CAN_MODE_SILENT_LOOPBACK;
-#else
-    /* Connect Board C's RX before the controller leaves sleep. TX remains
-     * disconnected until the existing GPIO setup after HAL initialization. */
     GPIO_InitTypeDef input = {.Pin = GPIO_PIN_0, .Mode = GPIO_MODE_AF_PP,
                              .Pull = GPIO_PULLUP, .Alternate = af};
-    HAL_GPIO_Init(gpio, &input);
+    /* Normal operation needs a recessive RX pad before bxCAN leaves Sleep. */
+    if (!loopback) { HAL_GPIO_Init(gpio, &input); }
     CAN1->MCR = (CAN1->MCR & ~CAN_MCR_SLEEP) | CAN_MCR_INRQ;
+#if defined(RMEC_CAN_INSTANCE_ENABLED) || defined(RMEC_CAN_INTERNAL_TEST)
+    if (loopback) { controller.Init.Mode = CAN_MODE_SILENT_LOOPBACK; }
 #endif
     if (HAL_CAN_Init(&controller) != HAL_OK || HAL_CAN_ConfigFilter(&controller, &filter) != HAL_OK) {
         return RMEC_ERROR_HARDWARE;
     }
-#ifdef RMEC_CAN_INTERNAL_TEST
-    /* bxCAN needs a recessive RX level to leave initialization. Only the
-     * Board C RX pin is muxed. PD1 (TX) stays disconnected from bxCAN. */
-    (void)pins;
-    GPIO_InitTypeDef input = {.Pin = GPIO_PIN_0, .Mode = GPIO_MODE_AF_PP,
-                             .Pull = GPIO_PULLUP, .Alternate = af};
-    HAL_GPIO_Init(gpio, &input);
-    silent_mode = false; /* Send is permitted only inside the disconnected controller. */
-#else
-    GPIO_InitTypeDef settings = {.Pin = pins, .Mode = GPIO_MODE_AF_PP, .Speed = GPIO_SPEED_FREQ_VERY_HIGH, .Alternate = af};
-    HAL_GPIO_Init(gpio, &settings);
-    silent_mode = silent;
-#endif
+    if (loopback) {
+        HAL_GPIO_Init(gpio, &input);
+    } else {
+        GPIO_InitTypeDef settings = {.Pin = pins, .Mode = GPIO_MODE_AF_PP,
+                                     .Speed = GPIO_SPEED_FREQ_VERY_HIGH, .Alternate = af};
+        HAL_GPIO_Init(gpio, &settings);
+    }
+    silent_mode = silent && !loopback;
     return HAL_CAN_Start(&controller) == HAL_OK ? RMEC_OK : RMEC_ERROR_HARDWARE;
+}
+
+rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent,
+                                 uint16_t id, uint16_t mask)
+{
+#ifdef RMEC_CAN_INTERNAL_TEST
+    const bool loopback = true;
+#else
+    const bool loopback = false;
+#endif
+    return start_controller(gpio, pins, af, silent, loopback, id, mask);
 }
 
 static bool rx_fault(uint32_t fifo)
@@ -55,10 +61,10 @@ static bool rx_fault(uint32_t fifo)
     return (CAN1->ESR & CAN_ESR_BOFF) != 0U;
 }
 
-rmec_status_t stm32f407_can1_receive(rmec_can_frame_t *frame)
+static rmec_status_t read_fifo0(rmec_can_frame_t *frame, bool legacy)
 {
     const uint32_t fifo = CAN1->RF0R;
-    if (rx_fault(fifo)) { return RMEC_ERROR_HARDWARE; }
+    if (legacy && rx_fault(fifo)) { return RMEC_ERROR_HARDWARE; }
     if ((fifo & CAN_RF0R_FMP0) == 0U) { return RMEC_ERROR_BUSY; }
     const uint32_t id = CAN1->sFIFOMailBox[0].RIR;
     const uint32_t length = CAN1->sFIFOMailBox[0].RDTR & CAN_RDT0R_DLC;
@@ -66,7 +72,7 @@ rmec_status_t stm32f407_can1_receive(rmec_can_frame_t *frame)
     /* HAL uses a read-modify-write to release. Writing only RFOM preserves
      * an overrun latched while reading the mailbox. */
     WRITE_REG(CAN1->RF0R, CAN_RF0R_RFOM0);
-    if (rx_fault(CAN1->RF0R) || (id & (CAN_RI0R_IDE | CAN_RI0R_RTR)) != 0U || length > 8U) {
+    if ((legacy && rx_fault(CAN1->RF0R)) || (id & (CAN_RI0R_IDE | CAN_RI0R_RTR)) != 0U || length > 8U) {
         return RMEC_ERROR_HARDWARE;
     }
     frame->id = (uint16_t)(id >> CAN_RI0R_STID_Pos);
@@ -78,20 +84,133 @@ rmec_status_t stm32f407_can1_receive(rmec_can_frame_t *frame)
     return RMEC_OK;
 }
 
-rmec_status_t stm32f407_can1_send(const rmec_can_frame_t *frame)
+static rmec_status_t send_frame(const rmec_can_frame_t *frame, uint32_t *mailbox)
 {
     if (silent_mode) { return RMEC_ERROR_NOT_SUPPORTED; }
     if ((CAN1->ESR & CAN_ESR_BOFF) != 0U) { return RMEC_ERROR_HARDWARE; }
     if (frame->id > 0x7ffU || frame->length > 8U) { return RMEC_ERROR_INVALID_PARAM; }
     if (HAL_CAN_GetTxMailboxesFreeLevel(&controller) != 3U) { return RMEC_ERROR_BUSY; }
     CAN_TxHeaderTypeDef header = {.StdId = frame->id, .IDE = CAN_ID_STD, .RTR = CAN_RTR_DATA, .DLC = frame->length};
-    uint32_t mailbox;
     uint8_t data[8];
     for (unsigned int i = 0; i < 8U; ++i) { data[i] = frame->data[i]; }
-    return HAL_CAN_AddTxMessage(&controller, &header, data, &mailbox) == HAL_OK ? RMEC_OK : RMEC_ERROR_HARDWARE;
+    return HAL_CAN_AddTxMessage(&controller, &header, data, mailbox) == HAL_OK ? RMEC_OK : RMEC_ERROR_HARDWARE;
+}
+
+rmec_status_t stm32f407_can1_receive(rmec_can_frame_t *frame)
+{
+    return read_fifo0(frame, true);
+}
+
+rmec_status_t stm32f407_can1_send(const rmec_can_frame_t *frame)
+{
+    uint32_t mailbox;
+    return send_frame(frame, &mailbox);
 }
 
 void stm32f407_can1_cancel(void)
 {
     (void)HAL_CAN_AbortTxRequest(&controller, CAN_TX_MAILBOX0 | CAN_TX_MAILBOX1 | CAN_TX_MAILBOX2);
 }
+
+#ifdef RMEC_CAN_INSTANCE_ENABLED
+#define TX_EMPTY (CAN_TSR_TME0 | CAN_TSR_TME1 | CAN_TSR_TME2)
+#define TX_COMPLETE (CAN_TSR_RQCP0 | CAN_TSR_RQCP1 | CAN_TSR_RQCP2)
+#define TX_ABORT (CAN_TSR_ABRQ0 | CAN_TSR_ABRQ1 | CAN_TSR_ABRQ2)
+
+static rmec_status_t start_instance(void *context, const rmec_can_config_t *config)
+{
+    stm32f407_can1_context_t *can = context;
+#if defined(RMEC_CAN_INTERNAL_TEST) || defined(RMEC_CAN_CAPTURE) || defined(RMEC_DM_LISTEN)
+    if (config->mode == RMEC_CAN_ACTIVE) { return RMEC_ERROR_NOT_SUPPORTED; }
+#endif
+    if (HAL_RCC_GetPCLK1Freq() != 42000000U) { return RMEC_ERROR_HARDWARE; }
+    __HAL_RCC_GPIOD_CLK_ENABLE();
+    can->clocked = true;
+    can->tx_mailbox = 0U;
+    const uint32_t pins = config->mode == RMEC_CAN_ACTIVE ? GPIO_PIN_0 | GPIO_PIN_1 : GPIO_PIN_0;
+    const rmec_status_t started = start_controller(can->gpio, pins, can->af, config->mode == RMEC_CAN_SILENT,
+                                                   config->mode == RMEC_CAN_INTERNAL_LOOPBACK, config->filter_id,
+                                                   config->filter_mask);
+    if (started != RMEC_OK) { return started; }
+    for (uint32_t polls = 0U; polls < 200000U; ++polls) {
+        if ((CAN1->ESR & CAN_ESR_BOFF) == 0U) { return RMEC_OK; }
+    }
+    return RMEC_ERROR_TIMEOUT;
+}
+
+static bool quiesce_instance(void *context)
+{
+    const stm32f407_can1_context_t *can = context;
+    if (!can->clocked) { return true; }
+    CAN1->IER = 0U;
+    WRITE_REG(CAN1->TSR, TX_ABORT);
+    CAN1->MCR = (CAN1->MCR & ~CAN_MCR_SLEEP) | CAN_MCR_INRQ;
+    GPIO_InitTypeDef safe_tx = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
+    HAL_GPIO_Init(can->gpio, &safe_tx);
+    for (uint32_t polls = 0U; polls < 200000U; ++polls) {
+        if ((CAN1->MSR & CAN_MSR_INAK) != 0U && (CAN1->TSR & TX_EMPTY) == TX_EMPTY) {
+            for (unsigned int i = 0U; i < 3U && (CAN1->RF0R & CAN_RF0R_FMP0) != 0U; ++i) {
+                WRITE_REG(CAN1->RF0R, CAN_RF0R_RFOM0);
+            }
+            WRITE_REG(CAN1->RF0R, CAN_RF0R_FOVR0);
+            HAL_GPIO_DeInit(can->gpio, GPIO_PIN_0);
+            return (CAN1->RF0R & CAN_RF0R_FMP0) == 0U;
+        }
+    }
+    return false;
+}
+
+static unsigned int instance_events(void *context)
+{
+    (void)context;
+    unsigned int events = (CAN1->ESR & CAN_ESR_BOFF) != 0U ? RMEC_CAN_HW_BUS_OFF : 0U;
+    if ((CAN1->RF0R & CAN_RF0R_FOVR0) != 0U) {
+        WRITE_REG(CAN1->RF0R, CAN_RF0R_FOVR0);
+        events |= RMEC_CAN_HW_RX_OVERRUN;
+    }
+    return events;
+}
+
+static rmec_status_t instance_receive(void *context, rmec_can_frame_t *frame)
+{
+    (void)context;
+    return read_fifo0(frame, false);
+}
+
+static rmec_status_t instance_enqueue(void *context, const rmec_can_frame_t *frame)
+{
+    stm32f407_can1_context_t *can = context;
+    if (HAL_CAN_GetTxMailboxesFreeLevel(&controller) != 3U) { return RMEC_ERROR_BUSY; }
+    WRITE_REG(CAN1->TSR, TX_COMPLETE);
+    can->abort_requested = false;
+    return send_frame(frame, &can->tx_mailbox);
+}
+
+static uint32_t mailbox_shift(uint32_t mailbox)
+{
+    return mailbox == CAN_TX_MAILBOX2 ? 16U : (mailbox == CAN_TX_MAILBOX1 ? 8U : 0U);
+}
+
+static rmec_can_hw_tx_t instance_tx_state(void *context)
+{
+    const stm32f407_can1_context_t *can = context;
+    const uint32_t bits = CAN1->TSR >> mailbox_shift(can->tx_mailbox);
+    if ((bits & CAN_TSR_RQCP0) == 0U) { return RMEC_CAN_HW_PENDING; }
+    if ((bits & CAN_TSR_TXOK0) != 0U) { return RMEC_CAN_HW_SENT; }
+    if ((bits & (CAN_TSR_ALST0 | CAN_TSR_TERR0)) != 0U) { return RMEC_CAN_HW_FAILED; }
+    return can->abort_requested ? RMEC_CAN_HW_CANCELLED : RMEC_CAN_HW_UNCONFIRMED;
+}
+
+static void instance_abort(void *context)
+{
+    stm32f407_can1_context_t *can = context;
+    can->abort_requested = true;
+    /* A read-modify-write here could acknowledge a concurrent RQCP/TXOK. */
+    WRITE_REG(CAN1->TSR, CAN_TSR_ABRQ0 << mailbox_shift(can->tx_mailbox));
+}
+
+const rmec_can_backend_t stm32f407_can1_backend = {
+    .start = start_instance, .quiesce = quiesce_instance, .events = instance_events, .receive = instance_receive,
+    .enqueue = instance_enqueue, .tx_state = instance_tx_state, .abort = instance_abort,
+};
+#endif

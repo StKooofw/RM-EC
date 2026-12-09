@@ -1,5 +1,7 @@
 #include "rmec_chassis.h"
+#include "rmec_dbus.h"
 #include "rmec_message_center.h"
+#include <math.h>
 
 uint16_t rmec_remote_crc(const uint8_t *data, size_t size)
 {
@@ -25,25 +27,16 @@ void rmec_chassis_link(rmec_chassis_t *chassis, uint8_t source, rmec_link_state_
 
 bool rmec_chassis_ingest_dbus(rmec_chassis_t *chassis, const uint8_t packet[18], uint32_t now)
 {
-    const uint32_t low = (uint32_t)packet[0] | ((uint32_t)packet[1] << 8) |
-                         ((uint32_t)packet[2] << 16) | ((uint32_t)packet[3] << 24);
-    const uint32_t high = ((uint32_t)packet[2] >> 6) | ((uint32_t)packet[3] << 2) |
-                          ((uint32_t)packet[4] << 10) | ((uint32_t)packet[5] << 18);
-    const int channels[] = {(int)(low & 2047U) - 1024, (int)((low >> 11) & 2047U) - 1024,
-                            (int)(high & 2047U) - 1024, (int)((high >> 11) & 2047U) - 1024};
-    const unsigned int switch_a = (packet[5] >> 4) & 3U;
-    const unsigned int switch_b = packet[5] >> 6;
-    for (unsigned int i = 0; i < 4U; ++i) {
-        if (channels[i] < -660 || channels[i] > 660 || switch_a == 0U || switch_b == 0U) {
-            ++chassis->rejected;
-            return false;
-        }
+    rmec_dbus_t input;
+    if (!rmec_dbus_decode(packet, 18U, &input)) {
+        ++chassis->rejected;
+        return false;
     }
     const rmec_robot_command_t command = {
-        .forward_m_s = channels[1] * (0.05f / 660.0f),
-        .left_m_s = -channels[0] * (0.05f / 660.0f),
-        .yaw_rad_s = -channels[2] * (0.15f / 660.0f),
-        .received_ms = now, .enabled = switch_b == 1U,
+        .forward_m_s = input.channel[1] * (0.05f / 660.0f),
+        .left_m_s = -input.channel[0] * (0.05f / 660.0f),
+        .yaw_rad_s = -input.channel[2] * (0.15f / 660.0f),
+        .received_ms = now, .enabled = input.switch_right == 1U,
     };
     rmec_message_publish(&chassis->latest, &chassis->ready, &command, sizeof command);
     rmec_chassis_link(chassis, 0, RMEC_ONLINE, now);
@@ -84,18 +77,31 @@ void rmec_chassis_mix(const rmec_robot_command_t *command, int16_t rpm[4])
 void rmec_chassis_mix_geometry(const rmec_robot_command_t *command, float radius,
                                float half_length, float half_width, float reduction, int16_t rpm[4])
 {
+    (void)rmec_chassis_mix_geometry_checked(command, radius, half_length, half_width, reduction, rpm);
+}
+
+bool rmec_chassis_mix_geometry_checked(const rmec_robot_command_t *command, float radius,
+                                       float half_length, float half_width, float reduction,
+                                       int16_t rpm[4])
+{
     /* X rollers. Motor RPM uses M3508 19:1 assumed reduction and 50 mm wheel radius. */
+    for (unsigned int i = 0; i < 4U; ++i) { rpm[i] = 0; }
     const float rotation = (half_length + half_width) * command->yaw_rad_s;
     const float x = command->forward_m_s;
     const float y = command->left_m_s;
     const float speed[] = {x-y-rotation, x+y+rotation, x+y-rotation, x-y+rotation};
     const float conversion = reduction * 60.0f / (6.2831853f * radius);
+    if (!isfinite(conversion) || conversion <= 0.0f) { return false; }
+    float motor_rpm[4];
     float peak = 300.0f;
     for (unsigned int i = 0; i < 4U; ++i) {
-        const float absolute = speed[i] < 0.0f ? -speed[i] : speed[i];
-        if (absolute * conversion > peak) { peak = absolute * conversion; }
+        motor_rpm[i] = speed[i] * conversion;
+        if (!isfinite(motor_rpm[i])) { return false; }
+        const float absolute = fabsf(motor_rpm[i]);
+        if (absolute > peak) { peak = absolute; }
     }
     for (unsigned int i = 0; i < 4U; ++i) {
-        rpm[i] = (int16_t)(speed[i] * conversion * (300.0f / peak));
+        rpm[i] = (int16_t)(motor_rpm[i] * (300.0f / peak));
     }
+    return true;
 }

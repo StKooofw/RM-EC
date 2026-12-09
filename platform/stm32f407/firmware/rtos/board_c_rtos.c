@@ -1,12 +1,8 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
-#if defined(RMEC_WHEELED_ROBOT)
-#include "wheeled/assembly.h"
-#elif defined(RMEC_CAN_BENCH)
-#include <stdbool.h>
-bool rmec_can_bench_create_task(void);
-#endif
+#include <stddef.h>
+
 #include "stm32f4xx_hal.h"
 
 #include "board_c_rtos.h"
@@ -29,7 +25,7 @@ bool board_c_fpu_check(unsigned int task);
 #ifdef RMEC_BOARD_C_SENSOR_DIAGNOSTIC
 bool board_c_create_sensor_task(void);
 #endif
-#ifdef RMEC_BMI088_EXAMPLE
+#if defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088) && !defined(RMEC_WHEELED_ROBOT)
 bool rmec_bmi088_example_create_task(void);
 #endif
 
@@ -109,6 +105,11 @@ static void runtime_contract(void)
         observed.code == record.code && observed.timestamp_ms == record.timestamp_ms &&
         rmec_error_clear(&runtime_system->errors) == RMEC_OK;
 
+    /* The application can begin using the HAL timebase at Bootstrap's first yield. */
+    if (runtime_system->application_task_created) {
+        return;
+    }
+
     HAL_SuspendTick();
     uint32_t hal = HAL_GetTick();
     TickType_t sched = xTaskGetTickCount();
@@ -151,7 +152,9 @@ static void run(void *argument)
     }
 }
 
-_Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status)
+_Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
+                                  const rmec_system_application_t *application,
+                                  bool (*create_diagnostic_task)(void))
 {
     if (status != RMEC_OK || rmec_system_get_state(system) != RMEC_SYSTEM_READY) {
         board_c_rtos_fail(6U);
@@ -169,27 +172,29 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status)
         board_c_rtos_fail(7U);
     }
 #endif
-#ifdef RMEC_BMI088_EXAMPLE
+#ifdef RMEC_SYSTEM_CORE_ISOLATED_BMI088
+    if (create_diagnostic_task == NULL || !create_diagnostic_task()) {
+        board_c_rtos_fail(7U);
+    }
+#elif defined(RMEC_BMI088_EXAMPLE) && !defined(RMEC_WHEELED_ROBOT)
     if (!rmec_bmi088_example_create_task()) {
         board_c_rtos_fail(7U);
     }
 #endif
-#if defined(RMEC_WHEELED_ROBOT)
-    if (!rmec_wheeled_robot_create_task()) {
+    if (application != NULL &&
+        rmec_system_create_application_task(system, application) != RMEC_OK) {
         board_c_rtos_fail(7U);
     }
-#elif defined(RMEC_CAN_BENCH)
-    if (!rmec_can_bench_create_task()) {
-        board_c_rtos_fail(7U);
-    }
-#endif
+#ifdef RMEC_SYSTEM_CORE_ISOLATED_INFRA
+    configASSERT(create_diagnostic_task != NULL && create_diagnostic_task());
+#elif !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
 #ifdef RMEC_INFRA_BENCH
     extern bool rmec_infra_create_task(void);
     configASSERT(rmec_infra_create_task());
 #endif
-#ifdef RMEC_TOPIC_BOARD_BENCH
-    extern bool rmec_topic_board_create(void);
-    configASSERT(rmec_topic_board_create());
+    if (create_diagnostic_task != NULL && !create_diagnostic_task()) {
+        board_c_rtos_fail(1U);
+    }
 #endif
 #if defined(RMEC_CAN_INTERNAL_TEST) || defined(RMEC_CAN_CAPTURE) || defined(RMEC_M3508_ONCE)
     extern bool rmec_can_internal_create(void);

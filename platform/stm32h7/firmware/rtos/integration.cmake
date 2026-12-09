@@ -15,16 +15,18 @@ if(RMEC_CPU_PROFILE OR RMEC_INFRA_BENCH)
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/middleware")
     target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/platform/rmec_cpu_profile.c")
 endif()
+if(RMEC_INFRA_BENCH OR RMEC_TOPIC_BOARD_BENCH)
+    add_subdirectory("${PROJECT_SOURCE_DIR}/middleware" "${PROJECT_BINARY_DIR}/middleware")
+    target_compile_options(rmec_middleware PRIVATE $<TARGET_PROPERTY:${target},COMPILE_OPTIONS>)
+    target_link_libraries(${target} PRIVATE rmec_middleware)
+endif()
 if(RMEC_INFRA_BENCH)
     if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_BMI088_EXAMPLE OR RMEC_BOARD_C_SENSOR_DIAGNOSTIC OR
        RMEC_DMMC02_UART_DIAGNOSTIC OR RMEC_DMMC02_VL53L0X_DIAGNOSTIC OR RMEC_DMMC02_FPU_DIAGNOSTIC)
         message(FATAL_ERROR "Use a dedicated infrastructure bench build")
     endif()
     target_compile_definitions(freertos_config INTERFACE RMEC_INFRA_BENCH)
-    target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/middleware")
-    target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/platform/rmec_infra_bench.c"
-        "${PROJECT_SOURCE_DIR}/middleware/rmec_diagnostics.c"
-        "${PROJECT_SOURCE_DIR}/middleware/rmec_isr_diagnostics.c")
+    target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/platform/rmec_infra_bench.c")
 endif()
 add_subdirectory("${rmec_freertos_source}" "${PROJECT_BINARY_DIR}/freertos-kernel")
 foreach(kernel_target IN ITEMS freertos_kernel freertos_kernel_port)
@@ -33,8 +35,8 @@ foreach(kernel_target IN ITEMS freertos_kernel freertos_kernel_port)
 endforeach()
 
 target_compile_definitions(${target} PRIVATE RMEC_DMMC02_RTOS)
-target_sources(${target} PRIVATE rtos/dmmc02_hal_timebase_tim23.c)
-set_source_files_properties(rtos/dmmc02_hal_timebase_tim23.c
+target_sources(${target} PRIVATE rtos/dmmc02_hal_timebase_tim23.c rtos/dmmc02_rtos.c)
+set_source_files_properties(rtos/dmmc02_hal_timebase_tim23.c rtos/dmmc02_rtos.c
     PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror")
 if(RMEC_DMMC02_FPU_DIAGNOSTIC)
     target_compile_definitions(freertos_config INTERFACE RMEC_DMMC02_FPU_DIAGNOSTIC)
@@ -42,5 +44,12 @@ if(RMEC_DMMC02_FPU_DIAGNOSTIC)
     set_source_files_properties(rtos/fpu_diagnostic.c
         PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror")
     target_link_options(${target} PRIVATE "LINKER:-z,noexecstack")
+endif()
+if(RMEC_TOPIC_BOARD_BENCH)
+    target_compile_definitions(${target} PRIVATE RMEC_TOPIC_BOARD_BENCH)
+    target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis")
+    target_sources(${target} PRIVATE
+        "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_topic_validation.c"
+        "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c")
 endif()
 target_link_libraries(${target} PRIVATE freertos_kernel)

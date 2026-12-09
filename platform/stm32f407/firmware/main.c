@@ -2,8 +2,45 @@
 #include "rmec_system.h"
 #include "stm32f4xx_hal.h"
 
+#include <stddef.h>
+
 #ifdef RMEC_BOARD_C_RTOS
 #include "board_c_rtos.h"
+#endif
+#ifdef RMEC_BOARD_C_RGB_DIAGNOSTIC
+#include "board_c_rgb_observe.h"
+#endif
+
+#if defined(RMEC_CUSTOM_APPLICATION)
+extern const rmec_system_application_t rmec_application;
+#elif defined(RMEC_WHEELED_ROBOT)
+#include "wheeled/assembly.h"
+#ifdef RMEC_BMI088_EXAMPLE
+bool rmec_bmi088_example_create_task(void);
+#endif
+
+static rmec_status_t create_wheeled_robot_task(void *context)
+{
+    (void)context;
+#ifdef RMEC_BMI088_EXAMPLE
+    if (!rmec_bmi088_example_create_task()) {
+        return RMEC_ERROR_INTERNAL;
+    }
+#endif
+    return rmec_wheeled_robot_create_task() ? RMEC_OK : RMEC_ERROR_INTERNAL;
+}
+
+static const rmec_system_application_t application = {
+    .create_task = create_wheeled_robot_task,
+};
+#elif defined(RMEC_CAN_BENCH)
+#include "assembly.h"
+#elif defined(RMEC_TOPIC_BOARD_BENCH)
+bool rmec_topic_board_create(void);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_INFRA)
+bool rmec_infra_create_task(void);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
+bool rmec_bmi088_example_create_task(void);
 #endif
 
 #ifdef RMEC_BOARD_C_IST8310_DIAGNOSTIC
@@ -111,7 +148,21 @@ int main(void)
 {
     rmec_status_t status = rmec_system_init(&system_state, &system_config);
 #ifdef RMEC_BOARD_C_RTOS
-    board_c_rtos_start(&system_state, status);
+#if defined(RMEC_CUSTOM_APPLICATION)
+    board_c_rtos_start(&system_state, status, &rmec_application, NULL);
+#elif defined(RMEC_WHEELED_ROBOT)
+    board_c_rtos_start(&system_state, status, &application, NULL);
+#elif defined(RMEC_CAN_BENCH)
+    board_c_rtos_start(&system_state, status, &rmec_can_bench_application, NULL);
+#elif defined(RMEC_TOPIC_BOARD_BENCH)
+    board_c_rtos_start(&system_state, status, NULL, rmec_topic_board_create);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_INFRA)
+    board_c_rtos_start(&system_state, status, NULL, rmec_infra_create_task);
+#elif defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
+    board_c_rtos_start(&system_state, status, NULL, rmec_bmi088_example_create_task);
+#else
+    board_c_rtos_start(&system_state, status, NULL, NULL);
+#endif
 #else
     if (status == RMEC_OK) {
         status = rmec_system_start(&system_state);
@@ -126,6 +177,9 @@ int main(void)
     }
 #ifdef RMEC_BOARD_C_IST8310_DIAGNOSTIC
     board_c_ist8310_diagnostic();
+#endif
+#ifdef RMEC_BOARD_C_RGB_DIAGNOSTIC
+    board_c_rgb_observe();
 #endif
 #ifdef RMEC_ADC_BENCH
     extern void rmec_adc_observe(void);

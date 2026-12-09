@@ -3,6 +3,17 @@
 #include "stm32h7xx_hal.h"
 
 static bool ready;
+
+static rmec_status_t start_timeout(void)
+{
+    /* ADC1 and ADC2 share this reset. Start acquired the idle ADC12 group. */
+    __HAL_RCC_ADC12_FORCE_RESET();
+    (void)RCC->AHB1RSTR;
+    __HAL_RCC_ADC12_RELEASE_RESET();
+    __HAL_RCC_ADC12_CLK_DISABLE();
+    return RMEC_ERROR_TIMEOUT;
+}
+
 static rmec_status_t start(void)
 {
     if (ready || (RCC->AHB1ENR & RCC_AHB1ENR_ADC12EN)) { return RMEC_ERROR_BUSY; }
@@ -13,7 +24,7 @@ static rmec_status_t start(void)
     ADC1->CR |= ADC_CR_ADCAL;
     unsigned int remaining = 100000;
     while ((ADC1->CR & ADC_CR_ADCAL) && --remaining) { }
-    if (!remaining) { return RMEC_ERROR_TIMEOUT; }
+    if (!remaining) { return start_timeout(); }
     ADC1->CFGR = 2U << ADC_CFGR_RES_Pos; /* 12-bit single conversion. */
     ADC1->SMPR1 = 7U << 12U;
     ADC1->SMPR2 = 7U << 27U;
@@ -22,8 +33,9 @@ static rmec_status_t start(void)
     ADC1->CR |= ADC_CR_ADEN;
     remaining = 100000;
     while (!(ADC1->ISR & ADC_ISR_ADRDY) && --remaining) { }
-    ready = remaining != 0U;
-    return ready ? RMEC_OK : RMEC_ERROR_TIMEOUT;
+    if (!remaining) { return start_timeout(); }
+    ready = true;
+    return RMEC_OK;
 }
 
 static rmec_status_t read(unsigned int input, uint16_t *raw)

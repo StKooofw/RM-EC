@@ -1,38 +1,111 @@
-#include "rmec_rs485.h"
+#include "stm32h7_rs485.h"
 #include "stm32h7xx_hal.h"
 
-static bool ready, tx_enabled;
-void dmmc02_rs485_pins(bool active, bool tx);
+static const stm32h7_rs485_pins_t *v1_pins;
+static bool tx_enabled;
+static bool usart2_claimed;
 
-static rmec_status_t start(bool enable_tx)
+static uint32_t lock_resources(void)
 {
-    if (ready || (RCC->APB1LENR & RCC_APB1LENR_USART2EN)) { return RMEC_ERROR_BUSY; }
+#if defined(STM32H723xx)
+    const uint32_t mask = __get_PRIMASK();
+    __disable_irq();
+    return mask;
+#else
+    /* The legacy Host register fixture executes serially. */
+    return 0U;
+#endif
+}
+
+static void unlock_resources(uint32_t mask)
+{
+#if defined(STM32H723xx)
+    __set_PRIMASK(mask);
+#else
+    (void)mask;
+#endif
+}
+
+rmec_status_t stm32h7_rs485_usart2_claim(void)
+{
+    const uint32_t mask = lock_resources();
+    rmec_status_t status = RMEC_ERROR_BUSY;
+    if (!usart2_claimed && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN)) {
+        usart2_claimed = true;
+        status = RMEC_OK;
+    }
+    unlock_resources(mask);
+    return status;
+}
+
+void stm32h7_rs485_usart2_release(void)
+{
+    const uint32_t mask = lock_resources();
+    usart2_claimed = false;
+    unlock_resources(mask);
+}
+
+rmec_status_t stm32h7_rs485_usart2_preflight(uint32_t *brr)
+{
+    if (RCC->APB1LENR & RCC_APB1LENR_USART2EN) { return RMEC_ERROR_BUSY; }
     if ((RCC->D2CCIP2R & RCC_D2CCIP2R_USART28SEL) != 0U) { return RMEC_ERROR_NOT_SUPPORTED; }
+    const uint32_t clock = HAL_RCC_GetPCLK1Freq();
+    const uint32_t baud = 115200U;
+    *brr = clock / baud + ((clock % baud) >= baud / 2U);
+    return *brr >= 16U && *brr <= 0xffffU ? RMEC_OK : RMEC_ERROR_NOT_SUPPORTED;
+}
+
+void stm32h7_rs485_usart2_clock_start(void)
+{
+    const uint32_t mask = lock_resources();
     __HAL_RCC_USART2_CLK_ENABLE();
     __HAL_RCC_USART2_FORCE_RESET();
     __HAL_RCC_USART2_RELEASE_RESET();
-    USART2->BRR = (HAL_RCC_GetPCLK1Freq() + 57600U) / 115200U;
+    unlock_resources(mask);
+}
+
+void stm32h7_rs485_usart2_clock_stop(void)
+{
+    const uint32_t mask = lock_resources();
+    __HAL_RCC_USART2_CLK_DISABLE();
+    unlock_resources(mask);
+}
+
+rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enable_tx)
+{
+    if (!pins || !pins->pins) { return RMEC_ERROR_INVALID_PARAM; }
+    rmec_status_t status = stm32h7_rs485_usart2_claim();
+    if (status != RMEC_OK) { return status; }
+    uint32_t brr;
+    status = stm32h7_rs485_usart2_preflight(&brr);
+    if (status != RMEC_OK) {
+        stm32h7_rs485_usart2_release();
+        return status;
+    }
+    stm32h7_rs485_usart2_clock_start();
+    USART2->BRR = brr;
     USART2->CR3 = enable_tx ? USART_CR3_DEM : 0U;
     USART2->CR1 = USART_CR1_UE | USART_CR1_RE | (enable_tx ? USART_CR1_TE : 0U);
-    dmmc02_rs485_pins(true, enable_tx);
+    pins->pins(true, enable_tx);
     tx_enabled = enable_tx;
-    ready = true;
+    v1_pins = pins;
     return RMEC_OK;
 }
 
-static void stop(void)
+void stm32h7_rs485_v1_stop(void)
 {
-    if (!ready) { return; }
-    dmmc02_rs485_pins(false, false);
+    if (!v1_pins) { return; }
+    v1_pins->pins(false, false);
     USART2->CR1 = 0;
-    __HAL_RCC_USART2_CLK_DISABLE();
-    ready = false;
+    stm32h7_rs485_usart2_clock_stop();
+    v1_pins = NULL;
+    stm32h7_rs485_usart2_release();
 }
 
-static rmec_status_t receive(uint8_t *byte)
+rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte)
 {
     if (!byte) { return RMEC_ERROR_INVALID_PARAM; }
-    if (!ready) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (!v1_pins) { return RMEC_ERROR_NOT_INITIALIZED; }
     const uint32_t status = USART2->ISR;
     if (status & (USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE | USART_ISR_PE)) {
         (void)USART2->RDR;
@@ -52,17 +125,16 @@ static bool wait_flag(uint32_t mask, uint32_t begin)
     return false;
 }
 
-static rmec_status_t send(const uint8_t *data, size_t size)
+rmec_status_t stm32h7_rs485_v1_send(const uint8_t *data, size_t size)
 {
     if (!data || size == 0U || size > 256U) { return RMEC_ERROR_INVALID_PARAM; }
-    if (!ready) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (!v1_pins) { return RMEC_ERROR_NOT_INITIALIZED; }
     if (!tx_enabled) { return RMEC_ERROR_NOT_SUPPORTED; }
     const uint32_t begin = HAL_GetTick();
     for (size_t i = 0; i < size; ++i) {
-        if (!wait_flag(USART_ISR_TXE_TXFNF, begin)) { stop(); return RMEC_ERROR_TIMEOUT; }
+        if (!wait_flag(USART_ISR_TXE_TXFNF, begin)) { stm32h7_rs485_v1_stop(); return RMEC_ERROR_TIMEOUT; }
         USART2->TDR = data[i];
     }
-    if (!wait_flag(USART_ISR_TC, begin)) { stop(); return RMEC_ERROR_TIMEOUT; }
+    if (!wait_flag(USART_ISR_TC, begin)) { stm32h7_rs485_v1_stop(); return RMEC_ERROR_TIMEOUT; }
     return RMEC_OK;
 }
-const rmec_rs485_port_t dmmc02_rs485 = {start, receive, send, stop};

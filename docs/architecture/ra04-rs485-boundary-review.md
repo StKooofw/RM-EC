@@ -1,0 +1,59 @@
+# RA-04b · DM-MC02 RS485 现状与公共边界审查
+
+2026-11-29（北京时间）。审查基线为 `codex/ra-03-uart-integration` 的 `30b03aa03253b3f5f053920ebf5438ed544f69f0`。本轮交付为离线审查，实板、外部总线、DE/RE 波形和真实设备协议均为 **NOT TESTED**。结论是先联合审核 UART 和 RS485 对同一物理 USART 的所有权、时钟和生命周期规则。RS485 还需要验证驱动方向、电气释放和部分请求后的协议恢复，才能批准正式发送路径。
+
+分工沿用六层原案。L1 确认 PCB 与 MCU，L2 提供单调时基、调度和诊断，L3 由 BSP 组装引脚、收发器、时钟约束与实例，Platform 实现寄存器或 HAL 操作，Components 定义通用合同。L4 设备协议管理帧、地址和反馈有效性，L5/L6 根据有效反馈决定控制与装配。RA-03a 已审查 UART RX/TX、USART 所有权和异步服务，其设计记录在 `codex/ra-03a-uart-design` 的 `24e56dd50986912d8f0869dc129e1ca08a23be15:docs/architecture/ra03a-uart-system-design.md`。本报告以 RA-03 集成基线的实际入口判断已有行为，RA-03a 异步 TX 仍属于设计证据。 [六层原案](original-proposal.txt) · [工程分层](overview.md#L7) · [异步 UART 合同](../../components/uart/rmec_uart_async.h#L89)
+
+## 1. 固定参考与电气边界
+
+| 项目 | 可核对的证据 |
+| --- | --- |
+| MCU 与接口 | DM-MC02 厂商固定快照 `0ad8a919495c6da38f36b9352ca1118e490ef4c2`。V1.0 原理图 `2D图纸/原理图/CtrBoard-H7_V1.0-240124.pdf` 第 1 页为 STM32H723VGT6，DS13313 Rev 4 随快照附带，亦核对了 ST 的 DS13313 Rev 5。LQFP100 的 PD4/PD5/PD6 为 85/86/87，AF7 对应 USART2 DE/TX/RX。原厂 `例程/CtrBoard-H7_RS485/CtrBoard-H7_RS485.ioc:84–92` 和 `Core/Src/usart.c:214–239` 同样给出这组引脚。 |
+| 方向与连接器 | 原理图第 5 页右侧 U5 接 P4（`485_A2`、`485_B2`）。PD4 接 `485_DIR2`，同时连接 U5 的高有效 DE 与低有效 `/RE`。PD4 高时驱动 A/B 并关闭 U5 接收，低时关闭驱动并打开接收。U5 的 DI 来自 PD5，RO 至 PD6。图上有方向下拉 R17、RO 上拉 R11、跨 A/B 的 120 Ω R15 和 TVS U8。左侧 P5（`485_A1`、`485_B1`）是另一条 USART3 线路，PD8/PD9/PB14 分别为 TX/RX/DE。手册 V1.1 §4 列两路 SM02B-GHS 接口及 10 Mbps 的转换芯片标称上限，§8 的扩展接口也列两组 A/B。 |
+| 原厂参考用法 | `例程/CtrBoard-H7_RS485/Core/Src/usart.c:87–112,206–239,253–280` 采用 D2PCLK1、8N1、8 倍采样、关闭 FIFO，高有效 `HAL_RS485Ex_Init`，DEAT/DEDT 都为 0。专用例程 `.ioc:204,215–222` 的时钟为 120 MHz，USART2/3 配 10 Mbps。`Core/Src/main.c:122–156` 用 USART1 触发两路间的演示通信，UART RX 用 IRQ。RM-EC 沿用引脚、方向极性和零插入位时，当前用 115200、16 倍采样、前台轮询，默认 RX-only。例程及手册提供配置依据和接线线索。 |
+| 实物与总线未知 | 本轮板卡 PCB 修订、U5/U6 实装完整料号、R15/R16 与方向下拉实际装配、真实对端型号和协议版本、对端 A/B 命名、线缆/参考地/隔离/拓扑、端接和失效偏置均为 **UNKNOWN**。原理图可定位已有端接设计，最终端接数量、偏置、共模范围、最大线速及 DE 建立/保持、驱动释放、接收恢复时间依赖实装与对端。缺少实际器件型号及接线，无法定出最终电气参数。 |
+
+MCU 依据为 ST RM0468 Rev 3 的 §8.7.20 `RCC_D2CCIP2R`、§53.5.20 方向控制和 §53.8 的控制及状态寄存器。本轮由 ST 文档索引确认适用手册，官方 PDF 下载失败，正文使用 Rev 3 原文转录，并用固定快照内的 ST CMSIS/HAL 交叉核对。ST ES0491 Rev 9 §2.19.1 的 TC 提前勘误限 USART 的 SPI 从机模式。§2.19.2 的 RX 短毛刺风险仍适用，真实链路需要信号质量和协议校验。若将来使用 DMA，另核对 §2.5.1、§2.19.3 和目标硅修订。 [ST H723 文档索引](https://www.st.com/en/microcontrollers-microprocessors/stm32h723-733/documentation.html) · [RM0468 原文转录](https://docs.dirba.io/rm0468-stm32h723-733-725-735-730/) · [原厂参考快照索引](../../reference/README.md) · [既有 MC02 参考分析](../hardware/dmmc02_reference_analysis.md#L54)
+
+## 2. USART2、UART5 与组合边界
+
+- `RCC_D2CCIP2R[2:0]` 的 `USART234578SEL` 在 H723 CMSIS 写作 `RCC_D2CCIP2R_USART28SEL`。它同时选择 USART2/3、UART4/5/7/8 的内核源。`000` 选 D2PCLK1，USART1 则使用 `USART16910SEL` 组，默认 D2PCLK2。USART2、UART5 各有 APB1L 门控和复位位。PD4–6 与 DBUS PD2 各自持有，GPIO D 的时钟共用。固定快照 ST `stm32h723xx.h:14996–15001` 与 `stm32h7xx_hal_rcc_ex.h:367–373,647–669` 可核对组与值。 [USART2 后端](../../platform/stm32h7/firmware/stm32h7_rs485.c#L7) · [UART5 资源](../../bsp/dmmc02/rmec_uart_async.c#L6)
+- RS485 `start` 先查 `ready` 和 USART2 门控，再拒绝非零 mux。随后仅使能和复位 USART2，按 PCLK1 取 BRR。按裸机保留 HSI /1、PCLK1 64 MHz 推得 BRR 556、约 115108 bit/s，属于静态推导。H7 staged UART5 后端校验同一 mux，使用独立 BRR、IRQ 和门控。当前 Robot 仍链接 `platform/robot_serial.c` 与 `bsp/*/robot_inputs.c`，H7 旧 DBUS 的 BRR 直接按 PCLK1 计算，缺少同样的 mux 校验。RS485 或另一端口若运行间改该选择或有效 PCLK，既有 UART5 波特率可能一起改变，即使两个 USART 的 pin/IRQ/reset 各自独立。 [裸机时钟](../../platform/stm32h7/firmware/dmmc02_platform.c#L25) · [异步 H7 校验和门控](../../platform/stm32h7/firmware/stm32h7_uart_async.c#L72) · [当前 Robot 串口配置](../../platform/robot_serial.c#L117) · [Robot 链接入口](../../robots/wheeled/firmware.cmake#L16)
+- `RMEC_RS485_BENCH=ON` 链接 H7 后端、BSP、接收中间件及裸机观察工装，`RMEC_RS485_ECHO_BENCH` 默认关闭且要求前者。CMake 允许与 `RMEC_ADC_BENCH` 同选，拒绝与 H7 RTOS、CAN Bench、Robot、UART V1 诊断、BMI088 Example 同选。当前同镜像排斥表描述候选入口范围。USART2 RS485 和 USART1 V1（另用 TIM5）没有同 USART 冲突。H7 Robot 裁判和 V1 共占 USART1，已有强制拒绝。Board C 正式 Robot 使用 USART3 DBUS 与 USART6 裁判，USART6 诊断存在同实例风险，基线已设 Robot/诊断组合拒绝，也无内建 RS485 端口。H7 未来 USART2 与 UART5 合装有条件成立，前提是组时钟稳定、资源单一归属及 RX/控制时序通过，当前组合为 **NOT TESTED**。 [H7 构建选项](../../platform/stm32h7/firmware/CMakeLists.txt#L10) · [既有互斥](../../platform/stm32h7/firmware/CMakeLists.txt#L251) · [Board C 互斥](../../platform/stm32f407/firmware/CMakeLists.txt#L24) · [能力矩阵](capability-matrix.md#L16)
+- 存在两处方向反向依赖。RS485 的 H7 Platform 直接引用板卡导出的函数表和 `dmmc02_rs485_pins`。两板 Robot 的 BSP 反向包含上层 `robot_ports.h`，将时间、旧串口启动/读取和 `rmec_robot_can` 合并导出。正式 Robot task 先启动串口输入再启动 CAN，默认 CAN monitor。独立 CAN Bench 与 Robot 在固件入口择一，旧 `can_bench.c` 仍有 `RMEC_WHEELED_ROBOT` 条件下的 DBUS/裁判读取和旧启动调用，当前构建路径不激活这些支路。接管集成 `dmmc02-robot-{debug,release}-nm.txt` 显示强 UART5/USART1、弱 USART2/3 及 `rmec_platform_robot_serial_start`，RS485 未进入 Robot。UART V1 独立诊断和 CAN 端口之间未发现直接调用依赖。建议由 BSP 组装物理绑定，Robot 组合层选择设备，保留已工作的独立台架入口。 [RS485 反向调用](../../platform/stm32h7/firmware/stm32h7_rs485.c#L1) · [MC02 Robot BSP](../../bsp/dmmc02/robot_inputs.c#L1) · [Board C Robot BSP](../../bsp/board_c/robot_inputs.c#L1) · [Robot task](../../application/chassis/robot_task.c#L29) · [H7 镜像择一](../../platform/stm32h7/firmware/CMakeLists.txt#L80) · [CAN 台架旧条件消费者](../../application/can_bench/can_bench.c#L85)
+
+## 3. 当前行为与失败模式
+
+| 路径 | 基线可观察语义与缺口 |
+| --- | --- |
+| 启动与方向 | `rmec_rs485_port_t` 是无 HAL 句柄的四操作函数表，通过 `bsp/dmmc02/rmec_rs485.h:4` 得到固定 `dmmc02_rs485`。只有一个前台或任务拥有者。`start(false)` 保持 PD4 推挽低、PD5 输入、PD6 AF7，发送返回 `NOT_SUPPORTED`。`start(true)` 写 `DEM=1`、`DEP=0`、`DEAT=DEDT=0`，开启 MCU TE/RE 并把 PD4/5/6 切 AF7。硬件自动驱动 PD4，外接 `/RE` 随 DE 联动。活动中再 `start` 返回 `BUSY`，没有在线改方向模式入口。代码先配置 USART，再由 BSP 写低 GPIO 锁存并切 AF，也没有等待 TEACK/REACK 或验证方向切换。上电、复位、切 AF 和故障退出是否始终释放总线须测。 [端口](../../components/rs485/rmec_rs485_port.h#L9) · [板级 GPIO](../../bsp/dmmc02/dmmc02_rs485.c#L4) · [启动](../../platform/stm32h7/firmware/stm32h7_rs485.c#L7) |
+| RX、溢出与断流 | FIFO 关闭，轮询 `ISR`/`RDR`，无该端口 IRQ/DMA、软件环、时间戳或 IDLE 事件。`receive` 先处理 ORE/FE/NE/PE，读 RDR 丢掉候选字节，写 ICR 清四种错误，统一返回 `HARDWARE`，端口继续运行。正常读一字节，空返回 `BUSY`，停止后返回 `NOT_INITIALIZED`。ORE 表示硬件来不及取数，丢失数量不可由现 API 确认。无错误连续 115200 8N1 每字符约 86.8 µs，调用间隔和阻塞任务须按此量级核算。`rmec_rs485_rx_poll` 最多处理 `budget` 个字节，空与耗尽预算都为 `OK`，其他接收错误在返回前同步调用 `on_gap`。回调须清半帧并避免重入端口。空、总线静默、发送方向窗口及跨 `stop/start` 没有自动向解析器发布边界。若将来加入缓冲，需定义满环丢弃、GAP 顺序、代次及已知/未知丢失的统计。 [轮询与清错](../../platform/stm32h7/firmware/stm32h7_rs485.c#L32) · [中间件](../../middleware/rmec_rs485_rx.c#L3) · [回调约束](../../middleware/rmec_rs485_rx.h#L12) |
+| TX 供数与线尾 | 合法长度 1–256 字节，同步借用调用者缓冲。每字节等 `TXE_TXFNF` 后写 TDR，然后单独等 USART `TC`。按 RM0468，最后的数据从移位寄存器完成后才有相应 TC，写 TDR 或写 `TCCF` 可清旧 TC。本轮代码利用 TDR 写入清标志的硬件行为。TDR/FIFO 可供数与 DMA 完成只表示供数阶段。线尾 TC、PD4 撤销、收发器 A/B 达到高阻、接收器可捕获对端首字节、对端确认分别需要对应证据。DEAT/DEDT 为 0 表示 MCU 未加可编程保护窗，外部延迟仍在。若前台/IRQ 抢占造成供数期间 TX 完全排空，还需验证帧中 DE 是否提前撤销、帧间隙是否破坏协议。 [发送实现](../../platform/stm32h7/firmware/stm32h7_rs485.c#L47) |
+| 超时与发送前缀 | 所有等待共享发送起点的 30 ms HAL Tick 窗口，每次等待另限 100000 次循环。周期上限、实际等待时长和被抢占后的反应时长不同。256 字节在标称线速需要约 22.2 ms，尚未计软件间隙。TXE 等待超时可能发生在首字节前或任意已装载前缀之后，TC 等待超时已写全部 TDR，最后一个字节可能在移位中，也可能错过完成观测。两类都立即 `stop` 并只返回 `TIMEOUT`，强制换 GPIO 可能切断在线字节。现 API 无装载字节数、已确认移出线尾的完整前缀、中止原因和释放确认。上层不得因 `TIMEOUT` 假定对端没有收到或执行，也不能直接从任意偏移续传。 [等待和超时](../../platform/stm32h7/firmware/stm32h7_rs485.c#L47) |
+| Stop、释放与重新启动 | 公共表没有独立 `deinit`。`stop` 在未 ready 时无动作，否则让 PD4 输出低，PD5/PD6 改为输入，清 CR1、关闭 USART2 门控，清 ready。GPIOD 时钟保持开启，`tx_enabled` 保留到下次 `start` 覆写。此路径不等 TC/TEACK/REACK，不交付 pending RX，也没有释放确认。超时后调用 `receive/send`（参数合法时）返回 `NOT_INITIALIZED`。已有调用者可显式重新 `start`，重新配置与复位 USART2，须由上层清旧解析状态及未决事务。返回 `BUSY` 的门控检查只能发现当时已启用的实例，检查与配置之间没有跨驱动 claim 或并发保护。 [停止与重启](../../platform/stm32h7/firmware/stm32h7_rs485.c#L7) · [引脚退回](../../bsp/dmmc02/dmmc02_rs485.c#L4) |
+| 工装限制 | 裸机主循环持续 poll，20 ms 只用来控制按键采样，工装每轮消费最多 32 字节。只收版记录字节、断流、末字节和错误。Echo 版显式开启 TX，识别 `A5 5A 52 seq` 后发送 `A5 5A 72 seq`，只有一个待应答槽。它假设一问一答和等待应答，密集输入可丢后续待应答，RX GAP 会清半帧和待应答。TX 超时后工装停轮询，等待外部重新启动流程，未实现自动恢复。 [裸机循环](../../platform/stm32h7/firmware/main.c#L58) · [工装状态与发送](../../tests/hardware/dmmc02_rs485_observe.c#L20) · [操作说明](../modules/adc_rs485.md#L24) |
+
+## 4. 联合审查的稳定规则
+
+1. **按物理实例独占。** BSP 提供静态资源描述与实例上下文，标识 MCU、物理 USART、引脚、门控、复位、内核组、IRQ 和已用 DMA。UART/RS485 即使申请不同方向也需对同一个 USART 互斥，靠同一资源身份或镜像组合防线，避免跨接口各自声明独占。现异步 UART 的 claim 绑定在 staged 实例，RS485 为 `ready/tx_enabled` 静态单例，V1 和 Robot 老入口还有各自规则。GPIO/IRQ/RCC 共享要有显式所有者，失败领取应在改变引脚或时钟前返回。第一路保留 USART2。批准 P5 前应能实例化第二组独立状态、回调上下文、队列/结果和诊断，并验证两路互不复位、互不清标志、互不占用 DE。 [UART 所有权合同](../../components/uart/rmec_uart_async.h#L89) · [MC02 staged claim](../../bsp/dmmc02/rmec_uart_async.c#L46)
+2. **共享时钟由板级组合协调。** 单实例可以读验组配置并管理自己的门控、复位、引脚与中断。组源/有效频率由板级时钟策略统一保持。活跃实例存在时应拒绝改源或按经批准的方案整体停机、重算并重新启动。USART2 释放要保全 UART5/USART3 和 GPIO D 的其他拥有者。首版沿用 D2PCLK1，先审查旧入口和 staged 入口实际启用关系，再评价合装。
+3. **共享生命周期和异步服务规则。** 单一任务或前台拥有者串行执行生命周期与请求，IRQ/DMA 只服务各自实例并保持工作有界。借用 RA-03a 的资源领取、启动新流、终止、确认中断/DMA 静默后释放及失败保留 claim 的原则。正常停止按实证完成或取消待处理发送，强制终止要产生唯一失败结果。清 pending、隔离硬件、发布流断点及丢失诊断后才可交给下一所有者。恢复应显式，并使旧数据、旧结果和旧 arm 状态无法误恢复控制。继续保留现有 V1 同步返回与部分进度约定，V1 的 `deinit` 在尾部未完成时可 `BUSY`。未来择 IRQ 或 DMA 须按实测吞吐、抢占、静态空间和最坏服务间隔审批，DMA 还需独立审计 request、stream、IRQ、Cache 和停止确认。 [UART V1 合同](../../components/uart/rmec_uart.h#L49) · [H7 RX 释放](../../platform/stm32h7/firmware/stm32h7_uart_async.c#L154)
+4. **RS485 独立定义方向和恢复。** 显式 TX opt-in，默认 DE 低，驱动端释放总线并保持接收。区分 获准发送、装载 TDR、已移出最后停止位、DE 撤销、实际线路释放、反转到 RX 后可用窗口及对端事务结果。正常取消可评估停止供数后等当前已装载前缀的 TC，超过有界期限走故障隔离。记录装载量、已能证明的完整线侧前缀和未知尾部，强制终止后应优先释放总线，并保留足够信息供协议恢复。观测 PD4 和 A/B 捕捉复位/切 AF 瞬态、数据或时钟卡滞、IRQ 饥饿、超时/重启和对端立即应答。固件失去执行能力时 DE 能否受控、最迟释放时间、复位外部下拉是否足够，以及命令丢失或重复时的系统停输出策略，均需板级和设备层共同确认。
+5. **设备协议及多点总线单独审批。** 对端型号确定后再定义主从或访问控制、地址/广播、静默检测、帧界/CRC、响应窗口、重复抑制或幂等、前缀后重新同步、超时与重试。当前对端策略为 **UNKNOWN**。若无法证明可重试条件，故障后默认禁止隐式重发。CAN 的仲裁、线级 ACK、控制器 frame filter、错误计数及 bus-off 恢复由 CAN 专项定义。RS485 端口仅传输字节，应用 ACK/地址选择和碰撞/节点状态由上层协议决定。两者可共享资源领取、任务/时间预算和安全诊断的原则。 [现行 CAN 端口](../../components/can/rmec_can.h#L15) · [H7 CAN 模式与过滤](../../platform/stm32h7/firmware/stm32h7_can.c#L8)
+
+## 5. 证据范围与待验收项
+
+| 层次 | 证据及可支持的结论 |
+| --- | --- |
+| Host 替身 · **PASS** | 复用基线 `H:/rm27/RM-EC/out/takeover-20261129/ra03-integration/out/integration-evidence/host-ctest.log:158–161` 的两项结果，把对应既有可执行文件复制到系统临时目录并重新运行。`rmec_peripheral_test.exe` 和 `rmec_rs485_echo_test.exe` 均退出 0。前者覆盖 mux 拒绝、RX-only、单字节 RX、ORE/ICR、预算/断流、手工 stop 后重启及单字节发送；假寄存器的成功路径预置了 TXE/TC，超时路径 ISR 全零。后者验证工装帧头重同步、GAP 清半帧、应答与模拟超时退出。替身缺少真实 GPIO、移位寄存器/TC 演化、阶段性超时、已发前缀、超时后重启及 RCC 共组并存测试。 [寄存器替身](../../tests/unit/rmec_peripheral_test.c#L69) · [替身定义](../../tests/unit/rs485_mock/stm32h7xx_hal.h#L9) · [Echo 替身](../../tests/unit/rmec_rs485_echo_test.c#L56) |
+| ARM 构建 · **历史 PASS** | `H:/rm27/RM-EC/out/dual-board-20261128/arm-results.txt:13–16` 的 `rs485-{observe,echo}-{debug,release}` 四套退出均为 0。查看各自 `.log`、`CMakeCache.txt` 和 `*-image.json`，重算四份历史 HEX 的 SHA-256 并与记录一致，四套均列 Sector 0。该历史目录的 `git-head.txt` 为 `31da83748c49fa4c6b9d5dd4aac3f0ee9e6c6274`，并有当时含未提交改动的工作区状态归档。另核查 `dec3f19` 到 `30b03aa` 的 RS485 模块和对应测试源无差异。本轮基线 RS485 候选 ARM **NOT TESTED（未重建）**，历史镜像只用于构建证据。 [历史验证记录](execution-log.md#L33) |
+| 外部真实总线 · **NOT TESTED** | 使用已识别的独立受控 RS485 对端验证 RX-only、TX opt-in、序号应答、连续/突发、坏字节及断开/恢复。先记录板修订、物料、实际端接、极性、拓扑和仪器。工装帧只验收该实验链路。 |
+| 板端方向波形 · **NOT TESTED** | 同时采 PD4、TX/RX 和差分 A/B，按可关联的时标记录 DE 建立、最后停止位、撤销、总线释放及首字节恢复。覆盖相邻发送、收发反转、空闲/复位/切 AF、TXE 和 TC 两类超时、部分前缀、stop 和显式 restart。判据和重复次数依收发器与协议窗口审批。 |
+| 真实设备协议 · **NOT TESTED** | 使用批准的型号、版本和实际拓扑验证完整事务、最短响应、CRC/顺序、坏帧、重复/中断后的恢复及设备安全状态。型号与协议是当前 **UNKNOWN**，现场取证仍依赖 RA-02 写入门禁。 [现场验收流程](../development/dual-board-validation.md#L45) · [Flash 门禁](../../.agents/skills/rmec-flash-readback/SKILL.md) |
+
+## 6. 主控与 UART/CAN 专项联合批准项
+
+1. 确认 UART 公共边界先批准物理 USART 独占、组时钟不变、启动/停止/释放的可观察保证及旧入口互斥。明确 H7 USART2 与 UART5 的组合验证归属，并确认保留两板 V1 诊断和正式 Robot 的现有配置拒绝。
+2. 确认 RS485 首期只覆盖 P4/USART2 及需支持的模式。明确正常停、取消、故障强制释放和重新启动的验收标准，特别是线尾 TC、方向反转、前缀不确定性、可见诊断及默认禁止隐式重发。USART3、DMA 与 RTOS/正式 Robot 合装分别按实际需求审核。
+3. 确认由哪一个已识别的真实设备、PCB 修订、RS485 收发器和拓扑提供电气与协议输入。批准独立工装、板端两方向波形和真实设备三个证据项目，按 RA-02 放行后执行。将端接、偏置、波特率、时序裕量和重试规则留给该设备及总线配置。
+4. 确认 RA-04a 与 RA-04b 共用资源生命周期、构建冲突和诊断规则的审查范围。由 CAN 专项独立批准 ACK、frame filter、bus-off 处置和恢复，由 RS485 专项批准方向和对端事务。Robot 装配移除 BSP 对 L6 的依赖及旧 CAN 台架条件支路的处置归属另行决定。
