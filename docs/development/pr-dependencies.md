@@ -1,5 +1,18 @@
 # RM-EC PR 依赖与合并顺序
 
+## 2026-12-10 实时依赖与集成核验
+
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`e528724e870afb0ba7725442c4c767b4dc7c929b`，已确认 `develop` 包含 `main`。PR #127 的 merge commit 为 `e528724e870afb0ba7725442c4c767b4dc7c929b`，合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48370129812) 成功。Issue #13–#18 均保持 OPEN。
+
+| 开放 PR | 远端 base / head SHA | 状态与准确 head Actions | 依赖和集成判定 |
+|---|---|---|---|
+| [#3 MC02 Flash 离线证据](https://github.com/StKooofw/RM-EC/pull/3) | `develop` `e528724e870afb0ba7725442c4c767b4dc7c929b` / `codex/ra-02-flash-offline` `965255fd1853d9d69ba136159526e4f98423a31c` | OPEN；push [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297508931)，PR [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46297514411) | Head 尚未进入 develop。合并前需逐项复核文档中的 Flash 门禁与现行 Issue #18 一致，不能把离线证据当作本次写入准入。 |
+| [#5 双板 Classic CAN](https://github.com/StKooofw/RM-EC/pull/5) | `codex/ra-04-shared-contract` `bb52238eb13ce37431548afe45b84869cf0d4640` / `codex/ra-04c-can-impl` `27b705ab4902544fb8e9d290ac9f90e89edd97c4` | OPEN 草稿；push [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46265854411)，PR [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46265858914) | Head 是 develop 的祖先，CAN 实现已通过 #7 集成。不得再次集成该提交。 |
+| [#6 MC02 P4 异步 RS485](https://github.com/StKooofw/RM-EC/pull/6) | `codex/ra-04-shared-contract` `bb52238eb13ce37431548afe45b84869cf0d4640` / `codex/ra-04d-rs485-impl` `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | OPEN 草稿；push [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46246547511)，PR [10/10](https://github.com/StKooofw/RM-EC/actions/runs/46247252321) | Head 是 develop 的祖先，RS485 实现已通过 #7 集成。不得再次集成该提交。 |
+| [#12 Board C 启动修复](https://github.com/StKooofw/RM-EC/pull/12) | `feature/ra03-uart-review` `bba661eea44aa6f323978b8acbb22388fee5850a` / `feature/board-c-uart-startup-fix` `ec3eb0fddecf99d550c210ebc7e44682d95e3767` | OPEN；push [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46261749917)，PR [9/9](https://github.com/StKooofw/RM-EC/actions/runs/46261780772) | Full head 未进入 develop。PR #12 的 `board_c_rtos.c` 修改 patch-id `2e697dcb199973f1efb8c2e58b15d46f68cd1e97` 与 develop 中 `bff55f266d667ef0de7186d5ce7bef736db060c8` 相同，修复已随 PR #4 集成。 |
+| [#115 双板 starter 系统组合验证](https://github.com/StKooofw/RM-EC/pull/115) | `codex/reviewed-system-reconciliation` `af9a1a8865502213d2166c4a90016b3801db9ad3` / `codex/starter-system-combination` `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` | OPEN 草稿；push [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48070833837)，PR [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48070849927) | Head 未进入 develop，base 是较早的系统组合分支。将其作为验证证据入口保留，任何集成前都要对最新 develop 重查三点差异、重复提交和新增功能。 |
+
+PR #127 已关闭并合入。Head `38ad2502f52ea05c678c56f7d5a70f892641d30d` 的 push/PR Actions 分别为 41/41，merge SHA `e528724e870afb0ba7725442c4c767b4dc7c929b` 的目标 Actions 为 41/41。r5 包内容哈希核对通过，但现场运行仍 NOT TESTED；PR/CI 不提升硬件验收状态。
 ## 2026-12-09 集成核验
 
 本次核验基线为 `develop` `2d360dd19fd98d371acb6bc2faec68b0dc9eb592`（[Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48144642588)），发布分支为 `main` `93ec76f6d7b449d34475d98623d6636725d0ed80`。`develop` 包含 `main`。#68 和 #70 分别合入 `a0de94444f8db9d3c351f69d35dc96ab2a13f899` 和 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592`。上轮 #69 → #73 → #74 → #104、BMI088、源码包及底盘隔离依赖均已按序集成。现场验收仍按对应项登记。
