@@ -6,6 +6,8 @@ PR [#121](https://github.com/StKooofw/RM-EC/pull/121) 合入 `develop` 的 merge
 
 PR [#122](https://github.com/StKooofw/RM-EC/pull/122) 登记了 Topic/Daemon 双任务参考应用的 H 盘现场包，固件源码固定提交 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`。`TOPIC-DAEMON-FIELD.zip` 含 67 个归档成员，其中 66 个文件列入 SHA 索引，索引完整核验通过，ZIP SHA-256 为 `33ff1d64d18a1628e2ed4ec84ea4293c777253e0a73069e9063b006876532ebf`。包内四份双板 Debug/Release 候选与先前现场验证的外置应用 HEX 逐字节一致，另含完整扇区离线预检工具、当次 MC02 写入条件、运行判据和逐试次回执。四项板端运行仍 **NOT TESTED**；MC02 两项当前试次准入未完成，状态 **BLOCKED**；Board C 两项可独立执行，状态 **NOT TESTED**。
 
+PR #123 更新现场包 r2，固件 SHA 不变。它同步当前集成 SHA `713a5253d83a687afa98f6c6633946bcc05b3445`，并明确 MC02 当前两项必须按 Issue #18 重新完成逐次准入。r2 包 SHA-256 `aad0b3a42d885fbe9454e647d06ea342a13da33e58036fd7d3c6bb832836a48e`。初始包保留以便追溯，现场执行使用 r2。
+
 ## 2026-12-09 `develop` 4ed1fa9 源码包独立复建
 
 远端 `develop` 固定提交 `4ed1fa9ac9894456896ee5e0d8f532c8be68a81d`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。按固定提交打包源码 529 项，包 SHA-256 `97e19a482c685dc307a51efb149af947118f7c942f2c116574e14b60555edf91`，提交绑定、文件集合和摘要校验通过。复建在 H 盘空目录完成，Host CTest 183/183，标准双板 ARM 10/10，30 份 ELF/MAP/HEX 产物均生成并单独记录 SHA-256。固定 SHA 的 GitHub Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48256698895) 成功。复建包、CTest 原始日志、产物哈希表和摘要位于 H 盘仓库 `out/team/rebuild-4ed1fa9/`。
