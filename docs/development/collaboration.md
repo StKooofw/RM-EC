@@ -12,7 +12,7 @@
 ## 从任务到合并
 
 1. 总控按[任务模板](work-package-template.md)确定基线 SHA、允许/禁止的文件、接口、依赖、验收及 PR 目标。执行者核对真实仓库、工作树、分支、现有改动和远端后开始。
-2. 按范围执行格式检查、Host CTest、相关 ARM 构建和适用实板验证。报告注明运行条件、证据及未覆盖项。MC02 破坏性 Flash 操作按 Issue #18 的现行 Horco 准入和 [Flash 专用技能](../../.agents/skills/rmec-flash-readback/SKILL.md) 执行。
+2. 按范围执行格式检查、Host CTest、相关 ARM 构建和适用实板验证。报告注明运行条件、证据及未覆盖项。MC02 Flash 操作按项目 Horco 主用流程和 [Flash 专用技能](../../.agents/skills/rmec-flash-readback/SKILL.md) 执行。Issue #18 已关闭，不再作为开发或实板验收的长期阻塞。
 3. 审查完整 diff 和 `git diff --check`。提交逻辑改动，普通推送独立分支。用 `git ls-remote` 核对远端完整 SHA。按 [CONTRIBUTING.md](../../CONTRIBUTING.md) 创建或更新 PR，关联对应事项，保留既有分支规范。禁止 force push、重写远端历史、覆盖其他分支和直接将未审改动推到 `main`。
 4. 在 GitHub Actions 中按 PR、分支和完整 SHA 核对实际结论并提供链接。独立审查者评估实际 diff、接口、回归和风险。总控从远端读取提交，确认祖先、变更边界及 CI 后做组合验证。
 5. 常规开发以 `develop` 为合并目标。存在未合并的依赖时，草稿采用实际依赖分支作为审阅基线，保留聚焦的 PR diff。依赖进入目标分支后核对祖先、变更差集和 CI，再变更下游 PR 目标。合并按 [CONTRIBUTING.md](../../CONTRIBUTING.md#提交与-pr) 的评审范围和发布约定执行。
@@ -33,7 +33,7 @@
 - 测试包由 Codex 撰写并检查技术步骤。用户负责现场接线、实际烧录、仪器操作和执行测试，不承担测试设计或底层故障分析。批次按板卡和共用接线安排，尽量减少接线切换，并在[集中硬件验收](HARDWARE_ACCEPTANCE.md)标出现场所需设备。
 - 现场记录至少保留候选源码 SHA、ELF/HEX SHA-256、目标身份、接线与供电、操作参数、逐项结果、仪器原始文件及其 SHA-256、恢复或回退结果。提交现场数据后，由 Codex 归档并分析，由独立审查者复核验收结论。
 - 软件测试通过但尚无现场数据的状态必须写为 `HARDWARE VERIFICATION PENDING` 或 `NOT TESTED`。Host、ARM、静态检查和 CI 均不能替代硬件验收。
-- 常规现场操作沿用用户已授予的授权，不重复请求一般性烧录、复位或测试授权。MC02 的破坏性 Flash 操作按 Issue #18 的 Horco 单工具路径准入，须核对目标身份、实测供电、执行器隔离、完整备份及可验证恢复件。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+- 常规现场操作沿用用户已授予的授权，不重复请求一般性烧录、复位或测试授权。MC02 每次 Flash 操作核对目标身份、供电、执行器隔离、完整涉写扇区备份、恢复件、写后 Verify 与独立整扇区读回。Issue #18 已关闭，Horco 为默认工具，额外独立探针不是常规前置条件。 [Issue #18 关闭记录](https://github.com/StKooofw/RM-EC/issues/18)
 
 ## 交付证据
 

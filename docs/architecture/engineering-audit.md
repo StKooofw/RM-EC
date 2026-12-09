@@ -1,5 +1,7 @@
 # 首版 A 工程候选 · 21 章验收对照
 
+状态更新 · 2026-12-10。Issue #18 已关闭。本文更早的 MC02 Flash 门禁表述属于历史快照，不再限制当前 MC02 候选部署。最新实板结果见[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
+
 |章|已有与本轮实证|后续软件工作或现场条件|
 |---|---|---|
 |1 设计|固定官方板级参考与跃鹿许可，沿用组件报告|发布标签与维护权由团队确认|
@@ -24,7 +26,7 @@
 |20 顺序|本批完成部分独立工程化工具|完整车型和性能分析随实际需求|
 |21 技术选型|C11、FreeRTOS、xPack、MSVC、CMake/Ninja 与调试入口有记录|静态分析、DSP 和升级策略按消费者评估|
 
-历史板端证据见 `out/release-a-diagnostics/report.md`、`out/release-a-closeout/report.md` 和 `out/mi-fix/report.md`。本轮运行 Host 与离线工具，MC02 保持写入门禁。
+历史板端证据见 `out/release-a-diagnostics/report.md`、`out/release-a-closeout/report.md` 和 `out/mi-fix/report.md`。这些旧记录的 MC02 写入门禁状态已于 2026-12-10 由 Issue #18 关闭取代。当前候选和实测按最新台账追踪。
 
 本轮模块可检索目录见 [成熟度](../modules/maturity.md)。正式机器人已接入 SWD 内存诊断，常规 RTOS 已接入逐任务 CPU 数据。
 

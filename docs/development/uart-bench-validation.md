@@ -1,5 +1,7 @@
 # 双板 UART V1 兼容与 RX 候选复验
 
+Issue #18 已关闭，不再限制 DM-MC02 UART 候选部署。当前 UART 线侧验收仍需真实 DBUS／裁判对端、已核实的线序和采样证据；此前条目中的“写入 BLOCKED”是对应日期的历史状态。
+
 2026-11-29（北京时间）。工作分支 `feature/uart-bench-validation` 最初从 PR #4 的 `d8f7280660deb25b2c680451983eaef3fb3779d8` 派生，复验后已将获总控独立审查通过的 PR #4 head `a7868be15445f6dd005ab31dd7bd6ad750f66db3` 普通合入本主题分支。当前工作包覆盖 UART 诊断构建与验收，关联 [#2 协作整改](https://github.com/StKooofw/RM-EC/issues/2)、[#4 UART 软件审阅](https://github.com/StKooofw/RM-EC/pull/4)和[#14 双板实板验收](https://github.com/StKooofw/RM-EC/issues/14)。
 
 ## V1 兼容构建
@@ -59,12 +61,12 @@ DBUS 逐帧对账使用单帧回放。先发对齐帧，让诊断消费其 IDLE 
 
 ## 现场状态与交接
 
-现场本轮确认没有新增设备或接线证据。真实对端、可验证的 UART 线序及电平、共地与供电、采样链路和执行器隔离仍缺证据。Board C 准备窗口已释放给总控。Board C 最新完整备份和心跳沿用 RA-03g 原始只读归档，候选部署前需要按 RA-03g 更新写前读回及恢复预期。DM-MC02 新镜像写入继续受 #18 门禁约束。 [Board C 备份和恢复](ra03g-uart-hardware.md#board-c-候选与恢复准备) · [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+截至该次现场准备复核，真实对端、可验证的 UART 线序及电平、共地与供电、采样链路和执行器隔离仍缺证据。Board C 准备窗口已释放给总控。Board C 最新完整备份和心跳沿用 RA-03g 原始只读归档，候选部署前需要按 RA-03g 更新写前读回及恢复预期。MC02 烧录现按正常流程进行，Issue #18 已关闭。 [Board C 备份和恢复](ra03g-uart-hardware.md#board-c-候选与恢复准备) · [Issue #18 关闭记录](https://github.com/StKooofw/RM-EC/issues/18)
 
 Host 与 V1 原始构建、冲突和符号输出位于忽略目录 `out/uart-bench-validation/`。RX 候选的 `*-rx-layout.log`、`*-nm.log`、`*-flash.json`、`*-sha256.csv` 和构建日志位于 `out/uart-bench-rx-checked/`。
 
 ### 2026-11-30 现场准备复核
 
-截至 2026-11-30（北京时间），Windows PnP 在相关设备中仍只枚举到原有 ST-LINK 与 Horco 的 COM5。本轮没有现场接触记录，双板 UART 线侧均为 **NOT TESTED**。探针到目标板的接线、板卡供电及共地、执行器隔离、真实 DBUS／裁判对端和采样链路均待现场核实。Board C 准备窗口已交还总控。DM-MC02 新镜像写入继续受 #18 门禁约束，状态为 **BLOCKED**。 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)
+截至 2026-11-30（北京时间），Windows PnP 在相关设备中仍只枚举到原有 ST-LINK 与 Horco 的 COM5。本轮没有现场接触记录，双板 UART 线侧均为 **NOT TESTED**。探针到目标板的接线、板卡供电及共地、执行器隔离、真实 DBUS／裁判对端和采样链路均待现场核实。Board C 准备窗口已交还总控。该历史记录中的 DM-MC02 写入 **BLOCKED** 状态已由 2026-12-10 Issue #18 关闭及后续 MC02 实板试次取代；UART 线侧仍 **NOT TESTED**。 [Issue #18 关闭记录](https://github.com/StKooofw/RM-EC/issues/18)
 
 Board C Sector 0／1 各两份历史完整读回及恢复副本均与可信归档逐字节一致。当前组合候选覆盖两个扇区，整扇区写后预期已由候选 HEX 离线生成。以上均为归档及离线复核资料。任何新写入前，按 RA-03g 流程核实当前目标及覆盖范围，在两个独立会话中完整读回所涉扇区，核对备份和恢复预期。 [Board C 备份和恢复](ra03g-uart-hardware.md#board-c-候选与恢复准备)

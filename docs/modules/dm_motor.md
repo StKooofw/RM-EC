@@ -25,4 +25,4 @@ cmake --build --preset dmmc02-dm-listen-debug
 
 双板现场包 `RM-EC-dm-listen-aa99996.zip` 固定组合源码 `aa9999676ee77444315017016161339855e608a8`。包内包含两板 Debug 和 Release 的 ELF、MAP、HEX，两份与标准 Release 载荷一致的调试 ELF，以及逐镜像的扇区范围和 `FIELD.md`。归档 SHA-256 为 `44b5e4eeec76d5321beac96b706c22ad87f9144b2286df27897195e523062234`，证据批次名为 `dm-listen-aa99996`。
 
-六套 ARM 构建和达妙、DJI 及通用监督的九项 Host 专项均通过。四份标准固件的反汇编记录了监听任务调用协议解析与通用监督的路径。双板实际对端、失联、溢出和恢复仍为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入按 Issue #18 的供电与执行器隔离准入执行。 [组合候选 CI](https://github.com/StKooofw/RM-EC/actions/runs/47288526052)
+六套 ARM 构建和达妙、DJI 及通用监督的九项 Host 专项均通过。四份标准固件的反汇编记录了监听任务调用协议解析与通用监督的路径。双板实际对端、失联、溢出和恢复仍为 **HARDWARE VERIFICATION PENDING**。Issue #18 已关闭，MC02 新候选按正常 Horco Flash 操作流程核对供电、隔离、写入范围和恢复材料。 [组合候选 CI](https://github.com/StKooofw/RM-EC/actions/runs/47288526052)

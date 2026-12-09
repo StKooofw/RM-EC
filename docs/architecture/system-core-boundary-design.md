@@ -89,7 +89,7 @@ flowchart LR
 | 启动 Host | 回归 Core 一次性 Platform/Board 初始化、`READY` 时仅一次创建及 `RUNNING` 前禁止启动端口。用板端启动替身验证任务顺序、失败时不启动调度器、普通镜像跳过应用创建、两板与 CAN bench 选择正确。复用 #12 的 Robot 首次派发 TIM7 与普通 RTOS 对照，并覆盖 H7 的 Bootstrap 上下文及 HAL/RTOS 双时基。 |
 | 端口与应用 Host | 跑全部 CTest。保留双板 Robot UART 和各档裁判波特率测试。执行 V1 RS485、Echo 工装和异步 USART2 寄存器替身，验证 V1 超时回滚、V1/异步双向 claim 冲突无副作用、DE 隔离、UART5 和共享 mux 不变以及重新领取。核对默认静默和失败后的输出门控。 |
 | 双板 ARM 与 CI | 干净目录执行两板 Robot Debug/Release、普通 RTOS Debug/Release 和裸机 Debug/Release。追加 Board C 的 Sensor V1、独立裸机诊断、两板 CAN bench、H7 UART V1 与 Robot 921600，以及 MC02 RS485 RX-only/Echo Debug/Release。校验同一 USART 多所有者构建拒绝、ELF 启动和强向量、MAP 静态任务及 RAM、HEX 地址和扇区。记录 CI 的完整 SHA、事件及结果，专项组合补充独立构建日志。 |
-| 实板 | 软件构建和替身验证之外，实际双板启动、真实 UART 对端及 P4 DE/RE、电气周转和恢复为 **NOT TESTED**。MC02 写入准入由 [#18](https://github.com/StKooofw/RM-EC/issues/18) 持有，当前 **BLOCKED**。板测按主控的阶段授权和串行预约安排。 |
+| 实板 | 软件构建和替身验证之外，实际双板启动、真实 UART 对端及 P4 DE/RE、电气周转和恢复为 **NOT TESTED**。MC02 Topic/Daemon 候选已完成独立 Debug/Release 运行验证。Issue #18 已关闭，不再作为其他 MC02 候选写入的长期阻塞。板测按正常 Flash 操作流程核对目标和本次扇区。 |
 
 ### 两板 RTOS 运行时的链接门禁
 

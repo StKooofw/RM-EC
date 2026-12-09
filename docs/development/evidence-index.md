@@ -2,6 +2,8 @@
 
 源码包内可查阅模块用法和验证结论。下列 `out/` 路径相对于维护者的 RM-EC 工作区，原始日志与产物由项目归档保存。
 
+状态更新 · 2026-12-10。Issue #18 已关闭。此索引中较早的“MC02 写入 BLOCKED”仅表示当时的候选和现场状态。后续写入按正常 Horco 流程逐次核对目标、范围、备份与恢复。
+
 | 场景 | 结论 |
 |---|---|
 | BMI088 | Phase 14 两板均取得真实加速度和角速度数据 |
@@ -82,4 +84,4 @@ cmake --build out/build/dmmc02-topic-debug
 
 MC02 产物名为 `rmec_dmmc02_rtos_topic`，Board C 沿用 `rmec_board_c_rtos`。分别使用独立构建目录，且调试符号须对应正在运行的镜像。
 
-启动前登记一个静态 Topic，并创建两个订阅任务和一个发布任务。两个订阅任务各有自己的游标。发布任务连续写入 `10` 和 `11`，两名订阅者第一次读取都应取得 `11`、序号 `2`。无新消息时，80 ms 等待结束后应得到 `RMEC_TOPIC_STALE` 并保留 `11`。下一条 `29` 唤醒两者，均应取得序号 `3`。现场验收读取 `rmec_topic_board_results[0..1]`，每项应满足 `first=11`、`timeout_status=RMEC_TOPIC_STALE`、`recovered=29`、`errors=0` 和 `done=1`，并核对 `rmec_robot_diag` 中两个订阅者各有一条 timeout 和 recover。原 Board C 归档对应当时的单次初始发布。升级工装的双板实测均为 **NOT TESTED**，MC02 写入准入仍为 **BLOCKED**。
+启动前登记一个静态 Topic，并创建两个订阅任务和一个发布任务。两个订阅任务各有自己的游标。发布任务连续写入 `10` 和 `11`，两名订阅者第一次读取都应取得 `11`、序号 `2`。无新消息时，80 ms 等待结束后应得到 `RMEC_TOPIC_STALE` 并保留 `11`。下一条 `29` 唤醒两者，均应取得序号 `3`。现场验收读取 `rmec_topic_board_results[0..1]`，每项应满足 `first=11`、`timeout_status=RMEC_TOPIC_STALE`、`recovered=29`、`errors=0` 和 `done=1`，并核对 `rmec_robot_diag` 中两个订阅者各有一条 timeout 和 recover。Board C 现场试次和 MC02 `979a11d` Debug/Release 试次均已完成，具体结果见[集中硬件验收](HARDWARE_ACCEPTANCE.md)。其他通信与设备组合仍需独立验收。

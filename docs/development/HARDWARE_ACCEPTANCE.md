@@ -2,7 +2,30 @@
 
 两板及后续板卡默认使用 Horco。使用备用 ST-LINK 时记录原因。每次记录探针型号、固件、USB 序列号、目标线束和速度。 [探针选择与证据](../../tools/debug/README.md)
 
-此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。双板镜像构建及 Board C 的身份核验、备份和恢复见[双板验收流程](dual-board-validation.md)。MC02 的写入准入、备份、恢复和中止条件以 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18) 为准。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
+此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。双板镜像构建及 Board C 的身份核验、备份和恢复见[双板验收流程](dual-board-validation.md)。Issue #18 已于 2026-12-10 关闭，Horco 单工具决策作为历史记录保留；后续 MC02 写入按[双板验收流程](dual-board-validation.md)逐次核对目标、供电、隔离、范围、备份、恢复与写后验证。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
+
+本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
+
+## 2026-12-10 MC02 Topic/Daemon Debug/Release 实板试次
+
+本次源码基线为远端 `develop` `979a11dbfd4776182532ef697893c1106048e01f`。现场工作树分支 `codex/record-can-instance-979a` 的未提交差异仅为文档。软件候选为 `dmmc02-topic-debug` 和 `dmmc02-topic-release`，ARM GNU `13.3.1`。现行远端 `develop` Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) 与候选源码 SHA 一致。
+
+目标由 Horco COM5 父设备序列号 `0340448332` 和只读 SWD 识别共同确认。Horco CMSIS-DAP FW `2.1.0`，xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。只读检查得到 DPIDR `0x6ba02477`、AP IDR `0x84770001`、DBGMCU ID `0x10016483`、Flash `1024 KiB`。上一份现场记录报告 SWD VTref–GND `3.29 V`，执行器已物理断开，测量日期为 2026-12-08。本轮未重新测量电压，故以下试次保留此条件。
+
+| 配置 | ELF SHA-256 | MAP SHA-256 | HEX SHA-256 | ELF 入口 | HEX 内容与写入范围 |
+| --- | --- | --- | --- | --- | --- |
+| Debug | `ed445214c5a837c298f1029ca6259b388c58c8205c60aa66f1e6030e2452f1ba` | `12d3839316684f44227fb7a5ee85efb399ac166c1995281b9c1270c0cfb268a5` | `2c4c5029253c41e9d3ded189fa041be054c3dcddeef21f792e14ac72a9f68945` | `0x08000629` | 12,804 payload bytes in Sector 0 only, `0x08000000–0x0801FFFF` |
+| Release | `3aaf22ced12530e5b2c04618924d056a8e04b53f4460d163e0dc96be9bc3df19` | `1a613b1e4ca79e4f0f88789a7e70ac49ca051e2a1ab9019da17fb9a2cacb5c0f` | `a92d2d52f2c45f5970a9558a26dd1928d66b2897a5ee6256027cabe8836156d3` | `0x080005F9` | 15,456 payload bytes in Sector 0 only, `0x08000000–0x0801FFFF` |
+
+两种 HEX 均由 `firmware_evidence.py inspect dmmc02` 确认为只覆盖 Sector 0。Debug 写前的两次 131,072 字节读取分别为独立 OpenOCD 会话，均与可信归档 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec` 逐字节一致。Debug 整扇区候选 SHA-256 为 `1fb1f741bc04956476edef7f14e7562ea60df5e29c3f77e127bbd08d67c5c26f`，恢复镜像 SHA-256 为 `5e141bdeb51c463b441a63bec420aef7aa444d4b4328ea4498e1ef57d166f0ec`。仅擦除 bank 0 Sector 0，工具写入后 `verify_image` 覆盖 12,804 字节并通过。另一只读会话完整读取 131,072 字节，SHA-256 与候选整扇区预期匹配，无逐字节差异。
+
+Debug 复位运行 1,000 ms 后读取两个消费者的真实结果结构。两路均依序记录首值 `11`、恢复值 `29`、过期结果 `RMEC_TOPIC_STALE`（枚举值 3）、错误数 0、完成标志 1。两路超时采样为 110 ms，恢复采样为 190 ms。FreeRTOS tick 读数为 1,131。
+
+Release 写前另开两次会话读取 Debug 当前 Sector 0，均与 Debug 候选整扇区逐字节一致。Release 整扇区候选 SHA-256 为 `65625e68a2757c3e1afb51cfe025bf9cfdc650011746d82b9af28de29eae481c`，其恢复镜像是已通过实测的 Debug 候选，SHA-256 为 `1fb1f741bc04956476edef7f14e7562ea60df5e29c3f77e127bbd08d67c5c26f`。仅擦除 bank 0 Sector 0，工具写入及 `verify_image` 覆盖 15,456 字节并通过。随后另一只读会话完整读取 131,072 字节，与 Release 预期逐字节一致。
+
+Release 复位运行 1,000 ms 后，两路消费者同样记录 `11` → `STALE` → `29`，错误数 0、完成标志 1，FreeRTOS tick 为 1,148。**Debug 和 Release Topic/Daemon 现场子测试均 PASS WITH CONDITIONS**。条件为电压值沿用两日前的实测记录，未于本次试次重测。
+
+本试次证明 MC02 System Core/RTOS 应用入口启动、Topic 通知、过期判定及恢复路径在所测候选上运行。它没有验证真实 UART/CAN/RS485 对端、电机、BMI088、SPI DMA、I2C、ADC/PWM 或完整 Robot 输入输出。Release 镜像在本次试次后保留运行。日志、读取原始文件、候选与恢复整扇区和构建产物位于 H 盘工作树 `out/team/mc02-topic-develop-979a11db-20261210/`。Issue #18 已关闭，不再构成其他 MC02 候选的长期写入阻塞。
 
 
 
@@ -14,7 +37,17 @@
 
 两种固件均以 16 次 GDB 样本观察到 `ONLINE`/`OFFLINE` 周期、任务 tick 前进，以及 samples/timeouts/recoveries 递增。Debug 结果 **PASS WITH CONDITIONS**，其 GDB 采样期间出现一次 CMSIS-DAP `expected 2, got 54`，OpenOCD 重新检查后继续采样，未观察到重启或 Flash 差异。Release 结果 **PASS WITH CONDITIONS**，首次 GDB 连接因本机服务未启动而超时；板卡随后恢复并读回确认，第二次独立完整试次完成采样与恢复。两项保留条件是本轮没有数值供电记录。原始回执、写前双读、工具 Verify、写后读回、GDB 样本和恢复材料见 r2 包的 `trials/`、`evidence/BOARD-C-FIELD-RESULT.json` 和 `tests/hardware/TRIAL-RECEIPT.csv`。
 
-该现场试次只验证 Board C 上的双任务 Topic/Daemon 参考应用调度、通知、新鲜度超时和恢复。UART、CAN、RS485、传感器、PWM、整车输入输出和执行器行为仍须独立验收。DM-MC02 Debug/Release **NOT TESTED / BLOCKED**，本批未对其写入，Issue #18 仍按逐次准入执行。
+该现场试次只验证 Board C 上的双任务 Topic/Daemon 参考应用调度、通知、新鲜度超时和恢复。UART、CAN、RS485、传感器、PWM、整车输入输出和执行器行为仍须独立验收。该 Board C 现场包记录生成时，DM-MC02 Debug/Release 试次尚未执行；后续试次结果见上方 MC02 Topic/Daemon 记录。
+
+## 2026-12-10 Board C Classic CAN internal silent-loopback 子测试
+
+现场证据包 `BOARD-C-CAN-INTERNAL-ba2d995-r1.zip` 固定 `develop` `ba2d99593add0a4d67a05ca207e43360fedd4465`，包 SHA-256 `355d21d3fd35e1902208e399603863c32c9bb4d739beb26f7ef44064b810be0a`。候选 `f407-can-bench-debug` 设置 `RMEC_CAN_INSTANCE_VALIDATION=ON`、`RMEC_CAN_BENCH_ACTIVE=OFF`，HEX SHA-256 `a2c0cf090b4c30a3eb6cfd887cfea2e03dc16e153d62d1d71871090c215cb9e8`，覆盖 S0/S1。Host 之外，此项在 Board C F407、Horco `8147221232`（FW 2.1.0，250 kHz）实测。没有连接外部 CAN 对端或执行器，候选启动 SILENT，GDB 只发内部-loopback 命令 2，不调用 normal-active 命令。
+
+**内部功能子测试 PASS。** 命令和恢复状态为 `RMEC_OK`，16 帧逐序列发出并由内部 loopback 接收，TX/RX 错误、unexpected、bad payload、out-of-order 与 Bus-Off 均为零，命令结束后回到 SILENT。写后在两个独立 OpenOCD 会话中完整读回 S0/S1，各自均与候选完整扇区映像逐字节一致。
+
+**完整现场试次 PARTIAL，恢复读回 BLOCKED。** 两个原扇区的写前完整独立读取相符。S0 与已有可信基线相符；S1 无历史归档，两次现场读回一致，第一份作为唯一可用恢复基线，历史来源 UNKNOWN。恢复流程对 S0/S1 执行擦除、写入及工具 `verify_image`，OpenOCD 退出码为 0。恢复后的独立读回随后遇到 Horco CMSIS-DAP 命令和传输计数错误，250 kHz 仅得到 4096 B 的 S0 部分文件；一次 125 kHz 只读诊断也在读取 DP IDR 时失败，ST-LINK 未连接。没有进行更多 Flash 写入。当前不把恢复完整性记录为 PASS，完整原扇区回读仍待完成。原始数据、候选、恢复件、GDB 报告与两次失败日志见现场 ZIP 的 `trials/`。
+
+该内部测试不验证外部 CAN 线路、ACK、对端接收、仲裁或 Bus-Off 故障恢复。Issue #15 双板物理总线验收继续 **HARDWARE VERIFICATION PENDING**。
 
 ## 2026-12-08 MC02 Horco 只读 S0 复核
 

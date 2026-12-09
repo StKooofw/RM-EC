@@ -114,7 +114,7 @@ python tools/team/can_silent_audit.py `
 | 根 Host `ctest --preset host-debug` | 104/104，含 4 项 CAN。新增 `rmec_ra04_can_validation_task` 从实际静态任务入口运行，使用真实实例状态机、可控 RTOS tick 和 CAN 模拟后端。验证静默启动、内部完成、ACK 与未确认、过载后读空恢复、bus-off 保持 claim、显式重启和下一代单发。两板寄存器用例另覆盖实际 BSP 配置及映射。 |
 | ARM GCC 13.3.1 | 8/8。两板验收 Debug/Release、原 CAN bench Debug 和 Robot Debug。对 4 个验收 ELF 核查可执行入口、公开实例函数调用和板级 binding，默认镜像无验收命令符号。 |
 | Board C 台架 | **NOT TESTED**。UART 当前占用台架，等待交接后依项目流程安排目标和镜像验证。 |
-| DM-MC02 台架 | **BLOCKED**。RA-02 新镜像写入门禁有效。冻结阶段只构建候选。 |
+| DM-MC02 台架 | 该阶段历史记录为 **BLOCKED**。Issue #18 已关闭，候选可按项目 Horco 写入流程部署。 |
 | 独立对端与故障夹具 | 本轮没有已确认可用的对端、显性 ACK 轨迹或 bus-off 注入证据。双板物理行为待验。 |
 
 每次实物验收分别保存目标型号及修订、镜像 SHA、接线及终端测量、探针/对端身份、命令号、时间、原始轨迹、计数与复验结论。设备不足时保留 **NOT TESTED**，门禁阻止时保留 **BLOCKED**。
@@ -135,7 +135,7 @@ ctest --preset host-debug -R ^rmec_ra04_can_ --output-on-failure
 
 | 台架职责 | 接入时核验与所需记录 |
 | --- | --- |
-| 被测目标与占用 | Board C 由 UART 持有，待主控确认隔离时段和交接，再核对目标身份、现有镜像与两个扇区的可恢复备份。DM-MC02 新镜像写入继续 **BLOCKED**，按 RA-02 核验探针独立性与放行。 |
+| 被测目标与占用 | Board C 由 UART 持有，待协调隔离时段和交接，再核对目标身份、现有镜像与可恢复备份。DM-MC02 候选按 Horco 流程逐次核对目标和扇区。 |
 | 发送与独立监听 | 配对可切换 normal/listen-only 的 1 Mbit/s Classic 对端与可判 ACK 槽的采集设备。核实测试总线边界、无执行器、接线、终端和共同时间参照。记录控制器终态、线侧显性 ACK 和对端实际接收序号。若需证明对端业务处理，另保存与同一序号关联的对端应用日志或有定义的应用应答，本候选验收以链路为止。 |
 | 过滤与过载 | 低速过滤基准逐项记录标准匹配、标准非匹配、扩展和远程帧。提高帧率时固定并记录每档实际速率与样本数。暂停读取窗的旧帧与读空后的恢复帧使用可区分的序号段。 |
 | 受控错误 | 首先采集单发无 ACK 对照。另安排能在隔离条件下重复产生实际 bus-off 的故障夹具。故障窗口内记录线侧错误、控制器状态、实例代次及唯一终态。停注入后获取静默等待阶段、显式恢复和恢复后单发的独立证据。 |
@@ -157,6 +157,6 @@ ctest --preset host-debug -R ^rmec_ra04_can_ --output-on-failure
 | bus-off 与恢复时延 | 使用 `5`，保存板端 `FAULTED` 与 `RMEC_CAN_BUS_OFF`、硬件 `ESR.BOFF` 或 `PSR.BO`/`IR.BO`，并保存故障注入和停止注入时刻。报告中的 `bus_off_detected_ms` 和 `bus_off_generation` 标出工装首次观察到的故障。先等待一段可观测的静默期，确认代次保持且无旧帧重发。`6` 的 `recovery_duration_ms`（毫秒回绕差）表示显式恢复命令耗时，`recovery_generation` 只在成功恢复后有效。保持恢复报告并在同一新代次输入定序 RX 帧，等待 `recovery_rx_frames` 增加且取得稳定快照。重复 `6` 若返回 BUSY，不会重新打开恢复统计，期间收到的正常帧不算恢复帧。记录 `recovery_rx_first_ms` 后才可选运行 `3` 验证后续 TX 与显性 ACK。`3` 会重置单命令报告并创建下一个 CAN 代次，不能先运行它再读取命令 6 的恢复证据。故障解除至首次有效 RX 和首次显性 ACK 分别用关联的外部时间基准计算。硬件 bus-off 到软件发现的精确延迟需要同基准的两端事件采样，目前板端时间为有界轮询观测值。 |
 | 多实例资源 | 两板本镜像分别只绑定 CAN1/FDCAN1。物理 claim 冲突已有 Host 和寄存器替身证据。当前配置没有第二实体控制器，因此本轮双实体并发判据不适用。 |
 
-当前 Board C 等主控完成 UART 窗口交接。历史 Sector 0/1 双读与归档一致，历史静默内环回 128/128，适用于原镜像。PR #10 候选的内环回和线侧验收均待执行。现场未确认独立 CAN 对端、端接实测、执行器隔离、ACK 采集和 bus-off 夹具。MC02 新镜像写入继续 **BLOCKED**。原始物证保存在仓库外的台架记录，Host 诊断回放保留软件证据属性。参考 [Issue #15](https://github.com/StKooofw/RM-EC/issues/15) 和 [Issue #18](https://github.com/StKooofw/RM-EC/issues/18)。
+当前 Board C 等主控完成 UART 窗口交接。历史 Sector 0/1 双读与归档一致，历史静默内环回 128/128，适用于原镜像。PR #10 候选的内环回和线侧验收均待执行。现场未确认独立 CAN 对端、端接实测、执行器隔离、ACK 采集和 bus-off 夹具。Issue #18 已关闭，MC02 CAN 候选按正常 Horco 流程部署，物理总线验收仍为 **HARDWARE VERIFICATION PENDING**。原始物证保存在仓库外的台架记录，Host 诊断回放保留软件证据属性。参考 [Issue #15](https://github.com/StKooofw/RM-EC/issues/15) 和 [Issue #18 关闭记录](https://github.com/StKooofw/RM-EC/issues/18)。
 
 核对时 `main` 与 `develop` 均为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#4 目标为 `develop`，其头 `d8f7280660deb25b2c680451983eaef3fb3779d8` 是 #7 的直接审查基线。#5 的 CAN 实现头 `7d91ef9732587508ca9e7bb75fc29082472fab1c` 已是 #7 的祖先，同时是 #10 当前基线。#10 的增量尚未进入 #7。合并前由总控复核，并完成 ChatGPT 独立审查、反馈修复和复审。[PR #4](https://github.com/StKooofw/RM-EC/pull/4) · [PR #5](https://github.com/StKooofw/RM-EC/pull/5) · [PR #7](https://github.com/StKooofw/RM-EC/pull/7) · [PR #10](https://github.com/StKooofw/RM-EC/pull/10)

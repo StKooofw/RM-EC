@@ -1,5 +1,7 @@
 # RA-04d DM-MC02 P4 RS485 实现
 
+Issue #18 已于 2026-12-10 关闭，P4 候选可按项目正常 Horco 流程部署。下文早期的 MC02 写入 BLOCKED 状态为历史记录；方向波形、A/B 释放和真实对端仍需独立验收。
+
 实现基线为 `bb52238eb13ce37431548afe45b84869cf0d4640`。板级证据沿用 RA-04b `daad375fa0087d65eb888dddc234f6184a65ed97`，并对照厂商固定快照 `0ad8a919495c6da38f36b9352ca1118e490ef4c2`。 [冻结合同](ra04-shared-contract.md) · [参考索引](../../reference/README.md)
 
 ## 固定参考和板级绑定
@@ -27,6 +29,6 @@
 | 专项 Host | 2/2。通用测试覆盖两实例隔离、同物理身份别名竞争、复制、终态唯一性、取消竞态和旧 ticket、回绕、部分发送、回滚和恢复。寄存器替身执行真实 BSP 和 H7 后端，覆盖 V1/异步独占、USART2 与 UART5 共享 mux 和状态保全、RX 错误、TC 变化、DE 隔离和首个周转后字节交付。 |
 | 根 Host Debug | 102/102，包含现有 `rmec_peripheral_adc_rs485` 与 `rmec_rs485_echo_fixture`。 |
 | DM-MC02 ARM GCC 13.3.1 | P4 RX-only Debug/Release、Echo Debug/Release 四套候选通过构建。 |
-| 板端与扩展 | MC02 写入 **BLOCKED**。实际方向波形、A/B 释放、实际周转、总线和设备协议 **NOT TESTED**。P5、DMA 和正式 Robot 合装各待专项验收。 |
+| 板端与扩展 | MC02 候选按正常 Horco 流程部署。实际方向波形、A/B 释放、实际周转、总线和设备协议 **NOT TESTED**。P5、DMA 和正式 Robot 合装各待专项验收。 |
 
 Host 使用 `host-debug` preset。ARM 使用 `dmmc02-debug` 和 `dmmc02-release`，设 `RMEC_RS485_BENCH=ON`，并分别指定 `RMEC_RS485_ECHO_BENCH=OFF` 或 `ON`。构建、CTest、ELF/MAP/HEX 检查与哈希日志位于工作树 `out/ra04-rs485-evidence/`。 [专项测试](../../tests/unit/ra04_rs485/CMakeLists.txt)

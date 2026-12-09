@@ -1,6 +1,6 @@
 # DM-MC02 P4 RS485 台架验收
 
-Issue #16 由本台架验收承接。PR #11 以 PR #6 的实现 `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` 为审阅基线。PR #7 的组合已包含该祖先，接口实现随 #7 集成。2026-11-29 核验的 `main`、`develop` 均为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，该实现仍待合入。MC02 写入 **BLOCKED**。台架对端、近端收发、DE/RE、A/B 释放及周转均为 **NOT TESTED**。现场排期需与 UART 工作流协调。 [P4 实现](../architecture/ra04-rs485-implementation.md) · [Issue #16](https://github.com/StKooofw/RM-EC/issues/16) · [Flash 准入 #18](https://github.com/StKooofw/RM-EC/issues/18) · [PR #6](https://github.com/StKooofw/RM-EC/pull/6) · [PR #7](https://github.com/StKooofw/RM-EC/pull/7)
+Issue #16 由本台架验收承接。PR #11 以 PR #6 的实现 `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` 为审阅基线。PR #7 的组合已包含该祖先，接口实现随 #7 集成。早期 SHA 和写入状态是历史快照。Issue #18 已于 2026-12-10 关闭，MC02 RS485 候选可按正常 Horco 流程部署；台架对端、近端收发、DE/RE、A/B 释放及周转仍为 **NOT TESTED**。现场排期需与 UART 工作流协调。 [P4 实现](../architecture/ra04-rs485-implementation.md) · [Issue #16](https://github.com/StKooofw/RM-EC/issues/16) · [Issue #18 关闭记录](https://github.com/StKooofw/RM-EC/issues/18) · [PR #6](https://github.com/StKooofw/RM-EC/pull/6) · [PR #7](https://github.com/StKooofw/RM-EC/pull/7)
 
 ## 设备与接线清单
 

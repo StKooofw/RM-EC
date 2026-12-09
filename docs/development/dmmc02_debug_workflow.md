@@ -1,5 +1,7 @@
 # DM-MC02 构建与调试工作流
 
+状态更新 · 2026-12-10。Issue #18 已关闭。Horco 是默认主用探针；后续候选按双板验收流程逐次检查目标、供电、隔离、涉写扇区、完整备份、恢复件及写后 Verify 和整扇区读回。额外独立探针不是常规前置条件。
+
 ## 环境与构建
 
 在 RM-EC 根目录打开 PowerShell。将 `ARM_GNU_TOOLCHAIN_BIN` 设为 ARM GNU 的 `bin`。将 `RMEC_OPENOCD` 和 `RMEC_OPENOCD_SCRIPTS` 设为 OpenOCD 可执行文件及其配套脚本目录。从这个 shell 打开 VS Code，让任务和 Cortex-Debug 继承同一环境。
@@ -20,7 +22,7 @@ Phase 05 构建产物与当前已验证的 Phase 04.5 实板固件不同。附�
 
 ## SWD 与调试
 
-Board C 与 DM-MC02 默认使用 Horco。多探针时明确绑定 `RMEC_DMMC02_PROBE_SERIAL`。备用 ST-LINK 使用原因写入现场记录。 [探针配置](../../tools/debug/README.md)Horco 在 DM-MC02 上沿用已验证的 CMSIS-DAP FW 2.1.0 与 SWD 250 kHz 配置。Flash 操作遵循写前备份、整扇区比对和恢复门禁。
+Board C 与 DM-MC02 默认使用 Horco。多探针时明确绑定 `RMEC_DMMC02_PROBE_SERIAL`。备用 ST-LINK 使用原因写入现场记录。 [探针配置](../../tools/debug/README.md)Horco 在 DM-MC02 上沿用已验证的 CMSIS-DAP FW 2.1.0 与 SWD 250 kHz 配置。Flash 操作遵循写前备份、整扇区比对、Verify、写后整扇区读回和恢复流程。
 
 1. 按 MC02 原厂手册 §9 对照 SWCLK、SWDIO、GND 和电压参考。接入 Horco 后，运行任务 `Probe DMMC02 SWD (save OpenOCD log)`，查看 `out/phase04/dmmc02-probe.log`。识别顺序为 USB HID、CMSIS-DAP 初始化、SWD DPIDR、STM32 Device ID、Flash 容量。
 2. 运行 `Attach DMMC02 Debug (Horco SWD)`。这是附加配置，使用 `dmmc02-debug` ELF 的符号。目标已有匹配的镜像后，使用 Debug Console 的 `monitor reset halt`，在 `main` 和 `rmec_key_high = ...` 循环体行设置硬件断点。
