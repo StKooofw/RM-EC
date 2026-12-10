@@ -115,6 +115,6 @@ H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误�
 
 直接 HIDAPI 重放由出错的单包会话提取的 119 条请求，逐条等待响应并严格检查命令、数量和 ACK。本组 4 个会话中，前三次通过，第 4 次在第 119 条请求复现 `expected=2 received=54 status=1`。其 240 字节报告与第 118 条的报告完全一致，SHA-256 `ce8ffe7164cb2b09699507acfd3bfc2fb09f2b0bad9e3e65c9f9db4819788045`。重放只使用采样与调试控制事务；失败后重新识别并恢复 CPU。该会话没有运行 OpenOCD，证实 OpenOCD 的解析和流水线均非必要条件。重放配置、源码及逐次原始日志见 `sequential-replay.*` 和 `sequential-replay-repeat-4.log`。另一组对直接重放加强进程与 ETW 联合采集的试次达到 30 秒采集上限，原始文件保留，未用其得出归因结论。
 
-本轮验证了运行采样规避措施。非停机 MEM-AP 运行计数以多个独立会话完成 40/40 轮，RTOS tick 和 Robot 周期逐次推进，核心故障寄存器为零。重复报告出现时保留首错并终止该次停核采样。未丢弃该响应继续事务。USB 同步捕获确认多了一个成功 IN 完成，但 UCX 事件只保留 URB 元数据，不含总线 payload。因此目前定位为 Horco/Windows USB-HID 输入路径的重复报告，仍不能分辨发送端固件与主机堆栈。独立主机复测或硬件 USB 总线分析，以及 Horco 端固件/队列诊断仍缺。本次观测未复现历史 `0x05`/`0xff` 报告。相同流程下的 Debug 实板对照仍 **NOT TESTED**，当前 Release 继续运行。
+本轮验证了运行采样规避措施。非停机 MEM-AP 运行计数以多个独立会话完成 40/40 轮，RTOS tick 和 Robot 周期逐次推进，核心故障寄存器为零。重复报告出现时保留首错并终止该次停核采样。未丢弃该响应继续事务。USB 同步捕获确认多了一个成功 IN 完成，但 UCX 事件只保留 URB 元数据，不含总线 payload。因此已确认重复发生在 Windows 主机接收路径的 `ReadFile/GetOverlappedResult` 返回边界，且对应额外 UCX IN URB。UCX 只记录 URB 元数据，未捕获 USB payload，当前尚不能判断该重复是否出现在物理总线上。底层发送端仍可能是 Horco，也可能是 Windows USB/HID 栈。本次观测未复现历史 `0x05`/`0xff` 报告。相同流程下的 Debug 实板对照仍 **NOT TESTED**，当前 Release 继续运行。
 
-最终重新读出 MC02 S0 的 131,072 字节，与本次初始读回和候选逐字节一致。未写入或擦除 Flash。证据 `SHA256SUMS-r11.json` 覆盖 1,476 项，SHA-256 `169874ac5560c81e3e97cfe5896ce6d812ff5df02d12b580b5b8fa70b9bddee6`。
+最终重新读出 MC02 S0 的 131,072 字节，与本次初始读回和候选逐字节一致。未写入或擦除 Flash。证据 `SHA256SUMS-r11.json` 覆盖 1,476 项，SHA-256 `169874ac5560c81e3e97cfe5896ce6d812ff5df02d12b580b5b8fa70b9bddee6`。独立复核小包 `horco-host-hid-review-53cc3ca.zip` 有 35 个成员，SHA-256 `8774bafd953b6a2107c55ac118271541127080bde0ff3ea670219fbf88c2232a`。

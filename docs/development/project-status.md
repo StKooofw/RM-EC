@@ -6,7 +6,7 @@
 
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 已于 2026-12-10 关闭，Horco 单工具路径不再受额外独立探针条件约束。DM-MC02 常规固件写入按项目流程逐次核对目标、供电、隔离、候选覆盖扇区、备份、恢复件和写后验证。#14–#16 的真实对端项目按各自现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 
-MC02 Robot Release 的完整 S0 已通过 MEM-AP 再验。OpenOCD CRC 工作区覆盖活跃 UART 数据导致本次 HardFault，运行态工具已改为禁用工作区采样并实测 10/10。现有 Release 复位后静默启动及任务推进 PASS。长采样在默认与 `quirk` 模式均复现 DAP 计数错帧。直接 HIDAPI 320 批次读取通过，同请求的直接 HIDAPI 重放复现旧报告，Win32/UCX 同步取证确认额外 IN 完成。具体来源仍待区分 Horco 与 Windows USB/HID。恢复后非停机采样通过，Debug 同流程及真实对端仍待验。 [专项记录](cmsis-dap-command-framing-investigation.md)
+MC02 Robot Release 的完整 S0 已通过 MEM-AP 再验。OpenOCD CRC 工作区覆盖活跃 UART 数据导致本次 HardFault，运行态工具已改为禁用工作区采样并实测 10/10。现有 Release 复位后静默启动及任务推进 PASS。长采样在默认与 `quirk` 模式均复现 DAP 计数错帧。直接 HIDAPI 320 批次读取通过，同请求的直接 HIDAPI 重放复现旧报告，Win32 `ReadFile` 重复报告及额外 UCX IN 完成已关联，UCX未保存USB payload；物理发送端是 Horco 还是 Windows 栈仍待确认。恢复后非停机采样通过，Debug 同流程及真实对端仍待验。 [专项记录](cmsis-dap-command-framing-investigation.md)
 
 本台账中早于 2026-12-10 的状态表和执行段落保留为历史快照，其中 Issue #18 的 OPEN/BLOCKED 只适用于标注日期。当前 Issue 与实板状态以本节和最新的 2026-12-10 记录为准。
 
