@@ -49,6 +49,8 @@ def captures(text, profile):
             raise ValueError('duplicate-read marker does not match raw words')
         if int(match[3], 16) or int(match[4], 16):
             raise ValueError(f'core fault at sample {match[1]}')
+        if first[7] or second[7]:
+            raise ValueError(f'application error at sample {match[1]}')
         rows.append(first if stable else None)
     if len(rows) != 64:
         raise ValueError(f'expected 64 samples, found {len(rows)}')
@@ -65,10 +67,8 @@ def reconcile(rows):
     for index, row in enumerate(rows, start=1):
         if row is None:
             continue
-        link, stamp, samples, timeouts, recoveries, state_reason, actions, errors, flags, applied = row
+        link, stamp, samples, timeouts, _, state_reason, actions, _, flags, applied = row
         state, reason = state_reason & 0xff, (state_reason >> 8) & 0xff
-        if errors:
-            raise ValueError(f'application error at sample {index}')
         if state == 2:
             # READY is permitted between recovery and an explicit start.
             if flags & 0xffff != 0x0101 or applied != 0:
@@ -107,7 +107,10 @@ def reconcile(rows):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog='Save OpenOCD exit status, capture duration, image identity and restore evidence separately.',
+    )
     parser.add_argument('profile', choices=PROFILES)
     parser.add_argument('log', type=Path)
     args = parser.parse_args()

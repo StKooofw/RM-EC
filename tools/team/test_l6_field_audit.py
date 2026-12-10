@@ -59,6 +59,14 @@ class FieldAuditTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'core fault'):
             captures(text, PROFILE)
 
+    def test_application_error_in_either_half_of_changed_sample(self):
+        rows = fixture()
+        last = rows[-1]
+        failed = (*last[:7], 1, *last[8:])
+        for first, second in ((failed, last), (last, failed)):
+            with self.subTest(first=first), self.assertRaisesRegex(ValueError, 'application error'):
+                captures(log(rows).replace(line(64, last), line(64, first, second)), PROFILE)
+
     def test_old_sample_cannot_be_reapplied(self):
         rows = fixture()
         rows[2] = run(rows[0][1], 2, 1, 1, 5)
