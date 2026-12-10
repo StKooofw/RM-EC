@@ -36,6 +36,8 @@ Board C 与 DM-MC02 默认使用 Horco。多探针时明确绑定 `RMEC_DMMC02_P
 
 运行态取证时用 [`read-sector.cfg`](../../tools/debug/read-sector.cfg) 经 MEM-AP 读取 Flash，并在主机逐字节比较。OpenOCD 的 H7 默认 CRC 工作区与固件 DTCM `.data` 重叠，停核后执行 `verify_image` 仍会覆盖应用数据。编程流程如执行目标算法 Verify，须按写入方案重新初始化目标，再采集运行证据。 [CRC 现场证据](https://github.com/StKooofw/RM-EC/pull/134)
 
+CMSIS-DAP `command mismatch` 或 transfer count 错误应保存完整 OpenOCD 日志、配置、二进制版本、探针序列号和 SWD 速率。若日志没有原始 USB 请求/响应，则命令 ID 和响应字节只能按 OpenOCD 的错误文本记录，不能从高层日志推断更低层 USB 或探针原因。 日常运行证据只需状态和计数时，优先用同一身份核验的非停机 MEM-AP 读取，按匹配 ELF 解释数据。对连续停核试次保留第一个传输错误；重新连接后以核心状态和任务计数确认恢复。 [USB/HID 复现](cmsis-dap-command-framing-investigation.md#windows-hid-原始报告与-usb-控制器同步取证)
+
 ## Flash 操作条件
 
 按 [RM-EC Flash 读回技能](../../.agents/skills/rmec-flash-readback/SKILL.md) 执行备份、异常复核及写入门禁。先读 `DBGMCU_IDCODE`、Flash SIZE、`OPTSR_CUR`、`BOOT_CUR`，再检查首扇区和写入范围。仅在当前阶段授权覆盖目标板和地址范围、完整备份门禁通过后，才能烧录经过 ELF/HEX 审查的镜像。

@@ -48,7 +48,22 @@ Release 写入前的两份独立完整 S0 读取均与刚验证的 Debug Robot �
 
 完整日志、预写和写后扇区原始数据、离线候选/恢复件及 ELF/MAP/HEX 已打包为 `mc02-robot-field-979a11db-r1.zip`，SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`。ZIP 内 35 项有 SHA-256 清单，另有清单本身，解包后逐项重算验证通过。包位于 H 盘工作树 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\team\`。此工作包的离线源码和双板功能开发继续推进；只有 MC02 当前 Flash 恢复与 Release 实测依赖恢复 Horco 只读链路。Issue #18 保持 CLOSED。
 
+后续 r2 现场补充已恢复只读链路并重新处理 Release 候选。Release HEX `verify_image` 通过，完整 S0 独立读回与预期逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。现场包 `mc02-robot-field-979a11db-r2.zip` SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，55 项清单复核通过。因此前述“Release Flash UNKNOWN”仅描述 r1 快照，已由 r2 Flash 读回结论取代。后续静默启动和运行证据见下方 Horco 调查记录。
 
+早期 r1 记录的 ZIP SHA-256 为 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`。H 盘同目录现存 r1 ZIP 的 SHA-256 为 `4dfda750eb79e2180939d096fededa9fc3e3532eecb27977cf5c832b75702477`。现存 r1 ZIP 的 35 条内部清单均已重新核对路径、长度及摘要，清单文件的 SHA-256 为 `24984b658b21584b72ecd455362e42e077ed27f49c3515fd5b79bc148d69a1ce`。
+
+## 2026-12-10 Horco CMSIS-DAP 只读错帧调查
+
+调查基线 `d3247c5b8d3628e93592ad660337ae139936704c`，现有 Robot Release 构建源 `979a11dbfd4776182532ef697893c1106048e01f`，目标为 DM-MC02/H723，Horco `0340448332`，FW 2.1.0。历史 Debug 和 Release 运行采样脚本均在目标未暂停时先执行 `verify_image`。两份日志都记录 `target not halted` 和 Cortex-M CRC 算法失败，随后分别出现 DAP transfer count mismatch 与 CMSIS-DAP 响应 `0xff` 错帧。
+
+在更换 USB 端口后，xPack 250 kHz 的初次会话在 `CMD_INFO` 失败。再次执行相同停核试次完成 10/10，直接 HIDAPI 的 `DAP_Info`、SWD 连接及 10/10 DPIDR 读取也成功。同一端口原线和替换线的 10 轮采样均完成。随后长循环在默认和 `quirk` 单包设置下均复现 `expected 2, got 54`。直接 HIDAPI 在同一探针、替换线和端口上四次独立会话共 320 批 54/2 笔读取通过，直接 HID 仅验证同步 DPIDR 序列，未执行相同 AP/目标地址批次。同请求直接 HIDAPI 重放在无 OpenOCD 进程中复现重复响应。同步进程与 UCX 证据确认旧报告在 Windows ReadFile 边界重复交付，并对应额外 IN URB。UCX 未保存 USB payload，物理发送端仍 UNKNOWN。固定 OpenOCD 0.12.0 同样复现，非 xPack 专属。故障现场已保全，MC02 恢复后非停机采样记录任务推进和零核心故障。Board C 独立 MEM-AP 读取 16,384 B，S0 与归档逐字节一致。
+
+Release 的真实异常帧位于 PSP，指向 UART `check_context`，解引用地址 `0x40480609` 来自被 OpenOCD Verify CRC 程序覆盖的 `.data.referee`。H7 默认工作区与固件 DTCM 重叠，先 `halt` 仍会覆盖。改为 MEM-AP 读取 S0 并在主机逐字节比对，再用关闭工作区的独立入口采样。S0 131,072 B 与候选一致，禁用工作区的验证会话和仓库入口各 10/10，无错帧，验证会话的 DTCM 前 64 字节前后一致。随后在关闭工作区的会话中对现有 Release 执行一次系统复位。10/10 快照 `CFSR/HFSR` 均为零，RTOS tick 从 1136 增至 2073，Robot 已执行周期从 379 增至 691，CAN RUNNING/SILENT，`arm=0`、`inhibit=1`。Release 静默启动与任务推进 **PASS**。Debug 同流程和真实对端验收 **HARDWARE VERIFICATION PENDING**。全程没有 Flash 写入或擦除。 [调试取证](cmsis-dap-command-framing-investigation.md)
+
+**2026-12-10 重连后复测：** 用户重新连接 Horco 后，Windows PnP 父节点确认 MC02 Horco `0340448332` 当前映射 COM5。使用 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`、Horco FW 2.1.0、HID、250 kHz、零目标工作区。只读预检 DP `0x6ba02477`、AP `0x84770001`、MCU `0x10016483` 匹配，核心入口为 running，`CFSR/HFSR=0`，tick `19870344→19871350`。仓库无工作区运行态配置随后完成 10/10 halt/采样/resume，10 轮 `CFSR/HFSR=0`，未访问 Flash。采样后无 `poll` 的一次新会话返回 `curstate=unknown`，未取得目标样本且未执行控制操作；带 `poll` 重复预检确认核心仍 running，tick `20114456→20115463`。日志分别为 `post-reconnect-preflight-20261210-201926.log`（SHA-256 `a0cf12bf10373fbd7df449b0a6f902e04ffa30510f21878e2c0078d15af37965`）、`post-reconnect-halt-snapshot-20261210-202012.log`（`b6e8d9e486a69c7061ac0b802b16509775a00a9387d8f3f87b8d9fe43de8b9e8`）、`post-snapshot-runtime-check-20261210-202311.log`（`0a1534b3c319a55f9df7ab38386c6263db11529fd1781ab1d504ecc1e3c7191c`，状态未知，不能用作运行判据）和 `post-snapshot-runtime-check-poll-20261210-202332.log`（`6349f6ccd9aaefcd681c6b805faf398f0689b97168206ff4b442d0b410fbc7b2`）。当前成功重连不消除历史 `expected 2, got 54` 复现，也不证明探针或 Windows USB/HID 故障根因已修复。无 Flash 写入、擦除、Verify 或复位。
+证据索引 `post-reconnect-evidence.json` SHA-256 `c1bbeac8cc13403abc2ce9dd15f5d6dfd4faac92777b09adf045053e28266bb1`，见 H 盘 `dmmc02-robot-runtime-field/out/cmsis-dap-investigation-20261210/`。
+
+驻板 Robot Release `979a11dbfd4776182532ef697893c1106048e01f` 后续完成非停机 MEM-AP 采样 **10/10 PASS**。RTOS tick `30419605 → 30424337`，Robot 周期 `10129731 → 10131306`，全部样本 CAN 静默、`arm=0`、命令未使能、`inhibit=true`、`CFSR/HFSR=0`。该试次保留驻板 Flash，和 r2 的 HEX Verify 及整扇区对账分别验收。新版停核快照在第 2 轮复现 `expected 2, got 54`，该试次 **FAIL（1/10）**。Debug 同流程和真实通信对端仍 **NOT TESTED**。 [完整记录](cmsis-dap-command-framing-investigation.md#2026-12-10-重连恢复与新版配置实测)
 
 ## 2026-12-10 Board C Topic/Daemon 双任务现场试次
 
