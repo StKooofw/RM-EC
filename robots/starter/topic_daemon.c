@@ -75,11 +75,11 @@ static void receive(void *context)
     rmec_daemon_t daemon = {0};
     for (;;) {
         (void)rmec_topic_wait(pdMS_TO_TICKS(FRESH_MS));
-        uint32_t now = xTaskGetTickCount();
-        uint32_t sample;
+        uint32_t now, sample;
         rmec_link_t previous = daemon.state;
         rmec_topic_result_t result =
-            rmec_topic_read_locked(&topic, &cursor, &sample, now, FRESH_MS);
+            rmec_topic_read_current_locked(&topic, &cursor, &sample,
+                                           xTaskGetTickCount, &now, FRESH_MS);
         if (result == RMEC_TOPIC_NEW) {
             rmec_daemon_feed(&daemon, sample, SOURCE_ID, &events);
             rmec_second_app_observation.last_sample = sample;
