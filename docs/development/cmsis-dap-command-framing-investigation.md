@@ -8,7 +8,7 @@
 
 目标：DM-MC02 / STM32H723VGT6
 
-探针：Horco `0340448332`，CMSIS-DAP FW `2.1.0`，Windows 当前映射为 COM5
+探针：Horco `0340448332`，CMSIS-DAP FW `2.1.0`。本轮 PnP 当前映射为 COM11；SWD 连接按 USB 序列号绑定
 
 已验证 Release HEX SHA-256：`2db8d269755e011d4abcaaaaa80ed239cb6a184b86406c1041b336c46b4208ee`
 候选完整 S0 SHA-256：`4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`
@@ -61,6 +61,15 @@ OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一
 | 100 kHz 单独新会话 | 固定 OpenOCD `0.12.0` 单次会话 | 目标识别成功，但运行采样出现 `Expected 0x5 received 0xff`。该尝试改变了 OpenOCD 二进制，不能用于判断速率影响；同会话 xPack 250→100→250 kHz 对照均成功。 |
 | 显式 HID backend 早期尝试 | xPack 进程尝试和固定 OpenOCD 尝试 | 探针经过连续新进程测试后在 `CMD_INFO` 阶段报无效命令，未开始有效 HID 对照。这些会话标记为无效，后续新 USB 会话完成了有效 HID 对照。 |
 | USB 线缆 A/B | 端口 B，原线和替换数据线，使用同一仓库快照配置 | 各 10/10，均无 CMSIS-DAP 错帧或工作区分配。原始 `CMD_INFO` 失败未复现。 |
+| 替换线后的停核采样复测 | 保持更换后的数据线和 USB 端口、Horco `0340448332`、xPack HID、250 kHz、工作区为零，单会话执行 10 轮停核读取 | 第 1、2 轮读取成功，第 3 轮在 `stm32h7x.cpu0 curstate` 轮询时重现 `CMSIS-DAP transfer count mismatch: expected 2, got 54`。本轮未复位、Verify、擦除或编程。 |
+
+### 2026-12-10 替换线复测
+
+用户更换了 Horco USB 数据线，端口、探针、目标供电和 SWD 接线保持不变。xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty` 使用项目 HID 配置、250 kHz 和零大小工作区，单一进程执行停核、只读采样、恢复运行的 10 轮流程。STM32H723 身份、DPIDR `0x6ba02477`、AP IDR `0x84770001` 和 MCU ID `0x10016483` 确认一致。
+
+前两轮均读到 `DHCSR=0x00030003`、`CFSR=0`、`HFSR=0`、`arm=0`、`CAN_MODE=0`、`ENABLED=0`、`INHIBIT=1`。第 3 轮在读取 OpenOCD 核心状态时发生 `expected 2, got 54`，并伴随 OpenOCD 轮询失败及重新检查目标。新建只读会话重新确认目标后发现 CPU 处于暂停状态，`CFSR/HFSR` 仍为零。会话恢复 CPU 后，RTOS tick 从 `5881028` 前进到 `5882033`。Release 目标因此恢复运行，Flash 未被修改。
+
+替换 USB 数据线后仍复现相同计数错帧，线缆本身不足以消除故障。OpenOCD 日志只解码出 `expected 2, got 54`，没有记录本次响应原始 HID 报告；本试次仍不能把物理发送端归因到 Horco 或 Windows USB/HID 栈。原始配置、完整会话日志、恢复日志及结构化回执在 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\cmsis-dap-investigation-20261210\`。本批 `SHA256SUMS-r13.json` 有 1492 项，清单自身 SHA-256 为 `2fe14554b17136918110e567aaca6c088d827ec6517ba930c31d972ac2ed4702`。
 
 ## 换端口复测
 
