@@ -58,7 +58,7 @@ Release 写入前的两份独立完整 S0 读取均与刚验证的 Debug Robot �
 
 该结果确认并修正了采样流程错误，但不能单独确认历史低层错帧的物理来源。原 USB 端口下自动 backend、显式 HID backend 均在 250 kHz 连续采样 10/10 成功；xPack 同会话 250→100→250 kHz 各 10/10 成功，未复现历史错帧。负责人切换到另一个 USB 端口后，自动与显式 HID backend 均未完成 `CMD_INFO`，没有采到目标状态。显式 HID 日志的 `0x3E5` 来自 HIDAPI 获取的 `GetLastError`，不等于已记录的 Win32 wait 返回值，实际失败层仍 UNKNOWN。该端口观察只发生一次。替换 USB 线缆测试 **NOT TESTED**。详情、各配置结果、日志路径和边界见[CMSIS-DAP 调查记录](cmsis-dap-command-framing-investigation.md)。
 
-Release 核心采样当前读到 Handler HardFault，`CFSR=0x01000000`、`HFSR=0x40000000`、PC `0x0800065c`。该应用运行问题与调试链路错帧分开记录。Release Flash 完整扇区读回和 HEX Verify 保持前述 **PASS WITH CONDITIONS**，Release 应用运行仍 **HARDWARE VERIFICATION PENDING**，不能记为 PASS。
+Release 核心采样当前读到 Handler HardFault，`CFSR=0x01000000`（UFSR.UNALIGNED）、`HFSR=0x40000000`（FORCED）、PC `0x0800065c`。已保存栈帧中的 stacked PC 为 FreeRTOS 首任务启动 SVC 后继地址 `0x08006d54`；这只是故障上下文，不足以确认具体触发指令或根因。该应用运行问题与调试链路错帧分开记录。Release Flash 完整扇区读回和 HEX Verify 保持前述 **PASS WITH CONDITIONS**，Release 应用运行仍 **HARDWARE VERIFICATION PENDING**，不能记为 PASS。
 
 
 
