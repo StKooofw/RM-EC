@@ -6,7 +6,15 @@
 
 static uint32_t notifications[2];
 static unsigned int current, locked;
-void taskENTER_CRITICAL(void) { assert(!locked++); }
+static void (*before_lock)(void);
+void taskENTER_CRITICAL(void) {
+  if (before_lock != NULL) {
+    void (*publish)(void) = before_lock;
+    before_lock = NULL;
+    publish();
+  }
+  assert(!locked++);
+}
 void taskEXIT_CRITICAL(void) {
   assert(locked == 1);
   --locked;
@@ -28,7 +36,45 @@ static bool capture(void *expected, const char *line, uint32_t length) {
   return strlen(expected) == length && memcmp(expected, line, length) == 0;
 }
 
+static uint32_t clock_ms, payload;
+static rmec_topic_t sampled_topic = {.storage = &payload, .size = sizeof payload};
+
+static void publish_before_lock(void) {
+  assert(!locked);
+  ++clock_ms;
+  rmec_topic_publish_wake(&sampled_topic, &clock_ms, clock_ms, NULL, 0U);
+}
+
+static uint32_t read_clock_locked(void) {
+  assert(locked == 1U);
+  return clock_ms;
+}
+
+static void test_topic_snapshot(void) {
+  rmec_subscription_t cursor = {0};
+  uint32_t out = 42U, observed_ms;
+
+  clock_ms = UINT32_MAX;
+  const uint32_t earlier = clock_ms;
+  before_lock = publish_before_lock;
+  assert(rmec_topic_read_locked(&sampled_topic, &cursor, &out, earlier, 4U) ==
+         RMEC_TOPIC_STALE);
+  assert(out == 42U && !cursor.seen);
+
+  before_lock = publish_before_lock;
+  assert(rmec_topic_read_current_locked(&sampled_topic, &cursor, &out,
+                                        read_clock_locked, &observed_ms, 4U) ==
+         RMEC_TOPIC_NEW);
+  assert(observed_ms == 1U && out == 1U && cursor.sequence == 2U && !locked);
+  clock_ms = 5U;
+  assert(rmec_topic_read_current_locked(&sampled_topic, &cursor, &out,
+                                        read_clock_locked, &observed_ms, 4U) ==
+         RMEC_TOPIC_STALE);
+  assert(observed_ms == 5U && out == 1U && cursor.sequence == 2U && !locked);
+}
+
 int main(void) {
+  test_topic_snapshot();
   assert(rmec_cpu_permille(4, UINT64_MAX - 5, 20) == 500);
   assert(rmec_cpu_permille(0, 0, 0) == UINT32_MAX);
   assert(rmec_cpu_permille(21, 0, 20) == UINT32_MAX);
