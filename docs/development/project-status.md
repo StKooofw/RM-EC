@@ -4,13 +4,23 @@
 
 项目所有者确认其开发工作已完成审阅。今后项目所有者或其 Codex 工作流交付的 PR 通过代码、CI、依赖及适用验收检查即可推进合并。涉及其他队员交付的改动按非作者评审流程处理。下文较早快照中的团队审阅状态以当时要求为准。 [现行协作规范](../../CONTRIBUTING.md#提交与-pr)
 
-## 2026-12-10 L6 安全服务集成与下一项
+## 2026-12-10 远端实时状态与交付队列
 
-远端 `develop` 已推进到 `a235b9b43f9205bce1cfbfe173289801b1f608bf`，`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。Issue #135 的 L6 应用状态与安全服务由 PR #136 合入 `ad108094347c03f4441677c297c91cc29743b279`，治理台账由 PR #137 合入 `a235b9b43f9205bce1cfbfe173289801b1f608bf`。PR #136 的 push/PR Actions 各 41/41，合并后 Actions 48519448401 41/41。Host CTest 184/184、双板外置应用 Debug/Release 4/4、System Core prelink/postlink 和独立 HEX 导出对账通过。固定源码包 `RM-EC-develop-a235b9.zip` SHA-256 `0f03eba4226232748cd19a6194598ad9cf9672ef8028ac3e65637a3fe1992b13`，提交绑定通过。现场包 r4 SHA-256 `22f13ce7ec1ec0f223e663026dc4b3fdd029d323db791452b1cbb31d5ad07753`，源码与日志位于 H 盘。
+本次实时核验的仓库为 `StKooofw/RM-EC`。远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，远端 `develop` 为 `c2d56111d972ca4684504f4859f93ba795564100`，`develop` 包含 `main`。`develop` 同 SHA Actions 运行 `48529056269` 成功，41/41。Issue #13–#17 保持 OPEN，Issue #18 为 CLOSED。当前唯一开放 PR 是 #134。
+
+PR #134 的远端 head 为 `a804adb966c803a9f8364d552e124ba5c07a3099`，base 仍锁在旧 `develop` `d3247c5b8d3628e93592ad660337ae139936704c`，PR 为草稿且 GitHub 报告 `DIRTY`。该 head 的 Actions `48538276192` 成功，41/41。分支需要先与当前 `develop` 核对并解决差异，不能把旧 base 的 PR 状态当成已可集成。
+
+PR #136 已将 L6 通用应用状态与安全服务集成至 `develop`，状态为 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板消费者验收和独立开发者换手仍 **NOT TESTED**。2026-12-10 MC02 Horco 数据线更换后的只读采样为五个独立会话 50/50 轮成功，CPU 与任务计数推进、故障寄存器为零；此前同流程已复现 DAP 错帧，因此物理重复报告来源仍 **UNKNOWN**，不视为根因修复。Board C Topic/Daemon 现场记录为 `PASS WITH CONDITIONS`，MC02 Topic/Daemon Debug/Release 现场记录为 `PASS WITH CONDITIONS`。真实 UART、CAN 和 MC02 RS485 对端测试均为 **HARDWARE VERIFICATION PENDING**。MC02 Flash 操作不受长期 Issue #18 阻塞，但每次操作仍按目标、供电、隔离、备份、恢复件和写后核验流程逐次确认。
+
+固定源码包 `RM-EC-develop-c2d5611.zip` 已绑定远端 `develop` SHA `c2d56111d972ca4684504f4859f93ba795564100`，ZIP SHA-256 `cf13f9a1c2c06a99d91b89ddb9aa4c8c6bf69db3a117e6bfd37a8d9ea7c9b23`。归档含 533 个源码文件和 manifest 共 534 项，manifest SHA-256 `2b740e59fe90d5a770a3bd778973c81615d1bd98e442dfbe9cca042b4f19c684`。H 盘独立空目录复建 Host CTest 184/184，标准双板 ARM 10/10，System Core prelink/postlink 和 ELF/MAP/HEX 独立对账通过。产物哈希索引及复建摘要位于 `out/team/rebuild-c2d5611/`，完整构建目录在 `H:\rm27\outputs\rmec-source-rebuild-c2d5611-msvc`。源码包复建为 **SOFTWARE VERIFIED**，未进行现场换手、未发布。下一项为处理 PR #134 与当前 develop 的基线漂移，先审查合并树和三点差异，再同步 base 并重跑其同 SHA 检查。
+
+## 2026-12-10 L6 安全服务集成快照（develop `a235b9b`）
+
+该历史快照记录 PR #136 的 L6 应用状态与安全服务合并到 `ad108094347c03f4441677c297c91cc29743b279`，以及 PR #137 台账提交 `a235b9b43f9205bce1cfbfe173289801b1f608bf`。PR #136 的 push/PR Actions 各 41/41，合并后 Actions 48519448401 41/41。Host CTest 184/184、双板外置应用 Debug/Release 4/4、System Core prelink/postlink 和独立 HEX 导出对账通过。固定源码包 `RM-EC-develop-a235b9.zip` SHA-256 `0f03eba4226232748cd19a6194598ad9cf9672ef8028ac3e65637a3fe1992b13`，提交绑定通过。现场包 r4 SHA-256 `22f13ce7ec1ec0f223e663026dc4b3fdd029d323db791452b1cbb31d5ad07753`，源码与日志位于 H 盘。
 
 L6 安全服务已 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板观察和独立开发者换手仍 **NOT TESTED**。已备妥 UART、CAN、MC02 RS485 软件候选包。下一项按 #14/#15/#16 现场窗口继续推进，真实对端验收保持 **HARDWARE VERIFICATION PENDING**。MC02 当前 Release 的 CMSIS-DAP 错帧来源仍 **UNKNOWN**，本调查未触及 Flash。Issue #18 **CLOSED**.
 
-线缆更换后的只读采样在第 3 轮仍报 `expected 2, got 54`。独立会话恢复了 MC02 CPU 运行，Flash 未写入，故障物理来源仍为 **UNKNOWN**。PR #134 头 `6779202911734ec54241039372a9967b49d677d9` 的 Push 48512356806 与 PR 48512361049 各 41/41。 [PR #134](https://github.com/StKooofw/RM-EC/pull/134)
+本段记录的是原线缆复测时第 3 轮出现 `expected 2, got 54` 的历史状态。后续更换数据线并固定绑定 MC02 Horco 序列号后，五个独立会话共 50/50 轮只读采样通过，CPU 与任务计数持续推进，Flash 未写入。由于先前错帧仍可复现，故障物理来源仍为 **UNKNOWN**。PR #134 当前 head、base 与 Actions 见本节顶部实时状态。 [PR #134](https://github.com/StKooofw/RM-EC/pull/134)
 
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 已于 2026-12-10 关闭，Horco 单工具路径不再受额外独立探针条件约束。DM-MC02 常规固件写入按项目流程逐次核对目标、供电、隔离、候选覆盖扇区、备份、恢复件和写后验证。#14–#16 的真实对端项目按各自现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 

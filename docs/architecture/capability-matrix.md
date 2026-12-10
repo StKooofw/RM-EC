@@ -1,6 +1,6 @@
 # 双板能力矩阵
 
-状态更新 · 2026-12-10。Issue #18 已关闭。更早日期的 MC02 写入 BLOCKED 条目属于历史快照，不再描述当前长期阻塞。MC02 Topic/Daemon Debug/Release 最新实测结果见[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
+状态更新 · 2026-12-10。最新远端 `develop` 为 `c2d56111d972ca4684504f4859f93ba795564100`，对应 Actions 48529056269 为 41/41。L6 通用应用状态/安全运行时仍存在于当前源码，PR #136 已集成。远端 main 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。Issue #18 已关闭，旧写入 BLOCKED 条目保留为历史快照。固定源码包 `RM-EC-develop-c2d5611.zip` 已在 H 盘从空目录复建，Host 184/184、双板 ARM 10/10、ELF/MAP/HEX 核验通过，SHA-256 `cf13f9a1c2c06a99d91b89ddb9aa4c8c6bf69db3a117e6bfd37a8d9ea7c9b23`。当前 CMSIS-DAP 调查 PR #134 为草稿，base `d3247c5` 落后于 develop，head `a804adb966c803a9f8364d552e124ba5c07a3099` 的 Actions 41/41。MC02 更换数据线后的五会话只读采样为 50/50 通过，但历史错帧未被排除。UART/CAN/RS485 真实对端和当前 Robot Release 的运行态验收仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**，依具体记录判定。MC02 Topic/Daemon Debug/Release 结果见[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
 
 2026-12-03 新现场证据见[双板现场窗口](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)。Board C 的当前 `develop` Robot Release 已写入并完成同一路径整扇区内容对账，静默启动、HAL/RTOS 时基和 Robot 任务推进通过。DM-MC02 的通过项限于既有普通 RTOS 镜像的只读匹配和时基推进。当前双板真实输入、线侧和应用行为继续分项验收。
 

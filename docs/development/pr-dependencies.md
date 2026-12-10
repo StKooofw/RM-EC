@@ -1,11 +1,12 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-10 实时状态（PR #132 合并后）
+## 2026-12-10 实时状态（PR #138 合并后）
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`b3c22781064ddb1e34dc15503880fbcde52605e7`，`develop` 包含 `main`。PR #132 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48432880380) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前开放 PR 状态以 GitHub 实时查询为准。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`c2d56111d972ca4684504f4859f93ba795564100`，`develop` 包含 `main`。PR #138 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48529056269) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前唯一开放 PR 为 #134。
 
 | PR | 当前状态与 head | 依赖和集成结论 |
 |---|---|---|
+| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `d3247c5b8d3628e93592ad660337ae139936704c`；head `a804adb966c803a9f8364d552e124ba5c07a3099`；GitHub merge state `DIRTY` | 同 head Actions [48538276192](https://github.com/StKooofw/RM-EC/actions/runs/48538276192) 为 41/41。调查看到 Windows HID 接收边界重复报告和额外 UCX IN 完成；更换数据线后五次独立会话 50/50 只读样本通过，但先前错帧仍发生，物理来源 UNKNOWN。PR base 落后于当前 develop，集成前须同步与重核差集。|
 | #3 RA-02 Flash 离线证据 | CLOSED；head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` | Horco 单工具决策及 Issue #18 关闭说明已记录；项目正常逐次 Flash 流程继续适用。|
 | #5 双板 Classic CAN | CLOSED；head `27b705ab4902544fb8e9d290ac9f90e89edd97c4` | Head 已是 develop 祖先，代码通过 #7 集成。|
 | #6 MC02 P4 RS485 | CLOSED；head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | Head 已是 develop 祖先，代码通过 #7 集成。|
@@ -14,7 +15,7 @@
 | #127–#131 文档和状态记录 | CLOSED | 准确 merge SHA 的目标 Actions 均 41/41；当前活动 Issue 不因记录 PR 关闭。|
 | #132 Issue #18 关闭与 MC02 Topic/Daemon 试次记录 | CLOSED；head `8ab610fc91b7f5606eb54539f919e8bd56353eb9`，merge `b3c22781064ddb1e34dc15503880fbcde52605e7` | Same-SHA push/PR Actions 各 41/41，merge 后 develop Actions 41/41。|
 
-以上表格是 2026-12-10 远端状态快照。其后 Issue #18 已于 2026-12-10 关闭，MC02 Topic/Daemon Debug 与 Release 也已完成独立现场试次，详细记录见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
+以上表格绑定 `develop` `c2d56111d972ca4684504f4859f93ba795564100` 与本次实时 GitHub 查询。历史 PR 条目用于追踪既有集成，不改变当前只有 PR #134 开放这一状态。MC02 Topic/Daemon Debug 与 Release 的独立现场试次记录见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
 
 ## 2026-12-10 板端现场状态
 
