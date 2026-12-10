@@ -322,3 +322,13 @@ Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc0
 该修复 SHA 的 Push Actions [46897812115](https://github.com/StKooofw/RM-EC/actions/runs/46897812115) 与 PR Actions [46897827683](https://github.com/StKooofw/RM-EC/actions/runs/46897827683) 均在 runner 分配前终止，30 个作业零步骤，远端 CI **未运行**，不能判为通过。修复后的独立审查待完成。PR #70 仍 OPEN，未合并。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。
 
 独立复审发现上述同步方案会在调度器启动前屏蔽 H7 TIM23 中断，HSE 等待因 HAL Tick 停滞而无法超时。该方案已由 `324d750e02d20d7eb53074c75dcdf92f1c12c6aa` 替代。后续修订保留任务内初始化，并将自动重试限制到 H7 在配置 FDCAN 前返回的 HSE 就绪超时，退避 100 ms。其他失败保留 `start_status`，任务进入长延时休眠。Host 回归在同一次任务派发中观察超时、退避和恢复后首次接收，并验证部分初始化可能发生的硬件错误不会触发重试。H7 CAN 后端替身验证了 HSE 超时在控制器初始化前返回。新增测试已纳入源码包清单。最终候选同 SHA 的远端验证以 PR #70 检查为准，实板 **HARDWARE VERIFICATION PENDING**，Issue #18 写入 **BLOCKED**。
+
+## 2026-12-10 L6 应用状态和安全恢复服务
+
+基线为远端 `develop` `d3247c5b8d3628e93592ad660337ae139936704c`，实现分支 `codex/application-runtime-safety`，跟踪 Issue #135。新增 `robots/framework/rmec_application_runtime.{h,c}`，由应用所有者管理初始化、就绪、运行、安全停止、故障和恢复。安全输出动作由应用回调实现。软件许可撤销与硬件回调状态分开记录。动作失败保留原触发原因，当前活动原因标为 `OUTPUT_ACTION_FAILED`，状态锁存到 FAULT。恢复后只进入 READY，重新启动必须由应用显式调用。
+
+独立双任务 Topic/Daemon 应用作为 L6 API 消费者。输入超时会调用安全停止，恢复后等待 Daemon 有效样本并显式启动。正常输出只采纳运行期间的新 Topic 样本。未增加机器人业务依赖或改变 System Core 所有权。
+
+Host CTest **184/184**。F407/H723 的外置应用 Debug/Release **4/4**，包含 `sc-*` System Core prelink/postlink 门禁。四份 ELF/MAP/HEX 均生成，HEX 与同 ELF 的独立 `arm-none-eabi-objcopy` 重导逐字节一致。当前 H 盘日志和产物位于 `out/application-runtime-safety/`。本地工作区已通过验证；PR、同 SHA Actions、集成与实板验证待交付。实板状态 **HARDWARE VERIFICATION PENDING**。
+
+后续优先完成该通用 API 的 PR 与 CI 核验，再依据 [Issue #13](https://github.com/StKooofw/RM-EC/issues/13) 继续 L6 新应用换手资料，并保持 UART、CAN、RS485 的现场对端验收独立排队。
