@@ -90,7 +90,7 @@ OpenOCD 跟踪记录 `verify_image` 在 `0x20000000` 分配 52 字节，H7 默�
 
 快照入口在停核或读取失败后，若 OpenOCD 仍确认 CPU 已暂停且入场时为运行，会尝试恢复并保留首个错误。链路已丢失或状态未知时，重新识别目标并以实际任务计数确认恢复。最后一次用 MEM-AP 三次非停机读取，RTOS tick 18791→19323，Robot 周期 6260→6437，核心故障寄存器为零。Board C 独立用同配置体系的 MEM-AP 入口读取 S0，16,384 B 与原归档逐字节一致，首尾核心故障寄存器均为零。
 
-H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误前 20 行。`SHA256SUMS-r6.json` 是 236 项基线快照。最终 `SHA256SUMS-r7.json` 覆盖 242 项，SHA-256 `dd1f973a3343290e0f6b254566e6fa039bfaaca8ac0fbb4ae631019f5af81409`。
+H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误前 20 行。`SHA256SUMS-r6.json` 是 236 项基线快照。最终 `SHA256SUMS-r7.json` 覆盖 1,411 项，SHA-256 `dd1f973a3343290e0f6b254566e6fa039bfaaca8ac0fbb4ae631019f5af81409`。
 
 ## 对直接 HID 与 OpenOCD 的交叉测试
 
