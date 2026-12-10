@@ -36,6 +36,10 @@
 
 `ba2d99593add0a4d67a05ca207e43360fedd4465` 的双任务 Topic/Daemon 外置应用已在 Board C Debug/Release 实板启动。每种配置的 16 个 GDB 样本均观察到 ONLINE/OFFLINE，tick、sample、timeout 与 recovery 计数推进；两板共享应用源码的软件 4/4 ARM 构建通过。Board C 两种配置写后完整 Sector 0 读回与候选预期匹配，之后恢复原始 S0 并再次匹配，结果 PASS WITH CONDITIONS。供电电压未记录，Debug 有一次可恢复探针计数异常。MC02 后续试次已在同一提交的 Debug/Release Topic/Daemon 候选上完成烧录、整扇区核验和运行观察，详见[MC02 现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。该结果只验证参考应用消费者，UART/CAN/RS485 与整机功能仍独立验收。
 
+## 2026-12-10 MC02 Robot 运行时复核
+
+基于 `develop` `979a11d` 的 MC02 Robot Debug 实测启动，RTOS 控制任务持续推进且保持 CAN SILENT、输入 WAITING、输出 inhibit 和 arm=0。Release 构建软件通过，但 Flash 写入期间 Horco 的 DAP 通讯失效，写入 Verify 和读回均未完成。此为具体 MC02 Flash 会话异常，不改变 Issue #18 已关闭状态；该次 S0 实际内容未确认，恢复前置为恢复只读链路并重新采集。同步进行的 Host CTest 183/183 与双板 Robot ARM 构建通过。UART、CAN、RS485 真实对端仍待现场条件。
+
 ## 2026-12-09 Robot Application Framework 集成状态
 
 [本轮台账](../development/project-status.md#2026-12-09-develop-核验)记录 `develop` 的合并提交和同 SHA Actions。#113 的框架边界与 #114 的双板 starter、仓库外应用入口及 System Core 门禁均已 **INTEGRATED**。PR #118 已将双任务 Topic/Daemon 仓库外应用示例集成到 `develop`，合并 SHA `f88a8acd0d92eaa123a9d23fd7221ace2bc463ac` 的 Actions 41/41 通过。#115 继续保存组合候选的验证资料。现行候选的双板任务调度、通信线侧、团队独立换手及正式发布分别验收。历史候选的镜像和结论按原 SHA 追溯。

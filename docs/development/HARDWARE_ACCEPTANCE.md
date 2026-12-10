@@ -27,6 +27,27 @@ Release 复位运行 1,000 ms 后，两路消费者同样记录 `11` → `STALE`
 
 本试次证明 MC02 System Core/RTOS 应用入口启动、Topic 通知、过期判定及恢复路径在所测候选上运行。它没有验证真实 UART/CAN/RS485 对端、电机、BMI088、SPI DMA、I2C、ADC/PWM 或完整 Robot 输入输出。Release 镜像在本次试次后保留运行。日志、读取原始文件、候选与恢复整扇区和构建产物位于 H 盘工作树 `out/team/mc02-topic-develop-979a11db-20261210/`。Issue #18 已关闭，不再构成其他 MC02 候选的长期写入阻塞。
 
+## 2026-12-10 MC02 Robot Debug/Release 启动试次
+
+源码基线为远端 `develop` `979a11dbfd4776182532ef697893c1106048e01f`。DM-MC02 Robot Debug/Release 分别使用 `dmmc02-robot-debug`、`dmmc02-robot-release`，ARM GNU `13.3.1`。Host CTest **183/183**，MSVC `19.44.35223.0`；两种 ARM 构建均完成 System Core、Robot 依赖和 post-link 检查。
+
+| 配置 | ELF SHA-256 | MAP SHA-256 | HEX SHA-256 | ELF 入口 | HEX 有效字节 |
+| --- | --- | --- | --- | --- | ---: |
+| Debug | `8eb7309def5ddd652793abbc999495f288eb088b8cc3a0dcba38859446e1eb64` | `0aa26bdea5c686d9129ffc703985f61c5910de7728ee74bad569538bb8a88ee1` | `c8824d8b3b9d126594475dd159dec2852b8fa38c8b606bf837509a61039deb2c` | `0x08000639` | 34,509 B |
+| Release | `09688045c2ff02b95a734992b3905bab8688ade04e35d29e494d39f987644d89` | `99fa1ee1193af41b956576680190ea77432d3dd432875e1767766f88dc50fdc0` | `2db8d269755e011d4abcaaaaa80ed239cb6a184b86406c1041b336c46b4208ee` | `0x0800060D` | 43,505 B |
+
+两份 HEX 均仅覆盖 bank 0 Sector 0。Debug 写入前的两份独立完整 S0 读取均与当前 Topic/Daemon Release 扇区匹配，SHA-256 为 `65625e68a2757c3e1afb51cfe025bf9cfdc650011746d82b9af28de29eae481c`。Debug 预期完整扇区 SHA-256 为 `8a07d58c49bf87e817f97a772bf9fddad92202888f02e432d540e60bf9de341d`，备份恢复件为上述 Topic/Daemon Release 扇区。写入会话重新读取 H723 ID `0x10016483`、容量 `0x0400` KiB 和保护寄存器后仅擦除 Sector 0。OpenOCD 写入 34,528 字节，`verify_image` 覆盖 34,509 字节并通过。另一会话的 131,072 字节 S0 读回与 Debug 预期逐字节相同。
+
+Debug 复位运行约 1 s 后，Robot 控制任务计数为 383，最大观测执行时间 1 ms、超预算 0、stack high-water `370` words。CAN 状态为 `RMEC_OK`，CAN instance 为 RUNNING、模式 SILENT、无 RX overrun。`rmec_robot_arm=0`、`robot.inhibit=true`、`robot.command.enabled=false`，DBUS 和 referee 链路均为 WAITING，启动状态均为 `RMEC_OK`。在没有外部对端的条件下，未验证通信或机器人行为。
+
+**Debug 启动与静默安全子测试 PASS WITH CONDITIONS**。现场条件沿用 2026-12-08 的 3.29 V VTref–GND 和执行器物理隔离记录，本轮未重新量电压。另观察到 referee RX 累计 58 个 gap，末次原因位为 framing，但相应分类计数读取为 0；未接裁判设备，物理原因未判定，故串口错误分类的实板结果为 **UNKNOWN**。
+
+Release 写入前的两份独立完整 S0 读取均与刚验证的 Debug Robot 扇区匹配，SHA-256 为 `8a07d58c49bf87e817f97a772bf9fddad92202888f02e432d540e60bf9de341d`。Release 完整候选扇区预期 SHA-256 为 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，恢复件为已验证 Debug Robot 扇区。写入会话再次核对 H723 ID、Flash 容量和保护值，随后仅擦除 bank 0 Sector 0。OpenOCD 在 Flash algorithm 阶段报 `Error connecting DP: cannot read IDR`、`error waiting for target flash write algorithm`，并报告对 Flash 写入失败。该会话未到达 `verify_image`。
+
+写入会话退出后，两次新的 Horco 只读会话均在 CMSIS-DAP `CMD_INFO` 阶段失败，没有取得 S0 内容或完整读回。Windows 主机端重新枚举 Horco USB 设备后再次只读仍失败。**Release Flash 实际内容与核心状态 UNKNOWN，Release 烧录/Verify/运行 NOT TESTED，当前 Release 写入工作包 BLOCKED 于 Horco CMSIS-DAP 通讯失效。** 没有进行第二次擦写或恢复写入。候选 Debug 固件的 full-sector 恢复文件仍被保留，待只读链路可用后先获取目标实际 S0、确认身份及差异，再决定是否执行恢复。
+
+完整日志、预写和写后扇区原始数据、离线候选/恢复件及 ELF/MAP/HEX 已打包为 `mc02-robot-field-979a11db-r1.zip`，SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`。ZIP 内 35 项有 SHA-256 清单，另有清单本身，解包后逐项重算验证通过。包位于 H 盘工作树 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\team\`。此工作包的离线源码和双板功能开发继续推进；只有 MC02 当前 Flash 恢复与 Release 实测依赖恢复 Horco 只读链路。Issue #18 保持 CLOSED。
+
 
 
 ## 2026-12-10 Board C Topic/Daemon 双任务现场试次

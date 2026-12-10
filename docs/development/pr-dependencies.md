@@ -1,8 +1,8 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-10 实时状态（PR #131 合并后）
+## 2026-12-10 实时状态（PR #132 合并后）
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`979a11dbfd4776182532ef697893c1106048e01f`，`develop` 包含 `main`。PR #131 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) 成功。当前开放 PR 数为 0。Issue #13–#17 OPEN，Issue #18 CLOSED。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`b3c22781064ddb1e34dc15503880fbcde52605e7`，`develop` 包含 `main`。PR #132 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48432880380) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前开放 PR 状态以 GitHub 实时查询为准。
 
 | PR | 当前状态与 head | 依赖和集成结论 |
 |---|---|---|
@@ -12,12 +12,15 @@
 | #12 Board C 启动修复 | CLOSED；head `ec3eb0fddecf99d550c210ebc7e44682d95e3767` | Patch-id `2e697dcb199973f1efb8c2e58b15d46f68cd1e97` 与已集成提交匹配。|
 | #115 starter 系统组合候选 | CLOSED，未合并；head `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` | 过期候选会回退当前双任务 Topic/Daemon 资料、System Core gate 和源码清单。历史分支和 Actions 保留。|
 | #127–#131 文档和状态记录 | CLOSED | 准确 merge SHA 的目标 Actions 均 41/41；当前活动 Issue 不因记录 PR 关闭。|
+| #132 Issue #18 关闭与 MC02 Topic/Daemon 试次记录 | CLOSED；head `8ab610fc91b7f5606eb54539f919e8bd56353eb9`，merge `b3c22781064ddb1e34dc15503880fbcde52605e7` | Same-SHA push/PR Actions 各 41/41，merge 后 develop Actions 41/41。|
 
 以上表格是 2026-12-10 远端状态快照。其后 Issue #18 已于 2026-12-10 关闭，MC02 Topic/Daemon Debug 与 Release 也已完成独立现场试次，详细记录见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
 
 ## 2026-12-10 板端现场状态
 
 Board C Topic/Daemon Debug/Release PASS WITH CONDITIONS，包 r2 SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989`。CAN 公共 instance 内部 silent-loopback 16/16 功能 PASS，包 `BOARD-C-CAN-INTERNAL-ba2d995-r1.zip` SHA-256 `355d21d3fd35e1902208e399603863c32c9bb4d739beb26f7ef44064b810be0a`。CAN 候选恢复工具 Verify 成功，恢复后完整读回因 Horco DAP 错误 BLOCKED，现场记录 PARTIAL。Issue #15 物理总线、ACK、对端和恢复仍 NOT TESTED。MC02 Topic/Daemon Debug/Release 已按 S0 单扇区流程完成写入、读回及运行验证，具体证据见硬件验收记录。Issue #18 已关闭。
+
+MC02 Robot Debug 也已在 `979a11d` 完成 S0 写入、Verify、整扇区回读和静默安全启动观察。Robot Release 在 Sector 0 擦除后遇 Horco `cannot read IDR`，写入和 Verify 中断；当前只读会话不能连接，S0 实际内容 UNKNOWN。该 Flash 恢复是当前单项 BLOCKED，其他软件开发、Host/ARM 验证和不依赖该写入的工作继续。完整证据包为 `mc02-robot-field-979a11db-r1.zip`，SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`，见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-robot-debugrelease-启动试次)。
 
 ## 2026-12-10 集成核验（PR #127 合并后快照）
 
