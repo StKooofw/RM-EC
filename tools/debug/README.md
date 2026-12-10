@@ -7,7 +7,7 @@ Horco CMSIS-DAP 是 Board C、DM-MC02 及后续板卡的默认烧录器和调试
 - Board C 与 DM-MC02 的 VS Code Cortex-Debug 和 OpenOCD TCP 配置默认选择 Horco HID，SWD 250 kHz。环境变量 `RMEC_BOARD_C_PROBE_SERIAL` 和 `RMEC_DMMC02_PROBE_SERIAL` 用于绑定各板的 Horco USB 序列号。两只探针同时连接时逐板设置。单次命令可在载入配置前用 `-c 'set PROBE_SERIAL {序列号}'` 覆盖。串口编号用于串行采集，SWD 使用对应 USB 父设备的序列号。
 - 启动前核实目标供电、接线与执行器隔离。调试时使用与板上镜像匹配的 ELF。命令行从仓库根启动并加 `-s .`，VS Code 入口已设置搜索路径。
 - `read-sector.cfg` 的默认探针为 Horco。脚本使用 MEM-AP 读取身份、保护与整扇区。Flash 擦除、写入、Verify、回退及 MC02 #18 单独按[双板验收流程](../../docs/development/dual-board-validation.md)执行。
-- `dmmc02-runtime-snapshot.cfg` 在禁用目标工作区的会话中读取核心状态。需要确认 Flash 时，先用 `read-sector.cfg` 读取并在主机比对，避免目标 CRC 程序覆盖运行态 RAM。
+- `dmmc02-runtime-snapshot.cfg` 在禁用目标工作区的会话中读取核心状态。需要确认 Flash 时，先用 `read-sector.cfg` 读取并在主机比较，避免目标 CRC 程序覆盖运行态 RAM。
 
 ## 备用 ST-LINK
 
