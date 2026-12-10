@@ -34,7 +34,7 @@ Board C 与 DM-MC02 默认使用 Horco。多探针时明确绑定 `RMEC_DMMC02_P
 
 运行态证据使用 [MC02 核心快照入口](../../tools/debug/dmmc02-runtime-snapshot.cfg)，从仓库根用已验证的 xPack OpenOCD 运行 `openocd -s . -f tools/debug/dmmc02-runtime-snapshot.cfg`，并通过 `RMEC_DMMC02_PROBE_SERIAL` 指定已确认的目标探针。它关闭目标工作区并在确认停核后取样。需核对 Flash 内容时，用独立的 [`read-sector.cfg`](../../tools/debug/read-sector.cfg) 经 MEM-AP 读取并在主机上逐字节比较。运行态采样流程禁用 `verify_image`。OpenOCD 的 H7 默认 CRC 工作区与固件 DTCM `.data` 重叠，停核后执行 Verify 仍会覆盖应用数据。编程流程如执行目标算法 Verify，须按写入方案重新初始化目标，再采集应用运行证据。 [现场归因](cmsis-dap-command-framing-investigation.md#release-hardfault-归因)
 
-CMSIS-DAP `command mismatch` 或 transfer count 错误应保存完整 OpenOCD 日志、配置、二进制版本、探针序列号和 SWD 速率。若日志没有原始 USB 请求/响应，则命令 ID 和响应字节只能按 OpenOCD 的错误文本记录，不能从高层日志推断更低层 USB 或探针原因。
+CMSIS-DAP `command mismatch` 或 transfer count 错误应保存完整 OpenOCD 日志、配置、二进制版本、探针序列号和 SWD 速率。若日志没有原始 USB 请求/响应，则命令 ID 和响应字节只能按 OpenOCD 的错误文本记录，不能从高层日志推断更低层 USB 或探针原因。 日常运行证据只需状态和计数时，优先用同一身份核验的非停机 MEM-AP 读取，按匹配 ELF 解释数据。对连续停核试次保留第一个传输错误；重新连接后以核心状态和任务计数确认恢复。 [USB/HID 复现](cmsis-dap-command-framing-investigation.md#windows-hid-原始报告与-usb-控制器同步取证)
 
 ## Flash 操作条件
 

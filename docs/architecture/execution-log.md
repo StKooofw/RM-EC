@@ -18,7 +18,7 @@ Release 写前双读匹配 Debug Robot 镜像。完成身份、容量、保护�
 
 上述段落记录 r1 快照。r2 恢复附录后来通过 Release HEX `verify_image`，并以独立完整 S0 读回确认字节与候选一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。r2 ZIP SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，55 项文件清单均重新核验通过。当前 Release Flash 内容为 PASS WITH CONDITIONS，Release 应用运行尚未通过验收。
 
-同日 Horco 专项确认 OpenOCD `verify_image` 的 Cortex-M CRC 工作区覆盖 Release `.data.referee`，异常帧确认 UART 非对齐访问。换 USB 端口后直接 HID DPIDR 10/10，仓库禁用工作区采样 10/10，MEM-AP 完整 S0 匹配。原线和替换线各完成 10/10 快照。直接 HIDAPI 四次独立会话累计 320 组批次读取通过，OpenOCD 默认队列及单包 quirk 均复现 `expected 2, got 54`，异常报告在 OpenOCD CMSIS-DAP 响应校验处，直接 DPIDR 对照未复现相同 AP 序列，USB 原始报告仍缺。现有 Release 单次系统复位后 10/10 快照无核心故障，Robot 周期从 379 增至 691，静默启动 PASS。Debug 同流程和真实对端待验。 [调查记录](../development/cmsis-dap-command-framing-investigation.md)
+同日 Horco 专项确认 OpenOCD `verify_image` 的 Cortex-M CRC 工作区覆盖 Release `.data.referee`，异常帧确认 UART 非对齐访问。换 USB 端口后直接 HID DPIDR 10/10，仓库禁用工作区采样 10/10，MEM-AP 完整 S0 匹配。原线和替换线各完成 10/10 快照。直接 HIDAPI 四次独立会话累计 320 组批次读取通过，OpenOCD 默认队列及单包 quirk 均复现 `expected 2, got 54`，同请求的直接 HIDAPI 重放复现 54 笔旧报告。Win32 原始报告与 UCX 额外 IN 完成把异常定位到 OpenOCD 解析前的 USB/HID 输入路径。现有 Release 单次系统复位后 10/10 快照无核心故障，Robot 周期从 379 增至 691，静默启动 PASS。Debug 同流程和真实对端待验。 [调查记录](../development/cmsis-dap-command-framing-investigation.md)
 
 ## 2026-12-09 双板 Flash 扇区离线预检
 
