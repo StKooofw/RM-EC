@@ -86,7 +86,7 @@ OpenOCD 跟踪记录 `verify_image` 在 `0x20000000` 分配 52 字节，H7 默�
 
 端口 B、替换线、Horco FW 2.1.0、显式 HID、250 kHz、xPack `-d4`，关闭 CRC 工作区。默认配置两次长循环分别完成 13/40 和 27/40 后报 `CMSIS-DAP transfer count mismatch: expected 2, got 54`。第二次在同一 Release 系统复位后启动。相同复位和采样顺序下，`cmsis-dap quirk enable` 只使用 FIFO 索引 0，第 4 轮仍报同样的计数异常。另一次 `quirk` 运行 17/40 后遇到 `error reading adapter response`，之后两个会话在 `CMD_INFO` 失败。USB 重连后识别到 CPU 仍暂停，显式恢复后 10/10 快照无核心故障，随后 MEM-AP 连读证明系统仍在推进。已有 40/40 的 `quirk` 对照以停核状态入场，采样期间没有执行 halt/resume。
 
-详细日志中，正确完成的 54 笔核心寄存器批紧邻下一次仅含 AP 读和 DP 读的两笔事务。OpenOCD 为后者记录计数 54，并排空 1 个残留包。重复计数支持响应陈旧或请求与响应关联失步的假设。故障出现时 `CFSR/HFSR` 为零，也没有 CRC loader 或 Flash 流程。单包模式仍复现，因此 OpenOCD 多包流水线并非必要条件。现有日志只有 OpenOCD 层解码，尚缺故障时 USB HID 报告和探针内部队列证据，无法区分 OpenOCD HID 接收、主机 USB 和 Horco 响应队列，也无法把历史 `0x05`/`0xff` 和本次计数异常归为同一故障。继续定位需同一试次同时保存 HID 原始报告及 OpenOCD 跟踪。
+详细日志中，正确完成的 54 笔核心寄存器批紧邻下一次仅含 AP 读和 DP 读的两笔事务。OpenOCD 为后者记录计数 54，并排空 1 个残留包。重复计数支持响应陈旧或请求与响应关联失步的假设。故障出现时 `CFSR/HFSR` 为零，也没有 CRC loader 或 Flash 流程。单包模式仍复现，因此 OpenOCD 多包流水线并非必要条件。这一阶段的 OpenOCD 日志仅有解码计数。同步原始 HID 报告和 UCX 证据见下文。历史 `0x05`/`0xff` 与本次计数异常的关系仍待查。
 
 快照入口在停核或读取失败后，若 OpenOCD 仍确认 CPU 已暂停且入场时为运行，会尝试恢复并保留首个错误。链路已丢失或状态未知时，重新识别目标并以实际任务计数确认恢复。一次用 MEM-AP 三次非停机读取，RTOS tick 18791→19323，Robot 周期 6260→6437，核心故障寄存器为零。Board C 独立用同配置体系的 MEM-AP 入口读取 S0，16,384 B 与原归档逐字节一致，首尾核心故障寄存器均为零。
 
@@ -117,4 +117,4 @@ H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误�
 
 本轮验证了运行采样规避措施。非停机 MEM-AP 运行计数以多个独立会话完成 40/40 轮，RTOS tick 和 Robot 周期逐次推进，核心故障寄存器为零。重复报告出现时保留首错并终止该次停核采样。未丢弃该响应继续事务。USB 同步捕获确认多了一个成功 IN 完成，但 UCX 事件只保留 URB 元数据，不含总线 payload。因此目前定位为 Horco/Windows USB-HID 输入路径的重复报告，仍不能分辨发送端固件与主机堆栈。独立主机复测或硬件 USB 总线分析，以及 Horco 端固件/队列诊断仍缺。本次观测未复现历史 `0x05`/`0xff` 报告。相同流程下的 Debug 实板对照仍 **NOT TESTED**，当前 Release 继续运行。
 
-最终重新读出 MC02 S0 的 131,072 字节，与本次初始读回和候选逐字节一致。未写入或擦除 Flash。证据 `SHA256SUMS-r10.json` 覆盖 1,474 项，SHA-256 `fdb62dc2aa1aa8c925068874b6e718af12ef1c4fdbf97078ca00e405a39f647a`。
+最终重新读出 MC02 S0 的 131,072 字节，与本次初始读回和候选逐字节一致。未写入或擦除 Flash。证据 `SHA256SUMS-r11.json` 覆盖 1,476 项，SHA-256 `169874ac5560c81e3e97cfe5896ce6d812ff5df02d12b580b5b8fa70b9bddee6`。
