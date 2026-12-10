@@ -1,5 +1,15 @@
 # RM-EC 执行日志
 
+## 2026-12-10 远端基线与 CMSIS-DAP 换线复测核对
+
+实时远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 为 `c2d56111d972ca4684504f4859f93ba795564100`，develop Actions 48529056269 成功 41/41。PR #138 只更新项目台账中的 develop SHA 行，当前 L6 runtime 源码与 Host 回归仍存在于 develop。
+
+唯一开放 PR #134 为草稿，当前 head `a804adb966c803a9f8364d552e124ba5c07a3099`，base SHA `d3247c5b8d3628e93592ad660337ae139936704c`，Actions 48538276192 成功 41/41，GitHub merge state 为 DIRTY。MC02 Horco 序列号 `0340448332`、数据线更换后，零工作区、HID、250 kHz 的五个独立 halt/采样/resume 会话共 50/50 轮通过，RTOS/Robot 计数推进、CFSR/HFSR 为零。早先同类错帧仍被复现，故本次不判定根因修复。原始日志与 SHA-256 索引位于 H 盘 `out/cmsis-dap-investigation-20261210/`。未执行 Flash 写入、擦除、Verify 或复位。
+
+## 2026-12-10 develop `c2d5611` 固定源码包复建
+
+源码包 `RM-EC-develop-c2d5611.zip` 精确绑定 Git 提交 `c2d56111d972ca4684504f4859f93ba795564100`。包内 533 个源码文件与 `RMEC-MANIFEST.json` 共 534 个成员，ZIP SHA-256 为 `cf13f9a1c2c06a99d91b89ddb9aa4c8c6bf69db3a117e6bfd37a8d9ea7c9b23`，manifest SHA-256 为 `2b740e59fe90d5a770a3bd778973c81615d1bd98e442dfbe9cca042b4f19c684`。在 H 盘全新目录经仓库 `tools/team/release.py verify --check-commit` 复建，Host CTest 184/184，标准双板 ARM 10/10。所有构建的 System Core prelink/postlink 检查通过，十份构建均生成 ELF/MAP/HEX 且通过 ELF 重导 HEX 对账。工具链为 MSVC 19.44.35223.0、GNU Arm 13.3.1 和 FreeRTOS 11.3.3。30 个产物的 SHA-256 索引及复建摘要位于 `out/team/rebuild-c2d5611/`，构建和依赖树在 H 盘 `H:\rm27\outputs\rmec-source-rebuild-c2d5611-msvc/`。此证据达到该提交的 **SOFTWARE VERIFIED**，不表示实板功能或正式发布通过。
+
 ## 2026-12-10 Issue #18 关闭与 MC02 Topic/Daemon 实板验证
 
 GitHub Issue [#18](https://github.com/StKooofw/RM-EC/issues/18) 已于 2026-12-09 22:35:19 UTC 关闭。最终说明确认 Horco 为主用工具、ST-LINK 为备用，取消额外独立有线探针要求，历史备份和恢复材料继续保留。关闭 Issue 不会把尚未执行的实板项目升级为 PASS。
