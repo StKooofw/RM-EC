@@ -56,13 +56,15 @@ OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一
 | 显式 HID backend | 同一 xPack，`cmsis-dap backend hid`，VID/PID `0xef1a:0x74e5`，250 kHz，1 会话 10 轮 | 10/10 快照，无命令错帧。和自动配置相比只切换 backend，支持当前 Horco HID 路径可稳定完成该只读采样。 |
 | 同会话 SWD 速率切换 | xPack 自动 backend，单次会话依次 250→100→250 kHz，每档 10 轮 | 三档均 10/10，无错帧，退出码 0。该次单变量速率对照未复现历史错帧。 |
 | 物理切换到另一 USB 端口 | 同线缆、同 Horco、同板卡与接线，xPack 自动 backend，250 kHz | 目标序列号仍为 `0340448332`，但初始化在 `CMD_INFO` 失败，0 个状态样本。 |
-| 新端口显式 HID | 保持新 USB 端口，切换为 `cmsis-dap backend hid`，250 kHz | HID 写入阶段返回 `hid_write/WaitForSingleObject: (0x000003E5)`，随后 `CMD_INFO` 失败，0 个状态样本。该错误没有 DAP 请求/响应负载，不能定位是 Win32 HID 调用、USB 端点还是探针固件。 |
+| 新端口显式 HID | 保持新 USB 端口，切换为 `cmsis-dap backend hid`，250 kHz | HID 写入阶段报 `hid_write/WaitForSingleObject: (0x000003E5)`，随后 `CMD_INFO` 失败，0 个状态样本。OpenOCD 使用的 HIDAPI 0.15.0 Windows 代码在该分支调用 `GetLastError` 格式化错误，却没有记录 `WaitForSingleObject` 的返回值。其 `WriteFile` overlapped 路径会先观察到 `ERROR_IO_PENDING`，该值可能残留在 `GetLastError`，因此日志中的 `0x3E5` 不能证明 wait 的返回码，也不能单独证明超时。该错误没有 DAP 请求/响应负载。 |
 | 错误的快速新进程循环 | 初始五个独立会话，随后继续切换配置 | 前两次会话成功，第三次在 Halt 阶段出现 `error reading adapter response`，后续会话在 `CMD_INFO` 失败。此试法使探针进入不可用状态，不能用其后续连接失败判断各单变量配置。拔插 Horco USB 后恢复。 |
 | 100 kHz 单独新会话 | 固定 OpenOCD `0.12.0` 单次会话 | 目标识别成功，但运行采样出现 `Expected 0x5 received 0xff`。该尝试改变了 OpenOCD 二进制，不能用于判断速率影响；同会话 xPack 250→100→250 kHz 对照均成功。 |
 | 显式 HID backend 早期尝试 | xPack 进程尝试和固定 OpenOCD 尝试 | 探针经过连续新进程测试后在 `CMD_INFO` 阶段报无效命令，未开始有效 HID 对照。这些会话标记为无效，后续新 USB 会话完成了有效 HID 对照。 |
 | USB 线缆 A/B | 原线与替换数据线 | 尚未更换线缆，标记 **NOT TESTED**。 |
 
 一次成功不能作为可靠性结论。有效的连续会话测试在单个 OpenOCD 进程中循环执行采样，而不是关闭并快速重开 OpenOCD。
+
+离线追查 HIDAPI 错误文本时，克隆了 tag `hidapi-0.15.0`，精确源码提交为 `d6b2a974608dec3b76fb1e36c189f22b9cf3650c`。尝试配置一个最小 DAP_Info 主机探针时，CMake 实际选择了 HIDAPI checkout 作为 source directory，未配置预期 harness。没有生成或运行探针可执行文件，也没有由这一步产生任何 USB 请求。该构建目录和源码副本只在 H 盘调查证据树中，不能作为硬件测试证据。
 
 ## 修正后的运行态采样
 
@@ -87,7 +89,7 @@ OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一
 - SWD 时序或复位行为对错帧的影响。
 - 旧采样器调用顺序对错误响应的触发作用及其与 0xFF 响应的因果关系。
 
-旧日志没有 USB 请求/响应追踪。新 A/B 结果显示本轮单次物理换端口后 auto 和显式 HID 初始化都未能完成，但该失败未重复，也没有足够底层数据确定具体失效组件。250/100/250 kHz 速率切换和显式 HID backend 在此前端口成功时均完成连续采样，未复现历史错帧。当前仍没有稳定的 `0x05`/`0xff` 错帧复现条件，也没有原始 USB 响应可定位首个损坏层级。
+旧日志没有 USB 请求/响应追踪。新 A/B 结果显示本轮单次物理换端口后 auto 和显式 HID 初始化都未能完成，但该失败未重复，也没有足够底层数据确定具体失效组件。显式 HID 日志中的 `(0x000003E5)` 是 HIDAPI 从 `GetLastError` 读取的附带值，不是已记录的 `WaitForSingleObject` 返回值。250/100/250 kHz 速率切换和显式 HID backend 在此前端口成功时均完成连续采样，未复现历史错帧。当前仍没有稳定的 `0x05`/`0xff` 错帧复现条件，也没有原始 USB 响应可定位首个损坏层级。
 
 ## 状态
 
