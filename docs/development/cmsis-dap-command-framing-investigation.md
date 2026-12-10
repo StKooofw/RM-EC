@@ -45,7 +45,7 @@ OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一
 
 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\cmsis-dap-investigation-20261210\`
 
-首轮 120 项证据的清单为 `SHA256SUMS.json`，SHA-256 `d6357284ad01564755215369ca487d66cf5130c501bd18399973d68d16b4c1d0`，该哈希保留为首轮快照。当前 `SHA256SUMS-r2.json` 覆盖 173 项，SHA-256 `9cb43ed8bb1ac80358f2ce3692a90ebbbf22ac88bf203b412e10167ea65b6eef`，逐项核验长度和摘要。
+首轮 120 项证据的清单为 `SHA256SUMS.json`，SHA-256 `d6357284ad01564755215369ca487d66cf5130c501bd18399973d68d16b4c1d0`，该哈希保留为首轮快照。当前 `SHA256SUMS-r2.json` 覆盖 173 项，SHA-256 `9cb43ed8bb1ac80358f2ce3692a90ebbbf22ac88bf203b412e10167ea65b6eef`，逐项核验长度和摘要。包含最终线缆和复位试次的 `SHA256SUMS-r3.json` 共 179 项，SHA-256 `bbc4c7fbd754161d4587f6610fe95b8412098c84c92df390c2e55ea544d2872c`。
 
 | 测试 | 配置和次数 | 结果 |
 |---|---|---|
@@ -60,7 +60,7 @@ OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一
 | 错误的快速新进程循环 | 初始五个独立会话，随后继续切换配置 | 前两次会话成功，第三次在 Halt 阶段出现 `error reading adapter response`，后续会话在 `CMD_INFO` 失败。此试法使探针进入不可用状态，不能用其后续连接失败判断各单变量配置。拔插 Horco USB 后恢复。 |
 | 100 kHz 单独新会话 | 固定 OpenOCD `0.12.0` 单次会话 | 目标识别成功，但运行采样出现 `Expected 0x5 received 0xff`。该尝试改变了 OpenOCD 二进制，不能用于判断速率影响；同会话 xPack 250→100→250 kHz 对照均成功。 |
 | 显式 HID backend 早期尝试 | xPack 进程尝试和固定 OpenOCD 尝试 | 探针经过连续新进程测试后在 `CMD_INFO` 阶段报无效命令，未开始有效 HID 对照。这些会话标记为无效，后续新 USB 会话完成了有效 HID 对照。 |
-| USB 线缆 A/B | 原线与替换数据线 | 尚未更换线缆，标记 **NOT TESTED**。 |
+| USB 线缆 A/B | 端口 B，原线和替换数据线，使用同一仓库快照配置 | 各 10/10，均无 CMSIS-DAP 错帧或工作区分配。原始 `CMD_INFO` 失败未复现。 |
 
 ## 换端口复测
 
@@ -80,4 +80,4 @@ OpenOCD 跟踪记录 `verify_image` 在 `0x20000000` 分配 52 字节，H7 默�
 2. 用 [`dmmc02-runtime-snapshot.cfg`](../../tools/debug/dmmc02-runtime-snapshot.cfg) 采样。配置关闭 CPU 工作区，使用独立单一会话，确认暂停后读取寄存器并恢复会话入口的运行状态。采样阶段不调用 `verify_image`，不复位，也不写 Flash。
 3. 端口 B 上带 RAM 对照的采样 10/10，首尾 DTCM 64 字节相同。仓库入口另起一次会话 10/10，均没有错帧、传输计数错误或工作区分配。原始日志为 `xpack-port-b-sample-no-work-area.log` 和 `xpack-port-b-project-snapshot.log`。
 
-Release Flash 在本轮再次匹配，当前应用仍停在已发生的 HardFault。修正流程尚未在干净重启后的 Release 或 Debug 上采集应用任务周期。换线仍 **NOT TESTED**。若错帧再次出现，保留原始 USB 命令与响应和对应 OpenOCD 日志，避免重试覆盖首错。复现成功前不固定 USB 端口、降低 SWD 时钟或启用 quirk 作为正式修复。
+保留 HardFault 现场后，对已逐字节确认的 Release 执行一次 `reset run`。工作区全程为零，从第一次取样到第十次，RTOS tick 从 1136 增至 2073，Robot 已执行周期从 379 增至 691。十次 `CFSR/HFSR` 均为零，CAN 保持 RUNNING/SILENT，输入等待、`arm=0`、`inhibit=1`、控制输出禁用，`referee.binding` 持续为正确的 `0x0800a5d0`。Release 静默启动和任务推进 **PASS**，真实对端及完整应用验收待测。原始日志为 `clean-release-boot/release-boot-no-work-area.log`。现场仍为已验证的 Release 镜像，Debug 同流程对照 **NOT TESTED**。若错帧再次出现，保留原始 USB 命令与响应和对应 OpenOCD 日志，避免重试覆盖首错。复现成功前不固定 USB 端口、降低 SWD 时钟或启用 quirk 作为正式修复。

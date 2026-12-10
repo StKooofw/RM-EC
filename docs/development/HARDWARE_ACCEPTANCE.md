@@ -48,15 +48,15 @@ Release 写入前的两份独立完整 S0 读取均与刚验证的 Debug Robot �
 
 完整日志、预写和写后扇区原始数据、离线候选/恢复件及 ELF/MAP/HEX 已打包为 `mc02-robot-field-979a11db-r1.zip`，SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`。ZIP 内 35 项有 SHA-256 清单，另有清单本身，解包后逐项重算验证通过。包位于 H 盘工作树 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\team\`。此工作包的离线源码和双板功能开发继续推进；只有 MC02 当前 Flash 恢复与 Release 实测依赖恢复 Horco 只读链路。Issue #18 保持 CLOSED。
 
-后续 r2 现场补充已恢复只读链路并重新处理 Release 候选。Release HEX `verify_image` 通过，完整 S0 独立读回与预期逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。现场包 `mc02-robot-field-979a11db-r2.zip` SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，55 项清单复核通过。因此前述“Release Flash UNKNOWN”仅描述 r1 快照，已由 r2 Flash 读回结论取代。Release 运行态仍未验收通过。
+后续 r2 现场补充已恢复只读链路并重新处理 Release 候选。Release HEX `verify_image` 通过，完整 S0 独立读回与预期逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。现场包 `mc02-robot-field-979a11db-r2.zip` SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，55 项清单复核通过。因此前述“Release Flash UNKNOWN”仅描述 r1 快照，已由 r2 Flash 读回结论取代。后续静默启动和运行证据见下方 Horco 调查记录。
 
 ## 2026-12-10 Horco CMSIS-DAP 只读错帧调查
 
 调查基线 `d3247c5b8d3628e93592ad660337ae139936704c`，现有 Robot Release 构建源 `979a11dbfd4776182532ef697893c1106048e01f`，目标为 DM-MC02/H723，Horco `0340448332`，FW 2.1.0。历史 Debug 和 Release 运行采样脚本均在目标未暂停时先执行 `verify_image`。两份日志都记录 `target not halted` 和 Cortex-M CRC 算法失败，随后分别出现 DAP transfer count mismatch 与 CMSIS-DAP 响应 `0xff` 错帧。
 
-在更换 USB 端口后，xPack 250 kHz 的初次会话在 `CMD_INFO` 失败。再次执行相同停核试次完成 10/10，直接 HIDAPI 的 `DAP_Info`、SWD 连接及 10/10 DPIDR 读取也成功。该观察未定位历史错帧，替换线缆仍 **NOT TESTED**。
+在更换 USB 端口后，xPack 250 kHz 的初次会话在 `CMD_INFO` 失败。再次执行相同停核试次完成 10/10，直接 HIDAPI 的 `DAP_Info`、SWD 连接及 10/10 DPIDR 读取也成功。同一端口原线和替换线使用禁用工作区的采样入口各 10/10，历史错帧未复现。
 
-Release 的真实异常帧位于 PSP，指向 UART `check_context`，解引用地址 `0x40480609` 来自被 OpenOCD Verify CRC 程序覆盖的 `.data.referee`。H7 默认工作区与固件 DTCM 重叠，先 `halt` 仍会覆盖。改为 MEM-AP 读取 S0 并在主机逐字节比对，再用关闭工作区的独立入口采样。S0 131,072 B 与候选一致，禁用工作区的验证会话和仓库入口各 10/10，无错帧，验证会话的 DTCM 前 64 字节前后一致。本轮未写入、擦除或复位。当前 Release 仍处于 HardFault，干净启动后的 Release 应用运行和相同流程下的 Debug 复测仍 **HARDWARE VERIFICATION PENDING**。 [调试取证](cmsis-dap-command-framing-investigation.md)
+Release 的真实异常帧位于 PSP，指向 UART `check_context`，解引用地址 `0x40480609` 来自被 OpenOCD Verify CRC 程序覆盖的 `.data.referee`。H7 默认工作区与固件 DTCM 重叠，先 `halt` 仍会覆盖。改为 MEM-AP 读取 S0 并在主机逐字节比对，再用关闭工作区的独立入口采样。S0 131,072 B 与候选一致，禁用工作区的验证会话和仓库入口各 10/10，无错帧，验证会话的 DTCM 前 64 字节前后一致。随后在关闭工作区的会话中对现有 Release 执行一次系统复位。10/10 快照 `CFSR/HFSR` 均为零，RTOS tick 从 1136 增至 2073，Robot 已执行周期从 379 增至 691，CAN RUNNING/SILENT，`arm=0`、`inhibit=1`。Release 静默启动与任务推进 **PASS**。Debug 同流程和真实对端验收 **HARDWARE VERIFICATION PENDING**。全程没有 Flash 写入或擦除。 [调试取证](cmsis-dap-command-framing-investigation.md)
 
 ## 2026-12-10 Board C Topic/Daemon 双任务现场试次
 
