@@ -6,7 +6,7 @@
 
 ## 2026-12-10 develop `ff268f5` 后的 CMSIS-DAP 重连复测
 
-远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 已包含 PR #140 源码包复建记录，合并后 Actions `48552975043` 成功 41/41。PR #134 原 head `e0d6d3b5881b29a7876b4e4dae1816945bdfdc9d` 已在本地同步该 develop，冲突只涉及执行日志和 PR 台账，双方内容均保留。合并后的同步提交及 CI 尚待完成。MC02 Horco `0340448332` 映射 COM5，USB 重连后的身份和运行预检成功，10 轮 halt/采样/resume 全部成功，带 poll 的复核确认核心仍运行。无 Flash 写入、擦除、Verify 或系统复位。历史错帧仍存在，根因未闭环。
+远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 已包含 PR #140 源码复建记录，合并后 Actions `48552975043` 成功 41/41。PR #134 同步提交 `e3c74172fa25446b970aaf826fa79e2e3ccf9484` 将该 develop 合入原调查分支，并解决执行日志与 PR 台账冲突，保留双方记录。该 head 的 Push Actions `48555221001` 与 PR Actions `48555234503` 均通过 41/41。MC02 Horco `0340448332` 映射 COM5，USB 重连后的身份和运行预检成功，10 轮 halt/采样/resume 全部成功，带 poll 的复核确认核心仍运行。无 Flash 写入、擦除、Verify 或系统复位。历史错帧仍存在，根因未闭环。
 
 ## 历史现场记录（PR #139 后、PR #140 前）
 

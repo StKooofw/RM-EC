@@ -12,13 +12,13 @@
 
 远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，远端 `develop` 为 `ff268f527799ede79ef214f540b9319da2c0d3b6`，包含已集成的 PR #140。合并后 Actions `48552975043` 已成功，41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。开放功能 PR 为 #134。
 
-PR #134 的 `e0d6d3b5881b29a7876b4e4dae1816945bdfdc9d` 经过原 base `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1` 的 Push/PR Actions `48547683239` / `48547692647`，均 41/41。已将 develop `ff268f5` 合入 PR 分支，保留双方执行日志和 PR 台账。此同步后的 head 与同 SHA Actions 待核验。重连后 MC02 Horco `0340448332` 的父节点映射为 COM5，目标身份正确，核心运行、CFSR/HFSR 为零；10/10 halt/sample/resume 通过，带 poll 的后检确认 RTOS tick 持续推进。错帧物理发送端仍 UNKNOWN，成功试次不构成根因修复。现场材料及哈希位于 H 盘 `out/cmsis-dap-investigation-20261210/`。
+PR #134 现以 develop `ff268f527799ede79ef214f540b9319da2c0d3b6` 为 base，PR head `e3c74172fa25446b970aaf826fa79e2e3ccf9484`。该同步 head 的 Push/PR Actions `48555221001` / `48555234503` 均 41/41。同步保留执行日志和 PR 台账双方记录。MC02 Horco `0340448332` 的父节点映射为 COM5，目标身份正确，核心运行、CFSR/HFSR 为零；10/10 halt/sample/resume 通过，带 poll 的后检确认 RTOS tick 持续推进。错帧物理发送端仍 UNKNOWN，成功试次不构成根因修复。现场材料及哈希位于 H 盘 `out/cmsis-dap-investigation-20261210/`。
 
 PR #136 的 L6 通用应用状态与安全服务已经集成，状态为 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板消费者验收和独立开发者换手仍 **NOT TESTED**。Board C Topic/Daemon、MC02 Topic/Daemon Debug/Release 现场记录为 **PASS WITH CONDITIONS**。真实 UART、CAN 和 MC02 RS485 对端测试均为 **HARDWARE VERIFICATION PENDING**。MC02 Flash 操作按已关闭 Issue #18 后的正常逐次核验流程执行。
 
 较早版本 `RM-EC-develop-c2d5611.zip` 的 SHA 与复建结果保留在历史记录中。它不代表当前 develop 的精确提交包。
 
-下一工作继续完成 PR #134 的三点差集审查、更新证据与 PR 描述、推送并等待同 SHA Actions；随后继续路线中不依赖团队审阅的最高优先级工作。
+PR #134 尚保持 Draft，待继续调查错帧来源并对 Debug 执行同流程只读对照。同步分支的差集为 PR 自身 10 个调查文件，未合并。
 
 ## 2026-12-10 L6 安全服务集成快照（develop `a235b9b`）
 
