@@ -22,6 +22,8 @@ Release 使用 `f407-rtos-release` 和 `dmmc02-rtos-release`，并选择独立�
 
 [`topic_daemon.c`](topic_daemon.c) 通过同一个应用描述符创建静态发布和订阅任务。发布任务每隔 500 ms 发送一次 tick，订阅任务通过 Topic 通知唤醒，使用 Daemon 判断 100 ms 时效并记录失联及恢复。应用还使用 Robot Application Framework 的运行状态与安全接口。启动时先失能输出，输入超时后撤销软件输出权限，恢复到 READY 后仍须由应用显式启动，示例只在 Daemon 收到新的在线样本后重新使能。观察结构分别记录失能回调结果和软件权限状态，避免把软件权限撤销误报成物理输出已失能。它只依赖公共 System Core、FreeRTOS、Topic、Daemon 和 Framework API。框架不需要知道它的任务名称、节奏或观察变量。
 
+检查跨任务 Topic 的当前时效时，使用 `rmec_topic_read_current_locked()`，在同一临界区采样接收时钟和读取消息。时钟回调须能在任务临界区调用，并与发布者使用同一时基。返回的时间戳也用于同一轮 Daemon 检查。
+
 ```powershell
 $appDir = Join-Path ([IO.Path]::GetTempPath()) ('rmec-app-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $appDir | Out-Null
