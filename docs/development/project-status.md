@@ -6,11 +6,13 @@
 
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 已于 2026-12-10 关闭，Horco 单工具路径不再受额外独立探针条件约束。DM-MC02 常规固件写入按项目流程逐次核对目标、供电、隔离、候选覆盖扇区、备份、恢复件和写后验证。#14–#16 的真实对端项目按各自现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 
+MC02 最新 Robot Debug/Release 试次的具体状态见下方 2026-12-10 现场追加记录。Release 写入异常只影响该次 Flash 内容核验和恢复，不改变长期目标状态。
+
 本台账中早于 2026-12-10 的状态表和执行段落保留为历史快照，其中 Issue #18 的 OPEN/BLOCKED 只适用于标注日期。当前 Issue 与实板状态以本节和最新的 2026-12-10 记录为准。
 
 ## 2026-12-10 `develop` 核验
 
-PR #131 合并后本次核验的 `develop`=`979a11dbfd4776182532ef697893c1106048e01f`，对应 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) 成功；`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 包含 `main`。本轮远端复核时无开放 PR；Issue #13–#17 开放，#18 已关闭。Board C CAN 内部回环功能子测试另见当前试次记录，恢复后的完整全扇区核对尚未完成。
+PR #132 合并后远端 `develop`=`b3c22781064ddb1e34dc15503880fbcde52605e7`，同 SHA Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48432880380) 成功；`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 包含 `main`。Issue #13–#17 OPEN，#18 CLOSED。当前 PR 状态以 GitHub 实时页面为准。
 
 | 交付 | 合并 SHA / Actions | 验证范围 |
 |---|---|---|
@@ -29,10 +31,13 @@ PR #131 合并后本次核验的 `develop`=`979a11dbfd4776182532ef697893c1106048
 | PR #129 PR #115 过期候选清理记录 | `bacbd7ee2ae1ee96aa9f3938a31a3025b73df1f8` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48379219870) | 比较 `dbb5efc5` 与当前 `develop` 后确认其 starter/发布清单和 System Core 检查已过时。#115 作为草稿关闭但保留远端分支和历史 Actions 证据。未更改固件或硬件状态。|
 | PR #130 PR #115 过期候选状态记录 | `ba2d99593add0a4d67a05ca207e43360fedd4465` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48384403385) | PR head `a1bd37b475ceb77bb98656f57e8754c2d7f67887` 的 push/PR Actions 各 41/41，merge commit 保留祖先关系。#115 已关闭，历史分支保留。|
 | PR #131 文档与阶段台账 | `979a11dbfd4776182532ef697893c1106048e01f` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) | PR head `878d8184a923b54a95aab3c946a3a85f06318e90` 的 push/PR Actions 各 41/41，merge commit `979a11dbfd4776182532ef697893c1106048e01f`。更新阶段、能力和 Board C Topic/Daemon 试次状态。|
+| PR #132 Issue #18 关闭与 MC02 Topic/Daemon 试次记录 | `b3c22781064ddb1e34dc15503880fbcde52605e7` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48432880380) | Head `8ab610fc91b7f5606eb54539f919e8bd56353eb9` 的 push/PR Actions 各 41/41。|
 | 当前固定源码包独立复建 | `ba2d99593add0a4d67a05ca207e43360fedd4465` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48384403385) | 源码 ZIP SHA-256 `aed47ab8bbd9adf5184bfb12ce0380fca23fb1d8172d4611cfac017e1cac49a0`，530 项提交绑定通过；H 盘清洁复建 Host CTest 183/183、标准 ARM 10/10，外置 Topic/Daemon 应用 ARM 4/4，ELF/MAP/HEX 与独立 ELF 重导核对一致。|
 | Board C Topic/Daemon 现场批次 r2 | `ba2d99593add0a4d67a05ca207e43360fedd4465` · 现场 ZIP SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989` | Board C Debug/Release 两次实板运行、Sector 0 写后读回和原镜像恢复完成，均 **PASS WITH CONDITIONS**。供电电压未记录，Debug GDB 观察期间有一次可恢复 CMSIS-DAP 计数异常。该记录生成时 MC02 两项尚未执行；后续同日试次结果见下方最新现场记录。|
 | Board C CAN internal loopback 子测试 | `ba2d99593add0a4d67a05ca207e43360fedd4465` · `BOARD-C-CAN-INTERNAL-ba2d995-r1.zip` SHA-256 `355d21d3fd35e1902208e399603863c32c9bb4d739beb26f7ef44064b810be0a` | bxCAN internal silent-loopback 16/16，API status 恢复、TX/RX error 与 Bus-Off 为零；post-write S0/S1 全扇区一致。Restore 工具 Verify 返回 0；restore 后 full readback BLOCKED 于 Horco DAP transfer error。Issue #15 物理总线仍 NOT TESTED。|
 | DM-MC02 Topic/Daemon Debug/Release 实板试次 | `979a11dbfd4776182532ef697893c1106048e01f` | Horco `0340448332`、FW 2.1.0、250 kHz。两种镜像只写 S0，HEX Verify 与独立整扇区读回均匹配。两消费者均观测到 11 → STALE → 29，错误计数 0，完成标志 1。试次结果 PASS WITH CONDITIONS，供电数值沿用 2026-12-08 的 3.29 V 现场记录，未在本轮重测。原始证据位于 `out/team/mc02-topic-develop-979a11db-20261210/`。|
+| DM-MC02 Robot Debug/Release 实板试次 | `979a11dbfd4776182532ef697893c1106048e01f` | Debug Sector 0 Verify 和独立完整读回通过。复位运行时 CAN RUNNING/SILENT、Robot task 383 周期、arm=0、输入 inhibit。Release 写入期间 Horco DAP IDR 错误，工具 Verify 未执行；事后只读和 USB 重新枚举恢复仍失败，实际 Sector 0 内容 UNKNOWN。恢复工作包 BLOCKED 于当前 CMSIS-DAP 通讯，未进行再次写入。完整构建和原始日志见硬件验收记录。|
+| MC02 Robot 现场包 r1 | 固定源码 `979a11dbfd4776182532ef697893c1106048e01f` · ZIP SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab` | 包含 Robot Debug/Release ELF/MAP/HEX、双读、候选扇区预检、Debug Verify/读回/运行采样、Release 失败日志及 35 项哈希清单。解包后清单复算通过。Debug 子测试 PASS WITH CONDITIONS；Release 当前 S0 UNKNOWN，恢复读取工作包 BLOCKED 于 Horco DAP。|
 | PR #131 当前源码包与 Board C Topic/Daemon 记录 | `979a11dbfd4776182532ef697893c1106048e01f` · [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) | PR head `878d8184a923b54a95aab3c946a3a85f06318e90` 的 push/PR Actions 各 41/41，merge commit `979a11dbfd4776182532ef697893c1106048e01f` 保留祖先。固定 `ba2d995` 源码包和 Board C Topic/Daemon 现场状态已记录。|
 
 `2d360dd19fd98d371acb6bc2faec68b0dc9eb592` 的固定提交源码包 `RM-EC-develop-2d360dd.zip`（528 项，SHA-256 `af2bf518c9b32acbd8eb93d3b347f71c5e9fe3d49037d40b67bc41d4ea1a2ae1`）由空目录按锁定依赖复建。Host **183/183**，双板标准 ARM **10/10**、混合 Robot/BMI088 ARM **6/6**，16 份 HEX 均与各自 ELF 重导一致。相同提交另完成 starter 和独立外置应用双板 Debug/Release **8/8**，四套外置 ELF 的 GDB 证据命令合成检查 **4/4**。包、回执、SHA 和板端判定见[现场验收](HARDWARE_ACCEPTANCE.md#双板应用框架现场包--2d360dd)。

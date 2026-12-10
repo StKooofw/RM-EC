@@ -8,6 +8,14 @@ GitHub Issue [#18](https://github.com/StKooofw/RM-EC/issues/18) 已于 2026-12-0
 
 Issue #18 关闭后，既有日志中带日期的 BLOCKED 结论保留为当时状态。当前状态以项目台账及本节为准。
 
+## 2026-12-10 MC02 Robot Debug 启动与 Release 写入异常
+
+在独立工作树以 `develop` `979a11dbfd4776182532ef697893c1106048e01f` 构建 `dmmc02-robot-debug` / `dmmc02-robot-release`。Host CTest **183/183**，MSVC `19.44.35223.0`。两板 Robot ARM 构建中的 MC02 Debug 和 Release 均通过编译、六层依赖检查及 post-link gate。完整 ELF/MAP/HEX SHA 和日志路径见[硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-robot-debugrelease-启动试次)。
+
+Debug 镜像仅写 Sector 0，`verify_image` 34,509 B 通过，独立 131,072 B 整扇区读回与候选预期一致。复位运行后，Robot 任务推进 383 周期，stack high-water 370 words，CAN 为 RUNNING/SILENT、RX overrun 为零。无 DBUS/referee 对端时，机器人保持 WAITING、inhibit 且 arm=0。referee RX 的 58 个 gap 和末次 framing reason 与零分类计数不一致，登记 UNKNOWN，需真实输入和独立仪器条件下复核。
+
+Release 写前双读匹配 Debug Robot 镜像。完成身份、容量、保护检查后只擦 Sector 0。OpenOCD 在 Flash algorithm 阶段报 `cannot read IDR` 和写入错误，Verify 未运行。之后只读重连和 Horco USB 重新枚举后只读均在 `CMD_INFO` 失败，未继续写入。故当前 Flash S0 内容及核心状态 UNKNOWN，Release 实板 **NOT TESTED**，具体恢复工作包 **BLOCKED** 于 Horco 只读链路失效。完整现场包 `mc02-robot-field-979a11db-r1.zip` SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`，解包后 35 项清单哈希均已复算通过。该异常不改变 Issue #18 CLOSED 状态，也不阻断不依赖该 Flash 操作的软件开发。
+
 ## 2026-12-09 双板 Flash 扇区离线预检
 
 PR [#121](https://github.com/StKooofw/RM-EC/pull/121) 合入 `develop` 的 merge SHA `b75f302e578141f30024f9fa987a8e4367f363ef`。功能提交 `90d69afd543696f3cafde51f3a4bb1e656f6198d` 新增 `tests/diagnostics/ra03g/firmware_images.py`，在离线核对可信完整扇区与两次独立读取逐字节相等后，按 HEX 生成写后完整扇区预期及原扇区恢复件。涵盖 F407 与 H723 擦除布局。新增正反向用例后工程 Python 测试 87/87，历史 Board C/DM-MC02 Debug/Release 镜像扇区预检回放 4/4。PR 和 push 同 head Actions 各 41/41，合并 SHA 的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48318588300)。该离线工具本身不连接硬件或烧录；本次 MC02 实板流程另见 2026-12-10 记录。
