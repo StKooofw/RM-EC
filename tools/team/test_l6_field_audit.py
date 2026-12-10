@@ -1,0 +1,87 @@
+import unittest
+
+from l6_field_audit import captures, reconcile
+
+
+PROFILE = 'dmmc02-rtos-release'
+IDENTITY = f'FIELD_ID {PROFILE} 6ba02477 10016483'
+
+
+def line(index, first, second=None, cfsr=0):
+    second = first if second is None else second
+    first_text = ' '.join(f'{value:#x}' for value in first)
+    second_text = ' '.join(f'{value:#x}' for value in second)
+    marker = 'STABLE' if first == second else 'CHANGED'
+    return (f'FIELD_SAMPLE {index:02d} {marker} CFSR={cfsr:08x} HFSR=00000000 '
+            f'FIRST={{{first_text}}} SECOND={{{second_text}}}')
+
+
+def run(stamp, samples, timeouts, recoveries, actions):
+    return 1, stamp, samples, timeouts, recoveries, 3, actions, 0, 0, stamp
+
+
+def stop(stamp, samples, timeouts, recoveries, actions):
+    return 2, stamp, samples, timeouts, recoveries, 0x0304, actions, 0, 0x0101, 0
+
+
+def fixture():
+    rows = [run(0xFFFFFF00, 1, 0, 0, 2)]
+    for stamp in (0xF4, 0x2E8, 0x4DC):
+        old = rows[-1]
+        rows.append(stop(old[1], old[2], old[3] + 1, old[4], old[6] + 1))
+        rows.append(run(stamp, old[2] + 1, old[3] + 1, old[4] + 1, old[6] + 3))
+    return rows + [rows[-1]] * (64 - len(rows))
+
+
+def log(rows):
+    return '\n'.join([IDENTITY, *(line(i, row) for i, row in enumerate(rows, 1))])
+
+
+class FieldAuditTest(unittest.TestCase):
+    def test_three_recoveries_and_wrap(self):
+        rows = fixture()
+        text = log(rows).replace(line(64, rows[-1]), line(64, rows[-1], rows[0]))
+        report = reconcile(captures(text, PROFILE))
+        self.assertTrue(report['checks_pass'])
+        self.assertEqual(report['observed_recoveries'], 3)
+        self.assertEqual(report['stable_samples'], 63)
+
+    def test_wrong_identity_and_incomplete_capture(self):
+        text = log(fixture())
+        for broken in (text.replace('10016483', '100f6413'), text.rsplit('\n', 1)[0],
+                       text.replace('SAMPLE 64', 'SAMPLE 63'), text.replace('STABLE', 'CHANGED', 1)):
+            with self.subTest(broken=broken[:70]), self.assertRaises(ValueError):
+                captures(broken, PROFILE)
+
+    def test_fault_in_changed_sample(self):
+        rows = fixture()
+        text = log(rows).replace(line(64, rows[-1]), line(64, rows[-1], rows[0], cfsr=1))
+        with self.assertRaisesRegex(ValueError, 'core fault'):
+            captures(text, PROFILE)
+
+    def test_old_sample_cannot_be_reapplied(self):
+        rows = fixture()
+        rows[2] = run(rows[0][1], 2, 1, 1, 5)
+        with self.assertRaisesRegex(ValueError, 'fresh input'):
+            reconcile(captures(log(rows), PROFILE))
+
+    def test_stop_requires_output_zero_and_inhibit(self):
+        rows = fixture()
+        rows[1] = (*rows[1][:-1], 1)
+        with self.assertRaisesRegex(ValueError, 'unsafe SAFE_STOP'):
+            reconcile(captures(log(rows), PROFILE))
+
+    def test_insufficient_observed_cycles(self):
+        rows = fixture()
+        rows[3] = None
+        self.assertFalse(reconcile(rows)['checks_pass'])
+
+    def test_later_running_sample_cannot_count_a_skipped_cycle(self):
+        rows = fixture()
+        rows[2] = None
+        rows[3] = None
+        self.assertEqual(reconcile(rows)['observed_recoveries'], 1)
+
+
+if __name__ == '__main__':
+    unittest.main()
