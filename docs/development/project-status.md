@@ -2,11 +2,11 @@
 
 ## 当前集成与集中验收
 
-以 `develop` `5f4b3b29fde1b3dc028a95cf8ad7b7dc4f9a2e68` 为本批集成基线，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#142 禁用 MC02 运行快照的目标工作区，#143 保留重复故障的恢复汇总，#144 将有界 UART 日志发送接入两板 INFRA，#134 保存驻板 Release 证据，#145 修复跨任务 Topic 时效读取，#146 提供 L6 现场日志对账。各功能的复审和同 SHA 检查见对应 PR。
+本批基线为 `develop` `b72aabb8668c29aa8570a3f4312b69388a64d00f`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#148 到 #151 已集成公共组件选择、双板 I2C 装配、多源应用和应用对象依赖门禁。#152 集成双板外置 BMI088 采样，合并后 Actions 41/41。#153 经独立技术复核后集成自定义应用 Release 带符号构建，两板配对 HEX 逐字节一致，GDB 均可读取 BMI088 观测结构。 [#152](https://github.com/StKooofw/RM-EC/pull/152) · [#152 合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/48635264026) · [#153](https://github.com/StKooofw/RM-EC/pull/153)
 
 驻板 MC02 Robot Release `979a11dbfd4776182532ef697893c1106048e01f` 的 Flash Verify 和完整 S0 对账通过，非停机静默运行独立取得 10/10 样本。停核试次为 1/10，HID 重复响应的物理来源待定位。Issue #18 已关闭。双板 INFRA 线侧、#14–#16 真实通信和新版 L6 实板及独立人员换手进入后续集中验收。相关镜像、原始数据要求与回执索引存于工作目录 `out/field-acceptance-batch/`。 [现场验收](HARDWARE_ACCEPTANCE.md)
 
-`48f5d4f8cb8bd260ccff7a6fe401b610afcd767f` 的精确源码包从空目录完成 Host 184/184、标准 ARM 10/10、Robot/BMI088 6/6 和 16 份 HEX 对账。此后 INFRA 和 L6 外置示例分别补做双板 Debug/Release 4/4，日志对账完成 Python 95/95。正式发布和实板验收按各自门禁登记。
+`49d1246d45447f23bc50f6409b19fe3e60c00acb` 的精确源码包 SHA-256 为 `a554ea6c72c41124250d384053355648b49aeb5ce1d241a1eb212c5e4148e25a`。从空目录完成 Host 185/185、标准 ARM 10/10，并从解包源码额外构建外置 BMI088 双板 Debug/Release 4/4，ELF/MAP/HEX 对账通过。集中验收索引新增四个 BMI088 试次，状态均为 **HARDWARE VERIFICATION PENDING**。正式发布和实板验收分别登记。
 
 ## 2026-12-10 develop `ff268f5` 精确源码包独立复建
 

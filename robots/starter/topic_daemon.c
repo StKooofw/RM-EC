@@ -1,8 +1,19 @@
 #include "rmec_application_runtime.h"
 #include "rmec_system.h"
+#include "rmec_task_registry.h"
 #include "rmec_topic_rtos.h"
 
-enum { STACK_WORDS = 256U, FRESH_MS = 100U, PAUSE_MS = 500U, SOURCE_ID = 1U };
+enum { STACK_WORDS = 256U, FRESH_MS = 100U, PAUSE_MS = 500U, SOURCE_ID = 1U, TASK_BUDGET_MS = 5U };
+enum { SUBSCRIBER, PUBLISHER };
+
+static const rmec_task_contract_t subscriber_contract = {
+    .name = "Sample RX", .stack_words = STACK_WORDS, .priority = 2U, .budget_ms = TASK_BUDGET_MS,
+};
+static const rmec_task_contract_t publisher_contract = {
+    .name = "Sample TX", .stack_words = STACK_WORDS, .priority = 1U, .budget_ms = TASK_BUDGET_MS,
+    .period_ms = PAUSE_MS,
+};
+rmec_task_registry_t rmec_second_app_tasks;
 
 static StaticTask_t subscriber_tcb, publisher_tcb;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t subscriber_stack[STACK_WORDS];
@@ -68,6 +79,22 @@ static void record_application_error(rmec_status_t status, uint32_t now)
     update_application_state();
 }
 
+static void begin_work(unsigned int slot)
+{
+    taskENTER_CRITICAL();
+    (void)rmec_task_start(&rmec_second_app_tasks, slot, xTaskGetTickCount());
+    taskEXIT_CRITICAL();
+}
+
+static void finish_work(unsigned int slot)
+{
+    const TickType_t finished = xTaskGetTickCount();
+    const UBaseType_t stack_words = uxTaskGetStackHighWaterMark(NULL);
+    taskENTER_CRITICAL();
+    (void)rmec_task_finish(&rmec_second_app_tasks, slot, finished, stack_words);
+    taskEXIT_CRITICAL();
+}
+
 static void receive(void *context)
 {
     (void)context;
@@ -75,6 +102,7 @@ static void receive(void *context)
     rmec_daemon_t daemon = {0};
     for (;;) {
         (void)rmec_topic_wait(pdMS_TO_TICKS(FRESH_MS));
+        begin_work(SUBSCRIBER);
         uint32_t now, sample;
         rmec_link_t previous = daemon.state;
         rmec_topic_result_t result =
@@ -108,6 +136,7 @@ static void receive(void *context)
             rmec_application_runtime_outputs_permitted(&application_runtime)) {
             rmec_second_app_observation.applied_sample = sample;
         }
+        finish_work(SUBSCRIBER);
     }
 }
 
@@ -115,8 +144,10 @@ static void publish(void *context)
 {
     (void)context;
     for (;;) {
+        begin_work(PUBLISHER);
         uint32_t sample = xTaskGetTickCount();
         rmec_topic_publish_wake(&topic, &sample, sample, &subscriber, 1U);
+        finish_work(PUBLISHER);
         vTaskDelay(pdMS_TO_TICKS(PAUSE_MS));
     }
 }
@@ -133,13 +164,17 @@ static rmec_status_t create_tasks(void *context)
     if (status != RMEC_OK) {
         return status;
     }
-    subscriber = xTaskCreateStatic(receive, "Sample RX", STACK_WORDS, context, 2U, subscriber_stack,
-                                   &subscriber_tcb);
+    if (!rmec_task_register(&rmec_second_app_tasks, SUBSCRIBER, RMEC_TASK_EVENT, subscriber_contract) ||
+        !rmec_task_register(&rmec_second_app_tasks, PUBLISHER, RMEC_TASK_PERIODIC, publisher_contract)) {
+        return RMEC_ERROR_INTERNAL;
+    }
+    subscriber = xTaskCreateStatic(receive, subscriber_contract.name, subscriber_contract.stack_words,
+                                   context, subscriber_contract.priority, subscriber_stack, &subscriber_tcb);
     if (subscriber == NULL) {
         return RMEC_ERROR_INTERNAL;
     }
-    TaskHandle_t publisher = xTaskCreateStatic(publish, "Sample TX", STACK_WORDS, context, 1U,
-                                               publisher_stack, &publisher_tcb);
+    TaskHandle_t publisher = xTaskCreateStatic(publish, publisher_contract.name, publisher_contract.stack_words,
+                                               context, publisher_contract.priority, publisher_stack, &publisher_tcb);
     return publisher != NULL ? RMEC_OK : RMEC_ERROR_INTERNAL;
 }
 
