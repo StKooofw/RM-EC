@@ -7,7 +7,15 @@
 
 项目所有者确认其开发工作已完成审阅。今后项目所有者或其 Codex 工作流交付的 PR 通过代码、CI、依赖及适用验收检查即可推进合并。涉及其他队员交付的改动按非作者评审流程处理。下文较早快照中的团队审阅状态以当时要求为准。 [现行协作规范](../../CONTRIBUTING.md#提交与-pr)
 
-## 2026-12-10 远端实时状态与交付队列
+## 2026-12-10 PR #142 合并后的交付队列
+
+`develop` 已纳入 #142 的 MC02 运行态快照隔离和恢复核验，合并 SHA `5b60e91458a1a5f8153419b25c6ace1184ca678a`，同 SHA [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48580501749)。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#134 继续记录 HID 重复报告的调查，当前 MC02 核心状态及新版快照现场结果分别为 **UNKNOWN** 和 **NOT TESTED**。Issue #18 **CLOSED**。 [采证记录](cmsis-dap-command-framing-investigation.md#2026-12-10-核心快照中断与-crc-修复集成)
+
+H 盘 `out/rc-5b60e91/` 的固定提交源码包 SHA-256 `7d4486822ec899b252a5a4af4945ccab358e4b22d0fa79709609a623e6946ff3`，535 项通过 Git 提交绑定。与已从空目录复建的 `d2baf24` 包相比，仅调试配置、说明和发布清单四个文件变化，固件源码、构建预设及工具链元数据一致。`d2baf24` 复建证据为 Host 184/184、标准 ARM 10/10、Robot/BMI088 组合 6/6。
+
+`d2baf24` 的 L6 外置应用演练修改发布周期和时效并装配第三个静态任务。双板 Debug/Release 4/4、System Core 链接检查和 ELF/MAP/HEX 对账通过。原始证据位于 H 盘 `out/l6-handoff-20261210/`。独立队员换手、新应用实板运行及 #14–#16 真实对端验收仍待完成。
+
+## 2026-12-10 PR #141 合并后的历史快照
 
 远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，远端 `develop` 为 `d2baf24f02fb9e874adf976afce6d1949ade0148`，已包含 PR #141 merge commit，合并后 Actions `48564082662` 成功 41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。当前开放功能 PR 为 #134。
 

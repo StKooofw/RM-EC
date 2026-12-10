@@ -155,3 +155,9 @@ Horco `0340448332` 重新枚举后，Windows PnP 父节点映射到 COM5，OpenO
 这次替换线条件下再次出现同样的 54 笔旧响应，说明更换 USB 数据线不能消除该错帧，线缆不是充分根因。该结果与此前原线、替换线及单包模式下的复现一致。结合进程内 HID 报告捕获和额外 UCX IN 完成，故障仍确定在 Horco 或 Windows USB/HID 接收链路范围；现有证据不能区分探针端已发送重复包与 Windows/HID 栈重复交付。Release 运行态在恢复后保持推进。Debug 同流程对照仍 **NOT TESTED**，CMSIS-DAP 根因修复仍未完成。
 
 完整配置、OpenOCD 日志、恢复记录及机器可读结果位于 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\cmsis-dap-investigation-20261210\cable-replacement-3-20261210-224801\`。本组清单 `SHA256SUMS.json` 的 SHA-256 为 `f94feca9772c422f96bc833ce1902c36f48fbc2c80588acceb9aa62d177bdd8a`（清单文件的完整 SHA 以原文件为准）。MC02 Flash 内容未改变。
+
+### 2026-12-10 核心快照中断与 CRC 修复集成
+
+同一 Release 镜像、Horco `0340448332`、xPack HID、250 kHz 与零工作区的后续试次完成前 8 轮。第 9 轮发出停核请求后，OpenOCD 报 `Error connecting DP: cannot read IDR`，随后 `CMD_DISCONNECT` 和 `CMD_LED` 失败。两次恢复会话均在 `CMD_INFO` 失败，未读到目标身份或核心状态。当前核心状态 **UNKNOWN**。该试次未见命令 ID 或传输计数错配文本，不能据此归并为已捕获的 HID 重复报告。此次没有复位、Verify、擦除或写入。
+
+[#142](https://github.com/StKooofw/RM-EC/pull/142) 的 CRC 工作区隔离与 DHCSR 恢复读回已独立审查并合入 `develop` `5b60e91458a1a5f8153419b25c6ace1184ca678a`。[合并后 Actions](https://github.com/StKooofw/RM-EC/actions/runs/48580501749) 41/41，故障注入 10/10。新版脚本实板复测等链路恢复后执行。先核对身份和核心状态，若仍停核，则恢复本次暂停的核心并观察 RTOS tick 和 Robot 周期推进。原始日志位于 H 盘工作目录 `out/mc02-runtime-snapshot-20261210/`。采样日志 SHA-256 `166a548459fd833c1072d722a44444aad56198828c18a691631047095d41159c`，最后一次恢复日志 SHA-256 `929b0bc57af67643ebc1baaa569034c24a8c7d329299a138052ac39923f10337`。
