@@ -16,6 +16,10 @@ Debug 镜像仅写 Sector 0，`verify_image` 34,509 B 通过，独立 131,072 B 
 
 Release 写前双读匹配 Debug Robot 镜像。完成身份、容量、保护检查后只擦 Sector 0。OpenOCD 在 Flash algorithm 阶段报 `cannot read IDR` 和写入错误，Verify 未运行。之后只读重连和 Horco USB 重新枚举后只读均在 `CMD_INFO` 失败，未继续写入。故当前 Flash S0 内容及核心状态 UNKNOWN，Release 实板 **NOT TESTED**，具体恢复工作包 **BLOCKED** 于 Horco 只读链路失效。完整现场包 `mc02-robot-field-979a11db-r1.zip` SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`，解包后 35 项清单哈希均已复算通过。该异常不改变 Issue #18 CLOSED 状态，也不阻断不依赖该 Flash 操作的软件开发。
 
+上述段落记录 r1 快照。r2 恢复附录后来通过 Release HEX `verify_image`，并以独立完整 S0 读回确认字节与候选一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。r2 ZIP SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，55 项文件清单均重新核验通过。当前 Release Flash 内容为 PASS WITH CONDITIONS，Release 应用运行尚未通过验收。
+
+同日 Horco 错帧专项确认旧运行采样脚本在目标未暂停时先调用 `verify_image`，造成 `target not halted` 与 Cortex-M CRC 算法失败。修正为先 halt 后 Verify，再采集状态，当前 Release 连续 10 次只读采样完成且无 DAP 错帧。采样器顺序缺陷已修正；历史 `0xff` DAP 响应的低层来源仍 UNKNOWN。实测同时观察到 Release 核心停在 Handler HardFault，见[硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-horco-cmsis-dap-只读错帧调查)和[调查记录](../development/cmsis-dap-command-framing-investigation.md)。
+
 ## 2026-12-09 双板 Flash 扇区离线预检
 
 PR [#121](https://github.com/StKooofw/RM-EC/pull/121) 合入 `develop` 的 merge SHA `b75f302e578141f30024f9fa987a8e4367f363ef`。功能提交 `90d69afd543696f3cafde51f3a4bb1e656f6198d` 新增 `tests/diagnostics/ra03g/firmware_images.py`，在离线核对可信完整扇区与两次独立读取逐字节相等后，按 HEX 生成写后完整扇区预期及原扇区恢复件。涵盖 F407 与 H723 擦除布局。新增正反向用例后工程 Python 测试 87/87，历史 Board C/DM-MC02 Debug/Release 镜像扇区预检回放 4/4。PR 和 push 同 head Actions 各 41/41，合并 SHA 的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48318588300)。该离线工具本身不连接硬件或烧录；本次 MC02 实板流程另见 2026-12-10 记录。

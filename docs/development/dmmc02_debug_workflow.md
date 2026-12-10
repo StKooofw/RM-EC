@@ -30,6 +30,12 @@ Board C 与 DM-MC02 默认使用 Horco。多探针时明确绑定 `RMEC_DMMC02_P
 
 若出现 `CMSIS-DAP command CMD_INFO failed`，检查 OpenOCD 实际选择的设备。已在本机验证 xPack 的 HID、Horco VID/PID `0xEF1A:0x74E5` 配置。若 OpenOCD 可读 ID，但 VS Code 附加失败，单独运行 ARM GDB 并检查 `serverpath`、脚本目录、ELF 路径和端口是否被其他调试会话占用。
 
+### 运行态采样
+
+运行态快照开始后，先确认目标身份，再 `halt`，读取核心和应用状态。若需要 `verify_image`，在目标暂停时单独执行并记录结果，然后再复位运行和采集运行态。不要在目标自由运行时执行 `verify_image`，OpenOCD 可能需要在目标 RAM 执行 CRC 算法。遇到 `target not halted` 或 `error executing cortex_m crc algorithm` 时，将其作为采样流程失败处理，不要继续把该会话当作有效运行态证据。
+
+CMSIS-DAP `command mismatch` 或 transfer count 错误应保存完整 OpenOCD 日志、配置、二进制版本、探针序列号和 SWD 速率。若日志没有原始 USB 请求/响应，则命令 ID 和响应字节只能按 OpenOCD 的错误文本记录，不能从高层日志推断更低层 USB 或探针原因。
+
 ## Flash 操作条件
 
 按 [RM-EC Flash 读回技能](../../.agents/skills/rmec-flash-readback/SKILL.md) 执行备份、异常复核及写入门禁。先读 `DBGMCU_IDCODE`、Flash SIZE、`OPTSR_CUR`、`BOOT_CUR`，再检查首扇区和写入范围。仅在当前阶段授权覆盖目标板和地址范围、完整备份门禁通过后，才能烧录经过 ELF/HEX 审查的镜像。

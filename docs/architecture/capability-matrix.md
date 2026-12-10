@@ -8,7 +8,7 @@
 
 2026-12-10 Board C 的 `ba2d995` 双任务 Topic/Daemon 外置应用 Debug/Release 已完成现场运行、超时/恢复采样、Sector 0 候选读回及原扇区恢复，结果 PASS WITH CONDITIONS；供电电压未记录，Debug GDB 采样发生一次可恢复 CMSIS-DAP 计数异常。该结果不提升 UART/CAN/RS485 或整车验收状态。MC02 后续候选另见本日 Topic/Daemon Debug/Release 实板记录。Issue #18 已关闭。
 
-2026-12-10 MC02 `979a11d` Robot Debug 启动，CAN 为 RUNNING/SILENT，Robot 任务推进 383 周期，arm=0 且输入 inhibit。Debug 写后整扇区匹配。referee RX 出现 58 gaps、末次 framing reason 与分类计数不一致，原因 UNKNOWN。Robot Release 写入时 Horco 失去 CMSIS-DAP 通讯，Verify 和读回未完成，Flash/核心状态 UNKNOWN；恢复工作包因该链路问题 BLOCKED，证据见[MC02 Robot 记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-robot-debugrelease-启动试次)。Issue #18 保持 CLOSED。
+2026-12-10 MC02 `979a11d` Robot Debug 启动，CAN 为 RUNNING/SILENT，Robot 任务推进 383 周期，arm=0 且输入 inhibit。Debug 写后整扇区匹配。referee RX 出现 58 gaps、末次 framing reason 与分类计数不一致，原因 UNKNOWN。后续 r2 记录确认 Release HEX Verify 及完整 S0 读回匹配，扇区 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。本轮修正只读运行采样顺序后仍观察到 Handler HardFault，Release 应用运行未通过验收。CMSIS-DAP 错帧底层根因仍 UNKNOWN。Issue #18 CLOSED，不限制后续 MC02 操作。证据见[MC02 Robot 记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-robot-debugrelease-启动试次)及[错帧调查](../development/cmsis-dap-command-framing-investigation.md)。
 
 板端栏引用指定历史镜像或本轮读回。Host 表示对应合同或替身测试，ARM 表示代码编译链接，集成说明实际消费者。实板结果按配置和实测范围继承。`out/` 证据路径相对于仓库根。
 

@@ -48,6 +48,18 @@ Release 写入前的两份独立完整 S0 读取均与刚验证的 Debug Robot �
 
 完整日志、预写和写后扇区原始数据、离线候选/恢复件及 ELF/MAP/HEX 已打包为 `mc02-robot-field-979a11db-r1.zip`，SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`。ZIP 内 35 项有 SHA-256 清单，另有清单本身，解包后逐项重算验证通过。包位于 H 盘工作树 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\team\`。此工作包的离线源码和双板功能开发继续推进；只有 MC02 当前 Flash 恢复与 Release 实测依赖恢复 Horco 只读链路。Issue #18 保持 CLOSED。
 
+后续 r2 现场补充已恢复只读链路并重新处理 Release 候选。Release HEX `verify_image` 通过，完整 S0 独立读回与预期逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。现场包 `mc02-robot-field-979a11db-r2.zip` SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，55 项清单复核通过。因此前述“Release Flash UNKNOWN”仅描述 r1 快照，已由 r2 Flash 读回结论取代。Release 运行态仍未验收通过。
+
+## 2026-12-10 Horco CMSIS-DAP 只读错帧调查
+
+固定源码基线 `d3247c5b8d3628e93592ad660337ae139936704c`，目标为 DM-MC02/H723，Horco `0340448332`，FW 2.1.0。历史 Debug 和 Release 运行采样脚本均在目标未暂停时先执行 `verify_image`。两份日志都记录 `target not halted` 和 Cortex-M CRC 算法失败，随后分别出现 DAP transfer count mismatch 与 CMSIS-DAP 响应 `0xff` 错帧。
+
+改为先 `halt`，再只读 `verify_image`，然后读取核心寄存器并恢复运行。现有 Release HEX Verify 成功，连续 10 轮 DHCSR/CFSR/HFSR 采样完成，退出码为 0；修正流程中没有 CMSIS-DAP 错帧。没有写入、擦除或复位 Flash。
+
+该结果确认并修正了采样流程错误，但不能单独确认历史低层错帧的物理来源。自动 backend 与显式 HID backend 均在 250 kHz 连续采样 10/10 成功；xPack 同会话 250→100→250 kHz 各 10/10 成功，未复现历史错帧。错误日志没有原始 USB 请求/响应，因此 Horco 固件、USB 主机栈和偶发响应队列状态之间仍未完成因果区分。更换 USB 端口/线缆 **NOT TESTED**。详情、各配置结果、日志路径和边界见[CMSIS-DAP 调查记录](cmsis-dap-command-framing-investigation.md)。
+
+Release 核心采样当前读到 Handler HardFault，`CFSR=0x01000000`、`HFSR=0x40000000`、PC `0x0800065c`。该应用运行问题与调试链路错帧分开记录。Release Flash 完整扇区读回和 HEX Verify 保持前述 **PASS WITH CONDITIONS**，Release 应用运行仍 **HARDWARE VERIFICATION PENDING**，不能记为 PASS。
+
 
 
 ## 2026-12-10 Board C Topic/Daemon 双任务现场试次

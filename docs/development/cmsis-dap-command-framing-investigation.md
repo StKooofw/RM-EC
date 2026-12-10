@@ -1,0 +1,95 @@
+# DM-MC02 Horco CMSIS-DAP 命令错帧调查
+
+调查日期：2026-12-10
+
+源码基线：`develop` `d3247c5b8d3628e93592ad660337ae139936704c`
+
+目标：DM-MC02 / STM32H723VGT6
+
+探针：Horco `0340448332`，CMSIS-DAP FW `2.1.0`，Windows 当前映射为 COM5
+
+已验证 Release HEX SHA-256：`2db8d269755e011d4abcaaaaa80ed239cb6a184b86406c1041b336c46b4208ee`
+候选完整 S0 SHA-256：`4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`
+
+## 结论状态
+
+已确认并修正运行态采样流程中的一个错误：旧脚本在没有暂停目标时调用 `verify_image`，因此目标 CRC 算法报告 `target not halted` 和 `error executing cortex_m crc algorithm`。将顺序改为先 `halt`、再 `verify_image`、再读取状态和恢复运行后，当前 Release 镜像的 Verify 成功，连续 10 次核心快照完成，未出现 CMSIS-DAP 错帧。
+
+这验证了采样脚本顺序修正，也给出了稳定的只读运行态采集流程。它没有证明历史 `CMSIS-DAP command mismatch` 的底层响应来自 Horco 固件、OpenOCD、USB 传输或主机队列。修正后尚未在 Debug 镜像上复测。历史错帧的 USB 请求与原始响应负载未被记录，因此低层物理根因仍 **UNKNOWN**。
+
+当前 Release 的实板运行状态另有已观察到的 HardFault，不能作为运行验收 PASS。该固件问题与 CMSIS-DAP 命令错帧分别记录。
+
+## 历史日志与复现上下文
+
+现场归档 `mc02-robot-field-979a11db-r2.zip` SHA-256 为 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`。ZIP 内 55 项文件的 SHA-256 与长度重新核验均通过。原始日志目录为：
+
+`H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\team\mc02-robot-runtime-979a11db-20261210\`
+
+旧 Debug 与 Release 最终运行配置都采用以下顺序：
+
+1. `init` 后读 DPIDR、AP IDR 和 MCU ID。
+2. 目标仍在运行时调用 `verify_image`。
+3. `reset run`，等待约 1 秒，再 `halt` 并读取运行数据。
+
+Debug 日志 `mc02-robot-debug-final-verify-run.log` 先后记录两次 `target not halted`、`error executing cortex_m crc algorithm`，随后报 `CMSIS-DAP transfer count mismatch: expected 41, got 47`。Release 日志 `mc02-robot-release-final-run.log` 先记录相同的目标未暂停和 CRC 算法错误，随后报 `CMSIS-DAP command mismatch. Expected 0x5 received 0xff`，再有命令 `0x3`、`0x2`、`0x1` 未实现和 `cannot read IDR`。因此错帧表现并非 Release 独有。该时序相关性支持修复采样器，但不足以证明 CRC 错误必然造成后续 CMSIS-DAP 响应错帧。
+
+错误中的 `0x5` 是 OpenOCD 报告的预期命令 ID，`0xff` 是收到响应首字节的报告值。日志没有 CMSIS-DAP 原始 USB 包。Debug 的 transfer count 错误只记录期望 `41` 与实际 `47`，没有记录原始响应字节或对应请求列表。
+
+运行配置为 `adapter driver cmsis-dap`，序列号 `0340448332`，SWD 250 kHz，OpenOCD 未显式锁定 `backend`。历史日志报告 Horco FW 2.1.0 和 SWD DPIDR `0x6ba02477`。历史运行态采样日志不是 USB 协议追踪，未提供发送命令 ID 流、原始响应、HID/Bulk 端到端选择证据，也没有足够日志提取错误前最后 20 条 DAP 命令。Release 写入期间另一条错误 `Error connecting DP: cannot read IDR` 出现在 Flash algorithm 阶段，发生上下文不同，不与运行态错帧合并为同一根因。
+
+## 只读复测
+
+OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一个进程。所有新日志、配置和脚本保存在：
+
+`H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\cmsis-dap-investigation-20261210\`
+
+该目录 112 个原始文件及配置的清单为 `SHA256SUMS.json`，SHA-256 `b638ad53ab7efb0644819c17a131be7e673b73e76e6cf10afa4507f8d3a2f2ac`，清单中所有文件长度和 SHA-256 均已重新复核。清单也保留了失败和配置不匹配的早期会话，正文已区分有效结果与无效对照。
+
+| 测试 | 配置和次数 | 结果 |
+|---|---|---|
+| DAP Info、身份和基础核心寄存器 | OpenOCD `0.12.0`，250 kHz，1 会话 | DAP Info、DPIDR、AP IDR、MCU ID 均成功。 |
+| 先暂停再读取故障现场 | OpenOCD `0.12.0`，250 kHz，1 会话 | 成功停核并读取寄存器。目标处于 Handler HardFault。 |
+| 默认 xPack 连续采样 | xPack `0.12.0+dev-02228-ge5888bda3-dirty`，自动 CMSIS-DAP backend，250 kHz，1 会话 10 轮 | 10/10 快照，无命令错帧、无 transfer count mismatch。 |
+| `cmsis-dap quirk enable` | 同一 xPack、250 kHz，1 会话 10 轮 | 10/10 快照，无命令错帧。此配置仅被测试，未证明其解决根因。 |
+| 显式 HID backend | 同一 xPack，`cmsis-dap backend hid`，VID/PID `0xef1a:0x74e5`，250 kHz，1 会话 10 轮 | 10/10 快照，无命令错帧。和自动配置相比只切换 backend，支持当前 Horco HID 路径可稳定完成该只读采样。 |
+| 同会话 SWD 速率切换 | xPack 自动 backend，单次会话依次 250→100→250 kHz，每档 10 轮 | 三档均 10/10，无错帧，退出码 0。该次单变量速率对照未复现历史错帧。 |
+| 错误的快速新进程循环 | 初始五个独立会话，随后继续切换配置 | 前两次会话成功，第三次在 Halt 阶段出现 `error reading adapter response`，后续会话在 `CMD_INFO` 失败。此试法使探针进入不可用状态，不能用其后续连接失败判断各单变量配置。拔插 Horco USB 后恢复。 |
+| 100 kHz 单独新会话 | 固定 OpenOCD `0.12.0` 单次会话 | 目标识别成功，但运行采样出现 `Expected 0x5 received 0xff`。该尝试改变了 OpenOCD 二进制，不能用于判断速率影响；同会话 xPack 250→100→250 kHz 对照均成功。 |
+| 显式 HID backend 早期尝试 | xPack 进程尝试和固定 OpenOCD 尝试 | 探针经过连续新进程测试后在 `CMD_INFO` 阶段报无效命令，未开始有效 HID 对照。这些会话标记为无效，后续新 USB 会话完成了有效 HID 对照。 |
+| USB 线缆与端口 A/B | 原 USB 线和原端口重连 | 只执行过原路径物理重连，没有换线或换端口。标记 **NOT TESTED**。 |
+
+一次成功不能作为可靠性结论。有效的连续会话测试在单个 OpenOCD 进程中循环执行采样，而不是关闭并快速重开 OpenOCD。
+
+## 修正后的运行态采样
+
+测试配置为 `xpack-corrected-verify-sample-250k.cfg`，原始日志为同名前缀的 `.stdout.log` 和 `.stderr.log`。只读步骤为：
+
+1. OpenOCD 初始化，并调用 `cmsis-dap info`。
+2. 读取 DPIDR `0x6ba02477`、AP IDR `0x84770001` 和 MCU ID `0x10016483`。
+3. 执行 `halt`。
+4. 对现有 Release HEX 执行只读 `verify_image`，成功输出 `VERIFY_IMAGE_PASS RobotRelease payload after halt`。
+5. 连续 10 轮 halt/read DHCSR/CFSR/HFSR/resume。
+6. OpenOCD 正常关闭。
+
+进程退出码为 0，payload Verify 成功，10 轮状态采集完成。日志没有 `target not halted`、CRC algorithm error、command mismatch、transfer count mismatch、`cannot read IDR` 或 `CMD_INFO failed`。没有执行 Reset、Flash 写入或擦除。
+
+这修正了采样器调用顺序，并验证 Release 上的只读采样流程。该次状态读数持续为 `DHCSR=0x00030003`、`CFSR=0x01000000`、`HFSR=0x40000000`。第二份只读日志记录 PC `0x0800065c`、模式 Handler HardFault。Release 镜像因此仍 **HARDWARE VERIFICATION PENDING**，实际应用启动验收不通过。该状态不得解释为 CMSIS-DAP 错帧造成。
+
+## 仍未判定的底层因素
+
+- Horco 内部命令或响应队列是否错误。
+- OpenOCD CMSIS-DAP auto backend 与 Horco 之间的兼容性。
+- HID/Bulk USB 路径及 Windows USB 端口/线缆。
+- SWD 时序或复位行为对错帧的影响。
+- 旧采样器调用顺序对错误响应的触发作用及其与 0xFF 响应的因果关系。
+
+旧日志没有 USB 请求/响应追踪。新 A/B 结果排除了本次被测 250/100/250 kHz 速率切换和显式 HID backend 的可重复性问题，但未重现历史错帧，不能据此排除 Horco 固件、USB 主机栈或偶发队列状态。当前仍没有稳定的错帧复现条件，也没有原始 USB 响应可定位首个损坏层级。
+
+## 状态
+
+- 采样脚本顺序缺陷：**确认并已修正流程**。
+- Release 安全只读 Verify 与连续状态读取：**SOFTWARE/TOOL FLOW VERIFIED**。
+- CMSIS-DAP 原始错帧层级：**NOT CONCLUSIVE**。
+- Debug 同样采样修正：**NOT TESTED**，因为本轮不更改已验证 Flash 内容。
+- Release 应用运行：观测到 Handler HardFault，**NOT PASS**。
+- Release Flash 内容：沿用前次完整 S0 和 HEX Verify 证据 **PASS WITH CONDITIONS**。本轮未写入或擦除。
