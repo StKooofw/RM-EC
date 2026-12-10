@@ -373,6 +373,7 @@ tests/hardware/dmmc02_spi_validation.h
 tests/hardware/dmmc02_uart_validation.c
 tests/hardware/dmmc02_uart_validation.h
 tests/hardware/dmmc02_vl53l0x_validation.c
+tests/hardware/external_motor_components.c
 tests/hardware/README.md
 tests/hardware/rmec_m3508_bench.h
 tests/unit/board_c_io_mock/stm32f4xx.h
