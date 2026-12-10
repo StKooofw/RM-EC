@@ -2,7 +2,9 @@
 
 调查日期：2026-12-10
 
-源码基线：`develop` `d3247c5b8d3628e93592ad660337ae139936704c`
+调查基线：`develop` `d3247c5b8d3628e93592ad660337ae139936704c`
+
+实测 Robot Release 源码：`979a11dbfd4776182532ef697893c1106048e01f`
 
 目标：DM-MC02 / STM32H723VGT6
 
@@ -13,11 +15,9 @@
 
 ## 结论状态
 
-已确认并修正运行态采样流程中的一个错误：旧脚本在没有暂停目标时调用 `verify_image`，因此目标 CRC 算法报告 `target not halted` 和 `error executing cortex_m crc algorithm`。将顺序改为先 `halt`、再 `verify_image`、再读取状态和恢复运行后，当前 Release 镜像的 Verify 成功，连续 10 次核心快照完成，未出现 CMSIS-DAP 错帧。
+旧采样器在目标自由运行时调用 `verify_image`，引发 `target not halted` 和 CRC 算法失败。改成先停核虽能完成 Verify，却仍在目标 RAM 装载 CRC 程序。此次继续取证确认该程序覆盖了 Release 的 UART 实例，恢复执行后 UART 访问触发了非对齐 HardFault。修正流程将 Flash 比对移到主机，禁止运行态采样使用工作区算法。
 
-这验证了采样脚本顺序修正，也给出了稳定的只读运行态采集流程。它没有证明历史 `CMSIS-DAP command mismatch` 的底层响应来自 Horco 固件、OpenOCD、USB 传输或主机队列。修正后尚未在 Debug 镜像上复测。历史错帧的 USB 请求与原始响应负载未被记录，因此低层物理根因仍 **UNKNOWN**。
-
-当前 Release 的实板运行状态另有已观察到的 HardFault，不能作为运行验收 PASS。该固件问题与 CMSIS-DAP 命令错帧分别记录。
+换 USB 端口后，Horco 直接 HID 和 OpenOCD 各完成重复采样。历史 `0x05` 预期、`0xff` 响应的底层来源仍 **UNKNOWN**，现有数据不能在探针、主机 HID 或 OpenOCD 之间定位失效点。
 
 ## 历史日志与复现上下文
 
@@ -45,7 +45,7 @@ OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一
 
 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\cmsis-dap-investigation-20261210\`
 
-该目录 120 个原始文件及配置的清单为 `SHA256SUMS.json`，SHA-256 `d6357284ad01564755215369ca487d66cf5130c501bd18399973d68d16b4c1d0`，清单中所有文件长度和 SHA-256 均已重新复核。清单也保留了失败和配置不匹配的早期会话，正文已区分有效结果与无效对照。
+首轮 120 项证据的清单为 `SHA256SUMS.json`，SHA-256 `d6357284ad01564755215369ca487d66cf5130c501bd18399973d68d16b4c1d0`，该哈希保留为首轮快照。当前 `SHA256SUMS-r2.json` 覆盖 173 项，SHA-256 `9cb43ed8bb1ac80358f2ce3692a90ebbbf22ac88bf203b412e10167ea65b6eef`，逐项核验长度和摘要。
 
 | 测试 | 配置和次数 | 结果 |
 |---|---|---|
@@ -62,44 +62,22 @@ OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一
 | 显式 HID backend 早期尝试 | xPack 进程尝试和固定 OpenOCD 尝试 | 探针经过连续新进程测试后在 `CMD_INFO` 阶段报无效命令，未开始有效 HID 对照。这些会话标记为无效，后续新 USB 会话完成了有效 HID 对照。 |
 | USB 线缆 A/B | 原线与替换数据线 | 尚未更换线缆，标记 **NOT TESTED**。 |
 
-一次成功不能作为可靠性结论。有效的连续会话测试在单个 OpenOCD 进程中循环执行采样，而不是关闭并快速重开 OpenOCD。
+## 换端口复测
 
-离线追查 HIDAPI 错误文本时，克隆了 tag `hidapi-0.15.0`，精确源码提交为 `d6b2a974608dec3b76fb1e36c189f22b9cf3650c`。尝试配置一个最小 DAP_Info 主机探针时，CMake 实际选择了 HIDAPI checkout 作为 source directory，未配置预期 harness。没有生成或运行探针可执行文件，也没有由这一步产生任何 USB 请求。该构建目录和源码副本只在 H 盘调查证据树中，不能作为硬件测试证据。
+- 在端口 B 保持线缆、接线和供电不变，重跑同一 xPack 250 kHz 配置。进程退出 0，HEX Verify 成功，取得 10 份唯一状态样本，零命令错帧或 transfer count mismatch。原始初次失败与后续成功均保留，因此无法判定为端口固定故障。该试次使用 CRC 工作区，只用于回溯传输结果。
+- 使用 HIDAPI 0.15.0（`d6b2a974608dec3b76fb1e36c189f22b9cf3650c`）直接访问端口 B。1 秒和 5 秒写超时构建各有 1/1 `DAP_Info` 成功，FW `2.1.0`。以 250 kHz 发送 `DAP_Connect`、SWJ 切换序列后，连续 10/10 `DAP_Transfer` 读取 `DPIDR=0x6ba02477`，再确认 `DAP_Disconnect`。响应原始字节保存在 `direct-hidapi-readonly-port-b-final.log`。该试验绕过 OpenOCD，只验证逐笔同步读取。早期自制探针的错误 HID 响应索引及缺 SWJ 初始化的试次不计入结果。
+- 同一端口 B 用仓库 MEM-AP 入口完整读取 S0，前后核心状态相同，131,072 字节与 Release 候选逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。见 `xpack-port-b-memap-s0.log`。
 
-## 修正后的运行态采样
+## Release HardFault 归因
 
-测试配置为 `xpack-corrected-verify-sample-250k.cfg`，原始日志为同名前缀的 `.stdout.log` 和 `.stderr.log`。只读步骤为：
+读取得到 `CFSR=0x01000000`（UNALIGNED）、`HFSR=0x40000000`（FORCED），活动异常号 3。`EXC_RETURN=0xffffffed` 指明异常来自使用 PSP 的线程且为扩展帧，`PSP=0x20002918`。实际 stacked PC `0x080070f6` 是 `components/uart/rmec_uart_async.c` 的 `check_context` 中 `ldr r3,[r3,#0]`，异常帧 `r3=0x40480609`，访问地址不按 4 字节对齐。此前 MSP 中 `0x08006d54` 是 FreeRTOS 启动时保留的 SVC 帧。当前 `pxCurrentTCB=0x20002b88` 指向 Robot task，栈顶 `0x200029c4` 按字对齐。见 `xpack-hardfault-psp-frame.log` 和 `release-psp-disassembly.txt`。
 
-1. OpenOCD 初始化，并调用 `cmsis-dap info`。
-2. 读取 DPIDR `0x6ba02477`、AP IDR `0x84770001` 和 MCU ID `0x10016483`。
-3. 执行 `halt`。
-4. 对现有 Release HEX 执行只读 `verify_image`，成功输出 `VERIFY_IMAGE_PASS RobotRelease payload after halt`。
-5. 连续 10 轮 halt/read DHCSR/CFSR/HFSR/resume。
-6. OpenOCD 正常关闭。
+OpenOCD 跟踪记录 `verify_image` 在 `0x20000000` 分配 52 字节，H7 默认工作区关闭备份。现场 DTCM 前 52 字节与 OpenOCD Cortex-M CRC loader 为 52/52 逐字节一致，并在实际 xPack 可执行文件中唯一命中（文件偏移 `0x3d3780`）。该范围覆盖 Release MAP 的 `.data.referee`，首字段 `0x20000010` 的初始化映像值为 `0x0800a5d0`，现场实值为 `0x40480609`，与异常帧 r3 一致。Release ELF SHA-256 `09688045c2ff02b95a734992b3905bab8688ade04e35d29e494d39f987644d89`。见 `xpack-hardfault-ram-provenance.log` 和 `compare-release-crc-provenance.log`。证据定位到调试器 CRC 工作区覆盖活跃数据后触发的本次 HardFault。历史 DAP 错帧的来源仍独立待定。
 
-进程退出码为 0，payload Verify 成功，10 轮状态采集完成。日志没有 `target not halted`、CRC algorithm error、command mismatch、transfer count mismatch、`cannot read IDR` 或 `CMD_INFO failed`。没有执行 Reset、Flash 写入或擦除。
+## 修正流程与验收边界
 
-这修正了采样器调用顺序，并验证 Release 上的只读采样流程。该次状态读数持续为 `DHCSR=0x00030003`、`CFSR=0x01000000`、`HFSR=0x40000000`。第二份只读日志记录 PC `0x0800065c`、模式 Handler HardFault。Release 镜像因此仍 **HARDWARE VERIFICATION PENDING**，实际应用启动验收不通过。该状态不得解释为 CMSIS-DAP 错帧造成。
+1. 用 [`read-sector.cfg`](../../tools/debug/read-sector.cfg) 通过 MEM-AP 读取 Flash，在主机端比较完整扇区。
+2. 用 [`dmmc02-runtime-snapshot.cfg`](../../tools/debug/dmmc02-runtime-snapshot.cfg) 采样。配置关闭 CPU 工作区，使用独立单一会话，确认暂停后读取寄存器并恢复会话入口的运行状态。采样阶段不调用 `verify_image`，不复位，也不写 Flash。
+3. 端口 B 上带 RAM 对照的采样 10/10，首尾 DTCM 64 字节相同。仓库入口另起一次会话 10/10，均没有错帧、传输计数错误或工作区分配。原始日志为 `xpack-port-b-sample-no-work-area.log` 和 `xpack-port-b-project-snapshot.log`。
 
-离线用该 ELF 的 CMSIS 头文件定义解码，`CFSR=0x01000000` 对应 `UFSR.UNALIGNED`，`HFSR.FORCED` 表明配置故障升级为 HardFault。保存的 MSP 栈帧 stacked PC 为 `0x08006d54`，正好是 FreeRTOS `prvPortStartFirstTask` 中 `svc 0` 后的下一条指令。Release 向量表的 SVC 项指向 `SVC_Handler`，启动任务的静态栈按 `portBYTE_ALIGNMENT=8` 对齐。它把故障范围收窄到首次任务切换附近，但不能据此确认故障指令或根因。当前没有故障瞬间的 `pxCurrentTCB`、TCB 栈顶、`CCR.UNALIGN_TRP` 和 SVC/HardFault 活动寄存器，因此任务初始栈恢复、异常返回和其他未对齐访问仍无法区分。该固件 HardFault 独立于 CMSIS-DAP 帧错位判断。
-
-FreeRTOS GCC/ARM_CM7 `SVC_Handler` 从 `pxCurrentTCB->pxTopOfStack` 恢复寄存器时执行 `ldmia r0!, {r4-r11, r14}`。该指令是首次任务切换期间一个需要核验的未对齐访问候选，但 stacked PC 记录的是触发 SVC 的线程上下文，不能证明 HardFault 就发生在该 `ldmia` 上。现有静态声明显示 bootstrap 栈数组按 8 字节对齐且深度为 256 个 32 位字。Debug 与 Release ELF 符号地址相同：`bootstrap_stack=0x20000470`、大小 `0x400`，末端 `0x20000870` 满足 8 字节对齐，`bootstrap_tcb=0x20000870`，`pxCurrentTCB` 存储位置 `0x20003944`。按 FreeRTOS `pxPortInitialiseStack` 的固定寄存器帧布局，bootstrap 初始栈顶也应保持 word 与 double-word 对齐。由此目前静态布局未显示明显的声明或链接错位，但仍不能证明运行时 `pxCurrentTCB` 指向正确的 TCB，或该 TCB 的 `pxTopOfStack` 未被改写。需要目标停在故障处理程序时读取 `pxCurrentTCB`、TCB 首字段栈顶、`CCR`、活动异常号、SP/EXC_RETURN 和完整栈帧，才能进一步判定。当前没有这些动态值。
-
-## 仍未判定的底层因素
-
-- Horco 内部命令或响应队列是否错误。
-- OpenOCD CMSIS-DAP auto backend 与 Horco 之间的兼容性。
-- HID/Bulk USB 路径及 Windows USB 端口/线缆。
-- SWD 时序或复位行为对错帧的影响。
-- 旧采样器调用顺序对错误响应的触发作用及其与 0xFF 响应的因果关系。
-
-旧日志没有 USB 请求/响应追踪。新 A/B 结果显示本轮单次物理换端口后 auto 和显式 HID 初始化都未能完成，但该失败未重复，也没有足够底层数据确定具体失效组件。显式 HID 日志中的 `(0x000003E5)` 是 HIDAPI 从 `GetLastError` 读取的附带值，不是已记录的 `WaitForSingleObject` 返回值。250/100/250 kHz 速率切换和显式 HID backend 在此前端口成功时均完成连续采样，未复现历史错帧。当前仍没有稳定的 `0x05`/`0xff` 错帧复现条件，也没有原始 USB 响应可定位首个损坏层级。
-
-## 状态
-
-- 采样脚本顺序缺陷：**确认并已修正流程**。
-- Release 安全只读 Verify 与连续状态读取：**SOFTWARE/TOOL FLOW VERIFIED**。
-- CMSIS-DAP 原始错帧层级：**NOT CONCLUSIVE**。
-- Debug 同样采样修正：**NOT TESTED**，因为本轮不更改已验证 Flash 内容。
-- Release 应用运行：观测到 Handler HardFault，**NOT PASS**。
-- Release Flash 内容：沿用前次完整 S0 和 HEX Verify 证据 **PASS WITH CONDITIONS**。本轮未写入或擦除。
+Release Flash 在本轮再次匹配，当前应用仍停在已发生的 HardFault。修正流程尚未在干净重启后的 Release 或 Debug 上采集应用任务周期。换线仍 **NOT TESTED**。若错帧再次出现，保留原始 USB 命令与响应和对应 OpenOCD 日志，避免重试覆盖首错。复现成功前不固定 USB 端口、降低 SWD 时钟或启用 quirk 作为正式修复。

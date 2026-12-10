@@ -6,7 +6,7 @@
 
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 已于 2026-12-10 关闭，Horco 单工具路径不再受额外独立探针条件约束。DM-MC02 常规固件写入按项目流程逐次核对目标、供电、隔离、候选覆盖扇区、备份、恢复件和写后验证。#14–#16 的真实对端项目按各自现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 
-MC02 最新 Robot Debug/Release 试次的具体状态见下方 2026-12-10 现场追加记录。Release 写入异常只影响该次 Flash 内容核验和恢复，不改变长期目标状态。
+MC02 Robot Release 的完整 S0 已通过 MEM-AP 再验。OpenOCD CRC 工作区覆盖活跃 UART 数据导致本次 HardFault，运行态工具已改为禁用工作区采样并实测 10/10。历史 DAP 错帧底层来源仍 UNKNOWN。干净 Release 启动及 Debug 同流程对照仍待验。 [专项记录](cmsis-dap-command-framing-investigation.md)
 
 本台账中早于 2026-12-10 的状态表和执行段落保留为历史快照，其中 Issue #18 的 OPEN/BLOCKED 只适用于标注日期。当前 Issue 与实板状态以本节和最新的 2026-12-10 记录为准。
 

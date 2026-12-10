@@ -52,15 +52,11 @@ Release 写入前的两份独立完整 S0 读取均与刚验证的 Debug Robot �
 
 ## 2026-12-10 Horco CMSIS-DAP 只读错帧调查
 
-固定源码基线 `d3247c5b8d3628e93592ad660337ae139936704c`，目标为 DM-MC02/H723，Horco `0340448332`，FW 2.1.0。历史 Debug 和 Release 运行采样脚本均在目标未暂停时先执行 `verify_image`。两份日志都记录 `target not halted` 和 Cortex-M CRC 算法失败，随后分别出现 DAP transfer count mismatch 与 CMSIS-DAP 响应 `0xff` 错帧。
+调查基线 `d3247c5b8d3628e93592ad660337ae139936704c`，现有 Robot Release 构建源 `979a11dbfd4776182532ef697893c1106048e01f`，目标为 DM-MC02/H723，Horco `0340448332`，FW 2.1.0。历史 Debug 和 Release 运行采样脚本均在目标未暂停时先执行 `verify_image`。两份日志都记录 `target not halted` 和 Cortex-M CRC 算法失败，随后分别出现 DAP transfer count mismatch 与 CMSIS-DAP 响应 `0xff` 错帧。
 
-改为先 `halt`，再只读 `verify_image`，然后读取核心寄存器并恢复运行。现有 Release HEX Verify 成功，连续 10 轮 DHCSR/CFSR/HFSR 采样完成，退出码为 0；修正流程中没有 CMSIS-DAP 错帧。没有写入、擦除或复位 Flash。
+在更换 USB 端口后，xPack 250 kHz 的初次会话在 `CMD_INFO` 失败。再次执行相同停核试次完成 10/10，直接 HIDAPI 的 `DAP_Info`、SWD 连接及 10/10 DPIDR 读取也成功。该观察未定位历史错帧，替换线缆仍 **NOT TESTED**。
 
-该结果确认并修正了采样流程错误，但不能单独确认历史低层错帧的物理来源。原 USB 端口下自动 backend、显式 HID backend 均在 250 kHz 连续采样 10/10 成功；xPack 同会话 250→100→250 kHz 各 10/10 成功，未复现历史错帧。负责人切换到另一个 USB 端口后，自动与显式 HID backend 均未完成 `CMD_INFO`，没有采到目标状态。显式 HID 日志的 `0x3E5` 来自 HIDAPI 获取的 `GetLastError`，不等于已记录的 Win32 wait 返回值，实际失败层仍 UNKNOWN。该端口观察只发生一次。替换 USB 线缆测试 **NOT TESTED**。详情、各配置结果、日志路径和边界见[CMSIS-DAP 调查记录](cmsis-dap-command-framing-investigation.md)。
-
-Release 核心采样当前读到 Handler HardFault，`CFSR=0x01000000`（UFSR.UNALIGNED）、`HFSR=0x40000000`（FORCED）、PC `0x0800065c`。已保存栈帧中的 stacked PC 为 FreeRTOS 首任务启动 SVC 后继地址 `0x08006d54`；这只是故障上下文，不足以确认具体触发指令或根因。该应用运行问题与调试链路错帧分开记录。Release Flash 完整扇区读回和 HEX Verify 保持前述 **PASS WITH CONDITIONS**，Release 应用运行仍 **HARDWARE VERIFICATION PENDING**，不能记为 PASS。
-
-
+Release 的真实异常帧位于 PSP，指向 UART `check_context`，解引用地址 `0x40480609` 来自被 OpenOCD Verify CRC 程序覆盖的 `.data.referee`。H7 默认工作区与固件 DTCM 重叠，先 `halt` 仍会覆盖。改为 MEM-AP 读取 S0 并在主机逐字节比对，再用关闭工作区的独立入口采样。S0 131,072 B 与候选一致，禁用工作区的验证会话和仓库入口各 10/10，无错帧，验证会话的 DTCM 前 64 字节前后一致。本轮未写入、擦除或复位。当前 Release 仍处于 HardFault，干净启动后的 Release 应用运行和相同流程下的 Debug 复测仍 **HARDWARE VERIFICATION PENDING**。 [调试取证](cmsis-dap-command-framing-investigation.md)
 
 ## 2026-12-10 Board C Topic/Daemon 双任务现场试次
 

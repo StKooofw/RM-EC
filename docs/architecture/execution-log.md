@@ -18,7 +18,7 @@ Release 写前双读匹配 Debug Robot 镜像。完成身份、容量、保护�
 
 上述段落记录 r1 快照。r2 恢复附录后来通过 Release HEX `verify_image`，并以独立完整 S0 读回确认字节与候选一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。r2 ZIP SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，55 项文件清单均重新核验通过。当前 Release Flash 内容为 PASS WITH CONDITIONS，Release 应用运行尚未通过验收。
 
-同日 Horco 错帧专项确认旧运行采样脚本在目标未暂停时先调用 `verify_image`，造成 `target not halted` 与 Cortex-M CRC 算法失败。修正为先 halt 后 Verify，再采集状态，当前 Release 连续 10 次只读采样完成且无 DAP 错帧。采样器顺序缺陷已修正；历史 `0xff` DAP 响应的低层来源仍 UNKNOWN。实测同时观察到 Release 核心停在 Handler HardFault，见[硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-horco-cmsis-dap-只读错帧调查)和[调查记录](../development/cmsis-dap-command-framing-investigation.md)。
+同日 Horco 专项确认 OpenOCD `verify_image` 的 Cortex-M CRC 工作区覆盖 Release `.data.referee`，异常帧确认 UART 非对齐访问。换 USB 端口后直接 HID DPIDR 10/10，仓库禁用工作区采样 10/10，MEM-AP 完整 S0 匹配。历史 DAP 错帧底层来源仍 UNKNOWN，MC02 Release 干净启动和 Debug 同流程对照待验。 [调查记录](../development/cmsis-dap-command-framing-investigation.md)
 
 ## 2026-12-09 双板 Flash 扇区离线预检
 
