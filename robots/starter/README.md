@@ -46,9 +46,11 @@ DM-MC02 使用 `dmmc02-rtos-debug` 并指定另一构建目录。两板也可换
 
 ### 选择公共组件
 
-`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor` 和 `dm_motor`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
+`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor`、`dm_motor` 和 `bmi088`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
 
 选择 `i2c` 时，应用可从 BSP 取得 I2C 实例。以 [`i2c_lifecycle_app.c`](i2c_lifecycle_app.c) 为 `RMEC_APPLICATION_SOURCE`，以 [`i2c_lifecycle.c`](i2c_lifecycle.c) 为 `RMEC_APPLICATION_EXTRA_SOURCES`。同一份任务源码在 Board C 使用 I2C3，在 DM-MC02 使用 I2C1。任务初始化并释放总线，观察 `rmec_starter_i2c_done` 及两次状态。接入实际 I2C 设备前按[板卡资源和单所有者合同](../../docs/modules/i2c.md)核对引脚及接口占用。
+
+选择 `bmi088` 时，应用可通过 `rmec_board_bmi088` 使用板载传感器。以 [`bmi088_app.c`](bmi088_app.c) 为装配入口，额外源选择 [`bmi088_example.c`](../../application/bmi088_example/bmi088_example.c)。同一采样任务复用现有 Board C SPI1 和 DM-MC02 SPI2 轮询绑定。该应用拥有采样任务和 SPI 实例，普通诊断与 DMA 台架有各自独立构建入口。观察 `rmec_bmi088_example_output` 的 startup、status、sequence 和样本年龄。
 
 [`input_components.c`](input_components.c) 在静态任务中用固定帧调用 DBUS、裁判及 PID 公共接口。观察 `rmec_starter_input_observation` 的任务次数、解析结果及 RAM 中的限幅结果。两板复用同一源文件，试次只使用内置样本，实际 UART 输入另行验收。
 
