@@ -1,14 +1,13 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-10 远端实时状态（PR #140 已集成）
+## 2026-12-10 当前远端状态（PR #141 已集成）
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ff268f527799ede79ef214f540b9319da2c0d3b6`，develop 包含 main。PR #140 merge commit 为当前 develop，合并后 Actions `48552975043` 成功 41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。当前开放的功能 PR 为 #134。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`d2baf24f02fb9e874adf976afce6d1949ade0148`，develop 包含 main 和 PR #141 merge commit。PR #141 合并后 Actions `48564082662` 成功 41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。当前开放功能 PR 为 #134。
 
 | PR | 当前状态与 head | 依赖和集成结论 |
 |---|---|---|
-| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6`；head `e3c74172fa25446b970aaf826fa79e2e3ccf9484` | 已同步 PR #140 后的 develop。仅执行日志与 PR 台账发生内容冲突，已保留两侧记录。该同步 head 的 Push/PR Actions [48555221001](https://github.com/StKooofw/RM-EC/actions/runs/48555221001) / [48555234503](https://github.com/StKooofw/RM-EC/actions/runs/48555234503) 均 41/41。错帧物理发送端 UNKNOWN，不能宣称根因修复。|
-| #140 当前 develop 源码包独立复建 | MERGED；head `f2437b1267b5afe22a7aba9fdf1479055f087ccb`，merge `ff268f527799ede79ef214f540b9319da2c0d3b6` | Push/PR Actions `48551607311` / `48551689894` 均 41/41。源码包、空目录复建及精确 SHA 证据见项目台账和执行日志。|
-
+| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；head `9af864628aa73cd90e5228d3ff1aeda682e388d8`，base `ff268f527799ede79ef214f540b9319da2c0d3b6`，正同步 PR #141 | 原 head Push/PR Actions `48556479983` / `48556492841` 均 41/41。同步 develop 中的 PR #141 台账提交时，project-status 和 PR 依赖文件有局部冲突，保留两侧记录后需重跑同步 head CI。错帧物理发送端 UNKNOWN。|
+| #141 当前 develop 精确源码包独立复建 | MERGED；head `4b84e152bda6db8c8ca73df3abb9c5ee18dd92b8`，merge `d2baf24f02fb9e874adf976afce6d1949ade0148` | Push/PR Actions `48562354577` / `48562376082` 均 41/41。`ff268f5` 精确绑定源码包 ZIP SHA-256 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`，空目录 Host 184/184、ARM 10/10、组合 6/6，16 个 HEX 对账、零警告。|
 ## 历史远端快照（PR #139 合并后、PR #140 前）
 
 远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，`develop` 包含 `main`。PR #139 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48543158733) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。该快照的唯一开放 PR 为 #134。

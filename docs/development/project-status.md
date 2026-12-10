@@ -1,25 +1,21 @@
 # RM-EC 项目台账
 
-## 2026-12-10 develop `4ceeee4` 源码包独立复建
+## 2026-12-10 develop `ff268f5` 精确源码包独立复建
 
-远端 `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1` 的精确源码包 `RM-EC-develop-4ceeee4.zip`，SHA-256 `24aa315938f355a23fff8d0490f77b6f1515d91452679940822846716cda06c3`，包含 533 个源码文件及 manifest，共 534 项。H 盘空目录复建通过 Host CTest 184/184、标准双板 ARM 10/10、Robot/BMI088 Debug/Release 与 Release 符号配置 6/6；16 个 ELF/MAP/HEX 通过 System Core 门禁与 ELF 重导 HEX 对账，构建警告为 0。复建日志、摘要和空目录位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-4ceeee4\`。PR #140 随后将记录集成，目标 develop 为 `ff268f527799ede79ef214f540b9319da2c0d3b6`。源码文件未变，精确绑定 `ff268f5` 的归档尚未生成。该交付达到代码树 **SOFTWARE VERIFIED**，尚未 **RELEASED**。
-
+当前远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 的源码包 `RM-EC-develop-ff268f5.zip` SHA-256 为 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`，包含 533 个源码文件及 manifest，共 534 项。H 盘空目录复建通过 Host CTest 184/184、标准双板 ARM 10/10、Robot/BMI088 Debug/Release 与 Release 符号配置 6/6；16 个 ELF/MAP/HEX 通过 System Core 门禁和 ELF 重导 HEX 对账，构建警告为 0。证据目录 `H:\rm27\worktrees\RM-EC\out\rebuild-source-ff268f5\`，构建日志 SHA-256 `2ac5b0a8833f06578191b78aeab1444a2f42cf530a0835f1c10505ff87a517ea`，复建摘要 SHA-256 `a35b7cd9bf64cf7cd4ca71ee7e227764c6f0fbb4272523e3daa31bf338ec014c`。该交付达到 **SOFTWARE VERIFIED**，尚未 **RELEASED** 或 **HARDWARE VERIFIED**。
 ## 当前执行范围
 
 项目所有者确认其开发工作已完成审阅。今后项目所有者或其 Codex 工作流交付的 PR 通过代码、CI、依赖及适用验收检查即可推进合并。涉及其他队员交付的改动按非作者评审流程处理。下文较早快照中的团队审阅状态以当时要求为准。 [现行协作规范](../../CONTRIBUTING.md#提交与-pr)
 
 ## 2026-12-10 远端实时状态与交付队列
 
-远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，远端 `develop` 为 `ff268f527799ede79ef214f540b9319da2c0d3b6`，包含已集成的 PR #140。合并后 Actions `48552975043` 已成功，41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。开放功能 PR 为 #134。
+远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，远端 `develop` 为 `d2baf24f02fb9e874adf976afce6d1949ade0148`，已包含 PR #141 merge commit，合并后 Actions `48564082662` 成功 41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。当前开放功能 PR 为 #134。
 
-PR #134 现以 develop `ff268f527799ede79ef214f540b9319da2c0d3b6` 为 base，PR head `e3c74172fa25446b970aaf826fa79e2e3ccf9484`。该同步 head 的 Push/PR Actions `48555221001` / `48555234503` 均 41/41。同步保留执行日志和 PR 台账双方记录。MC02 Horco `0340448332` 的父节点映射为 COM5，目标身份正确，核心运行、CFSR/HFSR 为零；10/10 halt/sample/resume 通过，带 poll 的后检确认 RTOS tick 持续推进。错帧物理发送端仍 UNKNOWN，成功试次不构成根因修复。现场材料及哈希位于 H 盘 `out/cmsis-dap-investigation-20261210/`。
+PR #141 为当前 develop 代码的文档记录变更，不修改源码和构建配置。精确代码树 `ff268f5` 已完成源码包独立复建，ZIP SHA-256 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`，Host 184/184、标准 ARM 10/10、Robot/BMI088 Debug/Release 组合 6/6，16 个 ELF/MAP/HEX 对账，零警告。因 `d2baf24` 只增加台账记录，仍需生成精确绑定 `d2baf24` 的发布源码包后才能把该精确提交包标为复建。
 
-PR #136 的 L6 通用应用状态与安全服务已经集成，状态为 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板消费者验收和独立开发者换手仍 **NOT TESTED**。Board C Topic/Daemon、MC02 Topic/Daemon Debug/Release 现场记录为 **PASS WITH CONDITIONS**。真实 UART、CAN 和 MC02 RS485 对端测试均为 **HARDWARE VERIFICATION PENDING**。MC02 Flash 操作按已关闭 Issue #18 后的正常逐次核验流程执行。
+PR #134 原 head `9af864628aa73cd90e5228d3ff1aeda682e388d8`、base `ff268f527799ede79ef214f540b9319da2c0d3b6` 的 Push/PR Actions `48556479983` / `48556492841` 均 41/41。该 PR 正同步最新 develop 中的 PR #141 记录。MC02 Horco `0340448332` 映射 COM5，重连后只读目标身份及核心状态正常，10/10 halt/sample/resume 通过；历史错帧的物理发送端仍 UNKNOWN。没有进行 Flash 操作。
 
-较早版本 `RM-EC-develop-c2d5611.zip` 的 SHA 与复建结果保留在历史记录中。它不代表当前 develop 的精确提交包。
-
-PR #134 尚保持 Draft，待继续调查错帧来源并对 Debug 执行同流程只读对照。同步分支的差集为 PR 自身 10 个调查文件，未合并。
-
+PR #136 的 L6 通用应用状态与安全服务已集成，状态为 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板消费者验收和独立开发者换手仍 **NOT TESTED**。UART、CAN 与 MC02 RS485 真实对端为 **HARDWARE VERIFICATION PENDING**。Issue #18 已关闭，MC02 后续操作按逐次身份、供电、隔离、备份和恢复流程核验。
 ## 2026-12-10 L6 安全服务集成快照（develop `a235b9b`）
 
 该历史快照记录 PR #136 的 L6 应用状态与安全服务合并到 `ad108094347c03f4441677c297c91cc29743b279`，以及 PR #137 台账提交 `a235b9b43f9205bce1cfbfe173289801b1f608bf`。PR #136 的 push/PR Actions 各 41/41，合并后 Actions 48519448401 41/41。Host CTest 184/184、双板外置应用 Debug/Release 4/4、System Core prelink/postlink 和独立 HEX 导出对账通过。固定源码包 `RM-EC-develop-a235b9.zip` SHA-256 `0f03eba4226232748cd19a6194598ad9cf9672ef8028ac3e65637a3fe1992b13`，提交绑定通过。现场包 r4 SHA-256 `22f13ce7ec1ec0f223e663026dc4b3fdd029d323db791452b1cbb31d5ad07753`，源码与日志位于 H 盘。

@@ -1,5 +1,8 @@
 # 双板能力矩阵
 
+状态更新 · 2026-12-10。远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，当前 `develop` 为 `d2baf24f02fb9e874adf976afce6d1949ade0148`，PR #141 合并后 Actions `48564082662` 成功 41/41。L6 通用应用状态/安全运行时仍在源码内，PR #136 已集成。Issue #18 已关闭，旧写入 BLOCKED 条目为历史快照。当前 develop 的精确源码包 `RM-EC-develop-d2baf24.zip` 尚未复建。前一代码树 `ff268f5` 的源码包独立复建 Host 184/184、标准双板 ARM 10/10、Robot/BMI088 组合 6/6，16 个 ELF/MAP/HEX 核验通过。PR #134 正同步 develop 中 PR #141 的台账记录，历史错帧未排除，物理发送端 UNKNOWN。UART/CAN/RS485 真实对端和当前 Robot Release 运行态验收仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**，按各现场记录判定。MC02 Topic/Daemon Debug/Release 结果见[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
+
+
 状态更新 · 2026-12-10。远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 为 `ff268f527799ede79ef214f540b9319da2c0d3b6`，PR #140 合并后 Actions `48552975043` 为 41/41。L6 通用应用状态/安全运行时仍存在于当前源码，PR #136 已集成。Issue #18 已关闭，旧写入 BLOCKED 条目保留为历史快照。develop `4ceeee4` 的固定源码包在 H 盘空目录复建 Host 184/184、标准双板 ARM 10/10、Robot/BMI088 组合 6/6，16 个 ELF/MAP/HEX 核验通过；该源码代码树未因 PR #140 文档提交变化，精确 `ff268f5` 包尚未生成。PR #134 已同步当前 develop 至 `e3c74172fa25446b970aaf826fa79e2e3ccf9484`，该 head Push/PR Actions 48555221001 / 48555234503 均 41/41。历史错帧未被排除，物理发送端 UNKNOWN。UART/CAN/RS485 真实对端和当前 Robot Release 的运行态验收仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**，依具体记录判定。MC02 Topic/Daemon Debug/Release 结果见[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
 
 2026-12-03 新现场证据见[双板现场窗口](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)。Board C 的当前 `develop` Robot Release 已写入并完成同一路径整扇区内容对账，静默启动、HAL/RTOS 时基和 Robot 任务推进通过。DM-MC02 的通过项限于既有普通 RTOS 镜像的只读匹配和时基推进。当前双板真实输入、线侧和应用行为继续分项验收。
