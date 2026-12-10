@@ -283,6 +283,23 @@ jobs:
           foreach ($symbol in 'rmec_application','rmec_bmi088_example_create_task','rmec_board_bmi088') {
             if (-not ($symbols -match "\b$symbol$")) { throw "Missing external BMI088 application symbol $symbol" }
           }
+          if ('${{ matrix.preset }}'.EndsWith('-release')) {
+            $typed = "$build-symbols"
+            cmake --preset ${{ matrix.preset }} -B $typed "-DRMEC_APPLICATION_SOURCE=$application" "-DRMEC_APPLICATION_EXTRA_SOURCES=$task" '-DRMEC_APPLICATION_COMPONENTS=bmi088' '-DCMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG -g'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $typed --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $typedImage = @(Get-ChildItem -LiteralPath $typed -Recurse -File -Filter '*_application.elf')
+            if ($typedImage.Count -ne 1) { throw 'Expected one typed Release application ELF' }
+            $plainHex = [IO.Path]::ChangeExtension($image[0].FullName, '.hex')
+            $typedHex = [IO.Path]::ChangeExtension($typedImage[0].FullName, '.hex')
+            if ((Get-FileHash -LiteralPath $plainHex).Hash -ne (Get-FileHash -LiteralPath $typedHex).Hash) {
+              throw 'Release debug symbols changed the firmware HEX'
+            }
+            $type = & (Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-gdb.exe') --batch -nx $typedImage[0].FullName -ex 'p sizeof(rmec_bmi088_example_output)'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not ($type -match '^\$1 = [1-9]\d*$')) { throw 'Missing typed BMI088 observation in Release' }
+          }
       - name: Build an external application with the board I2C binding
         if: ${{ matrix.application == true }}
         shell: pwsh

@@ -275,29 +275,34 @@ RELOCATION RECORDS FOR [.text.{callback}]:
                         verify_entry_address_binding(output.replace(old, new), startup, creator, application)
 
 
-class MixedReleaseFlagTests(unittest.TestCase):
-    def test_release_symbols_are_optional_only_for_mixed_sensor_and_match_both_records(self):
+class ReleaseFlagTests(unittest.TestCase):
+    def test_release_symbols_are_optional_for_mixed_and_external_apps(self):
         args = SimpleNamespace(source=Path.cwd(), board="board_c", config="Release")
-        effective = {"RMEC_WHEELED_ROBOT", "RMEC_BMI088_EXAMPLE"}
         policy = {"runtime_includes": {"board_c": []}, "runtime_can_includes": {}, "runtime_flags": {"board_c": []}}
         command = "cc -O3 -Os -std=c11"
         with patch("system_core_gate.POLICY", policy):
-            for suffix in ("", " -g"):
-                registered = command + suffix
-                with patch("system_core_gate.object_compile_commands", return_value=[("Ninja", registered)]):
-                    verify_runtime_options(args, {"command": registered}, effective)
-            for registered, ninja, flags in (
-                (command + " -g", command, effective),
-                (command, command + " -g", effective),
-                (command + " -g -g", command + " -g -g", effective),
-                (command + " -g", command + " -g", {"RMEC_WHEELED_ROBOT"}),
-                (command + " -g3", command + " -g3", effective),
-                (command + " -g", "cc -Os -O3 -std=c11 -g", effective),
-            ):
-                with self.subTest(registered=registered, ninja=ninja, flags=flags):
-                    with patch("system_core_gate.object_compile_commands", return_value=[("Ninja", ninja)]):
+            for effective in ({"RMEC_WHEELED_ROBOT", "RMEC_BMI088_EXAMPLE"}, {"RMEC_CUSTOM_APPLICATION"}):
+                for suffix in ("", " -g"):
+                    registered = command + suffix
+                    with self.subTest(registered=registered, flags=effective):
+                        with patch("system_core_gate.object_compile_commands", return_value=[("Ninja", registered)]):
+                            verify_runtime_options(args, {"command": registered}, effective)
+                for registered, ninja in (
+                    (command + " -g", command),
+                    (command, command + " -g"),
+                    (command + " -g -g", command + " -g -g"),
+                    (command + " -g3", command + " -g3"),
+                    (command + " -g", "cc -Os -O3 -std=c11 -g"),
+                ):
+                    with self.subTest(registered=registered, ninja=ninja, flags=effective), patch(
+                        "system_core_gate.object_compile_commands", return_value=[("Ninja", ninja)]
+                    ):
                         with self.assertRaises(ContractError):
-                            verify_runtime_options(args, {"command": registered}, flags)
+                            verify_runtime_options(args, {"command": registered}, effective)
+            registered = command + " -g"
+            with patch("system_core_gate.object_compile_commands", return_value=[("Ninja", registered)]):
+                with self.assertRaises(ContractError):
+                    verify_runtime_options(args, {"command": registered}, {"RMEC_WHEELED_ROBOT"})
 
 
 class MixedStartupArgumentTests(unittest.TestCase):
