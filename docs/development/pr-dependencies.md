@@ -1,20 +1,24 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-10 当前远端状态（PR #141 已集成）
+## 2026-12-10 当前 develop 精确交付
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`d2baf24f02fb9e874adf976afce6d1949ade0148`，develop 包含 main 和 PR #141 merge commit。PR #141 合并后 Actions `48564082662` 成功 41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。当前开放功能 PR 为 #134。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ff268f527799ede79ef214f540b9319da2c0d3b6`，合并后 Actions `48552975043` 成功 41/41。当前 develop 精确源码包 `RM-EC-develop-ff268f5.zip` SHA-256 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`，H 盘空目录复建 Host 184/184、标准 ARM 10/10、Robot/BMI088 组合 6/6，16 个 HEX 对账通过，零警告。功能 PR #134 当前 head `9af864628aa73cd90e5228d3ff1aeda682e388d8`、base `ff268f527799ede79ef214f540b9319da2c0d3b6`，同 SHA Push/PR Actions `48556479983` / `48556492841` 均 41/41，PR 保持 Draft 和 OPEN。
 
-| PR | 当前状态与 head | 依赖和集成结论 |
-|---|---|---|
-| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；head `9af864628aa73cd90e5228d3ff1aeda682e388d8`，base `ff268f527799ede79ef214f540b9319da2c0d3b6`，正同步 PR #141 | 原 head Push/PR Actions `48556479983` / `48556492841` 均 41/41。同步 develop 中的 PR #141 台账提交时，project-status 和 PR 依赖文件有局部冲突，保留两侧记录后需重跑同步 head CI。错帧物理发送端 UNKNOWN。|
-| #141 当前 develop 精确源码包独立复建 | MERGED；head `4b84e152bda6db8c8ca73df3abb9c5ee18dd92b8`，merge `d2baf24f02fb9e874adf976afce6d1949ade0148` | Push/PR Actions `48562354577` / `48562376082` 均 41/41。`ff268f5` 精确绑定源码包 ZIP SHA-256 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`，空目录 Host 184/184、ARM 10/10、组合 6/6，16 个 HEX 对账、零警告。|
-## 历史远端快照（PR #139 合并后、PR #140 前）
+## 2026-12-10 远端实时状态（develop `4ceeee4`）
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，`develop` 包含 `main`。PR #139 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48543158733) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。该快照的唯一开放 PR 为 #134。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，`develop` 包含 `main`。PR #139 合并后的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48543158733) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前唯一开放 PR 为 #134。
 
 | PR | 当前状态与 head | 依赖和集成结论 |
 |---|---|---|
-| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`；head `866cc7ef6c847418979ab39c649d3777973fa07d` | 同一 head 的 Push [48546136521](https://github.com/StKooofw/RM-EC/actions/runs/48546136521) 与 PR [48546143975](https://github.com/StKooofw/RM-EC/actions/runs/48546143975) 均 41/41 成功。Windows HID 接收边界重复报告关联额外 UCX IN 完成，物理发送端 UNKNOWN。重连后只读预检与 10/10 halt/sample/resume 通过，不能据此宣称根因修复。|
+| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`；head `e0d6d3b5881b29a7876b4e4dae1816945bdfdc9d` | 同一 head 的 Push [48547683239](https://github.com/StKooofw/RM-EC/actions/runs/48547683239) 与 PR [48547692647](https://github.com/StKooofw/RM-EC/actions/runs/48547692647) 均 41/41 成功。Windows HID 接收边界重复报告关联额外 UCX IN 完成，物理发送端 UNKNOWN。重连后只读预检与 10/10 halt/sample/resume 通过，不能据此宣称根因修复。|
+
+## 2026-12-10 实时状态（PR #138 合并后）
+
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`c2d56111d972ca4684504f4859f93ba795564100`，`develop` 包含 `main`。PR #138 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48529056269) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前唯一开放 PR 为 #134。
+
+| PR | 当前状态与 head | 依赖和集成结论 |
+|---|---|---|
+| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `d3247c5b8d3628e93592ad660337ae139936704c`；head `a804adb966c803a9f8364d552e124ba5c07a3099`；GitHub merge state `DIRTY` | 同 head Actions [48538276192](https://github.com/StKooofw/RM-EC/actions/runs/48538276192) 为 41/41。调查看到 Windows HID 接收边界重复报告和额外 UCX IN 完成；更换数据线后五次独立会话 50/50 只读样本通过，但先前错帧仍发生，物理来源 UNKNOWN。PR base 落后于当前 develop，集成前须同步与重核差集。|
 | #3 RA-02 Flash 离线证据 | CLOSED；head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` | Horco 单工具决策及 Issue #18 关闭说明已记录；项目正常逐次 Flash 流程继续适用。|
 | #5 双板 Classic CAN | CLOSED；head `27b705ab4902544fb8e9d290ac9f90e89edd97c4` | Head 已是 develop 祖先，代码通过 #7 集成。|
 | #6 MC02 P4 RS485 | CLOSED；head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | Head 已是 develop 祖先，代码通过 #7 集成。|
@@ -22,8 +26,6 @@
 | #115 starter 系统组合候选 | CLOSED，未合并；head `dbb5efc5d2299df4b50a3fb357dc3bd84542c77b` | 过期候选会回退当前双任务 Topic/Daemon 资料、System Core gate 和源码清单。历史分支和 Actions 保留。|
 | #127–#131 文档和状态记录 | CLOSED | 准确 merge SHA 的目标 Actions 均 41/41；当前活动 Issue 不因记录 PR 关闭。|
 | #132 Issue #18 关闭与 MC02 Topic/Daemon 试次记录 | CLOSED；head `8ab610fc91b7f5606eb54539f919e8bd56353eb9`，merge `b3c22781064ddb1e34dc15503880fbcde52605e7` | Same-SHA push/PR Actions 各 41/41，merge 后 develop Actions 41/41。|
-| #133 MC02 Robot Debug/Release 状态 | CLOSED；head `b2a40529f08c3fa228cf8e05a0737f131561bc52`，merge `d3247c5b8d3628e93592ad660337ae139936704c` | Same-SHA push/PR Actions 各 41/41，merge 后 develop Actions 41/41。|
-| [#134 CMSIS-DAP 只读调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `d3247c5b8d3628e93592ad660337ae139936704c`；首轮 head `a5b81b974d05f390d1329442093dde35aec6e1c7` | Push Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48461051597)，PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48461140302)。后续台账提交会推进 PR head，当前状态以 GitHub 实时页面为准。|
 
 以上表格绑定 `develop` `c2d56111d972ca4684504f4859f93ba795564100` 与本次实时 GitHub 查询。历史 PR 条目用于追踪既有集成，不改变当前只有 PR #134 开放这一状态。MC02 Topic/Daemon Debug 与 Release 的独立现场试次记录见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
 
@@ -31,7 +33,7 @@
 
 Board C Topic/Daemon Debug/Release PASS WITH CONDITIONS，包 r2 SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989`。CAN 公共 instance 内部 silent-loopback 16/16 功能 PASS，包 `BOARD-C-CAN-INTERNAL-ba2d995-r1.zip` SHA-256 `355d21d3fd35e1902208e399603863c32c9bb4d739beb26f7ef44064b810be0a`。CAN 候选恢复工具 Verify 成功，恢复后完整读回因 Horco DAP 错误 BLOCKED，现场记录 PARTIAL。Issue #15 物理总线、ACK、对端和恢复仍 NOT TESTED。MC02 Topic/Daemon Debug/Release 已按 S0 单扇区流程完成写入、读回及运行验证，具体证据见硬件验收记录。Issue #18 已关闭。
 
-MC02 Robot Debug 已在 `979a11d` 完成 S0 写入、Verify、整扇区读回和静默安全启动观察。r2 后续补充已通过 Release HEX Verify 和完整 S0 独立读回，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。本轮将运行态采样流程修正为先 halt 后 Verify，并连续完成 10 轮只读快照。原 USB 端口上的自动/HID/速率对照未复现错帧；用户切换端口后两种 backend 均在 CMD_INFO 失败，未取得目标样本。该单次结果与历史 `0xff` 原因仍 UNKNOWN，USB 线缆 A/B 未测。Release 当前核心观察到 Handler HardFault，应用运行尚未通过验收。r2 ZIP SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，错帧调查见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-horco-cmsis-dap-只读错帧调查)。
+MC02 Robot Debug 也已在 `979a11d` 完成 S0 写入、Verify、整扇区回读和静默安全启动观察。Robot Release 在 Sector 0 擦除后遇 Horco `cannot read IDR`，写入和 Verify 中断；当前只读会话不能连接，S0 实际内容 UNKNOWN。该 Flash 恢复是当前单项 BLOCKED，其他软件开发、Host/ARM 验证和不依赖该写入的工作继续。完整证据包为 `mc02-robot-field-979a11db-r1.zip`，SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`，见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-robot-debugrelease-启动试次)。
 
 ## 2026-12-10 集成核验（PR #127 合并后快照）
 

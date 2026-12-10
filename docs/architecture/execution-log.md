@@ -1,5 +1,11 @@
 # RM-EC 执行日志
 
+## 2026-12-11 Robot 活动 deadline 故障摘要
+
+Host 集成测试表明 Robot deadline fault 在 1000 ms 限频窗口中重复发生时，首次故障行已输出，slot 继续累计 `first_ms`、`last_ms` 和 `count`；但恢复分支只输出 `recover` 事件，最终次数和末次故障时刻没有进入诊断 UART 记录。`record_recovery()` 现于多次故障 episode 恢复时先输出最终六字段汇总，再输出恢复事件。首次只发生一次的记录保持原有输出顺序和数量。集成回归验证了恢复行内容、时间戳、计数以及 summary-before-recover 顺序。
+
+实现分支 `codex/robot-diagnostic-recovery-summary` 从远端 `develop` `5b60e91458a1a5f8153419b25c6ace1184ca678a` 创建。Host CTest **184/184**。Board C 与 DM-MC02 Robot Debug/Release System Core prelink/postlink **4/4**；四份 ELF/MAP/HEX 已生成且无构建警告。该工作只影响通用 Robot 诊断输出及 Host 集成测试，不改变公共 API、任务调度、控制输出、固件存储布局或硬件外设绑定。实板故障日志导出 **NOT TESTED**。
+
 ## 2026-12-10 develop `ff268f5` 精确源码包复建
 
 当前远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 的源码包 `RM-EC-develop-ff268f5.zip` 已通过 `tools/team/release.py verify --check-commit`。归档含 533 个源码文件和 manifest，共 534 项，ZIP SHA-256 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`。H 盘空目录复建 Host CTest 184/184，标准双板 ARM 10/10，Robot/BMI088 Debug/Release 与 Release 符号配置 6/6。16 个 ELF/MAP/HEX 通过 System Core prelink/postlink 和 ELF 重导 HEX 对账，构建警告为 0。归档、空目录和日志位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-ff268f5\`。该记录为当前 develop 的 **SOFTWARE VERIFIED** 证据，尚未 **RELEASED**，也不提升实板状态。
@@ -8,19 +14,12 @@
 
 远端 `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1` 的源码包 `RM-EC-develop-4ceeee4.zip` 已按提交对象生成并通过 `tools/team/release.py verify --check-commit`。包内 533 个源码文件加 manifest 共 534 项，ZIP SHA-256 `24aa315938f355a23fff8d0490f77b6f1515d91452679940822846716cda06c3`。H 盘空目录复建 Host CTest 184/184，标准双板 ARM 10/10，Robot/BMI088 双板 Debug/Release 与 Release 符号配置 6/6。合计 16 个 ELF/MAP/HEX 均生成，System Core prelink/postlink 检查通过，HEX 与 ELF 重导一致，构建日志未发现警告。归档、空目录和日志位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-4ceeee4\`。本记录为 **SOFTWARE VERIFIED**，不表示实板验收、独立审查或正式发布。
 
-## 2026-12-10 develop `ff268f5` 后的 CMSIS-DAP 重连复测
+## 2026-12-10 远端基线与 CMSIS-DAP 换线复测核对
 
-远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 已包含 PR #140 源码复建记录，合并后 Actions `48552975043` 成功 41/41。PR #134 同步提交 `e3c74172fa25446b970aaf826fa79e2e3ccf9484` 将该 develop 合入原调查分支，并解决执行日志与 PR 台账冲突，保留双方记录。该 head 的 Push Actions `48555221001` 与 PR Actions `48555234503` 均通过 41/41。MC02 Horco `0340448332` 映射 COM5，USB 重连后的身份和运行预检成功，10 轮 halt/采样/resume 全部成功，带 poll 的复核确认核心仍运行。无 Flash 写入、擦除、Verify 或系统复位。历史错帧仍存在，根因未闭环。
+实时远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 为 `c2d56111d972ca4684504f4859f93ba795564100`，develop Actions 48529056269 成功 41/41。PR #138 只更新项目台账中的 develop SHA 行，当前 L6 runtime 源码与 Host 回归仍存在于 develop。
 
-## 历史现场记录（PR #139 后、PR #140 前）
+唯一开放 PR #134 为草稿，当前 head `a804adb966c803a9f8364d552e124ba5c07a3099`，base SHA `d3247c5b8d3628e93592ad660337ae139936704c`，Actions 48538276192 成功 41/41，GitHub merge state 为 DIRTY。MC02 Horco 序列号 `0340448332`、数据线更换后，零工作区、HID、250 kHz 的五个独立 halt/采样/resume 会话共 50/50 轮通过，RTOS/Robot 计数推进、CFSR/HFSR 为零。早先同类错帧仍被复现，故本次不判定根因修复。原始日志与 SHA-256 索引位于 H 盘 `out/cmsis-dap-investigation-20261210/`。未执行 Flash 写入、擦除、Verify 或复位。
 
-实时远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 为 `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，develop 包含 main。PR #139 合并后的 develop Actions `48543158733` 成功，41/41。
-
-PR #134 仍为 OPEN/Draft。同步 merge commit/head `866cc7ef6c847418979ab39c649d3777973fa07d` 已将 PR #139 后的 develop 合入调查分支，并保留双方 execution log 与依赖台账记录。该 SHA 的 Push Actions `48546136521` 和 PR Actions `48546143975` 均成功，41/41；PR 未合并。
-
-Horco PnP 父设备复核将 MC02 探针 `0340448332` 映射到 COM5，Board C 探针 `8147221232` 映射到 COM11。xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`、Horco FW 2.1.0、CMSIS-DAP HID、250 kHz、零工作区。USB 重连后的身份和运行预检成功，STM32H723 DP/AP/MCU ID 匹配，核心保持 running，CFSR/HFSR 为零，RTOS tick `19870344→19871350`。之后 10 轮 halt/采样/resume 全部成功，10/10 的 CFSR/HFSR 为零。采样后第一次无 `poll` 的状态查询返回 OpenOCD `curstate=unknown`，该次未读取到状态且未作控制操作；带 `poll` 的重复预检确认核心仍 running，tick `20114456→20115463`。详细哈希见硬件验收记录。未执行 Flash 写入、擦除、Verify 或系统复位。
-
-本轮重连后的成功样本不推翻此前在默认及单包模式出现的错帧，也不证明更换线缆或重连修复了根因。进程边界重复报告与额外 UCX IN 完成仍将范围收窄到 Horco 或 Windows USB/HID 接收路径，物理发送端 UNKNOWN。
 ## 2026-12-10 develop `c2d5611` 固定源码包复建
 
 源码包 `RM-EC-develop-c2d5611.zip` 精确绑定 Git 提交 `c2d56111d972ca4684504f4859f93ba795564100`。包内 533 个源码文件与 `RMEC-MANIFEST.json` 共 534 个成员，ZIP SHA-256 为 `cf13f9a1c2c06a99d91b89ddb9aa4c8c6bf69db3a117e6bfd37a8d9ea7c9b23`，manifest SHA-256 为 `2b740e59fe90d5a770a3bd778973c81615d1bd98e442dfbe9cca042b4f19c684`。在 H 盘全新目录经仓库 `tools/team/release.py verify --check-commit` 复建，Host CTest 184/184，标准双板 ARM 10/10。所有构建的 System Core prelink/postlink 检查通过，十份构建均生成 ELF/MAP/HEX 且通过 ELF 重导 HEX 对账。工具链为 MSVC 19.44.35223.0、GNU Arm 13.3.1 和 FreeRTOS 11.3.3。30 个产物的 SHA-256 索引及复建摘要位于 `out/team/rebuild-c2d5611/`，构建和依赖树在 H 盘 `H:\rm27\outputs\rmec-source-rebuild-c2d5611-msvc/`。此证据达到该提交的 **SOFTWARE VERIFIED**，不表示实板功能或正式发布通过。
@@ -40,10 +39,6 @@ Issue #18 关闭后，既有日志中带日期的 BLOCKED 结论保留为当时�
 Debug 镜像仅写 Sector 0，`verify_image` 34,509 B 通过，独立 131,072 B 整扇区读回与候选预期一致。复位运行后，Robot 任务推进 383 周期，stack high-water 370 words，CAN 为 RUNNING/SILENT、RX overrun 为零。无 DBUS/referee 对端时，机器人保持 WAITING、inhibit 且 arm=0。referee RX 的 58 个 gap 和末次 framing reason 与零分类计数不一致，登记 UNKNOWN，需真实输入和独立仪器条件下复核。
 
 Release 写前双读匹配 Debug Robot 镜像。完成身份、容量、保护检查后只擦 Sector 0。OpenOCD 在 Flash algorithm 阶段报 `cannot read IDR` 和写入错误，Verify 未运行。之后只读重连和 Horco USB 重新枚举后只读均在 `CMD_INFO` 失败，未继续写入。故当前 Flash S0 内容及核心状态 UNKNOWN，Release 实板 **NOT TESTED**，具体恢复工作包 **BLOCKED** 于 Horco 只读链路失效。完整现场包 `mc02-robot-field-979a11db-r1.zip` SHA-256 `73efd8fb4b936a3d5390d6d8fd5a96beebf2ddcc6735231c71436db40cea18ab`，解包后 35 项清单哈希均已复算通过。该异常不改变 Issue #18 CLOSED 状态，也不阻断不依赖该 Flash 操作的软件开发。
-
-上述段落记录 r1 快照。r2 恢复附录后来通过 Release HEX `verify_image`，并以独立完整 S0 读回确认字节与候选一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。r2 ZIP SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，55 项文件清单均重新核验通过。当前 Release Flash 内容为 PASS WITH CONDITIONS，Release 应用运行尚未通过验收。
-
-同日 Horco 专项确认 OpenOCD `verify_image` 的 Cortex-M CRC 工作区覆盖 Release `.data.referee`，异常帧确认 UART 非对齐访问。换 USB 端口后直接 HID DPIDR 10/10，仓库禁用工作区采样 10/10，MEM-AP 完整 S0 匹配。原线和替换线各完成 10/10 快照。直接 HIDAPI 四次独立会话累计 320 组批次读取通过，OpenOCD 默认队列及单包 quirk 均复现 `expected 2, got 54`，同请求的直接 HIDAPI 重放复现 54 笔旧报告。Win32 ReadFile 边界重复交付及 UCX 额外 IN 完成在两次同步试次中关联。固定 OpenOCD 0.12.0 同样复现，非 xPack 专属。UCX 未含物理 USB payload，发送端仍 UNKNOWN。现有 Release 单次系统复位后 10/10 快照无核心故障，Robot 周期从 379 增至 691，静默启动 PASS。Debug 同流程和真实对端待验。 [调查记录](../development/cmsis-dap-command-framing-investigation.md)
 
 ## 2026-12-09 双板 Flash 扇区离线预检
 
@@ -351,8 +346,6 @@ Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc0
 该修复 SHA 的 Push Actions [46897812115](https://github.com/StKooofw/RM-EC/actions/runs/46897812115) 与 PR Actions [46897827683](https://github.com/StKooofw/RM-EC/actions/runs/46897827683) 均在 runner 分配前终止，30 个作业零步骤，远端 CI **未运行**，不能判为通过。修复后的独立审查待完成。PR #70 仍 OPEN，未合并。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。
 
 独立复审发现上述同步方案会在调度器启动前屏蔽 H7 TIM23 中断，HSE 等待因 HAL Tick 停滞而无法超时。该方案已由 `324d750e02d20d7eb53074c75dcdf92f1c12c6aa` 替代。后续修订保留任务内初始化，并将自动重试限制到 H7 在配置 FDCAN 前返回的 HSE 就绪超时，退避 100 ms。其他失败保留 `start_status`，任务进入长延时休眠。Host 回归在同一次任务派发中观察超时、退避和恢复后首次接收，并验证部分初始化可能发生的硬件错误不会触发重试。H7 CAN 后端替身验证了 HSE 超时在控制器初始化前返回。新增测试已纳入源码包清单。最终候选同 SHA 的远端验证以 PR #70 检查为准，实板 **HARDWARE VERIFICATION PENDING**，Issue #18 写入 **BLOCKED**。
-
-- 2026-12-10：MC02 Horco 更换数据线后的固定序列号只读复测。预检目标为 H723（DP `0x6BA02477`、AP `0x84770001`、MCU `0x10016483`），RTOS tick `15773496→15774503`。五个独立 halt/采样/resume 会话合计 `50/50`，CFSR/HFSR 为零，安全输出保持 `arm=0`、`inhibit=1`，无 Flash 操作。一次未绑定序列号误选 Board C 的无效命令已排除。该结果提升当前线缆组合的重复性证据，不改变 CMSIS-DAP 物理发送端 UNKNOWN 的根因结论。原始证据位于 H 盘 `out/cmsis-dap-investigation-20261210/`，清单为 `cable-replacement-2-manifest.json`。
 
 ## 2026-12-10 L6 应用状态和安全恢复服务
 

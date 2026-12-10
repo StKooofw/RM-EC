@@ -69,7 +69,7 @@ typedef enum {
 } overrun_case_t;
 static overrun_case_t overrun_case;
 static bool stack_probe_overrun, stack_probe_finished;
-static unsigned int timeout_events, deadline_recoveries;
+static unsigned int timeout_events, deadline_summaries, deadline_recoveries;
 
 static bool output_overrun(void) {
   return overrun_case != NO_OVERRUN && overrun_case != FINISH_OVERRUN;
@@ -304,13 +304,14 @@ static void check_deadline(void) {
           (seeded ? offset + cycle_ms[boundary - 1U] : stamp));
     CHECK(fault->record.last_ms == stamp);
     CHECK(fault->recovered_ms == (seeded ? offset + 135U : 0U));
-    CHECK(timeout_events == (seeded ? 0U : 1U) && deadline_recoveries == 0);
+    CHECK(timeout_events == (seeded ? 0U : 1U));
+    CHECK(deadline_summaries == 0U && deadline_recoveries == 0U);
     CHECK(!rmec_robot_can_rx_fault.active && !rmec_robot_can_tx_fault.active);
   }
   if (cycle > boundary) {
     CHECK(!fault->active && fault->record.count == (seeded ? 2U : 1U));
     CHECK(fault->recovered_ms == offset + cycle_ms[boundary + 1U] + 2U);
-    CHECK(deadline_recoveries == 1);
+    CHECK(deadline_summaries == (seeded ? 1U : 0U) && deadline_recoveries == 1U);
   }
 }
 
@@ -462,6 +463,18 @@ bool rmec_robot_record_line(void *context, const char *data, uint32_t length) {
   (void)context;
   if (length >= 8U && memcmp(data, "timeout ", 8U) == 0) {
     ++timeout_events;
+  }
+  if (length == 55U && memcmp(data + 9U, "00000003 ", 9U) == 0) {
+    CHECK(overrun_case == ACTIVE_OVERRUN && cycle == boundary + 1U);
+    CHECK(deadline_recoveries == 0U);
+    char expected[56];
+    CHECK(snprintf(expected, sizeof expected,
+                   "%08x 00000003 %08x %08x %08x 00000002\r\n",
+                   (unsigned int)RMEC_DIAG_ERROR, (unsigned int)RMEC_ERROR_TIMEOUT,
+                   (unsigned int)(offset + cycle_ms[boundary - 1U]),
+                   (unsigned int)(offset + cycle_ms[boundary] + 3U)) == 55);
+    CHECK(memcmp(data, expected, length) == 0);
+    ++deadline_summaries;
   }
   if (length >= 11U && memcmp(data, "recover ", 8U) == 0 &&
       memcmp(data + length - 4U, " 3\r\n", 4U) == 0) {
