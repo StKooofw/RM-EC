@@ -339,6 +339,7 @@ robots/framework/CMakeLists.txt
 robots/framework/rmec_application_runtime.c
 robots/framework/rmec_application_runtime.h
 robots/starter/application.c
+robots/starter/input_components.c
 robots/starter/topic_daemon.c
 robots/starter/README.md
 robots/wheeled/assembly.c
@@ -372,6 +373,7 @@ tests/hardware/dmmc02_spi_validation.h
 tests/hardware/dmmc02_uart_validation.c
 tests/hardware/dmmc02_uart_validation.h
 tests/hardware/dmmc02_vl53l0x_validation.c
+tests/hardware/external_motor_components.c
 tests/hardware/README.md
 tests/hardware/rmec_m3508_bench.h
 tests/unit/board_c_io_mock/stm32f4xx.h
@@ -463,6 +465,7 @@ tests/unit/rmec_robot_tx_test.c
 tests/unit/rmec_spi_test.c
 tests/unit/rmec_system_core_test.c
 tests/unit/rmec_application_runtime_test.c
+tests/unit/rmec_starter_input_components_test.c
 tests/unit/rmec_task_services_test.c
 tests/unit/ra04_can/validation_task_test.c
 tests/unit/rmec_uart_test.c

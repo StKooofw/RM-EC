@@ -276,6 +276,14 @@ set_tests_properties(rmec_middleware_services PROPERTIES TIMEOUT 5)
 add_executable(rmec_common_services_test rmec_common_services_test.c)
 target_link_libraries(rmec_common_services_test PRIVATE rmec_middleware)
 add_test(NAME rmec_middleware_common_services COMMAND rmec_common_services_test)
+
+add_executable(rmec_starter_input_components_test rmec_starter_input_components_test.c
+    "${PROJECT_SOURCE_DIR}/robots/starter/input_components.c")
+target_include_directories(rmec_starter_input_components_test PRIVATE uart_board_c)
+target_link_libraries(rmec_starter_input_components_test PRIVATE rmec_dbus rmec_referee
+    rmec_algorithms rmec_system_core)
+add_test(NAME rmec_starter_input_components COMMAND rmec_starter_input_components_test)
+set_tests_properties(rmec_starter_input_components PROPERTIES TIMEOUT 5)
 set_tests_properties(rmec_middleware_common_services PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_robot_control_test rmec_robot_control_test.c

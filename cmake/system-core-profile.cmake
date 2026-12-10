@@ -35,7 +35,7 @@ function(rmec_core_resolve_profile image board)
     set(metadata
         RMEC_TARGET RMEC_IS_TOP_LEVEL RMEC_SOURCE_DIR RMEC_BINARY_DIR RMEC_MATRIX_SCOPE_SKIP
         RMEC_SYSTEM_CORE_EXPECTED_PROFILE_ID RMEC_SYSTEM_CORE_PROFILE_ID
-        RMEC_SYSTEM_CORE_RESOLVED_PROFILE_ID RMEC_APPLICATION_SOURCE)
+        RMEC_SYSTEM_CORE_RESOLVED_PROFILE_ID RMEC_APPLICATION_SOURCE RMEC_APPLICATION_COMPONENTS)
     foreach(variable IN LISTS cache_variables)
         if(variable MATCHES "^RMEC_" AND NOT variable MATCHES "-STRINGS$" AND
            NOT variable IN_LIST rmec_core_known_options AND NOT variable IN_LIST rmec_core_dm_parameters AND
