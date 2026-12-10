@@ -1,5 +1,11 @@
 # RM-EC 执行日志
 
+## 2026-12-11 Robot 活动 deadline 故障摘要
+
+Host 集成测试表明 Robot deadline fault 在 1000 ms 限频窗口中重复发生时，首次故障行已输出，slot 继续累计 `first_ms`、`last_ms` 和 `count`；但恢复分支只输出 `recover` 事件，最终次数和末次故障时刻没有进入诊断 UART 记录。`record_recovery()` 现于多次故障 episode 恢复时先输出最终六字段汇总，再输出恢复事件。首次只发生一次的记录保持原有输出顺序和数量。集成回归验证了恢复行内容、时间戳、计数以及 summary-before-recover 顺序。
+
+实现分支 `codex/robot-diagnostic-recovery-summary` 从远端 `develop` `5b60e91458a1a5f8153419b25c6ace1184ca678a` 创建。Host CTest **184/184**。Board C 与 DM-MC02 Robot Debug/Release System Core prelink/postlink **4/4**；四份 ELF/MAP/HEX 已生成且无构建警告。该工作只影响通用 Robot 诊断输出及 Host 集成测试，不改变公共 API、任务调度、控制输出、固件存储布局或硬件外设绑定。实板故障日志导出 **NOT TESTED**。
+
 ## 2026-12-10 develop `ff268f5` 精确源码包复建
 
 当前远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 的源码包 `RM-EC-develop-ff268f5.zip` 已通过 `tools/team/release.py verify --check-commit`。归档含 533 个源码文件和 manifest，共 534 项，ZIP SHA-256 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`。H 盘空目录复建 Host CTest 184/184，标准双板 ARM 10/10，Robot/BMI088 Debug/Release 与 Release 符号配置 6/6。16 个 ELF/MAP/HEX 通过 System Core prelink/postlink 和 ELF 重导 HEX 对账，构建警告为 0。归档、空目录和日志位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-ff268f5\`。该记录为当前 develop 的 **SOFTWARE VERIFIED** 证据，尚未 **RELEASED**，也不提升实板状态。

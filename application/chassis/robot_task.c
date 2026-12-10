@@ -34,6 +34,10 @@ enum { CAN_RETRY_MS = 100 };
 
 static void record_recovery(rmec_fault_slot_t *fault, uint32_t now) {
   if (rmec_fault_recover(fault, now)) {
+    /* Preserve the final aggregate after rate-limited repeat reports. */
+    if (fault->record.count > 1U) {
+      (void)rmec_fault_write(&fault->record, rmec_robot_record_line, NULL);
+    }
     (void)rmec_diag_event_write(RMEC_EVENT_RECOVER, now, fault->record.source,
                                 rmec_robot_record_line, NULL);
   }
