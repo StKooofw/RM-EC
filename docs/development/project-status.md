@@ -9,7 +9,7 @@
 
 ## 2026-12-10 PR #142 合并后的交付队列
 
-`develop` 已纳入 #142 的 MC02 运行态快照隔离和恢复核验，合并 SHA `5b60e91458a1a5f8153419b25c6ace1184ca678a`，同 SHA [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48580501749)。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#134 继续记录 HID 重复报告的调查，MC02 重连后已恢复运行，非停机计数验证通过。新版停核快照第 2 轮复现计数错配，10 轮试次 **FAIL（1/10）**。Issue #18 **CLOSED**。 [采证记录](cmsis-dap-command-framing-investigation.md#2026-12-10-核心快照中断与-crc-修复集成)
+`develop` 已纳入 #142 的 MC02 运行态快照隔离和恢复核验，合并 SHA `5b60e91458a1a5f8153419b25c6ace1184ca678a`，同 SHA [Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/48580501749)。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#134 继续记录 HID 重复报告的调查。MC02 重连后恢复运行，驻板 Robot Release 的非停机静默运行验收 **PASS（10/10）**。新版停核快照第 2 轮复现计数错配，该试次 **FAIL（1/10）**。Issue #18 **CLOSED**。 [采证记录](cmsis-dap-command-framing-investigation.md#2026-12-10-重连恢复与新版配置实测)
 
 H 盘 `out/rc-5b60e91/` 的固定提交源码包 SHA-256 `7d4486822ec899b252a5a4af4945ccab358e4b22d0fa79709609a623e6946ff3`，535 项通过 Git 提交绑定。与已从空目录复建的 `d2baf24` 包相比，仅调试配置、说明和发布清单四个文件变化，固件源码、构建预设及工具链元数据一致。`d2baf24` 复建证据为 Host 184/184、标准 ARM 10/10、Robot/BMI088 组合 6/6。
 
