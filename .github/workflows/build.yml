@@ -239,6 +239,15 @@ jobs:
           cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build $build --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $image = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter '*_application.elf')
+          if ($image.Count -ne 1) { throw 'Expected one external Topic/Daemon application ELF' }
+          $nm = Join-Path $env:ARM_GNU_TOOLCHAIN_BIN 'arm-none-eabi-nm.exe'
+          $symbols = & $nm --defined-only $image[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($symbol in 'rmec_second_app_tasks','rmec_task_register','rmec_task_start','rmec_task_finish') {
+            if (-not ($symbols -match "\b$symbol$")) { throw "Missing external task diagnostic symbol $symbol" }
+          }
       - name: Build an external application with public components
         if: ${{ matrix.application == true }}
         shell: pwsh

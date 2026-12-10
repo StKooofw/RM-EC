@@ -24,6 +24,8 @@ Release 使用 `f407-rtos-release` 和 `dmmc02-rtos-release`，并选择独立�
 
 检查跨任务 Topic 的当前时效时，使用 `rmec_topic_read_current_locked()`，在同一临界区采样接收时钟和读取消息。时钟回调须能在任务临界区调用，并与发布者使用同一时基。返回的时间戳也用于同一轮 Daemon 检查。
 
+同一示例通过 Task Registry 登记通知驱动的订阅任务和 500 ms 发布任务。`rmec_second_app_tasks.slots[0]` 和 `[1]` 分别记录两路已完成周期数、最长处理时间、5 ms 预算超限次数和剩余栈字数。发布任务还记录周期抖动。处理耗时包含期间的抢占，等待通知和周期延时在计量区间之外。任务通过同一临界区更新共享登记表。
+
 ```powershell
 $appDir = Join-Path ([IO.Path]::GetTempPath()) ('rmec-app-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $appDir | Out-Null
