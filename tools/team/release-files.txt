@@ -341,6 +341,7 @@ robots/framework/rmec_application_runtime.h
 robots/starter/application.c
 robots/starter/input_components.c
 robots/starter/i2c_lifecycle.c
+robots/starter/i2c_lifecycle_app.c
 robots/starter/topic_daemon.c
 robots/starter/README.md
 robots/wheeled/assembly.c

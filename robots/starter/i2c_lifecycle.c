@@ -37,10 +37,8 @@ static void run(void *context)
     }
 }
 
-static rmec_status_t create_task(void *context)
+rmec_status_t rmec_i2c_starter_create_task(void *context)
 {
     return xTaskCreateStatic(run, "I2C lifecycle", STACK_WORDS, context, 1U,
                              task_stack, &task_storage) != NULL ? RMEC_OK : RMEC_ERROR_INTERNAL;
 }
-
-const rmec_system_application_t rmec_application = {.create_task = create_task};
