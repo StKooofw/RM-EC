@@ -1,5 +1,13 @@
 # RM-EC PR 依赖与合并顺序
 
+## 2026-12-10 远端实时状态（develop `4ceeee4`）
+
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，`develop` 包含 `main`。PR #139 合并后的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48543158733) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前唯一开放 PR 为 #134。
+
+| PR | 当前状态与 head | 依赖和集成结论 |
+|---|---|---|
+| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`；head `e0d6d3b5881b29a7876b4e4dae1816945bdfdc9d` | 同一 head 的 Push [48547683239](https://github.com/StKooofw/RM-EC/actions/runs/48547683239) 与 PR [48547692647](https://github.com/StKooofw/RM-EC/actions/runs/48547692647) 均 41/41 成功。Windows HID 接收边界重复报告关联额外 UCX IN 完成，物理发送端 UNKNOWN。重连后只读预检与 10/10 halt/sample/resume 通过，不能据此宣称根因修复。|
+
 ## 2026-12-10 实时状态（PR #138 合并后）
 
 远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`c2d56111d972ca4684504f4859f93ba795564100`，`develop` 包含 `main`。PR #138 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48529056269) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前唯一开放 PR 为 #134。

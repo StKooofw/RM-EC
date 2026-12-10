@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-10 develop `4ceeee4` 固定源码包复建
+
+远端 `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1` 的源码包 `RM-EC-develop-4ceeee4.zip` 已按提交对象生成并通过 `tools/team/release.py verify --check-commit`。包内 533 个源码文件加 manifest 共 534 项，ZIP SHA-256 `24aa315938f355a23fff8d0490f77b6f1515d91452679940822846716cda06c3`。H 盘空目录复建 Host CTest 184/184，标准双板 ARM 10/10，Robot/BMI088 双板 Debug/Release 与 Release 符号配置 6/6。合计 16 个 ELF/MAP/HEX 均生成，System Core prelink/postlink 检查通过，HEX 与 ELF 重导一致，构建日志未发现警告。归档、空目录和日志位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-4ceeee4\`。本记录为 **SOFTWARE VERIFIED**，不表示实板验收、独立审查或正式发布。
+
 ## 2026-12-10 远端基线与 CMSIS-DAP 换线复测核对
 
 实时远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 为 `c2d56111d972ca4684504f4859f93ba795564100`，develop Actions 48529056269 成功 41/41。PR #138 只更新项目台账中的 develop SHA 行，当前 L6 runtime 源码与 Host 回归仍存在于 develop。
