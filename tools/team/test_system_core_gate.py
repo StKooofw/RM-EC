@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from system_core_gate import (
     ContractError,
-    application_compile_record,
+    application_compile_records,
     is_platform_peripheral_backend,
     reject_reverse_symbol_dependencies,
     runtime_sources,
@@ -27,7 +27,7 @@ class LayerDependencyTests(unittest.TestCase):
         app = root.parent / "custom_app" / "application.c"
         args = SimpleNamespace(
             board="board_c", build=root / "out", source=root,
-            arm_bin=root / "toolchain" / "bin", application_source=app,
+            arm_bin=root / "toolchain" / "bin", application_sources=[app],
         )
         deps = (
             "runtime.obj: #deps 3 (VALID)\n"
@@ -56,17 +56,27 @@ class LayerDependencyTests(unittest.TestCase):
         application = source.parent / "independent" / "application.c"
         external = {"file": str(application), "directory": str(build), "output": "app.obj"}
         internal = {"file": str(source / "runtime.c"), "directory": str(build), "output": "core.obj"}
-        args = SimpleNamespace(build=build, application_source=application)
+        args = SimpleNamespace(build=build, application_sources=[application])
         graph = "image.elf:\n  input: LINK\n    core.obj\n    app.obj\n  outputs:\n"
         with patch("system_core_gate.SOURCE", source):
             self.assertEqual(runtime_sources([external, internal], build), {
                 (build / "app.obj").resolve(): application.as_posix(),
                 (build / "core.obj").resolve(): "runtime.c",
             })
-        self.assertIs(application_compile_record(args, [internal, external], graph), external)
+        self.assertEqual(application_compile_records(args, [internal, external], graph), [external])
         for edge in ("    other.obj", "    || app.obj"):
             with self.subTest(edge=edge), self.assertRaisesRegex(ContractError, "linked compile record"):
-                application_compile_record(args, [internal, external], graph.replace("    app.obj", edge))
+                application_compile_records(args, [internal, external], graph.replace("    app.obj", edge))
+
+    def test_all_application_sources_must_be_link_inputs(self):
+        build = (Path.cwd() / "out").resolve()
+        sources = [build.parent / "assembly.c", build.parent / "task.c"]
+        args = SimpleNamespace(build=build, application_sources=sources)
+        db = [dict(file=str(src), directory=str(build), output=f"{src.stem}.obj") for src in sources]
+        graph = "image.elf:\n  input: LINK\n    assembly.obj\n    task.obj\n  outputs:\n"
+        self.assertEqual(application_compile_records(args, db, graph), db)
+        with self.assertRaisesRegex(ContractError, "task.c"):
+            application_compile_records(args, db, graph.replace("    task.obj\n", ""))
 
     def test_platform_backend_filter_excludes_runtime_and_non_c_files(self):
         self.assertTrue(

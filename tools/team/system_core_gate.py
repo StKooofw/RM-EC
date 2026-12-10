@@ -68,18 +68,19 @@ def runtime_sources(db, build):
     return sources
 
 
-def application_compile_record(args, db, graph):
+def application_compile_records(args, db, graph):
     inputs = graph.partition("\n  outputs:")[0]
     paths = {line.strip().replace("\\", "/") for line in inputs.splitlines()[2:]}
-    return exactly_one(
-        [
-            record
-            for record in db
-            if real(record["file"]) == args.application_source
-            and get_object(args.build, record).relative_to(args.build).as_posix() in paths
-        ],
-        f"linked compile record for application source {args.application_source}",
-    )
+    linked = {}
+    for record in db:
+        source = real(record["file"])
+        if source not in args.application_sources:
+            continue
+        obj = get_object(args.build, record).relative_to(args.build).as_posix()
+        if obj in paths:
+            linked.setdefault(source, []).append(record)
+    return [exactly_one(linked.get(source, []), f"linked compile record for application source {source}")
+            for source in args.application_sources]
 
 
 def verify_custom_runtime_dependencies(args, depfile, runtime_record):
@@ -94,7 +95,7 @@ def verify_custom_runtime_dependencies(args, depfile, runtime_record):
     roots.append(args.arm_bin.parent)
     forbidden = sorted(
         path for path in dependencies
-        if path == args.application_source or not any(path.is_relative_to(root) for root in roots)
+        if path in args.application_sources or not any(path.is_relative_to(root) for root in roots)
     )
     if forbidden:
         raise ContractError(f"Runtime depfile includes files outside approved roots: {forbidden}")
@@ -935,12 +936,12 @@ def gate(args):
         raise ContractError("Runtime depfile imports application headers")
     l6 = l6_inputs(db)
     if "RMEC_CUSTOM_APPLICATION" in effective:
-        if args.application_source is None:
+        if not args.application_sources:
             raise ContractError("Custom application profile requires an application source")
         verify_custom_runtime_dependencies(args, depfile, runtime_record)
-        application_record = application_compile_record(args, db, graph)
-        if application_record not in l6:
-            l6.append(application_record)
+        for application_record in application_compile_records(args, db, graph):
+            if application_record not in l6:
+                l6.append(application_record)
     robot_objects = None
     if "RMEC_WHEELED_ROBOT" in effective:
         robot_objects = linked_robot_objects(args, graph, runtime_sources(db, args.build))
@@ -1035,7 +1036,7 @@ def main():
     parser.add_argument("--ar", type=Path)
     parser.add_argument("--objcopy", type=Path)
     parser.add_argument("--arm-bin", required=True, type=Path)
-    parser.add_argument("--application-source", type=Path)
+    parser.add_argument("--application-source", dest="application_sources", action="append", type=Path, default=[])
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_]+", args.target):
         parser.error("invalid firmware target name")
@@ -1043,8 +1044,7 @@ def main():
     args.build = real(args.build)
     args.workdir = real(args.workdir)
     args.arm_bin = real(args.arm_bin)
-    if args.application_source is not None:
-        args.application_source = real(args.application_source)
+    args.application_sources = [real(path) for path in args.application_sources]
     if args.ar is None:
         args.ar = args.arm_bin / "arm-none-eabi-ar.exe"
     global POLICY, SOURCE
