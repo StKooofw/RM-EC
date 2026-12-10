@@ -121,6 +121,7 @@ class LayerDependencyTests(unittest.TestCase):
             build / "vector.obj": "platform/stm32h7/firmware/stm32h7_vector.s",
         }
         backend_imports = set()
+        extra_dependencies = {}
 
         def symbols(_nm, obj, kind):
             if kind == "defined":
@@ -135,7 +136,8 @@ class LayerDependencyTests(unittest.TestCase):
             obj = build / _command[-1]
             source_file = (source / objects[obj]).resolve()
             source_from_build = Path(os.path.relpath(source_file, build)).as_posix()
-            return f"{obj}: #deps 1, deps mtime 1 (VALID)\n    {source_from_build}\n"
+            return (f"{obj}: #deps 1, deps mtime 1 (VALID)\n    {source_from_build}\n"
+                    + extra_dependencies.get(obj.name, ""))
 
         args = SimpleNamespace(
             source=source,
@@ -162,6 +164,22 @@ class LayerDependencyTests(unittest.TestCase):
                 ContractError, "Platform backend object .* references BSP exports"
             ):
                 verify_layer_objects(args, objects, {"robot_application"})
+
+        backend_imports.clear()
+        external = source.parent / "external"
+        with (
+            patch("system_core_gate.nm_symbols", side_effect=symbols),
+            patch("system_core_gate.subprocess.check_output", side_effect=dependencies),
+            redirect_stdout(io.StringIO()),
+        ):
+            verify_layer_objects(args, objects, {"robot_application"}, [source.parent])
+        extra_dependencies["bsp.obj"] = f"    {external / 'app_config.h'}\n"
+        with (
+            patch("system_core_gate.nm_symbols", side_effect=symbols),
+            patch("system_core_gate.subprocess.check_output", side_effect=dependencies),
+        ):
+            with self.assertRaisesRegex(ContractError, "BSP object .* includes L6 headers"):
+                verify_layer_objects(args, objects, {"robot_application"}, [external])
 
     def test_allows_platform_backend_symbols_without_board_binding(self):
         reject_reverse_symbol_dependencies(

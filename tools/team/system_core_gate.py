@@ -645,7 +645,7 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
     print(f"PASS postlink {profile['id']} {args.target} {audit}", flush=True)
 
 
-def linked_robot_objects(args, graph, objects):
+def linked_image_objects(args, graph, objects):
     image = firmware_artifacts(args)[0]
     rule = graph.splitlines()[1].removeprefix("  input: ")
     commands = json.loads(
@@ -732,7 +732,7 @@ def is_platform_peripheral_backend(source):
     )
 
 
-def verify_layer_objects(args, objects, l6_exports):
+def verify_layer_objects(args, objects, l6_exports, application_dirs=()):
     core_root = args.source / "components/system"
     bsp_root = args.source / "bsp" / args.board
     core = [
@@ -745,7 +745,7 @@ def verify_layer_objects(args, objects, l6_exports):
         obj for obj, source in objects.items() if is_platform_peripheral_backend(source)
     ]
     if not core or not bsp or not l6_exports:
-        raise ContractError("Robot layer check requires built Core, BSP and L6 objects")
+        raise ContractError("Layer check requires built Core, BSP and L6 objects")
 
     core_exports = {"rmec_error_lock_enter", "rmec_error_lock_leave"}
     bsp_exports = set()
@@ -792,6 +792,9 @@ def verify_layer_objects(args, objects, l6_exports):
                 for path in deps
                 if path.is_relative_to(args.source / "application")
                 or path.is_relative_to(args.source / "robots")
+                or (not path.is_relative_to(args.source)
+                    and not path.is_relative_to(args.arm_bin.parent)
+                    and any(path.is_relative_to(root) for root in application_dirs))
             ]
             if forbidden:
                 raise ContractError(f"BSP object {objects[obj]} includes L6 headers {forbidden}")
@@ -807,7 +810,7 @@ def verify_layer_objects(args, objects, l6_exports):
             bsp_exports,
         )
     print(
-        f"PASS Robot layer dependencies: {len(core)} Core, {len(bsp)} BSP and "
+        f"PASS application layer dependencies: {len(core)} Core, {len(bsp)} BSP and "
         f"{len(platform_backends)} Platform backend objects",
         flush=True,
     )
@@ -942,10 +945,13 @@ def gate(args):
         for application_record in application_compile_records(args, db, graph):
             if application_record not in l6:
                 l6.append(application_record)
-    robot_objects = None
-    if "RMEC_WHEELED_ROBOT" in effective:
-        robot_objects = linked_robot_objects(args, graph, runtime_sources(db, args.build))
-        l6 = [item for item in l6 if get_object(args.build, item) in robot_objects]
+    application_objects = None
+    application_dirs = ()
+    if effective & {"RMEC_WHEELED_ROBOT", "RMEC_CUSTOM_APPLICATION"}:
+        application_objects = linked_image_objects(args, graph, runtime_sources(db, args.build))
+        l6 = [item for item in l6 if get_object(args.build, item) in application_objects]
+        application_dirs = {path.parent for path in args.application_sources
+                            if not path.is_relative_to(args.source)}
     imports = nm_symbols(
         args.nm,
         get_object(args.build, runtime_record),
@@ -979,10 +985,10 @@ def gate(args):
                     application = (".rodata.application" if args.board == "board_c"
                                    else ".rodata.robot_application")
                 verify_entry_address_binding(relocations, f"{args.board}_rtos_start", binding, application)
-        if robot_objects is not None:
+        if application_objects is not None:
             if args.config == "Release" and "RMEC_DMMC02_REFEREE_921600" in effective:
-                verify_referee_921600_assembly(args, db, robot_objects)
-            verify_layer_objects(args, robot_objects, exports)
+                verify_referee_921600_assembly(args, db, application_objects)
+            verify_layer_objects(args, application_objects, exports, application_dirs)
         if firmware_artifacts(args)[0].exists():
             raise ContractError("Pre-link gate found a stale ELF at the registered link output")
         report = dict(
