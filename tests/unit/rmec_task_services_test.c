@@ -37,7 +37,8 @@ static bool capture(void *expected, const char *line, uint32_t length) {
 }
 
 static uint32_t clock_ms, payload;
-static rmec_topic_t sampled_topic = {.storage = &payload, .size = sizeof payload};
+static rmec_topic_t sampled_topic = {.storage = &payload,
+                                     .size = sizeof payload};
 
 static void publish_before_lock(void) {
   assert(!locked);
@@ -63,13 +64,13 @@ static void test_topic_snapshot(void) {
 
   before_lock = publish_before_lock;
   assert(rmec_topic_read_current_locked(&sampled_topic, &cursor, &out,
-                                        read_clock_locked, &observed_ms, 4U) ==
-         RMEC_TOPIC_NEW);
+                                        read_clock_locked, &observed_ms,
+                                        4U) == RMEC_TOPIC_NEW);
   assert(observed_ms == 1U && out == 1U && cursor.sequence == 2U && !locked);
   clock_ms = 5U;
   assert(rmec_topic_read_current_locked(&sampled_topic, &cursor, &out,
-                                        read_clock_locked, &observed_ms, 4U) ==
-         RMEC_TOPIC_STALE);
+                                        read_clock_locked, &observed_ms,
+                                        4U) == RMEC_TOPIC_STALE);
   assert(observed_ms == 5U && out == 1U && cursor.sequence == 2U && !locked);
 }
 

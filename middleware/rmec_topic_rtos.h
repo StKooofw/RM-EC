@@ -33,11 +33,9 @@ rmec_topic_read_locked(const rmec_topic_t *topic, rmec_subscription_t *cursor,
 /* When testing freshness against the current time, sample the same clock the
  * publisher uses while holding the topic lock. The clock must be safe to read
  * in a task critical section. observed_ms receives that same sample. */
-static inline rmec_topic_result_t
-rmec_topic_read_current_locked(const rmec_topic_t *topic,
-                               rmec_subscription_t *cursor, void *value,
-                               uint32_t (*now_ms)(void), uint32_t *observed_ms,
-                               uint32_t timeout) {
+static inline rmec_topic_result_t rmec_topic_read_current_locked(
+    const rmec_topic_t *topic, rmec_subscription_t *cursor, void *value,
+    uint32_t (*now_ms)(void), uint32_t *observed_ms, uint32_t timeout) {
   taskENTER_CRITICAL();
   *observed_ms = now_ms();
   const rmec_topic_result_t result =
