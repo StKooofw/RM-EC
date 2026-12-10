@@ -23,8 +23,7 @@ static rmec_isr_diag_t queue;
 static rmec_fault_slot_t fault;
 static StaticTask_t task;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t stack[512];
-static char line[110];
-static uint32_t pending, offset;
+static rmec_diag_outbox_t outbox;
 volatile uint32_t rmec_infra_command, rmec_infra_reset_flags, rmec_infra_cycles;
 volatile uint32_t rmec_infra_consumed, rmec_infra_dropped, rmec_infra_tx, rmec_infra_recovered;
 volatile uint32_t rmec_infra_load_permille;
@@ -40,13 +39,11 @@ void rmec_infra_tick_irq(void)
     }
 }
 
-static bool enqueue_line(void *context, const char *bytes, uint32_t length)
+static bool uart_try_byte(void *context, uint8_t byte)
 {
     (void)context;
-    if (pending != offset || length > sizeof line) { return false; }
-    for (uint32_t i = 0; i < length; ++i) { line[i] = bytes[i]; }
-    pending = length;
-    offset = 0;
+    if (!TX_EMPTY) { return false; }
+    TX_BYTE(byte);
     return true;
 }
 
@@ -97,21 +94,21 @@ static void run(void *argument)
         if (!first && jitter > rmec_infra_max_jitter_us) { rmec_infra_max_jitter_us = jitter; }
         first = false;
         rmec_infra_fault_output_step(&fault_output, &fault, &queue, HAL_GetTick,
-                                     enqueue_line, NULL, &rmec_infra_consumed, &rmec_infra_recovered);
+                                     rmec_diag_outbox_enqueue, &outbox,
+                                     &rmec_infra_consumed, &rmec_infra_recovered);
         rmec_infra_dropped = atomic_load_explicit(&queue.dropped, memory_order_relaxed);
         const uint32_t now = HAL_GetTick();
         if (rmec_infra_dropped != reported_drop &&
-            rmec_diag_event_write(RMEC_EVENT_DROP, now, rmec_infra_dropped, enqueue_line, NULL)) {
+            rmec_diag_event_write(RMEC_EVENT_DROP, now, rmec_infra_dropped,
+                                   rmec_diag_outbox_enqueue, &outbox)) {
             reported_drop = rmec_infra_dropped;
         }
         if (rmec_infra_overruns != reported_timeout &&
-            rmec_diag_event_write(RMEC_EVENT_TIMEOUT, now, rmec_infra_overruns, enqueue_line, NULL)) {
+            rmec_diag_event_write(RMEC_EVENT_TIMEOUT, now, rmec_infra_overruns,
+                                   rmec_diag_outbox_enqueue, &outbox)) {
             reported_timeout = rmec_infra_overruns;
         }
-        for (unsigned int i = 0; i < 8U && offset < pending && TX_EMPTY; ++i) {
-            TX_BYTE((uint8_t)line[offset++]);
-            ++rmec_infra_tx;
-        }
+        rmec_infra_tx += rmec_diag_outbox_drain(&outbox, 8U, uart_try_byte, NULL);
         if (++rmec_infra_cycles % 25U == 0U) {
             taskENTER_CRITICAL();
             const uint64_t total = rmec_infra_runtime_now();
