@@ -31,6 +31,21 @@ typedef struct {
 } rmec_fault_slot_t;
 /* A bounded UART adapter can use this sink from a diagnostic task. */
 typedef bool (*rmec_diag_sink_t)(void *context, const char *data, uint32_t length);
+
+enum { RMEC_DIAG_LINE_CAPACITY = 55 };
+/* Zero-initialize. One task owns the outbox and its transport. A producer
+ * retains records that it must retry when the outbox refuses a line. */
+typedef struct {
+    uint32_t length, offset;
+    uint8_t bytes[RMEC_DIAG_LINE_CAPACITY];
+} rmec_diag_outbox_t;
+/* Adapter for rmec_diag_sink_t. Copies one line, without replacing pending bytes. */
+bool rmec_diag_outbox_enqueue(void *context, const char *data, uint32_t length);
+/* Try to accept one byte without waiting. A false result leaves it pending. */
+typedef bool (*rmec_diag_try_byte_t)(void *context, uint8_t byte);
+uint32_t rmec_diag_outbox_drain(rmec_diag_outbox_t *outbox, uint32_t budget,
+                                rmec_diag_try_byte_t write, void *context);
+
 bool rmec_fault_write(const rmec_fault_t *record, rmec_diag_sink_t sink, void *context);
 bool rmec_fault_report(rmec_fault_slot_t *slot, uint16_t source, uint16_t code, rmec_diag_level_t level,
                        uint32_t now, uint32_t interval);
