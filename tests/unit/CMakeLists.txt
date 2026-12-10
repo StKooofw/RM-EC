@@ -502,3 +502,8 @@ foreach(ra04_suite IN ITEMS ra04_can ra04_rs485)
         add_subdirectory(${ra04_suite})
     endif()
 endforeach()
+
+add_executable(rmec_application_runtime_test rmec_application_runtime_test.c)
+target_link_libraries(rmec_application_runtime_test PRIVATE rmec_application_runtime)
+add_test(NAME rmec_application_runtime_safety COMMAND rmec_application_runtime_test)
+set_tests_properties(rmec_application_runtime_safety PROPERTIES TIMEOUT 5)
