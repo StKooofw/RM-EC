@@ -14,6 +14,7 @@
 | #127–#131 文档和状态记录 | CLOSED | 准确 merge SHA 的目标 Actions 均 41/41；当前活动 Issue 不因记录 PR 关闭。|
 | #132 Issue #18 关闭与 MC02 Topic/Daemon 试次记录 | CLOSED；head `8ab610fc91b7f5606eb54539f919e8bd56353eb9`，merge `b3c22781064ddb1e34dc15503880fbcde52605e7` | Same-SHA push/PR Actions 各 41/41，merge 后 develop Actions 41/41。|
 | #133 MC02 Robot Debug/Release 状态 | CLOSED；head `b2a40529f08c3fa228cf8e05a0737f131561bc52`，merge `d3247c5b8d3628e93592ad660337ae139936704c` | Same-SHA push/PR Actions 各 41/41，merge 后 develop Actions 41/41。|
+| [#134 CMSIS-DAP 只读调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `d3247c5b8d3628e93592ad660337ae139936704c`；首轮 head `a5b81b974d05f390d1329442093dde35aec6e1c7` | Push Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48461051597)，PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48461140302)。后续台账提交会推进 PR head，当前状态以 GitHub 实时页面为准。|
 
 以上表格是 2026-12-10 远端状态快照。其后 Issue #18 已于 2026-12-10 关闭，MC02 Topic/Daemon Debug 与 Release 也已完成独立现场试次，详细记录见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
 
