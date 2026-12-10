@@ -145,3 +145,13 @@ H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误�
 Horco `0340448332` 重新枚举后，Windows PnP 父节点映射到 COM5，OpenOCD 进程检查为空。使用同一只 Horco 序列号绑定、250 kHz、零工作区和 xPack OpenOCD。预检通过并确认 STM32H723 的 DPIDR/AP IDR/MCU ID，入口 `running`、`CFSR/HFSR=0`、RTOS tick 推进。随后 `tools/debug/dmmc02-runtime-snapshot.cfg` 完成 10/10 个 halt、核心寄存器读取与 resume 周期，所有 `CFSR/HFSR=0`。快照后带 `poll` 的预检再次确认状态 running 且 tick 前进。
 
 一份额外的不带 `poll` 的一次性状态查询在 OpenOCD 返回 `curstate=unknown`，该试次没有取得目标数据，也没有作 halt/resume/reset 或 Flash 操作，作为无效状态观察保留。重连后的成功轮次说明当前会话恢复，不推翻此前同一线缆/端口的错帧记录。根因仍位于 Horco 或 Windows USB/HID 输入路径范围内，物理发送端 UNKNOWN；本轮未获得新的 USB payload 或第二主机证据。原始日志及 SHA-256 记录见同目录 `post-reconnect-*` 文件。
+
+### 2026-12-10 替换数据线后的错帧复现与运行恢复
+
+在 Horco `0340448332` USB 重新连接后，保持同一 USB 端口、MC02 供电、SWD 接线、xPack `0.12.0+dev-02228-ge5888bda3-dirty`、显式 HID、250 kHz 和零工作区。独立预检确认 DPIDR `0x6ba02477`、AP IDR `0x84770001`、MCU ID `0x10016483`，Release 入口运行、`CFSR/HFSR=0`，RTOS tick 前进。随后运行相同 10 轮 halt → 只读采样 → resume 流程，前 9 轮成功，第 10 轮 halt 轮询报告 `CMSIS-DAP transfer count mismatch: expected 2, got 54`。没有执行复位、Verify、擦除或 Flash 写入。
+
+故障会话结束后，恢复会话仍识别到同一 MCU，OpenOCD 报告核心 halted、PC `0x00000000`，`CFSR/HFSR=0`。执行 resume 后目标报告 running，RTOS tick 在 5 秒非停机监测中从 `28869100` 前进到 `28874118`，两个故障寄存器保持零。该状态显示可恢复运行，但 `halted at PC=0` 的单次调试器观察不作为应用异常或固件故障结论。
+
+这次替换线条件下再次出现同样的 54 笔旧响应，说明更换 USB 数据线不能消除该错帧，线缆不是充分根因。该结果与此前原线、替换线及单包模式下的复现一致。结合进程内 HID 报告捕获和额外 UCX IN 完成，故障仍确定在 Horco 或 Windows USB/HID 接收链路范围；现有证据不能区分探针端已发送重复包与 Windows/HID 栈重复交付。Release 运行态在恢复后保持推进。Debug 同流程对照仍 **NOT TESTED**，CMSIS-DAP 根因修复仍未完成。
+
+完整配置、OpenOCD 日志、恢复记录及机器可读结果位于 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\cmsis-dap-investigation-20261210\cable-replacement-3-20261210-224801\`。本组清单 `SHA256SUMS.json` 的 SHA-256 为 `f94feca9772c422f96bc833ce1902c36f48fbc2c80588acceb9aa62d177bdd8a`（清单文件的完整 SHA 以原文件为准）。MC02 Flash 内容未改变。
