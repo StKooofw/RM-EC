@@ -1,18 +1,22 @@
 # RM-EC 项目台账
 
+## 2026-12-10 develop `4ceeee4` 源码包独立复建
+
+远端 `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1` 的精确源码包 `RM-EC-develop-4ceeee4.zip`，SHA-256 `24aa315938f355a23fff8d0490f77b6f1515d91452679940822846716cda06c3`，包含 533 个源码文件及 manifest，共 534 项。H 盘空目录复建通过 Host CTest 184/184、标准双板 ARM 10/10、Robot/BMI088 Debug/Release 与 Release 符号配置 6/6；16 个 ELF/MAP/HEX 通过 System Core 门禁与 ELF 重导 HEX 对账，构建警告为 0。复建日志、摘要和空目录位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-4ceeee4\`。PR #140 随后将记录集成，目标 develop 为 `ff268f527799ede79ef214f540b9319da2c0d3b6`。源码文件未变，精确绑定 `ff268f5` 的归档尚未生成。该交付达到代码树 **SOFTWARE VERIFIED**，尚未 **RELEASED**。
+
 ## 当前执行范围
 
 项目所有者确认其开发工作已完成审阅。今后项目所有者或其 Codex 工作流交付的 PR 通过代码、CI、依赖及适用验收检查即可推进合并。涉及其他队员交付的改动按非作者评审流程处理。下文较早快照中的团队审阅状态以当时要求为准。 [现行协作规范](../../CONTRIBUTING.md#提交与-pr)
 
 ## 2026-12-10 远端实时状态与交付队列
 
-本次实时核验仓库为 `StKooofw/RM-EC`。远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，远端 `develop` 为 `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，develop 包含 main。PR #139 合并后的 develop Actions `48543158733` 成功，41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。当前唯一开放 PR 为 #134。
+远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，远端 `develop` 为 `ff268f527799ede79ef214f540b9319da2c0d3b6`，包含已集成的 PR #140。合并后 Actions `48552975043` 已成功，41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。开放功能 PR 为 #134。
 
-PR #134 当前 head `866cc7ef6c847418979ab39c649d3777973fa07d`，base 为 develop `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`。同 SHA Push/PR Actions `48546136521` / `48546143975` 均 41/41。已在原分支同步 develop 并保留双方执行日志和依赖台账。重连后 MC02 Horco `0340448332` 的 PnP 父节点映射为 COM5，目标身份正确，核心运行、CFSR/HFSR 为零；10/10 halt/sample/resume 通过，带 poll 的后检确认 RTOS tick 持续推进。错帧物理发送端仍 UNKNOWN，成功试次不构成根因修复。现场材料及哈希位于 H 盘 `out/cmsis-dap-investigation-20261210/`。
+PR #134 的 `e0d6d3b5881b29a7876b4e4dae1816945bdfdc9d` 经过原 base `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1` 的 Push/PR Actions `48547683239` / `48547692647`，均 41/41。已将 develop `ff268f5` 合入 PR 分支，保留双方执行日志和 PR 台账。此同步后的 head 与同 SHA Actions 待核验。重连后 MC02 Horco `0340448332` 的父节点映射为 COM5，目标身份正确，核心运行、CFSR/HFSR 为零；10/10 halt/sample/resume 通过，带 poll 的后检确认 RTOS tick 持续推进。错帧物理发送端仍 UNKNOWN，成功试次不构成根因修复。现场材料及哈希位于 H 盘 `out/cmsis-dap-investigation-20261210/`。
 
 PR #136 的 L6 通用应用状态与安全服务已经集成，状态为 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板消费者验收和独立开发者换手仍 **NOT TESTED**。Board C Topic/Daemon、MC02 Topic/Daemon Debug/Release 现场记录为 **PASS WITH CONDITIONS**。真实 UART、CAN 和 MC02 RS485 对端测试均为 **HARDWARE VERIFICATION PENDING**。MC02 Flash 操作按已关闭 Issue #18 后的正常逐次核验流程执行。
 
-固定源码包 `RM-EC-develop-c2d5611.zip` 绑定历史 develop SHA `c2d56111d972ca4684504f4859f93ba795564100`，ZIP SHA-256 `cf13f9a1c2c06a99d91b89ddb9aa4c8c6bf69db3a117e6bfd37a8d9ea7c9b23`。该包 Host CTest 184/184、标准双板 ARM 10/10，属于历史提交的软件复建证据，不代表最新 `4ceeee4` 的源码包已复建或正式发布。
+较早版本 `RM-EC-develop-c2d5611.zip` 的 SHA 与复建结果保留在历史记录中。它不代表当前 develop 的精确提交包。
 
 下一工作继续完成 PR #134 的三点差集审查、更新证据与 PR 描述、推送并等待同 SHA Actions；随后继续路线中不依赖团队审阅的最高优先级工作。
 

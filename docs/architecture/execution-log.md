@@ -1,6 +1,14 @@
 # RM-EC 执行日志
 
-## 2026-12-10 远端基线与 CMSIS-DAP 重连复测
+## 2026-12-10 develop `4ceeee4` 固定源码包复建
+
+远端 `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1` 的源码包 `RM-EC-develop-4ceeee4.zip` 已按提交对象生成并通过 `tools/team/release.py verify --check-commit`。包内 533 个源码文件加 manifest 共 534 项，ZIP SHA-256 `24aa315938f355a23fff8d0490f77b6f1515d91452679940822846716cda06c3`。H 盘空目录复建 Host CTest 184/184，标准双板 ARM 10/10，Robot/BMI088 双板 Debug/Release 与 Release 符号配置 6/6。合计 16 个 ELF/MAP/HEX 均生成，System Core prelink/postlink 检查通过，HEX 与 ELF 重导一致，构建日志未发现警告。归档、空目录和日志位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-4ceeee4\`。本记录为 **SOFTWARE VERIFIED**，不表示实板验收、独立审查或正式发布。
+
+## 2026-12-10 develop `ff268f5` 后的 CMSIS-DAP 重连复测
+
+远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 已包含 PR #140 源码包复建记录，合并后 Actions `48552975043` 成功 41/41。PR #134 原 head `e0d6d3b5881b29a7876b4e4dae1816945bdfdc9d` 已在本地同步该 develop，冲突只涉及执行日志和 PR 台账，双方内容均保留。合并后的同步提交及 CI 尚待完成。MC02 Horco `0340448332` 映射 COM5，USB 重连后的身份和运行预检成功，10 轮 halt/采样/resume 全部成功，带 poll 的复核确认核心仍运行。无 Flash 写入、擦除、Verify 或系统复位。历史错帧仍存在，根因未闭环。
+
+## 历史现场记录（PR #139 后、PR #140 前）
 
 实时远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 为 `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，develop 包含 main。PR #139 合并后的 develop Actions `48543158733` 成功，41/41。
 
