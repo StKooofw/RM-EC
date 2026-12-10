@@ -205,7 +205,7 @@ if(RMEC_DMMC02_PWM_DIAGNOSTIC)
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/tests/hardware")
     target_link_libraries(${target} PRIVATE rmec_pwm)
 endif()
-if(RMEC_DMMC02_I2C_V1)
+if(RMEC_DMMC02_I2C_V1 OR "i2c" IN_LIST RMEC_APPLICATION_COMPONENTS)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/i2c" "${PROJECT_BINARY_DIR}/components/i2c")
     target_compile_options(rmec_i2c PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
         -fstack-usage $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)
@@ -214,9 +214,11 @@ if(RMEC_DMMC02_I2C_V1)
         COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-fstack-usage;$<$<CONFIG:Release>:-Os>")
     target_sources(${target} PRIVATE ${i2c_sources})
     target_link_libraries(${target} PRIVATE rmec_i2c)
-    # Retain the BSP and public API for offline inspection without a boot call.
-    target_link_options(${target} PRIVATE
-        "LINKER:--undefined=dmmc02_i2c1,--undefined=dmmc02_i2c2,--undefined=rmec_i2c_init,--undefined=rmec_i2c_deinit,--undefined=rmec_i2c_transfer")
+    if(RMEC_DMMC02_I2C_V1)
+        # Retain the BSP and public API for offline inspection without a boot call.
+        target_link_options(${target} PRIVATE
+            "LINKER:--undefined=dmmc02_i2c1,--undefined=dmmc02_i2c2,--undefined=rmec_i2c_init,--undefined=rmec_i2c_deinit,--undefined=rmec_i2c_transfer")
+    endif()
 endif()
 if(RMEC_DMMC02_VL53L0X_DIAGNOSTIC)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/vl53l0x" "${PROJECT_BINARY_DIR}/components/vl53l0x")
