@@ -6,7 +6,7 @@
 
 | PR | 当前状态与 head | 依赖和集成结论 |
 |---|---|---|
-| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；分支已同步 PR #139 后的 `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`；本轮证据更新提交待 push | 最新原 head `a804adb966c803a9f8364d552e124ba5c07a3099` 的 Actions [48538276192](https://github.com/StKooofw/RM-EC/actions/runs/48538276192) 为 41/41。此前 USB/HID 接收边界重复报告关联额外 UCX IN 完成，物理发送端 UNKNOWN。重连后另完成只读预检和 10/10 halt/sample/resume，不能据此宣称根因修复。|
+| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`；head `866cc7ef6c847418979ab39c649d3777973fa07d` | 同一 head 的 Push [48546136521](https://github.com/StKooofw/RM-EC/actions/runs/48546136521) 与 PR [48546143975](https://github.com/StKooofw/RM-EC/actions/runs/48546143975) 均 41/41 成功。Windows HID 接收边界重复报告关联额外 UCX IN 完成，物理发送端 UNKNOWN。重连后只读预检与 10/10 halt/sample/resume 通过，不能据此宣称根因修复。|
 | #3 RA-02 Flash 离线证据 | CLOSED；head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` | Horco 单工具决策及 Issue #18 关闭说明已记录；项目正常逐次 Flash 流程继续适用。|
 | #5 双板 Classic CAN | CLOSED；head `27b705ab4902544fb8e9d290ac9f90e89edd97c4` | Head 已是 develop 祖先，代码通过 #7 集成。|
 | #6 MC02 P4 RS485 | CLOSED；head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | Head 已是 develop 祖先，代码通过 #7 集成。|

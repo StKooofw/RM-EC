@@ -4,7 +4,7 @@
 
 实时远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 为 `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，develop 包含 main。PR #139 合并后的 develop Actions `48543158733` 成功，41/41。
 
-PR #134 仍为 OPEN/Draft。调查分支原 head `a804adb966c803a9f8364d552e124ba5c07a3099` 的 Actions `48538276192` 成功 41/41；已将远端 develop 合入该分支，并保留 execution log 与 PR 台账两侧记录。合并及本轮证据更新正在此分支验证，PR 不合并。
+PR #134 仍为 OPEN/Draft。同步 merge commit/head `866cc7ef6c847418979ab39c649d3777973fa07d` 已将 PR #139 后的 develop 合入调查分支，并保留双方 execution log 与依赖台账记录。该 SHA 的 Push Actions `48546136521` 和 PR Actions `48546143975` 均成功，41/41；PR 未合并。
 
 Horco PnP 父设备复核将 MC02 探针 `0340448332` 映射到 COM5，Board C 探针 `8147221232` 映射到 COM11。xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`、Horco FW 2.1.0、CMSIS-DAP HID、250 kHz、零工作区。USB 重连后的身份和运行预检成功，STM32H723 DP/AP/MCU ID 匹配，核心保持 running，CFSR/HFSR 为零，RTOS tick `19870344→19871350`。之后 10 轮 halt/采样/resume 全部成功，10/10 的 CFSR/HFSR 为零。采样后第一次无 `poll` 的状态查询返回 OpenOCD `curstate=unknown`，该次未读取到状态且未作控制操作；带 `poll` 的重复预检确认核心仍 running，tick `20114456→20115463`。详细哈希见硬件验收记录。未执行 Flash 写入、擦除、Verify 或系统复位。
 
