@@ -263,6 +263,16 @@ jobs:
           foreach ($symbol in 'rmec_motor_init', 'rmec_dji_feedback', 'rmec_dm_init') {
             if (-not ($symbols -match "\b$symbol$")) { throw "Missing external consumer symbol $symbol" }
           }
+      - name: Build an external application with the board I2C binding
+        if: ${{ matrix.application == true }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-i2c-lifecycle.c'
+          Copy-Item -LiteralPath robots/starter/i2c_lifecycle.c -Destination $source
+          $build = 'out/build/external-i2c-lifecycle'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=i2c'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Check Robot BMI088 composition
         if: ${{ matrix.robot_bmi088 == true }}
         shell: pwsh
