@@ -497,6 +497,7 @@ tools/debug/read-sector.cfg
 tools/debug/dmmc02-inspect.ps1
 tools/debug/dmmc02-openocd.cfg
 tools/debug/dmmc02-probe.ps1
+tools/debug/dmmc02-runtime-snapshot.cfg
 tools/debug/dmmc02-tcp.cfg
 tools/debug/README.md
 tools/debug/robot-diagnostics.gdb
