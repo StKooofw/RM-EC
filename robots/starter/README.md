@@ -41,3 +41,16 @@ DM-MC02 使用 `dmmc02-rtos-debug` 并指定另一构建目录。两板也可换
 2. 在自己的配置命令中填写 `RMEC_APPLICATION_SOURCE`。应用可置于框架仓库外，此时填写源码绝对路径。用 `-B` 指定独立构建目录。System Core 检查会从实际链接输入识别应用对象，并检查运行时对应用符号的依赖。
 3. 从[接口文档](../../docs/modules/interface.md)和[移植指南](../../docs/development/porting.md)选择所需组件。应用声明设备配置、任务所有权、失效行为和恢复策略，板卡提供实际资源绑定。使用新外设时，为对应固件补充源码、库和资源配置。
 4. 保存新应用的构建命令、产物摘要、任务运行结果及所用公共接口。用独立的参考应用构建记录核对共用组件和板卡适配。
+
+### 选择公共组件
+
+`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor` 和 `dm_motor`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
+
+[`input_components.c`](input_components.c) 在静态任务中用固定帧调用 DBUS、裁判及 PID 公共接口。观察 `rmec_starter_input_observation` 的任务次数、解析结果及 RAM 中的限幅结果。两板复用同一源文件，试次只使用内置样本，实际 UART 输入另行验收。
+
+```powershell
+cmake --preset f407-rtos-debug -B out/build/f407-input-example `
+  "-DRMEC_APPLICATION_SOURCE=robots/starter/input_components.c" `
+  "-DRMEC_APPLICATION_COMPONENTS=dbus;referee;algorithms"
+cmake --build out/build/f407-input-example
+```
