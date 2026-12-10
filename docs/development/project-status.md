@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-10 develop `ff268f5` 精确源码包独立复建
+
+当前远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 的源码包 `RM-EC-develop-ff268f5.zip` SHA-256 为 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`，包含 533 个源码文件及 manifest，共 534 项。H 盘空目录复建通过 Host CTest 184/184、标准双板 ARM 10/10、Robot/BMI088 Debug/Release 与 Release 符号配置 6/6；16 个 ELF/MAP/HEX 通过 System Core 门禁和 ELF 重导 HEX 对账，构建警告为 0。证据目录 `H:\rm27\worktrees\RM-EC\out\rebuild-source-ff268f5\`，构建日志 SHA-256 `2ac5b0a8833f06578191b78aeab1444a2f42cf530a0835f1c10505ff87a517ea`，复建摘要 SHA-256 `a35b7cd9bf64cf7cd4ca71ee7e227764c6f0fbb4272523e3daa31bf338ec014c`。该交付达到 **SOFTWARE VERIFIED**，尚未 **RELEASED** 或 **HARDWARE VERIFIED**。
+
 ## 2026-12-10 远端 develop 源码包独立复建
 
 远端 `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1` 已生成精确绑定的源码包 `RM-EC-develop-4ceeee4.zip`，SHA-256 `24aa315938f355a23fff8d0490f77b6f1515d91452679940822846716cda06c3`。包含 533 个源码文件及 manifest，共 534 项。H 盘空目录复建通过 Host CTest 184/184、标准双板 ARM 10/10、Robot/BMI088 Debug/Release 与 Release 符号配置 6/6；16 个 ELF/MAP/HEX 通过 System Core prelink/postlink 门禁与 ELF 重导 HEX 对账，构建警告为 0。复建日志、摘要和空目录位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-4ceeee4\`。该交付达到 **SOFTWARE VERIFIED**，尚未 **RELEASED**。

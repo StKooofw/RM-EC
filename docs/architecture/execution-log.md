@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-10 develop `ff268f5` 精确源码包复建
+
+当前远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 的源码包 `RM-EC-develop-ff268f5.zip` 已通过 `tools/team/release.py verify --check-commit`。归档含 533 个源码文件和 manifest，共 534 项，ZIP SHA-256 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`。H 盘空目录复建 Host CTest 184/184，标准双板 ARM 10/10，Robot/BMI088 Debug/Release 与 Release 符号配置 6/6。16 个 ELF/MAP/HEX 通过 System Core prelink/postlink 和 ELF 重导 HEX 对账，构建警告为 0。归档、空目录和日志位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-ff268f5\`。该记录为当前 develop 的 **SOFTWARE VERIFIED** 证据，尚未 **RELEASED**，也不提升实板状态。
+
 ## 2026-12-10 develop `4ceeee4` 固定源码包复建
 
 远端 `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1` 的源码包 `RM-EC-develop-4ceeee4.zip` 已按提交对象生成并通过 `tools/team/release.py verify --check-commit`。包内 533 个源码文件加 manifest 共 534 项，ZIP SHA-256 `24aa315938f355a23fff8d0490f77b6f1515d91452679940822846716cda06c3`。H 盘空目录复建 Host CTest 184/184，标准双板 ARM 10/10，Robot/BMI088 双板 Debug/Release 与 Release 符号配置 6/6。合计 16 个 ELF/MAP/HEX 均生成，System Core prelink/postlink 检查通过，HEX 与 ELF 重导一致，构建日志未发现警告。归档、空目录和日志位于 `H:\rm27\worktrees\RM-EC\out\rebuild-source-4ceeee4\`。本记录为 **SOFTWARE VERIFIED**，不表示实板验收、独立审查或正式发布。

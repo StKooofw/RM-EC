@@ -1,5 +1,9 @@
 # RM-EC PR 依赖与合并顺序
 
+## 2026-12-10 当前 develop 精确交付
+
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ff268f527799ede79ef214f540b9319da2c0d3b6`，合并后 Actions `48552975043` 成功 41/41。当前 develop 精确源码包 `RM-EC-develop-ff268f5.zip` SHA-256 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`，H 盘空目录复建 Host 184/184、标准 ARM 10/10、Robot/BMI088 组合 6/6，16 个 HEX 对账通过，零警告。功能 PR #134 当前 head `9af864628aa73cd90e5228d3ff1aeda682e388d8`、base `ff268f527799ede79ef214f540b9319da2c0d3b6`，同 SHA Push/PR Actions `48556479983` / `48556492841` 均 41/41，PR 保持 Draft 和 OPEN。
+
 ## 2026-12-10 远端实时状态（develop `4ceeee4`）
 
 远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，`develop` 包含 `main`。PR #139 合并后的 develop Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48543158733) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前唯一开放 PR 为 #134。
