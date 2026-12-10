@@ -83,7 +83,7 @@ OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一
 
 离线用该 ELF 的 CMSIS 头文件定义解码，`CFSR=0x01000000` 对应 `UFSR.UNALIGNED`，`HFSR.FORCED` 表明配置故障升级为 HardFault。保存的 MSP 栈帧 stacked PC 为 `0x08006d54`，正好是 FreeRTOS `prvPortStartFirstTask` 中 `svc 0` 后的下一条指令。Release 向量表的 SVC 项指向 `SVC_Handler`，启动任务的静态栈按 `portBYTE_ALIGNMENT=8` 对齐。它把故障范围收窄到首次任务切换附近，但不能据此确认故障指令或根因。当前没有故障瞬间的 `pxCurrentTCB`、TCB 栈顶、`CCR.UNALIGN_TRP` 和 SVC/HardFault 活动寄存器，因此任务初始栈恢复、异常返回和其他未对齐访问仍无法区分。该固件 HardFault 独立于 CMSIS-DAP 帧错位判断。
 
-FreeRTOS GCC/ARM_CM7 `SVC_Handler` 从 `pxCurrentTCB->pxTopOfStack` 恢复寄存器时执行 `ldmia r0!, {r4-r11, r14}`。该指令是首次任务切换期间一个需要核验的未对齐访问候选，但 stacked PC 记录的是触发 SVC 的线程上下文，不能证明 HardFault 就发生在该 `ldmia` 上。现有静态声明显示 bootstrap 栈数组按 8 字节对齐且深度为 256 个 32 位字，构造后的栈顶对齐也满足 8 字节要求。需要目标停在故障处理程序时读取 `pxCurrentTCB`、TCB 首字段栈顶、`CCR`、活动异常号、SP/EXC_RETURN 和完整栈帧，才能进一步判定。当前没有这些动态值。
+FreeRTOS GCC/ARM_CM7 `SVC_Handler` 从 `pxCurrentTCB->pxTopOfStack` 恢复寄存器时执行 `ldmia r0!, {r4-r11, r14}`。该指令是首次任务切换期间一个需要核验的未对齐访问候选，但 stacked PC 记录的是触发 SVC 的线程上下文，不能证明 HardFault 就发生在该 `ldmia` 上。现有静态声明显示 bootstrap 栈数组按 8 字节对齐且深度为 256 个 32 位字。Debug 与 Release ELF 符号地址相同：`bootstrap_stack=0x20000470`、大小 `0x400`，末端 `0x20000870` 满足 8 字节对齐，`bootstrap_tcb=0x20000870`，`pxCurrentTCB` 存储位置 `0x20003944`。按 FreeRTOS `pxPortInitialiseStack` 的固定寄存器帧布局，bootstrap 初始栈顶也应保持 word 与 double-word 对齐。由此目前静态布局未显示明显的声明或链接错位，但仍不能证明运行时 `pxCurrentTCB` 指向正确的 TCB，或该 TCB 的 `pxTopOfStack` 未被改写。需要目标停在故障处理程序时读取 `pxCurrentTCB`、TCB 首字段栈顶、`CCR`、活动异常号、SP/EXC_RETURN 和完整栈帧，才能进一步判定。当前没有这些动态值。
 
 ## 仍未判定的底层因素
 
