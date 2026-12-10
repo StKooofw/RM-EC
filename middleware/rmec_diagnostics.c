@@ -1,11 +1,36 @@
 #include "rmec_diagnostics.h"
+#include <string.h>
+
+bool rmec_diag_outbox_enqueue(void *context, const char *data, uint32_t length)
+{
+    rmec_diag_outbox_t *outbox = context;
+    if (outbox->length != outbox->offset || length == 0U || length > sizeof outbox->bytes) {
+        return false;
+    }
+    memcpy(outbox->bytes, data, length);
+    outbox->length = length;
+    outbox->offset = 0U;
+    return true;
+}
+
+uint32_t rmec_diag_outbox_drain(rmec_diag_outbox_t *outbox, uint32_t budget,
+                                rmec_diag_try_byte_t write, void *context)
+{
+    const uint32_t start = outbox->offset;
+    while (outbox->offset - start < budget && outbox->offset < outbox->length &&
+           write(context, outbox->bytes[outbox->offset])) {
+        ++outbox->offset;
+    }
+    return outbox->offset - start;
+}
+
 /* Fixed columns: severity, source, code, first_ms, last_ms, occurrences (hex). */
 bool rmec_fault_write(const rmec_fault_t *record, rmec_diag_sink_t sink, void *context)
 {
     const uint32_t fields[] = {record->level, record->source, record->code,
                                record->first_ms, record->last_ms, record->count};
     static const char digits[] = "0123456789abcdef";
-    char line[55];
+    char line[RMEC_DIAG_LINE_CAPACITY];
     uint32_t offset = 0;
     for (unsigned int i = 0; i < sizeof fields / sizeof fields[0]; ++i) {
         for (unsigned int n = 8; n > 0; --n) {

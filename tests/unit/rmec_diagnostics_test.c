@@ -23,6 +23,48 @@ static bool append_line(void *context, const char *data, uint32_t length)
     return true;
 }
 
+typedef struct {
+    uint8_t bytes[2U * RMEC_DIAG_LINE_CAPACITY];
+    uint32_t count, available;
+} byte_sink_t;
+
+static bool try_byte(void *context, uint8_t byte)
+{
+    byte_sink_t *sink = context;
+    if (sink->available == 0U || sink->count == sizeof sink->bytes) { return false; }
+    --sink->available;
+    sink->bytes[sink->count++] = byte;
+    return true;
+}
+
+static int test_diagnostic_outbox(void)
+{
+    rmec_diag_outbox_t outbox = {0};
+    byte_sink_t sink = {.available = 3U};
+    const rmec_fault_t record = {.level = RMEC_DIAG_FATAL, .source = 9U, .code = 7U,
+                                 .first_ms = 10U, .last_ms = 20U, .count = 2U};
+    static const char expected[] = "00000004 00000009 00000007 0000000a 00000014 00000002\r\n"
+                                   "recover 21 9\r\n";
+
+    CHECK(rmec_diag_outbox_drain(&outbox, 8U, try_byte, &sink) == 0U);
+    CHECK(!rmec_diag_outbox_enqueue(&outbox, expected, 0U));
+    CHECK(!rmec_diag_outbox_enqueue(&outbox, expected, sizeof expected - 1U));
+    CHECK(rmec_fault_write(&record, rmec_diag_outbox_enqueue, &outbox));
+    CHECK(rmec_diag_outbox_drain(&outbox, 0U, try_byte, &sink) == 0U);
+    CHECK(rmec_diag_outbox_drain(&outbox, 8U, try_byte, &sink) == 3U);
+    CHECK(!rmec_diag_event_write(RMEC_EVENT_RECOVER, 21U, 9U, rmec_diag_outbox_enqueue, &outbox));
+    CHECK(rmec_diag_outbox_drain(&outbox, 8U, try_byte, &sink) == 0U);
+
+    sink.available = sizeof sink.bytes - sink.count;
+    CHECK(rmec_diag_outbox_drain(&outbox, 8U, try_byte, &sink) == 8U);
+    CHECK(rmec_diag_outbox_drain(&outbox, 64U, try_byte, &sink) == RMEC_DIAG_LINE_CAPACITY - 11U);
+    CHECK(rmec_diag_event_write(RMEC_EVENT_RECOVER, 21U, 9U, rmec_diag_outbox_enqueue, &outbox));
+    CHECK(rmec_diag_outbox_drain(&outbox, 64U, try_byte, &sink) == sizeof expected - 1U - RMEC_DIAG_LINE_CAPACITY);
+    CHECK(sink.count == sizeof expected - 1U);
+    CHECK(memcmp(sink.bytes, expected, sizeof expected - 1U) == 0);
+    return 0;
+}
+
 static int test_diagnostic_text_boundaries(void)
 {
     fault_log_t log = {0};
@@ -342,6 +384,8 @@ int main(void)
     CHECK(!rmec_isr_diag_pop(&queue, &event));
     const int boundaries = test_diagnostic_text_boundaries();
     if (boundaries != 0) { return boundaries; }
+    const int outbox = test_diagnostic_outbox();
+    if (outbox != 0) { return outbox; }
     const int latest = test_fault_latest_code();
     if (latest != 0) { return latest; }
     const int retention = test_fault_retention_under_saturation();
