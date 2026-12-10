@@ -139,3 +139,9 @@ H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误�
 本批不能宣称 CMSIS-DAP 根因已修复。它说明更换数据线后的当前重连组合在 50/50 次该采样流程中稳定，但此前原线与替换线均已有运行态 `expected 2, got 54` 复现。现有证据仍将故障层级收窄在 Horco 或 Windows USB/HID 接收路径，发送端尚未区分。需要保存 USB IN/OUT payload 或第二台主机的同序列对照，才能继续定位。
 
 证据目录为 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\cmsis-dap-investigation-20261210\`。本批清单 `cable-replacement-2-manifest.json` 及原始日志按 SHA-256 保存。关键文件包括 `cable-replacement-2-preflight-poll.log`、`cable-replacement-2-mc02-halt-sample.log`、`cable-replacement-2-mc02-halt-sample-r2.log` 至 `r5.log` 和 `cable-replacement-2-repeat-results.json`。
+
+### 2026-12-10 USB 重连后的运行态复测
+
+Horco `0340448332` 重新枚举后，Windows PnP 父节点映射到 COM5，OpenOCD 进程检查为空。使用同一只 Horco 序列号绑定、250 kHz、零工作区和 xPack OpenOCD。预检通过并确认 STM32H723 的 DPIDR/AP IDR/MCU ID，入口 `running`、`CFSR/HFSR=0`、RTOS tick 推进。随后 `tools/debug/dmmc02-runtime-snapshot.cfg` 完成 10/10 个 halt、核心寄存器读取与 resume 周期，所有 `CFSR/HFSR=0`。快照后带 `poll` 的预检再次确认状态 running 且 tick 前进。
+
+一份额外的不带 `poll` 的一次性状态查询在 OpenOCD 返回 `curstate=unknown`，该试次没有取得目标数据，也没有作 halt/resume/reset 或 Flash 操作，作为无效状态观察保留。重连后的成功轮次说明当前会话恢复，不推翻此前同一线缆/端口的错帧记录。根因仍位于 Horco 或 Windows USB/HID 输入路径范围内，物理发送端 UNKNOWN；本轮未获得新的 USB payload 或第二主机证据。原始日志及 SHA-256 记录见同目录 `post-reconnect-*` 文件。

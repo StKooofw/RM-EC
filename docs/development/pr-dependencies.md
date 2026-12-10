@@ -1,11 +1,12 @@
 # RM-EC PR 依赖与合并顺序
 
-## 2026-12-10 实时状态（PR #133 合并后）
+## 2026-12-10 实时状态（PR #139 合并后）
 
-远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`d3247c5b8d3628e93592ad660337ae139936704c`，`develop` 包含 `main`。PR #133 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48445560893) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前开放 PR 状态以 GitHub 实时查询为准。
+远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，`develop` 包含 `main`。PR #139 合并后 Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48543158733) 成功。Issue #13–#17 OPEN，Issue #18 CLOSED。当前唯一开放 PR 为 #134。
 
 | PR | 当前状态与 head | 依赖和集成结论 |
 |---|---|---|
+| [#134 MC02 只读 DAP 调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；分支已同步 PR #139 后的 `develop` `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`；本轮证据更新提交待 push | 最新原 head `a804adb966c803a9f8364d552e124ba5c07a3099` 的 Actions [48538276192](https://github.com/StKooofw/RM-EC/actions/runs/48538276192) 为 41/41。此前 USB/HID 接收边界重复报告关联额外 UCX IN 完成，物理发送端 UNKNOWN。重连后另完成只读预检和 10/10 halt/sample/resume，不能据此宣称根因修复。|
 | #3 RA-02 Flash 离线证据 | CLOSED；head `0bc95f2682d4cd786fb5f2128c573cd05dcf5726` | Horco 单工具决策及 Issue #18 关闭说明已记录；项目正常逐次 Flash 流程继续适用。|
 | #5 双板 Classic CAN | CLOSED；head `27b705ab4902544fb8e9d290ac9f90e89edd97c4` | Head 已是 develop 祖先，代码通过 #7 集成。|
 | #6 MC02 P4 RS485 | CLOSED；head `d9f7efca5ff9bb2de4647fc0c7c03d08602dc6b8` | Head 已是 develop 祖先，代码通过 #7 集成。|
@@ -16,7 +17,7 @@
 | #133 MC02 Robot Debug/Release 状态 | CLOSED；head `b2a40529f08c3fa228cf8e05a0737f131561bc52`，merge `d3247c5b8d3628e93592ad660337ae139936704c` | Same-SHA push/PR Actions 各 41/41，merge 后 develop Actions 41/41。|
 | [#134 CMSIS-DAP 只读调查](https://github.com/StKooofw/RM-EC/pull/134) | OPEN 草稿；base `develop` `d3247c5b8d3628e93592ad660337ae139936704c`；首轮 head `a5b81b974d05f390d1329442093dde35aec6e1c7` | Push Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48461051597)，PR Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48461140302)。后续台账提交会推进 PR head，当前状态以 GitHub 实时页面为准。|
 
-以上表格是 2026-12-10 远端状态快照。其后 Issue #18 已于 2026-12-10 关闭，MC02 Topic/Daemon Debug 与 Release 也已完成独立现场试次，详细记录见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
+以上表格绑定 `develop` `c2d56111d972ca4684504f4859f93ba795564100` 与本次实时 GitHub 查询。历史 PR 条目用于追踪既有集成，不改变当前只有 PR #134 开放这一状态。MC02 Topic/Daemon Debug 与 Release 的独立现场试次记录见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
 
 ## 2026-12-10 板端现场状态
 

@@ -30,7 +30,15 @@
 | 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。PR #69 将轮式 DJI 分组协议移至 L4，组合验证与集成状态见[项目台账](../development/project-status.md#develop-集成核验)。其余外设按真实消费者继续验证。 |
 | 4 外设剩余覆盖 | 部分软件 PASS | SPI2 DMA、I2C、ADC、PWM 等有实现和专项回归。具体物理信号、DMA 线侧数据与定时资源仍分项验收。 |
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
-| 6 交付 | 进行中 | `develop` `ba2d99593add0a4d67a05ca207e43360fedd4465` 的干净源码 ZIP SHA-256 `aed47ab8bbd9adf5184bfb12ce0380fca23fb1d8172d4611cfac017e1cac49a0`，Host 183/183、标准双板 ARM 10/10、外置 Topic/Daemon ARM 4/4。Board C 限定 Topic/Daemon 试次完成 PASS WITH CONDITIONS；MC02 写入、UART/CAN/RS485 线侧、完整双板系统和团队换手仍待验，尚未 RELEASED。见[交接台账](../development/project-status.md)与[现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-board-c-topicdaemon-双任务现场试次)。|
+| 6 交付 | 进行中 | 远端 `develop` `c2d56111d972ca4684504f4859f93ba795564100` 的固定源码 ZIP SHA-256 `cf13f9a1c2c06a99d91b89ddb9aa4c8c6bf69db3a117e6bfd37a8d9ea7c9b23`，H 盘空目录复建 Host 184/184、标准双板 ARM 10/10，ELF/MAP/HEX 对账通过。Board C Topic/Daemon 限定试次和 MC02 Topic/Daemon 当前候选均为 PASS WITH CONDITIONS；通信线侧、MC02 Robot Release 恢复/运行、现场换手仍待验，尚未 RELEASED。见[交接台账](../development/project-status.md)与[现场记录](../development/HARDWARE_ACCEPTANCE.md)。|
+
+## 2026-12-10 L6 通用应用状态与安全服务集成
+
+Issue #135 从 `develop` `d3247c5b8d3628e93592ad660337ae139936704c` 起步。PR #136 已合入 `develop` `ad108094347c03f4441677c297c91cc29743b279`，合并后 Actions 48519448401 通过 41/41。通用 L6 接口提供应用状态、输出失能、恢复条件和显式重新使能，由仓库外 Topic/Daemon 双任务应用消费。
+
+状态路径为 `INITIALIZING → READY → RUNNING → SAFE_STOP/FAULT → READY → RUNNING`。发生超时或故障时，软件立即撤销输出许可并调用应用失能回调。恢复检查通过只回到 READY，应用须在收到新鲜有效输入后显式启动。失能回调失败时进入 FAULT，活动原因显示输出动作失败，历史原因保留触发故障的来源。
+
+Host CTest 184/184。Board C 和 DM-MC02 的外置应用 Debug/Release 构建 4/4，System Core prelink/postlink 通过，独立导出的四份 HEX 与构建产物一致。固定提交源码 ZIP 在 H 盘干净目录复建，Host 184/184、ARM 10/10、外置应用 4/4。模板复制和外置参数修改构建也已通过。实板运行 **HARDWARE VERIFICATION PENDING**，独立开发者换手 **NOT TESTED**。
 
 ## 2026-12-10 Robot Application Framework 板端消费者验证
 
@@ -54,7 +62,7 @@
 | Robot Configuration | `robots/wheeled/assembly.c` 注入板级 CAN、UART/DBUS 端口及轮式应用参数。PR #114 允许通过 `RMEC_APPLICATION_SOURCE` 选择独立应用，并使用隔离构建目录。 | 轮式配置和双板构建已验证。模板说明如何选择公开组件、配置设备并构建；队员独立换手尚未完成。 |
 | 公共组件装配 | 轮式应用使用 DBUS、裁判、DJI Motor、Motor Supervision 和控制接口。BMI088 示例是另一独立应用消费者。 | 多个软件消费者与双板构建已存在。当前版本的实物输入及设备联验仍待完成。 |
 | Tasks 与周期 | Robot 与 starter 分别由应用回调创建静态 FreeRTOS 任务。starter 每 100 ms 发布并读取 Topic 消息。 | Host/ARM 和 GDB 启动参数验证已有记录。starter 板端周期观察及队员调试待验。 |
-| 应用 State 与 Safety | System Core 管理平台初始化、板卡就绪、Ready、Running、Error。轮式应用独立管理使能、输入时效、电机监督和故障恢复。 | 系统生命周期和参考应用安全逻辑已实现。通用层未提供独立的整机 State/Safety facade。先按公开服务和应用组合保持边界，遇到真实多消费者需求后再扩展，不增加无消费者的包装接口。 |
+| 应用 State 与 Safety | System Core 管理平台初始化、板卡就绪、Ready、Running、Error。轮式应用独立管理使能、输入时效、电机监督和故障恢复。 | 当时已实现系统生命周期和参考应用安全逻辑。后来新增的通用接口见[本轮候选](#2026-12-10-l6-通用应用状态与安全服务候选)。 |
 | Message/Event 与 Diagnostics | 轮式应用使用 Topic、Daemon、Logger、Motor Supervision；starter 消费 Topic；INFRA 诊断有独立运行时与 Host 回归。 | Topic、诊断的生产消费者已验证。独立 Event API 与 L6 组合的完整合同仍须对照原稿进一步确认。 |
 | 模板与开发工作流 | PR #114 的 `robots/starter/README.md` 记录复制应用源、设置 `RMEC_APPLICATION_SOURCE`、选择板卡 preset、隔离构建和观察运行 tick。 | 模板构建、配置负例、descriptor 绑定门禁及干净源码重建有软件证据。实际板端启动、独立开发者操作回执尚未取得。 |
 | 跨 MCU 与机器人复用 | starter 和轮式应用是不同消费者；同一 starter 源码为 F407/H723 分别配置构建。 | 软件复用证据已有。跨板现场运行与队员独立新建、修改应用仍待验。第二种完整车型业务不作为通用框架的验收前置条件。 |
@@ -66,7 +74,7 @@
 | 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
 |---|---|---|
 | 调试与备份 | Board C 的 COM11 Horco 取得 `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。MC02 Horco 历史复读匹配普通固件 | 2026-12-08 Horco S0/S1 双读和双盘归档 PASS。新镜像写入按 Issue #18 对本次目标、线束、保护状态、完整扇区备份、恢复件与写后核验逐项审查 |
-| 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 当前双板 Robot 候选 **NOT TESTED**，MC02 新镜像实测依赖 #18 |
+| 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 2026-12-10 `979a11d` MC02 Robot Debug 已验证静默安全启动；同批 Release 写入因 Horco DAP 异常中断，S0 内容和运行状态 UNKNOWN，具体恢复工作包仍 BLOCKED 于只读链路。Issue #18 已关闭，后续部署按逐次 Flash 流程核验，不再依赖该 Issue。当前双板 Robot 全链路仍待验 |
 | Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
 | Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | 当前双板 CAN 和 MC02 P4 RS485 候选 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
 | Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |

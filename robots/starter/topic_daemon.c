@@ -1,3 +1,4 @@
+#include "rmec_application_runtime.h"
 #include "rmec_system.h"
 #include "rmec_topic_rtos.h"
 
@@ -17,8 +18,55 @@ volatile struct {
     uint32_t samples;
     uint32_t timeouts;
     uint32_t recoveries;
+    rmec_application_state_t application_state;
+    rmec_application_safety_reason_t safety_reason;
+    uint32_t safety_actions;
+    uint32_t application_errors;
+    bool outputs_inhibited;
+    bool output_permission_revoked;
+    uint32_t applied_sample;
 } rmec_second_app_observation;
 static rmec_event_log_t events;
+static rmec_application_runtime_t application_runtime;
+
+static rmec_status_t set_output_inhibit(void *context, bool inhibited,
+                                        rmec_application_safety_reason_t reason)
+{
+    (void)context;
+    rmec_second_app_observation.outputs_inhibited = inhibited;
+    rmec_second_app_observation.safety_reason = reason;
+    if (inhibited) {
+        rmec_second_app_observation.applied_sample = 0U;
+    }
+    ++rmec_second_app_observation.safety_actions;
+    return RMEC_OK;
+}
+
+static bool recovery_ready(void *context)
+{
+    (void)context;
+    return rmec_second_app_observation.state == RMEC_LINK_ONLINE &&
+           rmec_second_app_observation.samples != 0U;
+}
+
+static void update_application_state(void)
+{
+    rmec_second_app_observation.application_state =
+        rmec_application_runtime_state(&application_runtime);
+    rmec_second_app_observation.output_permission_revoked =
+        !rmec_application_runtime_outputs_permitted(&application_runtime);
+    rmec_second_app_observation.safety_reason = application_runtime.active_safety_reason;
+}
+
+static void record_application_error(rmec_status_t status, uint32_t now)
+{
+    if (status != RMEC_OK) {
+        ++rmec_second_app_observation.application_errors;
+        (void)rmec_application_runtime_fault(&application_runtime,
+                                             RMEC_APPLICATION_SAFETY_APPLICATION_FAULT, now);
+    }
+    update_application_state();
+}
 
 static void receive(void *context)
 {
@@ -30,20 +78,36 @@ static void receive(void *context)
         uint32_t now = xTaskGetTickCount();
         uint32_t sample;
         rmec_link_t previous = daemon.state;
-        rmec_topic_result_t result = rmec_topic_read_locked(&topic, &cursor, &sample, now, FRESH_MS);
+        rmec_topic_result_t result =
+            rmec_topic_read_locked(&topic, &cursor, &sample, now, FRESH_MS);
         if (result == RMEC_TOPIC_NEW) {
             rmec_daemon_feed(&daemon, sample, SOURCE_ID, &events);
             rmec_second_app_observation.last_sample = sample;
             ++rmec_second_app_observation.samples;
         }
         rmec_daemon_poll(&daemon, now, FRESH_MS, false, SOURCE_ID, &events);
+        rmec_second_app_observation.state = daemon.state;
+        rmec_status_t status = RMEC_OK;
         if (previous == RMEC_LINK_ONLINE && daemon.state == RMEC_LINK_OFFLINE) {
             ++rmec_second_app_observation.timeouts;
+            status = rmec_application_runtime_stop(&application_runtime,
+                                                   RMEC_APPLICATION_SAFETY_INPUT_STALE, now);
+        } else if (daemon.state == RMEC_LINK_ONLINE && previous != RMEC_LINK_ONLINE) {
+            if (previous == RMEC_LINK_OFFLINE) {
+                ++rmec_second_app_observation.recoveries;
+                status = rmec_application_runtime_recover(&application_runtime, now);
+            } else if (application_runtime.state == RMEC_APPLICATION_INITIALIZING) {
+                status = rmec_application_runtime_ready(&application_runtime, now);
+            }
+            if (status == RMEC_OK) {
+                status = rmec_application_runtime_start(&application_runtime, now);
+            }
         }
-        if (previous == RMEC_LINK_OFFLINE && daemon.state == RMEC_LINK_ONLINE) {
-            ++rmec_second_app_observation.recoveries;
+        record_application_error(status, now);
+        if (result == RMEC_TOPIC_NEW &&
+            rmec_application_runtime_outputs_permitted(&application_runtime)) {
+            rmec_second_app_observation.applied_sample = sample;
         }
-        rmec_second_app_observation.state = daemon.state;
     }
 }
 
@@ -59,8 +123,18 @@ static void publish(void *context)
 
 static rmec_status_t create_tasks(void *context)
 {
-    subscriber = xTaskCreateStatic(receive, "Sample RX", STACK_WORDS, context, 2U,
-                                    subscriber_stack, &subscriber_tcb);
+    static const rmec_application_runtime_binding_t binding = {
+        .set_output_inhibit = set_output_inhibit,
+        .recovery_ready = recovery_ready,
+    };
+    const rmec_status_t status =
+        rmec_application_runtime_init(&application_runtime, &binding, xTaskGetTickCount());
+    update_application_state();
+    if (status != RMEC_OK) {
+        return status;
+    }
+    subscriber = xTaskCreateStatic(receive, "Sample RX", STACK_WORDS, context, 2U, subscriber_stack,
+                                   &subscriber_tcb);
     if (subscriber == NULL) {
         return RMEC_ERROR_INTERNAL;
     }

@@ -4,6 +4,26 @@
 
 项目所有者确认其开发工作已完成审阅。今后项目所有者或其 Codex 工作流交付的 PR 通过代码、CI、依赖及适用验收检查即可推进合并。涉及其他队员交付的改动按非作者评审流程处理。下文较早快照中的团队审阅状态以当时要求为准。 [现行协作规范](../../CONTRIBUTING.md#提交与-pr)
 
+## 2026-12-10 远端实时状态与交付队列
+
+本次实时核验仓库为 `StKooofw/RM-EC`。远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，远端 `develop` 为 `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，develop 包含 main。PR #139 合并后的 develop Actions `48543158733` 成功，41/41。Issue #13–#17 OPEN，Issue #18 CLOSED。当前唯一开放 PR 为 #134。
+
+PR #134 原 head `a804adb966c803a9f8364d552e124ba5c07a3099` 的 Actions `48538276192` 成功，41/41。已在其原工作分支合入最新 develop，并保留两侧的执行日志和依赖台账记录。本轮重连后已验证 MC02 Horco 序列号 `0340448332` 经 PnP 父节点映射至 COM5，目标身份正确，核心运行、CFSR/HFSR 为零；10/10 halt/sample/resume 通过，随后带 `poll` 的预检确认 RTOS tick 持续推进。错帧物理发送端仍 UNKNOWN，成功试次不构成根因修复。现场材料与哈希位于 H 盘 `out/cmsis-dap-investigation-20261210/`。
+
+PR #136 的 L6 通用应用状态与安全服务已经集成，状态为 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板消费者验收和独立开发者换手仍 **NOT TESTED**。Board C Topic/Daemon、MC02 Topic/Daemon Debug/Release 现场记录为 **PASS WITH CONDITIONS**。真实 UART、CAN 和 MC02 RS485 对端测试均为 **HARDWARE VERIFICATION PENDING**。MC02 Flash 操作按已关闭 Issue #18 后的正常逐次核验流程执行。
+
+固定源码包 `RM-EC-develop-c2d5611.zip` 绑定历史 develop SHA `c2d56111d972ca4684504f4859f93ba795564100`，ZIP SHA-256 `cf13f9a1c2c06a99d91b89ddb9aa4c8c6bf69db3a117e6bfd37a8d9ea7c9b23`。该包 Host CTest 184/184、标准双板 ARM 10/10，属于历史提交的软件复建证据，不代表最新 `4ceeee4` 的源码包已复建或正式发布。
+
+下一工作继续完成 PR #134 的三点差集审查、更新证据与 PR 描述、推送并等待同 SHA Actions；随后继续路线中不依赖团队审阅的最高优先级工作。
+
+## 2026-12-10 L6 安全服务集成快照（develop `a235b9b`）
+
+该历史快照记录 PR #136 的 L6 应用状态与安全服务合并到 `ad108094347c03f4441677c297c91cc29743b279`，以及 PR #137 台账提交 `a235b9b43f9205bce1cfbfe173289801b1f608bf`。PR #136 的 push/PR Actions 各 41/41，合并后 Actions 48519448401 41/41。Host CTest 184/184、双板外置应用 Debug/Release 4/4、System Core prelink/postlink 和独立 HEX 导出对账通过。固定源码包 `RM-EC-develop-a235b9.zip` SHA-256 `0f03eba4226232748cd19a6194598ad9cf9672ef8028ac3e65637a3fe1992b13`，提交绑定通过。现场包 r4 SHA-256 `22f13ce7ec1ec0f223e663026dc4b3fdd029d323db791452b1cbb31d5ad07753`，源码与日志位于 H 盘。
+
+L6 安全服务已 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板观察和独立开发者换手仍 **NOT TESTED**。已备妥 UART、CAN、MC02 RS485 软件候选包。下一项按 #14/#15/#16 现场窗口继续推进，真实对端验收保持 **HARDWARE VERIFICATION PENDING**。MC02 当前 Release 的 CMSIS-DAP 错帧来源仍 **UNKNOWN**，本调查未触及 Flash。Issue #18 **CLOSED**.
+
+本段记录的是原线缆复测时第 3 轮出现 `expected 2, got 54` 的历史状态。后续更换数据线并固定绑定 MC02 Horco 序列号后，五个独立会话共 50/50 轮只读采样通过，CPU 与任务计数持续推进，Flash 未写入。由于先前错帧仍可复现，故障物理来源仍为 **UNKNOWN**。PR #134 当前 head、base 与 Actions 见本节顶部实时状态。 [PR #134](https://github.com/StKooofw/RM-EC/pull/134)
+
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 已于 2026-12-10 关闭，Horco 单工具路径不再受额外独立探针条件约束。DM-MC02 常规固件写入按项目流程逐次核对目标、供电、隔离、候选覆盖扇区、备份、恢复件和写后验证。#14–#16 的真实对端项目按各自现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 
 MC02 Robot Release 的完整 S0 已通过 MEM-AP 再验。OpenOCD CRC 工作区覆盖活跃 UART 数据导致本次 HardFault，运行态工具已改为禁用工作区采样并实测 10/10。现有 Release 复位后静默启动及任务推进 PASS。长采样在默认与 `quirk` 模式均复现 DAP 计数错帧。直接 HIDAPI 320 批次读取通过，同请求的直接 HIDAPI 重放复现旧报告，同请求在直接 HIDAPI、xPack 与固定 OpenOCD 0.12.0 均复现；Win32 `ReadFile` 重复报告关联到额外 UCX IN 完成。UCX未保存USB payload，物理发送端仍未知。恢复后非停机采样通过，Debug 同流程及真实对端仍待验。 [专项记录](cmsis-dap-command-framing-investigation.md)

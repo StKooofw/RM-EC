@@ -1,5 +1,18 @@
 # RM-EC 执行日志
 
+## 2026-12-10 远端基线与 CMSIS-DAP 重连复测
+
+实时远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 为 `4ceeee4da261bfd8d25e2fbe2c8da770f5fcefb1`，develop 包含 main。PR #139 合并后的 develop Actions `48543158733` 成功，41/41。
+
+PR #134 仍为 OPEN/Draft。调查分支原 head `a804adb966c803a9f8364d552e124ba5c07a3099` 的 Actions `48538276192` 成功 41/41；已将远端 develop 合入该分支，并保留 execution log 与 PR 台账两侧记录。合并及本轮证据更新正在此分支验证，PR 不合并。
+
+Horco PnP 父设备复核将 MC02 探针 `0340448332` 映射到 COM5，Board C 探针 `8147221232` 映射到 COM11。xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`、Horco FW 2.1.0、CMSIS-DAP HID、250 kHz、零工作区。USB 重连后的身份和运行预检成功，STM32H723 DP/AP/MCU ID 匹配，核心保持 running，CFSR/HFSR 为零，RTOS tick `19870344→19871350`。之后 10 轮 halt/采样/resume 全部成功，10/10 的 CFSR/HFSR 为零。采样后第一次无 `poll` 的状态查询返回 OpenOCD `curstate=unknown`，该次未读取到状态且未作控制操作；带 `poll` 的重复预检确认核心仍 running，tick `20114456→20115463`。详细哈希见硬件验收记录。未执行 Flash 写入、擦除、Verify 或系统复位。
+
+本轮重连后的成功样本不推翻此前在默认及单包模式出现的错帧，也不证明更换线缆或重连修复了根因。进程边界重复报告与额外 UCX IN 完成仍将范围收窄到 Horco 或 Windows USB/HID 接收路径，物理发送端 UNKNOWN。
+## 2026-12-10 develop `c2d5611` 固定源码包复建
+
+源码包 `RM-EC-develop-c2d5611.zip` 精确绑定 Git 提交 `c2d56111d972ca4684504f4859f93ba795564100`。包内 533 个源码文件与 `RMEC-MANIFEST.json` 共 534 个成员，ZIP SHA-256 为 `cf13f9a1c2c06a99d91b89ddb9aa4c8c6bf69db3a117e6bfd37a8d9ea7c9b23`，manifest SHA-256 为 `2b740e59fe90d5a770a3bd778973c81615d1bd98e442dfbe9cca042b4f19c684`。在 H 盘全新目录经仓库 `tools/team/release.py verify --check-commit` 复建，Host CTest 184/184，标准双板 ARM 10/10。所有构建的 System Core prelink/postlink 检查通过，十份构建均生成 ELF/MAP/HEX 且通过 ELF 重导 HEX 对账。工具链为 MSVC 19.44.35223.0、GNU Arm 13.3.1 和 FreeRTOS 11.3.3。30 个产物的 SHA-256 索引及复建摘要位于 `out/team/rebuild-c2d5611/`，构建和依赖树在 H 盘 `H:\rm27\outputs\rmec-source-rebuild-c2d5611-msvc/`。此证据达到该提交的 **SOFTWARE VERIFIED**，不表示实板功能或正式发布通过。
+
 ## 2026-12-10 Issue #18 关闭与 MC02 Topic/Daemon 实板验证
 
 GitHub Issue [#18](https://github.com/StKooofw/RM-EC/issues/18) 已于 2026-12-09 22:35:19 UTC 关闭。最终说明确认 Horco 为主用工具、ST-LINK 为备用，取消额外独立有线探针要求，历史备份和恢复材料继续保留。关闭 Issue 不会把尚未执行的实板项目升级为 PASS。
@@ -328,3 +341,13 @@ Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc0
 独立复审发现上述同步方案会在调度器启动前屏蔽 H7 TIM23 中断，HSE 等待因 HAL Tick 停滞而无法超时。该方案已由 `324d750e02d20d7eb53074c75dcdf92f1c12c6aa` 替代。后续修订保留任务内初始化，并将自动重试限制到 H7 在配置 FDCAN 前返回的 HSE 就绪超时，退避 100 ms。其他失败保留 `start_status`，任务进入长延时休眠。Host 回归在同一次任务派发中观察超时、退避和恢复后首次接收，并验证部分初始化可能发生的硬件错误不会触发重试。H7 CAN 后端替身验证了 HSE 超时在控制器初始化前返回。新增测试已纳入源码包清单。最终候选同 SHA 的远端验证以 PR #70 检查为准，实板 **HARDWARE VERIFICATION PENDING**，Issue #18 写入 **BLOCKED**。
 
 - 2026-12-10：MC02 Horco 更换数据线后的固定序列号只读复测。预检目标为 H723（DP `0x6BA02477`、AP `0x84770001`、MCU `0x10016483`），RTOS tick `15773496→15774503`。五个独立 halt/采样/resume 会话合计 `50/50`，CFSR/HFSR 为零，安全输出保持 `arm=0`、`inhibit=1`，无 Flash 操作。一次未绑定序列号误选 Board C 的无效命令已排除。该结果提升当前线缆组合的重复性证据，不改变 CMSIS-DAP 物理发送端 UNKNOWN 的根因结论。原始证据位于 H 盘 `out/cmsis-dap-investigation-20261210/`，清单为 `cable-replacement-2-manifest.json`。
+
+## 2026-12-10 L6 应用状态和安全恢复服务
+
+基线为远端 `develop` `d3247c5b8d3628e93592ad660337ae139936704c`，实现分支 `codex/application-runtime-safety`，跟踪 Issue #135。新增 `robots/framework/rmec_application_runtime.{h,c}`，由应用所有者管理初始化、就绪、运行、安全停止、故障和恢复。安全输出动作由应用回调实现。软件许可撤销与硬件回调状态分开记录。动作失败保留原触发原因，当前活动原因标为 `OUTPUT_ACTION_FAILED`，状态锁存到 FAULT。恢复后只进入 READY，重新启动必须由应用显式调用。
+
+独立双任务 Topic/Daemon 应用作为 L6 API 消费者。输入超时会调用安全停止，恢复后等待 Daemon 有效样本并显式启动。正常输出只采纳运行期间的新 Topic 样本。未增加机器人业务依赖或改变 System Core 所有权。
+
+Host CTest **184/184**。F407/H723 的外置应用 Debug/Release **4/4**，包含 `sc-*` System Core prelink/postlink 门禁。四份 ELF/MAP/HEX 均生成，HEX 与同 ELF 的独立 `arm-none-eabi-objcopy` 重导逐字节一致。固定源码包 SHA-256 `9220abde5a1a5b1260616c8fd8168b0d989cfbff03d7cfa40c4bfc04edbfeb77` 从 H 盘短路径空目录再次复建，Host **184/184**、发布 ARM **10/10**、外置应用 **4/4**；产物摘要与 `60bc168a49a4a5145642c153982fa9630c7da236` 同一工作树构建一致。换手包已加入 L6 参考消费者操作及回执模板；示例副本的 100 ms→150 ms 参数修改在两板 Debug 重新构建通过，外置源文件及 HEX 哈希变化。PR #136 对应该实现 SHA，Push/PR Actions 均 41/41。工作树和现场材料在 H 盘。实板和未参与实现者的换手回执仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**。
+
+后续优先完成该通用 API 的 PR 与 CI 核验，再依据 [Issue #13](https://github.com/StKooofw/RM-EC/issues/13) 继续 L6 新应用换手资料，并保持 UART、CAN、RS485 的现场对端验收独立排队。
