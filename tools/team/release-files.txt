@@ -522,6 +522,7 @@ tools/team/can_active_tx_audit.py
 tools/team/robot_can_recovery_audit.py
 tools/team/can_silent_audit.py
 tools/team/imu_field_audit.py
+tools/team/l6_field_audit.py
 tools/team/rs485_p4_audit.py
 tools/team/test_can_active_tx_audit.py
 tools/team/test_robot_can_recovery_audit.py
@@ -530,5 +531,6 @@ tools/team/test_rs485_p4_audit.py
 tools/team/test_system_core_gate.py
 tools/team/test_firmware_evidence.py
 tools/team/test_imu_field_audit.py
+tools/team/test_l6_field_audit.py
 tools/team/test_release.py
 tools/team/toolchain.json
