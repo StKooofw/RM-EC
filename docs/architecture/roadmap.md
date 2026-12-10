@@ -62,7 +62,7 @@ Host CTest 184/184；外置应用在 Board C 和 DM-MC02 Debug/Release 构建 4/
 | Robot Configuration | `robots/wheeled/assembly.c` 注入板级 CAN、UART/DBUS 端口及轮式应用参数。PR #114 允许通过 `RMEC_APPLICATION_SOURCE` 选择独立应用，并使用隔离构建目录。 | 轮式配置和双板构建已验证。模板说明如何选择公开组件、配置设备并构建；队员独立换手尚未完成。 |
 | 公共组件装配 | 轮式应用使用 DBUS、裁判、DJI Motor、Motor Supervision 和控制接口。BMI088 示例是另一独立应用消费者。 | 多个软件消费者与双板构建已存在。当前版本的实物输入及设备联验仍待完成。 |
 | Tasks 与周期 | Robot 与 starter 分别由应用回调创建静态 FreeRTOS 任务。starter 每 100 ms 发布并读取 Topic 消息。 | Host/ARM 和 GDB 启动参数验证已有记录。starter 板端周期观察及队员调试待验。 |
-| 应用 State 与 Safety | System Core 管理平台初始化、板卡就绪、Ready、Running、Error。轮式应用使用应用级运行时管理输出失能、输入时效和显式恢复。 | `robots/framework/rmec_application_runtime` 提供不依赖具体机器人的 L6 状态、安全原因、输出权限、恢复条件和显式重新启动合同。独立 Topic/Daemon 双任务应用作为真实消费者。Issue #135 软件验证后仍需同 SHA Actions 与独立实板验收。 |
+| 应用 State 与 Safety | System Core 管理平台初始化、板卡就绪、Ready、Running、Error。轮式应用独立管理使能、输入时效、电机监督和故障恢复。 | 当时已实现系统生命周期和参考应用安全逻辑。后来新增的通用接口见[本轮候选](#2026-12-10-l6-通用应用状态与安全服务候选)。 |
 | Message/Event 与 Diagnostics | 轮式应用使用 Topic、Daemon、Logger、Motor Supervision；starter 消费 Topic；INFRA 诊断有独立运行时与 Host 回归。 | Topic、诊断的生产消费者已验证。独立 Event API 与 L6 组合的完整合同仍须对照原稿进一步确认。 |
 | 模板与开发工作流 | PR #114 的 `robots/starter/README.md` 记录复制应用源、设置 `RMEC_APPLICATION_SOURCE`、选择板卡 preset、隔离构建和观察运行 tick。 | 模板构建、配置负例、descriptor 绑定门禁及干净源码重建有软件证据。实际板端启动、独立开发者操作回执尚未取得。 |
 | 跨 MCU 与机器人复用 | starter 和轮式应用是不同消费者；同一 starter 源码为 F407/H723 分别配置构建。 | 软件复用证据已有。跨板现场运行与队员独立新建、修改应用仍待验。第二种完整车型业务不作为通用框架的验收前置条件。 |

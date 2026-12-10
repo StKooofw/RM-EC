@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <string.h>
 
 #include "rmec_application_runtime.h"
 
@@ -109,6 +108,18 @@ static int failed_safe_action_remains_inhibited(void)
     CHECK(runtime.last_safety_reason == RMEC_APPLICATION_SAFETY_OPERATOR_STOP);
     CHECK(!rmec_application_runtime_outputs_permitted(&runtime));
     CHECK(rmec_application_runtime_start(&runtime, 4U) == RMEC_ERROR_NOT_INITIALIZED);
+    fixture.recovery_ready = false;
+    CHECK(rmec_application_runtime_recover(&runtime, 5U) == RMEC_ERROR_BUSY);
+    CHECK(fixture.action_calls == 3U);
+    fixture.recovery_ready = true;
+    fixture.next_action_status = RMEC_ERROR_HARDWARE;
+    CHECK(rmec_application_runtime_recover(&runtime, 6U) == RMEC_ERROR_HARDWARE);
+    CHECK(runtime.state == RMEC_APPLICATION_FAULT && !fixture.outputs_inhibited);
+    CHECK(runtime.last_safety_reason == RMEC_APPLICATION_SAFETY_OPERATOR_STOP);
+    CHECK(rmec_application_runtime_recover(&runtime, 7U) == RMEC_OK);
+    CHECK(runtime.state == RMEC_APPLICATION_READY && fixture.outputs_inhibited);
+    CHECK(!rmec_application_runtime_outputs_permitted(&runtime));
+    CHECK(fixture.last_reason == RMEC_APPLICATION_SAFETY_OPERATOR_STOP);
     return 0;
 }
 

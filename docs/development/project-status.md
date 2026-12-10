@@ -8,7 +8,7 @@
 
 启动时重新核对远端：`develop`=`d3247c5b8d3628e93592ad660337ae139936704c`，`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 含 `main`。L6 应用状态与安全服务由 Issue #135 跟踪，分支 `codex/application-runtime-safety` 从该 `develop` 基线起步。候选通过 Host CTest 184/184、外置 Topic/Daemon 应用双板 Debug/Release 4/4，System Core prelink/postlink 门禁通过，HEX 与 ELF 独立重导一致。实现已完成本地验证，PR 与远端 Actions 待提交核验；实板 **HARDWARE VERIFICATION PENDING**。H 盘产物与日志位于对应工作树的 `out/application-runtime-safety/`。
 
-PR #134 的线缆更换复测已记录在 [CMSIS-DAP 调查](../../docs/development/cmsis-dap-command-framing-investigation.md)。主机只读采样在第 3 轮仍报 `expected 2, got 54`，重新打开只读会话后恢复 MC02 CPU 运行，Flash 未写入。故障物理来源保持 **UNKNOWN**。PR #134 当前 head 和 Actions 按 GitHub 实时状态单独核验。
+线缆更换后的只读采样在第 3 轮仍报 `expected 2, got 54`。独立会话恢复了 MC02 CPU 运行，Flash 未写入，故障物理来源仍为 **UNKNOWN**。 [PR #134](https://github.com/StKooofw/RM-EC/pull/134)
 
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 已于 2026-12-10 关闭，Horco 单工具路径不再受额外独立探针条件约束。DM-MC02 常规固件写入按项目流程逐次核对目标、供电、隔离、候选覆盖扇区、备份、恢复件和写后验证。#14–#16 的真实对端项目按各自现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 

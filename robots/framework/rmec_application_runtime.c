@@ -137,7 +137,7 @@ rmec_status_t rmec_application_runtime_recover(rmec_application_runtime_t *runti
         return RMEC_ERROR_BUSY;
     }
 
-    const rmec_status_t status = inhibit_outputs(runtime, runtime->active_safety_reason, now_ms);
+    const rmec_status_t status = inhibit_outputs(runtime, runtime->last_safety_reason, now_ms);
     if (status != RMEC_OK) {
         return status;
     }
