@@ -22,7 +22,7 @@
 
 Board C Topic/Daemon Debug/Release PASS WITH CONDITIONS，包 r2 SHA-256 `aa2c640494afe525edfb533128d33e7ae007077563d2a5ad84b88973641c9989`。CAN 公共 instance 内部 silent-loopback 16/16 功能 PASS，包 `BOARD-C-CAN-INTERNAL-ba2d995-r1.zip` SHA-256 `355d21d3fd35e1902208e399603863c32c9bb4d739beb26f7ef44064b810be0a`。CAN 候选恢复工具 Verify 成功，恢复后完整读回因 Horco DAP 错误 BLOCKED，现场记录 PARTIAL。Issue #15 物理总线、ACK、对端和恢复仍 NOT TESTED。MC02 Topic/Daemon Debug/Release 已按 S0 单扇区流程完成写入、读回及运行验证，具体证据见硬件验收记录。Issue #18 已关闭。
 
-MC02 Robot Debug 已在 `979a11d` 完成 S0 写入、Verify、整扇区读回和静默安全启动观察。r2 后续补充已通过 Release HEX Verify 和完整 S0 独立读回，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。本轮将运行态采样流程修正为先 halt 后 Verify，并连续完成 10 轮只读快照。自动 backend、quirk、显式 HID 和 250→100→250 kHz 同会话对照均完成连续采样且没有复现错帧。Release 当前核心观察到 Handler HardFault，应用运行尚未通过验收；历史 CMSIS-DAP 原始响应根因仍 UNKNOWN。r2 ZIP SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，错帧调查见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-horco-cmsis-dap-只读错帧调查)。
+MC02 Robot Debug 已在 `979a11d` 完成 S0 写入、Verify、整扇区读回和静默安全启动观察。r2 后续补充已通过 Release HEX Verify 和完整 S0 独立读回，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。本轮将运行态采样流程修正为先 halt 后 Verify，并连续完成 10 轮只读快照。原 USB 端口上的自动/HID/速率对照未复现错帧；用户切换端口后两种 backend 均在 CMD_INFO 失败，未取得目标样本。该单次结果与历史 `0xff` 原因仍 UNKNOWN，USB 线缆 A/B 未测。Release 当前核心观察到 Handler HardFault，应用运行尚未通过验收。r2 ZIP SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，错帧调查见[硬件验收](HARDWARE_ACCEPTANCE.md#2026-12-10-horco-cmsis-dap-只读错帧调查)。
 
 ## 2026-12-10 集成核验（PR #127 合并后快照）
 

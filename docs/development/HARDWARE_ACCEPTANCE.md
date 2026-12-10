@@ -56,7 +56,7 @@ Release 写入前的两份独立完整 S0 读取均与刚验证的 Debug Robot �
 
 改为先 `halt`，再只读 `verify_image`，然后读取核心寄存器并恢复运行。现有 Release HEX Verify 成功，连续 10 轮 DHCSR/CFSR/HFSR 采样完成，退出码为 0；修正流程中没有 CMSIS-DAP 错帧。没有写入、擦除或复位 Flash。
 
-该结果确认并修正了采样流程错误，但不能单独确认历史低层错帧的物理来源。自动 backend 与显式 HID backend 均在 250 kHz 连续采样 10/10 成功；xPack 同会话 250→100→250 kHz 各 10/10 成功，未复现历史错帧。错误日志没有原始 USB 请求/响应，因此 Horco 固件、USB 主机栈和偶发响应队列状态之间仍未完成因果区分。更换 USB 端口/线缆 **NOT TESTED**。详情、各配置结果、日志路径和边界见[CMSIS-DAP 调查记录](cmsis-dap-command-framing-investigation.md)。
+该结果确认并修正了采样流程错误，但不能单独确认历史低层错帧的物理来源。原 USB 端口下自动 backend、显式 HID backend 均在 250 kHz 连续采样 10/10 成功；xPack 同会话 250→100→250 kHz 各 10/10 成功，未复现历史错帧。负责人切换到另一个 USB 端口后，自动与显式 HID backend 均未完成 `CMD_INFO`，没有采到目标状态。该失败只出现一次，底层原因 UNKNOWN。替换 USB 线缆测试 **NOT TESTED**。详情、各配置结果、日志路径和边界见[CMSIS-DAP 调查记录](cmsis-dap-command-framing-investigation.md)。
 
 Release 核心采样当前读到 Handler HardFault，`CFSR=0x01000000`、`HFSR=0x40000000`、PC `0x0800065c`。该应用运行问题与调试链路错帧分开记录。Release Flash 完整扇区读回和 HEX Verify 保持前述 **PASS WITH CONDITIONS**，Release 应用运行仍 **HARDWARE VERIFICATION PENDING**，不能记为 PASS。
 
