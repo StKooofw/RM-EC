@@ -17,7 +17,7 @@
 
 旧采样器在目标自由运行时调用 `verify_image`，引发 `target not halted` 和 CRC 算法失败。改成先停核虽能完成 Verify，却仍在目标 RAM 装载 CRC 程序。此次继续取证确认该程序覆盖了 Release 的 UART 实例，恢复执行后 UART 访问触发了非对齐 HardFault。修正流程将 Flash 比对移到主机，禁止运行态采样使用工作区算法。
 
-换 USB 端口后，Horco 直接 HID 和 OpenOCD 各完成重复采样。后续在已正常启动的 Release 上复现 `expected 2, got 54`，默认模式与 `quirk` 单包模式均触发。历史 `0x05`/`0xff` 命令错帧的来源仍 **UNKNOWN**。
+换 USB 端口后，Horco 直接 HID 和 OpenOCD 各完成重复采样。后续在已正常启动的 Release 上复现 `expected 2, got 54`，默认模式与 `quirk` 单包模式均触发。直接 HID 同步 `DAP_Transfer` 读取能稳定返回正确 DPIDR，但它与 OpenOCD 的 AP/DP 目标寄存器序列不同。历史 `0x05`/`0xff` 错帧及本次 Transfer 计数错误的底层来源仍 **UNKNOWN**。
 
 ## 历史日志与复现上下文
 
@@ -90,12 +90,14 @@ OpenOCD 跟踪记录 `verify_image` 在 `0x20000000` 分配 52 字节，H7 默�
 
 快照入口在停核或读取失败后，若 OpenOCD 仍确认 CPU 已暂停且入场时为运行，会尝试恢复并保留首个错误。链路已丢失或状态未知时，重新识别目标并以实际任务计数确认恢复。最后一次用 MEM-AP 三次非停机读取，RTOS tick 18791→19323，Robot 周期 6260→6437，核心故障寄存器为零。Board C 独立用同配置体系的 MEM-AP 入口读取 S0，16,384 B 与原归档逐字节一致，首尾核心故障寄存器均为零。
 
-H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误前 20 行。`SHA256SUMS-r6.json` 覆盖 236 项，SHA-256 `d66e87e6ba77458119e00fa72e8b1699d9f81a9a07dd17fb2ff19370456e631a`。
+H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误前 20 行。`SHA256SUMS-r6.json` 是 236 项基线快照。最终 `SHA256SUMS-r7.json` 覆盖 242 项，SHA-256 `dd1f973a3343290e0f6b254566e6fa039bfaaca8ac0fbb4ae631019f5af81409`。
 
 ## 对直接 HID 与 OpenOCD 的交叉测试
 
-直接 HIDAPI 0.15.0 程序在同一台主机、同一 Horco 序列号、替换线及端口上先执行 `DAP_Info`、`DAP_Connect(SWD)`、250 kHz `DAP_SWJ_Clock` 及标准 136-bit SWJ 序列。随后在一个连续 USB HID handle 上交替发 54 笔和 2 笔 `DAP_Transfer`，每笔读 DP DPIDR。原始 80 批次及之后三次独立重开 HID handle 的 80 批次均全部正确，四次均确认 `DAP_Disconnect`，总计 320 个批次、8,960 次 DPIDR 读取无误。完整输出位于 `clean-release-boot/queue-ab/direct-batch-run.log` 和 `direct-batch-repeat-{1,2,3}.log`。该试验不经过 OpenOCD。
+审阅的 OpenOCD CMSIS-DAP 源码提交为 `e5888bda38f4952e2ae92f7dc5b25fc9a2d1c2b3`，对应 xPack `ge5888bda3`。HID backend 将完整报告读入共享 packet buffer，命令核心按响应命令 ID、传输数量及 ACK 校验。现有软件日志只呈现解码后的数量字段，没有保留 HID 报告字节，无法核对响应中的命令和 payload。
+
+直接 HIDAPI 0.15.0 程序在同一台主机、同一 Horco 序列号、替换线及端口上先执行 `DAP_Info`、`DAP_Connect(SWD)`、250 kHz `DAP_SWJ_Clock` 及标准 136-bit SWJ 序列。随后在一个连续 USB HID handle 上交替发 54 笔和 2 笔 `DAP_Transfer`，每笔读 DP DPIDR。原始 80 批次及之后三次独立重开 HID handle 的 80 批次均全部正确，四次均确认 `DAP_Disconnect`，总计 320 个批次、8,960 次 DPIDR 读取无误。该探针只读 DP DPIDR，不覆盖 OpenOCD 出错的 AP/DP 寄存器地址组合或应用内存读取序列。完整输出位于 `clean-release-boot/queue-ab/direct-batch-run.log` 和 `direct-batch-repeat-{1,2,3}.log`。该试验不经过 OpenOCD。
 
 同一 Release、同一物理路径由 xPack OpenOCD HID backend 读取时，在先前成功处理的 54 笔寄存器批之后，下一个 2 笔 DP/AP 读取收到 count 54。相同重启后的运行态试验在默认和 `cmsis-dap quirk enable` 单包 FIFO 下都能重现。单包模式消除了非零 FIFO index，但没有消除运行中的 count 错误。错误后工具重枚举为 `CMD_INFO` 无响应，需 USB 重新插拔后才能继续。同一只读配置的短试次和不暂停核心的 MEM-AP 计数会话均通过。细节和错误前 20 行在 `clean-release-boot/queue-ab/`。
 
-因此相较全新枚举或 Horco DAP 命令能力故障，证据更支持问题位于 OpenOCD CMSIS-DAP 收发队列状态，或 HID backend 与命令队列的响应配对。此处是基于直接 HID 成功及 OpenOCD 运行中失败的定位推论，并非对 OpenOCD 某个具体缺陷的证明。未安装 USBPcap，未取得 Windows HID 原始报告，不能排除 OpenOCD 与 Windows HIDAPI 的调用时序交互；Horco 固件仍未获独立分析。下一步需在同一 `-d4` 故障试次采集 HID 报告并对照 `cmsis_dap_hid.c` 收发缓冲，或在隔离的 OpenOCD xPack 版本与源码构建版本间复现。
+OpenOCD 在报告验证边界观测到“预期 2、返回计数 54”，但底层响应报告没有保存。直接 HID DPIDR 序列通过，无法单独证明问题在 OpenOCD，也不能排除它与不同 AP 访问序列、目标访问时序或 HID 调用交互的关系。USBPcap 不可用，尚无原始 HID 收发包，也未独立分析 Horco 固件。具体根因和修复目前 **NOT CONCLUSIVE**。最小解阻条件是获取故障时 HID 原始报告，并用目标寄存器/内存访问序列做直接 HID 与 OpenOCD 对照，或在相同版本的隔离 OpenOCD 构建中增加后端收发记录后复现。
