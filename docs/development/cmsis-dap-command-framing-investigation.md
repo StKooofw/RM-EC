@@ -158,6 +158,12 @@ Horco `0340448332` 重新枚举后，Windows PnP 父节点映射到 COM5，OpenO
 
 ### 2026-12-10 核心快照中断与 CRC 修复集成
 
-同一 Release 镜像、Horco `0340448332`、xPack HID、250 kHz 与零工作区的后续试次完成前 8 轮。第 9 轮发出停核请求后，OpenOCD 报 `Error connecting DP: cannot read IDR`，随后 `CMD_DISCONNECT` 和 `CMD_LED` 失败。两次恢复会话均在 `CMD_INFO` 失败，未读到目标身份或核心状态。当前核心状态 **UNKNOWN**。该试次未见命令 ID 或传输计数错配文本，不能据此归并为已捕获的 HID 重复报告。此次没有复位、Verify、擦除或写入。
+同一 Release 镜像、Horco `0340448332`、xPack HID、250 kHz 与零工作区的后续试次完成前 8 轮。第 9 轮发出停核请求后，OpenOCD 报 `Error connecting DP: cannot read IDR`，随后 `CMD_DISCONNECT` 和 `CMD_LED` 失败。两次恢复会话均在 `CMD_INFO` 失败，未读到目标身份或核心状态。该试次未见命令 ID 或传输计数错配文本，具体原因未定位。此次没有复位、Verify、擦除或写入。
 
 [#142](https://github.com/StKooofw/RM-EC/pull/142) 的 CRC 工作区隔离与 DHCSR 恢复读回已独立审查并合入 `develop` `5b60e91458a1a5f8153419b25c6ace1184ca678a`。[合并后 Actions](https://github.com/StKooofw/RM-EC/actions/runs/48580501749) 41/41，故障注入 10/10。新版脚本实板复测等链路恢复后执行。先核对身份和核心状态，若仍停核，则恢复本次暂停的核心并观察 RTOS tick 和 Robot 周期推进。原始日志位于 H 盘工作目录 `out/mc02-runtime-snapshot-20261210/`。采样日志 SHA-256 `166a548459fd833c1072d722a44444aad56198828c18a691631047095d41159c`，最后一次恢复日志 SHA-256 `929b0bc57af67643ebc1baaa569034c24a8c7d329299a138052ac39923f10337`。
+
+### 2026-12-10 重连恢复与新版配置实测
+
+重连后识别同一 STM32H723，核心由 `halted` 恢复 `running`，RTOS tick `30117482 → 30118489`。用已集成的快照配置复测，第 1 轮通过，第 2 轮在停核阶段再次出现 `CMSIS-DAP transfer count mismatch: expected 2, got 54`，脚本返回 1。
+
+随后独立的非停机 MEM-AP 会话确认 `DHCSR=0x01010001`，RTOS tick `30231636 → 30232175`，Robot 周期 `10067137 → 10067316`，三次采样的 `CFSR/HFSR` 均为零。Release 运行恢复子项 **PASS**，新版快照连续 10 轮试次 **FAIL（1/10）**。Debug 同流程和真实对端仍 **NOT TESTED**。本轮保留原 Release，未复位或操作 Flash。H 盘 `out/mc02-runtime-snapshot-20261210/` 保留 `recover-core-20261210-233411.log`、`integrated-snapshot-20261210-233550.log` 和 `after-integrated-snapshot-20261210-233605.log`。
