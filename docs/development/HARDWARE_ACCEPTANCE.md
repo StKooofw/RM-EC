@@ -50,6 +50,8 @@ Release 写入前的两份独立完整 S0 读取均与刚验证的 Debug Robot �
 
 后续 r2 现场补充已恢复只读链路并重新处理 Release 候选。Release HEX `verify_image` 通过，完整 S0 独立读回与预期逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。现场包 `mc02-robot-field-979a11db-r2.zip` SHA-256 `109dcf030b1da4e608b1528ca5366f6b98b8b720eb8073b53527cf2def6857f5`，55 项清单复核通过。因此前述“Release Flash UNKNOWN”仅描述 r1 快照，已由 r2 Flash 读回结论取代。后续静默启动和运行证据见下方 Horco 调查记录。
 
+H 盘同目录现存 r1 ZIP 的 SHA-256 为 `4dfda750eb79e2180939d096fededa9fc3e3532eecb27977cf5c832b75702477`，上段摘要为早期记录。现存 ZIP 的 35 条内部清单均已重新核对路径、长度及摘要，清单文件的 SHA-256 为 `24984b658b21584b72ecd455362e42e077ed27f49c3515fd5b79bc148d69a1ce`。
+
 ## 2026-12-10 Horco CMSIS-DAP 只读错帧调查
 
 调查基线 `d3247c5b8d3628e93592ad660337ae139936704c`，现有 Robot Release 构建源 `979a11dbfd4776182532ef697893c1106048e01f`，目标为 DM-MC02/H723，Horco `0340448332`，FW 2.1.0。历史 Debug 和 Release 运行采样脚本均在目标未暂停时先执行 `verify_image`。两份日志都记录 `target not halted` 和 Cortex-M CRC 算法失败，随后分别出现 DAP transfer count mismatch 与 CMSIS-DAP 响应 `0xff` 错帧。
