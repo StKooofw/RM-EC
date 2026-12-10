@@ -6,9 +6,9 @@
 
 ## 2026-12-10 当前活跃工作包
 
-启动时重新核对远端：`develop`=`d3247c5b8d3628e93592ad660337ae139936704c`，`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 含 `main`。L6 应用状态与安全服务由 Issue #135 跟踪，分支 `codex/application-runtime-safety` 从该 `develop` 基线起步。候选通过 Host CTest 184/184、外置 Topic/Daemon 应用双板 Debug/Release 4/4，System Core prelink/postlink 门禁通过，HEX 与 ELF 独立重导一致。实现已完成本地验证，PR 与远端 Actions 待提交核验；实板 **HARDWARE VERIFICATION PENDING**。H 盘产物与日志位于对应工作树的 `out/application-runtime-safety/`。
+启动时重新核对远端：`develop`=`d3247c5b8d3628e93592ad660337ae139936704c`，`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 含 `main`。L6 应用状态与安全服务由 Issue #135 和 PR #136 跟踪，分支 `codex/application-runtime-safety` 从该 `develop` 基线起步，PR 保持草稿。PR head `60bc168a49a4a5145642c153982fa9630c7da236` 的 Push 48508753689 与 PR 48509112968 各 41/41。Host CTest 184/184、双板外置应用 Debug/Release 4/4、System Core prelink/postlink 和独立 HEX 对账通过。固定源码包在 H 盘短路径复建 Host 184/184、标准 ARM 10/10、外置应用 4/4；复制 starter 到外置文件并修改周期后的两板 Debug 复建通过。现场包 r3 SHA-256 `48cf96cd9ef924fd1a51e85ffa7926c0633d2b859e92515c4be8b57a1cbecc83`。固定源码 ZIP SHA-256 `9220abde5a1a5b1260616c8fd8168b0d989cfbff03d7cfaf40c4bfc04edbfe77`。PR #136 未集成，实板和独立开发者换手 **HARDWARE VERIFICATION PENDING / NOT TESTED**。产物及日志位于 H 盘 `out/application-runtime-safety/`。
 
-线缆更换后的只读采样在第 3 轮仍报 `expected 2, got 54`。独立会话恢复了 MC02 CPU 运行，Flash 未写入，故障物理来源仍为 **UNKNOWN**。 [PR #134](https://github.com/StKooofw/RM-EC/pull/134)
+线缆更换后的只读采样在第 3 轮仍报 `expected 2, got 54`。独立会话恢复了 MC02 CPU 运行，Flash 未写入，故障物理来源仍为 **UNKNOWN**。PR #134 头 `6779202911734ec54241039372a9967b49d677d9` 的 Push 48512356806 与 PR 48512361049 各 41/41。 [PR #134](https://github.com/StKooofw/RM-EC/pull/134)
 
 RM-EC 长期目标保持 **ACTIVE**。Issue #18 已于 2026-12-10 关闭，Horco 单工具路径不再受额外独立探针条件约束。DM-MC02 常规固件写入按项目流程逐次核对目标、供电、隔离、候选覆盖扇区、备份、恢复件和写后验证。#14–#16 的真实对端项目按各自现场条件标记 **HARDWARE VERIFICATION PENDING**，不标记为整个工作流或项目停工。
 

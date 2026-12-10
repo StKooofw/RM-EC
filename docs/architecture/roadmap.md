@@ -38,7 +38,7 @@ Issue #135 基于远端 `develop` `d3247c5b8d3628e93592ad660337ae139936704c`，�
 
 状态路径为 `INITIALIZING → READY → RUNNING → SAFE_STOP/FAULT → READY → RUNNING`。发生超时或故障时，软件立即撤销输出许可并调用应用失能回调。恢复检查通过只回到 READY，应用须在收到新鲜有效输入后显式启动。失能回调失败时进入 FAULT，活动原因显示输出动作失败，历史原因保留触发故障的来源。
 
-Host CTest 184/184；外置应用在 Board C 和 DM-MC02 Debug/Release 构建 4/4，四份 ELF/MAP/HEX 均与 ELF 独立重导 HEX 对账一致；System Core prelink/postlink 门禁全部通过。代码已在独立分支完成本地验证，GitHub Actions、集成和实板运行仍待完成。本项硬件状态为 **HARDWARE VERIFICATION PENDING**。
+Host CTest 184/184；外置应用在 Board C 和 DM-MC02 Debug/Release 构建 4/4，四份 ELF/MAP/HEX 均与 ELF 独立重导 HEX 对账一致；System Core prelink/postlink 门禁全部通过。固定提交源码 ZIP 从 H 盘干净短路径复建，Host 184/184、ARM 10/10、外置应用 4/4，并与现场镜像 HEX 对账。仓库模板复制和外置参数修改构建也已通过。PR #136 同 SHA Push/PR Actions 41/41，尚未集成；实板运行和独立开发者回执仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**。
 
 ## 2026-12-10 Robot Application Framework 板端消费者验证
 
