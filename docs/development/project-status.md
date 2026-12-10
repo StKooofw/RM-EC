@@ -6,7 +6,7 @@
 
 ## 2026-12-10 L6 安全服务集成与下一项
 
-远端 `develop` 在本工作包开始时为 `d3247c5b8d3628e93592ad660337ae139936704c`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。Issue #135 的 L6 应用状态与安全服务由 PR #136 合入，merge SHA `ad108094347c03f4441677c297c91cc29743b279`，合并后 Actions 48519448401 41/41。PR head `2f1b8eb81bfa7cd234e9ddbbc5accfee53d66ec9` 的 push 和 PR Actions 各 41/41。Host CTest 184/184、双板外置应用 Debug/Release 4/4、System Core prelink/postlink 和独立 HEX 导出对账通过。固定源码包短路径复建 Host 184/184、标准 ARM 10/10、外置应用 4/4；复制 starter 到外置文件并修改周期后的两板 Debug 复建通过。现场包 r4 SHA-256 `22f13ce7ec1ec0f223e663026dc4b3fdd029d323db791452b1cbb31d5ad07753`，固定源码 ZIP SHA-256 `9220abde5a1a5b1260616c8fd8168b0d989cfbff03d7cfaf40c4bfc04edbfe77`。源码与日志位于 H 盘。
+远端 `develop` 已推进到 `a235b9b43f9205bce1cfbfe173289801b1f608bf`，`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。Issue #135 的 L6 应用状态与安全服务由 PR #136 合入 `ad108094347c03f4441677c297c91cc29743b279`，治理台账由 PR #137 合入 `a235b9b43f9205bce1cfbfe173289801b1f608bf`。PR #136 的 push/PR Actions 各 41/41，合并后 Actions 48519448401 41/41。Host CTest 184/184、双板外置应用 Debug/Release 4/4、System Core prelink/postlink 和独立 HEX 导出对账通过。固定源码包 `RM-EC-develop-a235b9.zip` SHA-256 `0f03eba4226232748cd19a6194598ad9cf9672ef8028ac3e65637a3fe1992b13`，提交绑定通过。现场包 r4 SHA-256 `22f13ce7ec1ec0f223e663026dc4b3fdd029d323db791452b1cbb31d5ad07753`，源码与日志位于 H 盘。
 
 L6 安全服务已 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板观察和独立开发者换手仍 **NOT TESTED**。已备妥 UART、CAN、MC02 RS485 软件候选包。下一项按 #14/#15/#16 现场窗口继续推进，真实对端验收保持 **HARDWARE VERIFICATION PENDING**。MC02 当前 Release 的 CMSIS-DAP 错帧来源仍 **UNKNOWN**，本调查未触及 Flash。Issue #18 **CLOSED**.
 
