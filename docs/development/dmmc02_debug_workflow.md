@@ -30,6 +30,12 @@ Board C 与 DM-MC02 默认使用 Horco。多探针时明确绑定 `RMEC_DMMC02_P
 
 若出现 `CMSIS-DAP command CMD_INFO failed`，检查 OpenOCD 实际选择的设备。已在本机验证 xPack 的 HID、Horco VID/PID `0xEF1A:0x74E5` 配置。若 OpenOCD 可读 ID，但 VS Code 附加失败，单独运行 ARM GDB 并检查 `serverpath`、脚本目录、ELF 路径和端口是否被其他调试会话占用。
 
+### 运行态采样
+
+从仓库根用已验证的 xPack OpenOCD 运行 `openocd -s . -f tools/debug/dmmc02-runtime-snapshot.cfg`，并通过 `RMEC_DMMC02_PROBE_SERIAL` 指定已确认的目标探针。入口关闭目标工作区，在确认停核后读取核心状态，并恢复原先处于运行状态的核心。若采样中断且调试链路丢失，核心可能仍处于暂停状态。恢复链路后重新核验板卡身份及核心状态，对本次采样暂停的核心执行 `resume`，随后用非停机计数验证任务继续推进。
+
+运行态取证时用 [`read-sector.cfg`](../../tools/debug/read-sector.cfg) 经 MEM-AP 读取 Flash，并在主机逐字节比较。OpenOCD 的 H7 默认 CRC 工作区与固件 DTCM `.data` 重叠，停核后执行 `verify_image` 仍会覆盖应用数据。编程流程如执行目标算法 Verify，须按写入方案重新初始化目标，再采集运行证据。 [CRC 现场证据](https://github.com/StKooofw/RM-EC/pull/134)
+
 ## Flash 操作条件
 
 按 [RM-EC Flash 读回技能](../../.agents/skills/rmec-flash-readback/SKILL.md) 执行备份、异常复核及写入门禁。先读 `DBGMCU_IDCODE`、Flash SIZE、`OPTSR_CUR`、`BOOT_CUR`，再检查首扇区和写入范围。仅在当前阶段授权覆盖目标板和地址范围、完整备份门禁通过后，才能烧录经过 ELF/HEX 审查的镜像。
