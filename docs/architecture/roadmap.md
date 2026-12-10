@@ -32,13 +32,13 @@
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
 | 6 交付 | 进行中 | `develop` `ba2d99593add0a4d67a05ca207e43360fedd4465` 的干净源码 ZIP SHA-256 `aed47ab8bbd9adf5184bfb12ce0380fca23fb1d8172d4611cfac017e1cac49a0`，Host 183/183、标准双板 ARM 10/10、外置 Topic/Daemon ARM 4/4。Board C 限定 Topic/Daemon 试次完成 PASS WITH CONDITIONS；MC02 写入、UART/CAN/RS485 线侧、完整双板系统和团队换手仍待验，尚未 RELEASED。见[交接台账](../development/project-status.md)与[现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-board-c-topicdaemon-双任务现场试次)。|
 
-## 2026-12-10 L6 通用应用状态与安全服务候选
+## 2026-12-10 L6 通用应用状态与安全服务集成
 
-Issue #135 基于远端 `develop` `d3247c5b8d3628e93592ad660337ae139936704c`，补充 L6 的应用运行状态、输出失能请求、恢复条件和显式重新使能合同。接口独立于具体 Robot、板卡、BSP 与 MCU，由已有仓库外 Topic/Daemon 双任务应用调用，作为框架消费者证明。
+Issue #135 从 `develop` `d3247c5b8d3628e93592ad660337ae139936704c` 起步。PR #136 已合入 `develop` `ad108094347c03f4441677c297c91cc29743b279`，合并后 Actions 48519448401 通过 41/41。通用 L6 接口提供应用状态、输出失能、恢复条件和显式重新使能，由仓库外 Topic/Daemon 双任务应用消费。
 
 状态路径为 `INITIALIZING → READY → RUNNING → SAFE_STOP/FAULT → READY → RUNNING`。发生超时或故障时，软件立即撤销输出许可并调用应用失能回调。恢复检查通过只回到 READY，应用须在收到新鲜有效输入后显式启动。失能回调失败时进入 FAULT，活动原因显示输出动作失败，历史原因保留触发故障的来源。
 
-Host CTest 184/184；外置应用在 Board C 和 DM-MC02 Debug/Release 构建 4/4，四份 ELF/MAP/HEX 均与 ELF 独立重导 HEX 对账一致；System Core prelink/postlink 门禁全部通过。固定提交源码 ZIP 从 H 盘干净短路径复建，Host 184/184、ARM 10/10、外置应用 4/4，并与现场镜像 HEX 对账。仓库模板复制和外置参数修改构建也已通过。PR #136 同 SHA Push/PR Actions 41/41，尚未集成；实板运行和独立开发者回执仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**。
+Host CTest 184/184。Board C 和 DM-MC02 的外置应用 Debug/Release 构建 4/4，System Core prelink/postlink 通过，独立导出的四份 HEX 与构建产物一致。固定提交源码 ZIP 在 H 盘干净目录复建，Host 184/184、ARM 10/10、外置应用 4/4。模板复制和外置参数修改构建也已通过。实板运行 **HARDWARE VERIFICATION PENDING**，独立开发者换手 **NOT TESTED**。
 
 ## 2026-12-10 Robot Application Framework 板端消费者验证
 

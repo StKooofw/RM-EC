@@ -4,9 +4,11 @@
 
 项目所有者确认其开发工作已完成审阅。今后项目所有者或其 Codex 工作流交付的 PR 通过代码、CI、依赖及适用验收检查即可推进合并。涉及其他队员交付的改动按非作者评审流程处理。下文较早快照中的团队审阅状态以当时要求为准。 [现行协作规范](../../CONTRIBUTING.md#提交与-pr)
 
-## 2026-12-10 当前活跃工作包
+## 2026-12-10 L6 安全服务集成与下一项
 
-启动时重新核对远端：`develop`=`d3247c5b8d3628e93592ad660337ae139936704c`，`main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop` 含 `main`。L6 应用状态与安全服务由 Issue #135 和 PR #136 跟踪，分支 `codex/application-runtime-safety` 从该 `develop` 基线起步，PR 保持草稿。PR head `60bc168a49a4a5145642c153982fa9630c7da236` 的 Push 48508753689 与 PR 48509112968 各 41/41。Host CTest 184/184、双板外置应用 Debug/Release 4/4、System Core prelink/postlink 和独立 HEX 对账通过。固定源码包在 H 盘短路径复建 Host 184/184、标准 ARM 10/10、外置应用 4/4；复制 starter 到外置文件并修改周期后的两板 Debug 复建通过。现场包 r3 SHA-256 `48cf96cd9ef924fd1a51e85ffa7926c0633d2b859e92515c4be8b57a1cbecc83`。固定源码 ZIP SHA-256 `9220abde5a1a5b1260616c8fd8168b0d989cfbff03d7cfaf40c4bfc04edbfe77`。PR #136 未集成，实板和独立开发者换手 **HARDWARE VERIFICATION PENDING / NOT TESTED**。产物及日志位于 H 盘 `out/application-runtime-safety/`。
+远端 `develop` 在本工作包开始时为 `d3247c5b8d3628e93592ad660337ae139936704c`，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。Issue #135 的 L6 应用状态与安全服务由 PR #136 合入，merge SHA `ad108094347c03f4441677c297c91cc29743b279`，合并后 Actions 48519448401 41/41。PR head `2f1b8eb81bfa7cd234e9ddbbc5accfee53d66ec9` 的 push 和 PR Actions 各 41/41。Host CTest 184/184、双板外置应用 Debug/Release 4/4、System Core prelink/postlink 和独立 HEX 导出对账通过。固定源码包短路径复建 Host 184/184、标准 ARM 10/10、外置应用 4/4；复制 starter 到外置文件并修改周期后的两板 Debug 复建通过。现场包 r4 SHA-256 `22f13ce7ec1ec0f223e663026dc4b3fdd029d323db791452b1cbb31d5ad07753`，固定源码 ZIP SHA-256 `9220abde5a1a5b1260616c8fd8168b0d989cfbff03d7cfaf40c4bfc04edbfe77`。源码与日志位于 H 盘。
+
+L6 安全服务已 **IMPLEMENTED / SOFTWARE VERIFIED / INTEGRATED**。实板观察和独立开发者换手仍 **NOT TESTED**。已备妥 UART、CAN、MC02 RS485 软件候选包。下一项按 #14/#15/#16 现场窗口继续推进，真实对端验收保持 **HARDWARE VERIFICATION PENDING**。MC02 当前 Release 的 CMSIS-DAP 错帧来源仍 **UNKNOWN**，本调查未触及 Flash。Issue #18 **CLOSED**.
 
 线缆更换后的只读采样在第 3 轮仍报 `expected 2, got 54`。独立会话恢复了 MC02 CPU 运行，Flash 未写入，故障物理来源仍为 **UNKNOWN**。PR #134 头 `6779202911734ec54241039372a9967b49d677d9` 的 Push 48512356806 与 PR 48512361049 各 41/41。 [PR #134](https://github.com/StKooofw/RM-EC/pull/134)
 
