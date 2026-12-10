@@ -17,7 +17,7 @@
 
 旧采样器在目标自由运行时调用 `verify_image`，引发 `target not halted` 和 CRC 算法失败。改成先停核虽能完成 Verify，却仍在目标 RAM 装载 CRC 程序。此次继续取证确认该程序覆盖了 Release 的 UART 实例，恢复执行后 UART 访问触发了非对齐 HardFault。修正流程将 Flash 比对移到主机，禁止运行态采样使用工作区算法。
 
-换 USB 端口后，Horco 直接 HID 和 OpenOCD 各完成重复采样。历史 `0x05` 预期、`0xff` 响应的底层来源仍 **UNKNOWN**，现有数据不能在探针、主机 HID 或 OpenOCD 之间定位失效点。
+换 USB 端口后，Horco 直接 HID 和 OpenOCD 各完成重复采样。后续在已正常启动的 Release 上复现 `expected 2, got 54`，默认模式与 `quirk` 单包模式均触发。历史 `0x05`/`0xff` 命令错帧的来源仍 **UNKNOWN**。
 
 ## 历史日志与复现上下文
 
@@ -80,4 +80,14 @@ OpenOCD 跟踪记录 `verify_image` 在 `0x20000000` 分配 52 字节，H7 默�
 2. 用 [`dmmc02-runtime-snapshot.cfg`](../../tools/debug/dmmc02-runtime-snapshot.cfg) 采样。配置关闭 CPU 工作区，使用独立单一会话，确认暂停后读取寄存器并恢复会话入口的运行状态。采样阶段不调用 `verify_image`，不复位，也不写 Flash。
 3. 端口 B 上带 RAM 对照的采样 10/10，首尾 DTCM 64 字节相同。仓库入口另起一次会话 10/10，均没有错帧、传输计数错误或工作区分配。原始日志为 `xpack-port-b-sample-no-work-area.log` 和 `xpack-port-b-project-snapshot.log`。
 
-保留 HardFault 现场后，对已逐字节确认的 Release 执行一次 `reset run`。工作区全程为零，从第一次取样到第十次，RTOS tick 从 1136 增至 2073，Robot 已执行周期从 379 增至 691。十次 `CFSR/HFSR` 均为零，CAN 保持 RUNNING/SILENT，输入等待、`arm=0`、`inhibit=1`、控制输出禁用，`referee.binding` 持续为正确的 `0x0800a5d0`。Release 静默启动和任务推进 **PASS**，真实对端及完整应用验收待测。原始日志为 `clean-release-boot/release-boot-no-work-area.log`。现场仍为已验证的 Release 镜像，Debug 同流程对照 **NOT TESTED**。若错帧再次出现，保留原始 USB 命令与响应和对应 OpenOCD 日志，避免重试覆盖首错。复现成功前不固定 USB 端口、降低 SWD 时钟或启用 quirk 作为正式修复。
+保留 HardFault 现场后，对已逐字节确认的 Release 执行一次 `reset run`。工作区全程为零，从第一次取样到第十次，RTOS tick 从 1136 增至 2073，Robot 已执行周期从 379 增至 691。十次 `CFSR/HFSR` 均为零，CAN 保持 RUNNING/SILENT，输入等待、`arm=0`、`inhibit=1`、控制输出禁用，`referee.binding` 持续为正确的 `0x0800a5d0`。Release 静默启动和任务推进 **PASS**，真实对端及完整应用验收待测。原始日志为 `clean-release-boot/release-boot-no-work-area.log`。现场仍为已验证的 Release 镜像，Debug 同流程对照 **NOT TESTED**。
+
+## 运行中传输计数异常复现
+
+端口 B、替换线、Horco FW 2.1.0、显式 HID、250 kHz、xPack `-d4`，关闭 CRC 工作区。默认配置两次长循环分别完成 13/40 和 27/40 后报 `CMSIS-DAP transfer count mismatch: expected 2, got 54`。第二次在同一 Release 系统复位后启动。相同复位和采样顺序下，`cmsis-dap quirk enable` 只使用 FIFO 索引 0，第 4 轮仍报同样的计数异常。另一次 `quirk` 运行 17/40 后遇到 `error reading adapter response`，之后两个会话在 `CMD_INFO` 失败。USB 重连后识别到 CPU 仍暂停，显式恢复后 10/10 快照无核心故障，随后 MEM-AP 连读证明系统仍在推进。已有 40/40 的 `quirk` 对照以停核状态入场，采样期间没有执行 halt/resume。
+
+详细日志中，正确完成的 54 笔核心寄存器批紧邻下一次仅含 AP 读和 DP 读的两笔事务。OpenOCD 为后者记录计数 54，并排空 1 个残留包。重复计数支持响应陈旧或请求与响应关联失步的假设。故障出现时 `CFSR/HFSR` 为零，也没有 CRC loader 或 Flash 流程。单包模式仍复现，因此 OpenOCD 多包流水线并非必要条件。现有日志只有 OpenOCD 层解码，尚缺故障时 USB HID 报告和探针内部队列证据，无法区分 OpenOCD HID 接收、主机 USB 和 Horco 响应队列，也无法把历史 `0x05`/`0xff` 和本次计数异常归为同一故障。继续定位需同一试次同时保存 HID 原始报告及 OpenOCD 跟踪。
+
+快照入口在停核或读取失败后，若 OpenOCD 仍确认 CPU 已暂停且入场时为运行，会尝试恢复并保留首个错误。链路已丢失或状态未知时，重新识别目标并以实际任务计数确认恢复。最后一次用 MEM-AP 三次非停机读取，RTOS tick 18791→19323，Robot 周期 6260→6437，核心故障寄存器为零。Board C 独立用同配置体系的 MEM-AP 入口读取 S0，16,384 B 与原归档逐字节一致，首尾核心故障寄存器均为零。
+
+H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误前 20 行。`SHA256SUMS-r4.json` 覆盖 218 项，SHA-256 `c9277564775165116148c816366bd8d6ca4a286e88828cb92d41c6a2fcc1ca1c`。
