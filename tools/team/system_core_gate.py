@@ -645,7 +645,7 @@ def post_link(args, profile, runtime_record, entry_record, provider_reports, ver
     print(f"PASS postlink {profile['id']} {args.target} {audit}", flush=True)
 
 
-def linked_robot_objects(args, graph, objects):
+def linked_image_objects(args, graph, objects):
     image = firmware_artifacts(args)[0]
     rule = graph.splitlines()[1].removeprefix("  input: ")
     commands = json.loads(
@@ -732,7 +732,29 @@ def is_platform_peripheral_backend(source):
     )
 
 
-def verify_layer_objects(args, objects, l6_exports):
+def object_dependencies(args, obj, source):
+    relative = obj.relative_to(args.build).as_posix()
+    output = subprocess.check_output([args.ninja, "-C", args.build, "-t", "deps", relative], text=True)
+    lines = output.splitlines()
+    deps = {(args.build / line.strip()).resolve() for line in lines if line.startswith("    ")}
+    if not lines or not lines[0].endswith(" (VALID)") or source not in deps:
+        raise ContractError(f"Missing Ninja dependencies for {source}")
+    return deps
+
+
+def custom_application_dependencies(args, records):
+    shared = [args.source / name for name in
+              ("bsp", "platform", "components", "middleware", "reference", "out/deps", "robots/framework")]
+    shared.append(args.arm_bin.parent)
+    private = set(args.application_sources)
+    for record in records:
+        source = real(record["file"])
+        deps = object_dependencies(args, get_object(args.build, record), source)
+        private.update(path for path in deps if not any(path.is_relative_to(root) for root in shared))
+    return private
+
+
+def verify_layer_objects(args, objects, l6_exports, application_files=()):
     core_root = args.source / "components/system"
     bsp_root = args.source / "bsp" / args.board
     core = [
@@ -745,7 +767,7 @@ def verify_layer_objects(args, objects, l6_exports):
         obj for obj, source in objects.items() if is_platform_peripheral_backend(source)
     ]
     if not core or not bsp or not l6_exports:
-        raise ContractError("Robot layer check requires built Core, BSP and L6 objects")
+        raise ContractError("Layer check requires built Core, BSP and L6 objects")
 
     core_exports = {"rmec_error_lock_enter", "rmec_error_lock_leave"}
     bsp_exports = set()
@@ -754,22 +776,8 @@ def verify_layer_objects(args, objects, l6_exports):
     for obj in bsp:
         bsp_exports.update(nm_symbols(args.nm, obj, "defined"))
     for obj in core + bsp:
-        relative = obj.relative_to(args.build).as_posix()
-        output = subprocess.check_output(
-            [args.ninja, "-C", args.build, "-t", "deps", relative], text=True
-        )
-        deps = [
-            (args.build / line.strip()).resolve()
-            for line in output.splitlines()
-            if line.startswith("    ")
-        ]
         source = (args.source / objects[obj]).resolve()
-        if (
-            not output.splitlines()
-            or not output.splitlines()[0].endswith(" (VALID)")
-            or source not in deps
-        ):
-            raise ContractError(f"Missing Ninja dependencies for {objects[obj]}")
+        deps = object_dependencies(args, obj, source)
         imports = nm_symbols(args.nm, obj, "undefined")
         if obj in core:
             forbidden = [
@@ -792,6 +800,7 @@ def verify_layer_objects(args, objects, l6_exports):
                 for path in deps
                 if path.is_relative_to(args.source / "application")
                 or path.is_relative_to(args.source / "robots")
+                or path in application_files
             ]
             if forbidden:
                 raise ContractError(f"BSP object {objects[obj]} includes L6 headers {forbidden}")
@@ -807,7 +816,7 @@ def verify_layer_objects(args, objects, l6_exports):
             bsp_exports,
         )
     print(
-        f"PASS Robot layer dependencies: {len(core)} Core, {len(bsp)} BSP and "
+        f"PASS application layer dependencies: {len(core)} Core, {len(bsp)} BSP and "
         f"{len(platform_backends)} Platform backend objects",
         flush=True,
     )
@@ -935,17 +944,19 @@ def gate(args):
     ):
         raise ContractError("Runtime depfile imports application headers")
     l6 = l6_inputs(db)
+    custom_records = []
     if "RMEC_CUSTOM_APPLICATION" in effective:
         if not args.application_sources:
             raise ContractError("Custom application profile requires an application source")
         verify_custom_runtime_dependencies(args, depfile, runtime_record)
-        for application_record in application_compile_records(args, db, graph):
+        custom_records = application_compile_records(args, db, graph)
+        for application_record in custom_records:
             if application_record not in l6:
                 l6.append(application_record)
-    robot_objects = None
-    if "RMEC_WHEELED_ROBOT" in effective:
-        robot_objects = linked_robot_objects(args, graph, runtime_sources(db, args.build))
-        l6 = [item for item in l6 if get_object(args.build, item) in robot_objects]
+    application_objects = None
+    if effective & {"RMEC_WHEELED_ROBOT", "RMEC_CUSTOM_APPLICATION"}:
+        application_objects = linked_image_objects(args, graph, runtime_sources(db, args.build))
+        l6 = [item for item in l6 if get_object(args.build, item) in application_objects]
     imports = nm_symbols(
         args.nm,
         get_object(args.build, runtime_record),
@@ -979,10 +990,11 @@ def gate(args):
                     application = (".rodata.application" if args.board == "board_c"
                                    else ".rodata.robot_application")
                 verify_entry_address_binding(relocations, f"{args.board}_rtos_start", binding, application)
-        if robot_objects is not None:
+        if application_objects is not None:
             if args.config == "Release" and "RMEC_DMMC02_REFEREE_921600" in effective:
-                verify_referee_921600_assembly(args, db, robot_objects)
-            verify_layer_objects(args, robot_objects, exports)
+                verify_referee_921600_assembly(args, db, application_objects)
+            application_files = custom_application_dependencies(args, custom_records) if custom_records else ()
+            verify_layer_objects(args, application_objects, exports, application_files)
         if firmware_artifacts(args)[0].exists():
             raise ContractError("Pre-link gate found a stale ELF at the registered link output")
         report = dict(

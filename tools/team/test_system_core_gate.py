@@ -9,6 +9,7 @@ from unittest.mock import patch
 from system_core_gate import (
     ContractError,
     application_compile_records,
+    custom_application_dependencies,
     is_platform_peripheral_backend,
     reject_reverse_symbol_dependencies,
     runtime_sources,
@@ -121,6 +122,7 @@ class LayerDependencyTests(unittest.TestCase):
             build / "vector.obj": "platform/stm32h7/firmware/stm32h7_vector.s",
         }
         backend_imports = set()
+        extra_dependencies = {}
 
         def symbols(_nm, obj, kind):
             if kind == "defined":
@@ -135,7 +137,8 @@ class LayerDependencyTests(unittest.TestCase):
             obj = build / _command[-1]
             source_file = (source / objects[obj]).resolve()
             source_from_build = Path(os.path.relpath(source_file, build)).as_posix()
-            return f"{obj}: #deps 1, deps mtime 1 (VALID)\n    {source_from_build}\n"
+            return (f"{obj}: #deps 1, deps mtime 1 (VALID)\n    {source_from_build}\n"
+                    + extra_dependencies.get(obj.name, ""))
 
         args = SimpleNamespace(
             source=source,
@@ -162,6 +165,29 @@ class LayerDependencyTests(unittest.TestCase):
                 ContractError, "Platform backend object .* references BSP exports"
             ):
                 verify_layer_objects(args, objects, {"robot_application"})
+
+        backend_imports.clear()
+        for app_root in (source.parent / "external", source / "my_app"):
+            app_source = app_root / "src/app.c"
+            private_header = app_root / "include/app_config.h"
+            public_header = source / "components/system/rmec_system.h"
+            args.application_sources = [app_source]
+            objects[build / "app.obj"] = app_source
+            record = {"file": str(app_source), "directory": str(build), "output": "app.obj"}
+            extra_dependencies["app.obj"] = f"    {private_header}\n    {public_header}\n"
+            extra_dependencies["bsp.obj"] = f"    {public_header}\n"
+            with (
+                self.subTest(app_root=app_root),
+                patch("system_core_gate.nm_symbols", side_effect=symbols),
+                patch("system_core_gate.subprocess.check_output", side_effect=dependencies),
+                redirect_stdout(io.StringIO()),
+            ):
+                private_files = custom_application_dependencies(args, [record])
+                self.assertEqual(private_files, {app_source, private_header})
+                verify_layer_objects(args, objects, {"robot_application"}, private_files)
+                extra_dependencies["bsp.obj"] += f"    {private_header}\n"
+                with self.assertRaisesRegex(ContractError, "BSP object .* includes L6 headers"):
+                    verify_layer_objects(args, objects, {"robot_application"}, private_files)
 
     def test_allows_platform_backend_symbols_without_board_binding(self):
         reject_reverse_symbol_dependencies(
