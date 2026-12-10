@@ -113,8 +113,8 @@ H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误�
 
 两次失败的同步 UCX 取证分别得到 OUT/IN 702/703 和 1295/1296。按同一设备输入输出管道的完成顺序对齐，额外的 240 字节 IN 传输来自不同 URB，并已在新 OUT 完成前成功。成功对照为 1383/1383，完成 40/40 快照。UCX 仅提供 URB 完成、方向和长度，无法读取物理 USB 总线负载。进程端的重复负载与 UCX 的额外输入共同将故障收窄到 Horco 或主机 USB/HID 输入路径。见 `correlate-ucx.py` 与 `ucx-correlation.log`。
 
-直接 HIDAPI 重放由出错的单包会话提取的 119 条请求，逐条等待响应并严格检查命令、数量和 ACK。本组 4 个会话中，前三次通过，第 4 次在第 119 条请求复现 `expected=2 received=54 status=1`。其 240 字节报告与第 118 条的报告完全一致，SHA-256 `ce8ffe7164cb2b09699507acfd3bfc2fb09f2b0bad9e3e65c9f9db4819788045`。重放只使用采样与调试控制事务；失败后重新识别并恢复 CPU。该会话没有运行 OpenOCD，证实 OpenOCD 的解析和流水线均非必要条件。重放配置、源码及逐次原始日志见 `sequential-replay.*` 和 `sequential-replay-repeat-4.log`。
+直接 HIDAPI 重放由出错的单包会话提取的 119 条请求，逐条等待响应并严格检查命令、数量和 ACK。本组 4 个会话中，前三次通过，第 4 次在第 119 条请求复现 `expected=2 received=54 status=1`。其 240 字节报告与第 118 条的报告完全一致，SHA-256 `ce8ffe7164cb2b09699507acfd3bfc2fb09f2b0bad9e3e65c9f9db4819788045`。重放只使用采样与调试控制事务；失败后重新识别并恢复 CPU。该会话没有运行 OpenOCD，证实 OpenOCD 的解析和流水线均非必要条件。重放配置、源码及逐次原始日志见 `sequential-replay.*` 和 `sequential-replay-repeat-4.log`。另一组对直接重放加强进程与 ETW 联合采集的试次达到 30 秒采集上限，原始文件保留，未用其得出归因结论。
 
 本轮验证了运行采样规避措施。非停机 MEM-AP 运行计数以两个独立会话各完成 40/40 轮，RTOS tick 和 Robot 周期逐次推进，核心故障寄存器为零。重复报告出现时保留首错并终止该次停核采样。未证明丢弃重复报告能安全同步后续事务。链路永久修复需要捕获 Horco 物理 USB 负载，或在独立主机以相同字节序列复测并与探针内部日志对齐。没有获得对应 Horco 固件源码或原厂修复版本。本次观测未复现历史 `0x05`/`0xff` 报告。相同流程下的 Debug 实板对照仍 **NOT TESTED**，当前 Release 继续运行。
 
-最终重新读出 MC02 S0 的 131,072 字节，与本次初始读回和候选逐字节一致。未写入或擦除 Flash。证据 `SHA256SUMS-r9.json` 覆盖 1,466 项，SHA-256 `4a95d7641a30f7fe8bd1485b87d78f25abed9e19acc3272af81066c0bb2aa1f2`。
+最终重新读出 MC02 S0 的 131,072 字节，与本次初始读回和候选逐字节一致。未写入或擦除 Flash。证据 `SHA256SUMS-r10.json` 覆盖 1,474 项，SHA-256 `fdb62dc2aa1aa8c925068874b6e718af12ef1c4fdbf97078ca00e405a39f647a`。
