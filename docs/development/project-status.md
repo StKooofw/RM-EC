@@ -1,5 +1,13 @@
 # RM-EC 项目台账
 
+## 当前集成与集中验收
+
+以 `develop` `5f4b3b29fde1b3dc028a95cf8ad7b7dc4f9a2e68` 为本批集成基线，`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#142 禁用 MC02 运行快照的目标工作区，#143 保留重复故障的恢复汇总，#144 将有界 UART 日志发送接入两板 INFRA，#134 保存驻板 Release 证据，#145 修复跨任务 Topic 时效读取，#146 提供 L6 现场日志对账。各功能的复审和同 SHA 检查见对应 PR。
+
+驻板 MC02 Robot Release `979a11dbfd4776182532ef697893c1106048e01f` 的 Flash Verify 和完整 S0 对账通过，非停机静默运行独立取得 10/10 样本。停核试次为 1/10，HID 重复响应的物理来源待定位。Issue #18 已关闭。双板 INFRA 线侧、#14–#16 真实通信和新版 L6 实板及独立人员换手进入后续集中验收。相关镜像、原始数据要求与回执索引存于工作目录 `out/field-acceptance-batch/`。 [现场验收](HARDWARE_ACCEPTANCE.md)
+
+`48f5d4f8cb8bd260ccff7a6fe401b610afcd767f` 的精确源码包从空目录完成 Host 184/184、标准 ARM 10/10、Robot/BMI088 6/6 和 16 份 HEX 对账。此后 INFRA 和 L6 外置示例分别补做双板 Debug/Release 4/4，日志对账完成 Python 95/95。正式发布和实板验收按各自门禁登记。
+
 ## 2026-12-10 develop `ff268f5` 精确源码包独立复建
 
 当前远端 `develop` `ff268f527799ede79ef214f540b9319da2c0d3b6` 的源码包 `RM-EC-develop-ff268f5.zip` SHA-256 为 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`，包含 533 个源码文件及 manifest，共 534 项。H 盘空目录复建通过 Host CTest 184/184、标准双板 ARM 10/10、Robot/BMI088 Debug/Release 与 Release 符号配置 6/6；16 个 ELF/MAP/HEX 通过 System Core 门禁和 ELF 重导 HEX 对账，构建警告为 0。证据目录 `H:\rm27\worktrees\RM-EC\out\rebuild-source-ff268f5\`，构建日志 SHA-256 `2ac5b0a8833f06578191b78aeab1444a2f42cf530a0835f1c10505ff87a517ea`，复建摘要 SHA-256 `a35b7cd9bf64cf7cd4ca71ee7e227764c6f0fbb4272523e3daa31bf338ec014c`。该交付达到 **SOFTWARE VERIFIED**，尚未 **RELEASED** 或 **HARDWARE VERIFIED**。
@@ -12,7 +20,7 @@
 
 项目所有者确认其开发工作已完成审阅。今后项目所有者或其 Codex 工作流交付的 PR 通过代码、CI、依赖及适用验收检查即可推进合并。涉及其他队员交付的改动按非作者评审流程处理。下文较早快照中的团队审阅状态以当时要求为准。 [现行协作规范](../../CONTRIBUTING.md#提交与-pr)
 
-## 2026-12-10 远端实时状态与交付队列
+## 2026-12-10 远端状态与交付队列历史快照
 
 本次实时核验的仓库为 `StKooofw/RM-EC`。远端 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，远端 `develop` 为 `c2d56111d972ca4684504f4859f93ba795564100`，`develop` 包含 `main`。`develop` 同 SHA Actions 运行 `48529056269` 成功，41/41。Issue #13–#17 保持 OPEN，Issue #18 为 CLOSED。当前唯一开放 PR 是 #134。
 
