@@ -200,6 +200,7 @@ docs/coding_standard/c11.md
 docs/development/BLOCKERS.md
 docs/development/collaboration.md
 docs/development/dmmc02_debug_workflow.md
+docs/development/cmsis-dap-command-framing-investigation.md
 docs/development/dmmc02_rtos_build.md
 docs/development/uart-bench-validation.md
 docs/development/dmmc02_rtos_scheduler.md
