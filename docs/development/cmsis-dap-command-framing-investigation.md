@@ -37,13 +37,15 @@ Debug 日志 `mc02-robot-debug-final-verify-run.log` 先后记录两次 `target 
 
 运行配置为 `adapter driver cmsis-dap`，序列号 `0340448332`，SWD 250 kHz，OpenOCD 未显式锁定 `backend`。历史日志报告 Horco FW 2.1.0 和 SWD DPIDR `0x6ba02477`。历史运行态采样日志不是 USB 协议追踪，未提供发送命令 ID 流、原始响应、HID/Bulk 端到端选择证据，也没有足够日志提取错误前最后 20 条 DAP 命令。Release 写入期间另一条错误 `Error connecting DP: cannot read IDR` 出现在 Flash algorithm 阶段，发生上下文不同，不与运行态错帧合并为同一根因。
 
+历史 Release/Debug 错帧日志没有 OpenOCD 命令级 trace，无法复原其错误前最后 20 条 DAP 命令。本轮 `xpack-default-250k-03.log` 是另一次调查只读会话，记录了 `error reading adapter response`，其前最后 20 条 OpenOCD 命令级记录另存于 `xpack-default-250k-03-last20.txt`。这份上下文不能替代历史错帧会话的请求/响应序列。
+
 ## 只读复测
 
 OpenOCD 进程由调查脚本逐次启动，测试期间同一时刻只运行一个进程。所有新日志、配置和脚本保存在：
 
 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\cmsis-dap-investigation-20261210\`
 
-该目录 112 个原始文件及配置的清单为 `SHA256SUMS.json`，SHA-256 `b638ad53ab7efb0644819c17a131be7e673b73e76e6cf10afa4507f8d3a2f2ac`，清单中所有文件长度和 SHA-256 均已重新复核。清单也保留了失败和配置不匹配的早期会话，正文已区分有效结果与无效对照。
+该目录 114 个原始文件及配置的清单为 `SHA256SUMS.json`，SHA-256 `eb7d146ad634cb4997a236dba45389e42ce575f441bb8893198b32f0fd37398c`，清单中所有文件长度和 SHA-256 均已重新复核。清单也保留了失败和配置不匹配的早期会话，正文已区分有效结果与无效对照。
 
 | 测试 | 配置和次数 | 结果 |
 |---|---|---|
