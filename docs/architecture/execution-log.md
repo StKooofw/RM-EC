@@ -326,3 +326,5 @@ Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc0
 该修复 SHA 的 Push Actions [46897812115](https://github.com/StKooofw/RM-EC/actions/runs/46897812115) 与 PR Actions [46897827683](https://github.com/StKooofw/RM-EC/actions/runs/46897827683) 均在 runner 分配前终止，30 个作业零步骤，远端 CI **未运行**，不能判为通过。修复后的独立审查待完成。PR #70 仍 OPEN，未合并。实板 **NOT TESTED**，Issue #18 Flash **BLOCKED**。
 
 独立复审发现上述同步方案会在调度器启动前屏蔽 H7 TIM23 中断，HSE 等待因 HAL Tick 停滞而无法超时。该方案已由 `324d750e02d20d7eb53074c75dcdf92f1c12c6aa` 替代。后续修订保留任务内初始化，并将自动重试限制到 H7 在配置 FDCAN 前返回的 HSE 就绪超时，退避 100 ms。其他失败保留 `start_status`，任务进入长延时休眠。Host 回归在同一次任务派发中观察超时、退避和恢复后首次接收，并验证部分初始化可能发生的硬件错误不会触发重试。H7 CAN 后端替身验证了 HSE 超时在控制器初始化前返回。新增测试已纳入源码包清单。最终候选同 SHA 的远端验证以 PR #70 检查为准，实板 **HARDWARE VERIFICATION PENDING**，Issue #18 写入 **BLOCKED**。
+
+- 2026-12-10：MC02 Horco 更换数据线后的固定序列号只读复测。预检目标为 H723（DP `0x6BA02477`、AP `0x84770001`、MCU `0x10016483`），RTOS tick `15773496→15774503`。五个独立 halt/采样/resume 会话合计 `50/50`，CFSR/HFSR 为零，安全输出保持 `arm=0`、`inhibit=1`，无 Flash 操作。一次未绑定序列号误选 Board C 的无效命令已排除。该结果提升当前线缆组合的重复性证据，不改变 CMSIS-DAP 物理发送端 UNKNOWN 的根因结论。原始证据位于 H 盘 `out/cmsis-dap-investigation-20261210/`，清单为 `cable-replacement-2-manifest.json`。

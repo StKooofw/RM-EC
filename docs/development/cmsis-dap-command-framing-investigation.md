@@ -127,3 +127,15 @@ H 盘 `clean-release-boot/queue-ab/` 保存配置、完整日志及关键错误�
 固定 OpenOCD 0.12.0 以 2/40 次读请求复现同一 54 笔旧报告，排除 xPack 专属构建为必要条件。非停机 MEM-AP 运行计数在多个独立会话完成 40/40 轮，RTOS tick 和 Robot 周期逐次推进，核心故障寄存器为零。重复报告出现时保留首错并终止该次停核采样。未丢弃该响应继续事务。USB 同步捕获确认多了一个成功 IN 完成，但 UCX 事件只保留 URB 元数据，不含总线 payload。因此已确认重复发生在 Windows 主机接收路径的 `ReadFile/GetOverlappedResult` 返回边界，且对应额外 UCX IN URB。UCX 只记录 URB 元数据，未捕获 USB payload，当前尚不能判断该重复是否出现在物理总线上。固定 OpenOCD 也复现，说明 OpenOCD 版本差异不是必要因素。底层发送端仍可能是 Horco，也可能是 Windows USB/HID 栈。本次观测未复现历史 `0x05`/`0xff` 报告。相同流程下的 Debug 实板对照仍 **NOT TESTED**，当前 Release 继续运行。
 
 最终重新读出 MC02 S0 的 131,072 字节，与本次初始读回和候选逐字节一致。未写入或擦除 Flash。证据 `SHA256SUMS-r12.json` 覆盖 1,485 项，SHA-256 `c0cb49308c091f2ab05b6fc04350d3bacd164690bf2b04e85ac3bd625e40eaee`。独立复核小包 `horco-host-hid-review-53cc3ca.zip` 有 35 个成员，SHA-256 `8774bafd953b6a2107c55ac118271541127080bde0ff3ea670219fbf88c2232a`。
+
+## 2026-12-10 更换数据线后的 MC02 重复对照
+
+用户在原 USB 端口重新插回 Horco 后更换了数据线。先运行固定序列号 `0340448332` 的只读预检，使用 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`、HID、250 kHz、零工作区。目标身份为 DPIDR `0x6ba02477`、AP IDR `0x84770001`、MCU ID `0x10016483`，入口状态 `running`，RTOS tick 从 `15773496` 增至 `15774503`，`CFSR/HFSR=0`。
+
+同一配置执行五个独立的 halt → 只读状态采样 → resume 会话，每个会话 10/10 轮通过，合计 50/50。每轮均得到 `DHCSR=0x00030003`、`CFSR=0`、`HFSR=0`、`arm=0`、`CAN_MODE=0`、`ENABLED=0`、`INHIBIT=1`，每个会话的 RTOS tick 和 Robot 任务计数均前进，OpenOCD 退出码为 0。该批没有写入、擦除、Verify 或复位。
+
+其中一次未显式绑定序列号的命令误选到 Board C Horco，DPIDR 为 `0x2ba01477`、Cortex-M4，随后在 H7 身份地址读取失败。该次被标为无效流程证据，促使所有 MC02 采样入口继续强制要求 `RMEC_DMMC02_PROBE_SERIAL=0340448332`。
+
+本批不能宣称 CMSIS-DAP 根因已修复。它说明更换数据线后的当前重连组合在 50/50 次该采样流程中稳定，但此前原线与替换线均已有运行态 `expected 2, got 54` 复现。现有证据仍将故障层级收窄在 Horco 或 Windows USB/HID 接收路径，发送端尚未区分。需要保存 USB IN/OUT payload 或第二台主机的同序列对照，才能继续定位。
+
+证据目录为 `H:\rm27\worktrees\RM-EC\dmmc02-robot-runtime-field\out\cmsis-dap-investigation-20261210\`。本批清单 `cable-replacement-2-manifest.json` 及原始日志按 SHA-256 保存。关键文件包括 `cable-replacement-2-preflight-poll.log`、`cable-replacement-2-mc02-halt-sample.log`、`cable-replacement-2-mc02-halt-sample-r2.log` 至 `r5.log` 和 `cable-replacement-2-repeat-results.json`。

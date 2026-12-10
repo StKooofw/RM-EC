@@ -487,3 +487,7 @@ CAN 恢复栈按 #69 → #73 → #74 集成。#69 面向 `develop` 并等待团�
 ## 2026-12-03 L6 命令消费者边界
 
 [PR #75](https://github.com/StKooofw/RM-EC/pull/75) 从 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 起步。轮式控制与只读观察者使用同一命令新鲜度检查和各自的 Topic 游标。Host 覆盖断流、回绕、旧权限清除及新消息恢复。双板 Robot Debug/Release 已构建。当前为软件候选，准确 SHA、CI 和复审见 PR，实板 **HARDWARE VERIFICATION PENDING**。设计见[命令边界](../../application/chassis/robot-command-boundary.md)。
+
+### 2026-12-10 CMSIS-DAP 换线复测更新
+
+PR #134 的 MC02 运行态只读调查新增一批固定序列号对照。Horco `0340448332`、FW 2.1.0、HID、250 kHz、零工作区下，预检通过，五个独立会话合计 50/50 次 halt/采样/resume 通过，目标 tick 和 Robot 计数持续推进，CFSR/HFSR 为零。此前原线和替换线已有 `expected 2, got 54`，因此本批仅记为当前组合稳定复测，不能升级为根因修复。无效的未绑定序列号命令误选到 Board C，已排除并继续要求 MC02 采样显式绑定 `RMEC_DMMC02_PROBE_SERIAL`。物理重复报告来源仍为 Horco 或 Windows USB/HID 接收路径 UNKNOWN，需 USB payload 或第二主机对照。证据保存在 H 盘现场目录 `out/cmsis-dap-investigation-20261210/`。
