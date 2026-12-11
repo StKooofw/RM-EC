@@ -2,11 +2,11 @@
 
 ## 当前集成与集中验收
 
-本批基线为 `develop` `b72aabb8668c29aa8570a3f4312b69388a64d00f`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#148 到 #151 已集成公共组件选择、双板 I2C 装配、多源应用和应用对象依赖门禁。#152 集成双板外置 BMI088 采样，合并后 Actions 41/41。#153 经独立技术复核后集成自定义应用 Release 带符号构建，两板配对 HEX 逐字节一致，GDB 均可读取 BMI088 观测结构。 [#152](https://github.com/StKooofw/RM-EC/pull/152) · [#152 合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/48635264026) · [#153](https://github.com/StKooofw/RM-EC/pull/153)
+本批基线为 `develop` `f11b6c408357d6f59d7dca6472b78ecde0679632`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#152–#155 已集成双板外置 BMI088、Release 类型调试 ELF、Task Registry 观测和 Windows FreeRTOS 长路径修复。#156 新增 Board C/DM-MC02 外置应用的 VS Code/Horco 调试入口，合并后 CI 41/41。 [#156](https://github.com/StKooofw/RM-EC/pull/156) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/48735896626)
 
 驻板 MC02 Robot Release `979a11dbfd4776182532ef697893c1106048e01f` 的 Flash Verify 和完整 S0 对账通过，非停机静默运行独立取得 10/10 样本。停核试次为 1/10，HID 重复响应的物理来源待定位。Issue #18 已关闭。双板 INFRA 线侧、#14–#16 真实通信和新版 L6 实板及独立人员换手进入后续集中验收。相关镜像、原始数据要求与回执索引存于工作目录 `out/field-acceptance-batch/`。 [现场验收](HARDWARE_ACCEPTANCE.md)
 
-`49d1246d45447f23bc50f6409b19fe3e60c00acb` 的精确源码包 SHA-256 为 `a554ea6c72c41124250d384053355648b49aeb5ce1d241a1eb212c5e4148e25a`。从空目录完成 Host 185/185、标准 ARM 10/10，并从解包源码额外构建外置 BMI088 双板 Debug/Release 4/4，ELF/MAP/HEX 对账通过。集中验收索引新增四个 BMI088 试次，状态均为 **HARDWARE VERIFICATION PENDING**。正式发布和实板验收分别登记。
+`f11b6c408357d6f59d7dca6472b78ecde0679632` 的源码包 SHA-256 为 `2a16eecb02b6b6102e7d7b355ebc4799ccbfa8fa8b4950c1de110b6d0d9ea001`。从 H 盘干净目录完成 Host 185/185。固件矩阵沿用 `8335026` 的标准 ARM 10/10、Robot＋BMI088 6/6 和 16 份 HEX 对账，VS Code 调试入口只改开发工作流。集中验收通信包已绑定 RC `8335026`，实板和换手仍 **HARDWARE VERIFICATION PENDING**。
 
 ## 2026-12-10 develop `ff268f5` 精确源码包独立复建
 
