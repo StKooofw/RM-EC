@@ -470,6 +470,7 @@ tests/unit/rmec_system_core_test.c
 tests/unit/rmec_application_runtime_test.c
 tests/unit/rmec_starter_input_components_test.c
 tests/unit/rmec_starter_periodic_test.c
+tests/unit/rmec_starter_topic_lifecycle_test.c
 tests/unit/rmec_task_services_test.c
 tests/unit/ra04_can/validation_task_test.c
 tests/unit/rmec_uart_test.c

@@ -17,4 +17,12 @@ TickType_t xTaskGetTickCount(void);
 UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task);
 TaskHandle_t xTaskGetIdleTaskHandle(void);
 
+#define pdTRUE 1
+#define pdFALSE 0
+typedef enum { eSetBits } eNotifyAction;
+void taskENTER_CRITICAL(void);
+void taskEXIT_CRITICAL(void);
+BaseType_t xTaskNotify(TaskHandle_t task, uint32_t value, eNotifyAction action);
+BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit, uint32_t *value, TickType_t ticks);
+
 #endif

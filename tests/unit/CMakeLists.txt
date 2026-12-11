@@ -284,6 +284,14 @@ target_link_libraries(rmec_starter_periodic_test PRIVATE rmec_middleware rmec_sy
 add_test(NAME rmec_starter_periodic COMMAND rmec_starter_periodic_test)
 set_tests_properties(rmec_starter_periodic PROPERTIES TIMEOUT 5)
 
+add_executable(rmec_starter_topic_lifecycle_test rmec_starter_topic_lifecycle_test.c
+    "${PROJECT_SOURCE_DIR}/robots/starter/topic_daemon.c")
+target_include_directories(rmec_starter_topic_lifecycle_test PRIVATE uart_board_c)
+target_link_libraries(rmec_starter_topic_lifecycle_test PRIVATE rmec_middleware
+    rmec_application_runtime)
+add_test(NAME rmec_starter_topic_lifecycle COMMAND rmec_starter_topic_lifecycle_test)
+set_tests_properties(rmec_starter_topic_lifecycle PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_starter_input_components_test rmec_starter_input_components_test.c
     "${PROJECT_SOURCE_DIR}/robots/starter/input_components.c")
 target_include_directories(rmec_starter_input_components_test PRIVATE uart_board_c)
