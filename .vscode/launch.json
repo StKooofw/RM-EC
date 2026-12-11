@@ -119,7 +119,7 @@
       "executable": "${input:rmecBoardCExternalElf}",
       "servertype": "openocd",
       "serverpath": "${env:RMEC_OPENOCD}",
-      "serverArgs": ["-l", "out/build/external-application/openocd.log"],
+      "serverArgs": [],
       "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
       "configFiles": ["tools/debug/board-c-openocd.cfg"]
@@ -133,7 +133,7 @@
       "executable": "${input:rmecDmmc02ExternalElf}",
       "servertype": "openocd",
       "serverpath": "${env:RMEC_OPENOCD}",
-      "serverArgs": ["-l", "out/build/external-application/openocd.log"],
+      "serverArgs": [],
       "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
       "configFiles": ["tools/debug/dmmc02-openocd.cfg"]
