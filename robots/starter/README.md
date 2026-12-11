@@ -46,6 +46,19 @@ DM-MC02 使用 `dmmc02-rtos-debug` 并指定另一构建目录。两板也可换
 
 把应用拆成多份 C 源码时，用 `RMEC_APPLICATION_SOURCE` 指定装配入口，再用 `RMEC_APPLICATION_EXTRA_SOURCES` 传入以分号分隔的任务和辅助源码。仓库外源码使用绝对路径。只有一个源文件定义 `rmec_application`，System Core 对每个应用对象核对实际链接和依赖方向。
 
+### 在 VS Code 中附加外置应用
+
+先用独立目录构建应用，保留带 Debug 符号的 ELF：
+
+```powershell
+$app = (Resolve-Path .\robots\starter\topic_daemon.c).Path
+cmake --preset f407-rtos-debug -B out/build/external-application `
+  "-DRMEC_APPLICATION_SOURCE=$app"
+cmake --build out/build/external-application
+```
+
+在 Run and Debug 中选择 `Attach Board C external application (Horco)` 或 `Attach DM-MC02 external application (Horco)`。首次启动会提示输入对应 ELF 路径，调试器配置会根据所选板卡使用现有 Horco OpenOCD 配置。应用源码、构建目录和 ELF 可以位于仓库外，调试窗口中的变量应使用同一次构建的 ELF。
+
 ### 选择公共组件
 
 `RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor`、`dm_motor` 和 `bmi088`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。

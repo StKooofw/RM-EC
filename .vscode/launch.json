@@ -10,18 +10,10 @@
       "executable": "${workspaceFolder}/out/build/dmmc02-debug/rmec_dmmc02_minimal.elf",
       "servertype": "openocd",
       "serverpath": "${env:RMEC_OPENOCD}",
-      "serverArgs": [
-        "-l",
-        "out/build/dmmc02-debug/openocd.log"
-      ],
-      "searchDir": [
-        "${workspaceFolder}",
-        "${env:RMEC_OPENOCD_SCRIPTS}"
-      ],
+      "serverArgs": ["-l", "out/build/dmmc02-debug/openocd.log"],
+      "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": [
-        "tools/debug/dmmc02-openocd.cfg"
-      ]
+      "configFiles": ["tools/debug/dmmc02-openocd.cfg"]
     },
     {
       "name": "Attach f407 robot (existing image)",
@@ -33,14 +25,9 @@
       "servertype": "openocd",
       "serverpath": "${env:RMEC_OPENOCD}",
       "serverArgs": [],
-      "searchDir": [
-        "${workspaceFolder}",
-        "${env:RMEC_OPENOCD_SCRIPTS}"
-      ],
+      "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": [
-        "tools/debug/board-c-openocd.cfg"
-      ]
+      "configFiles": ["tools/debug/board-c-openocd.cfg"]
     },
     {
       "name": "Attach dmmc02 robot (existing image)",
@@ -52,14 +39,9 @@
       "servertype": "openocd",
       "serverpath": "${env:RMEC_OPENOCD}",
       "serverArgs": [],
-      "searchDir": [
-        "${workspaceFolder}",
-        "${env:RMEC_OPENOCD_SCRIPTS}"
-      ],
+      "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": [
-        "tools/debug/dmmc02-openocd.cfg"
-      ]
+      "configFiles": ["tools/debug/dmmc02-openocd.cfg"]
     },
     {
       "name": "Attach f407 BMI088 after verified download",
@@ -71,14 +53,9 @@
       "servertype": "openocd",
       "serverpath": "${env:RMEC_OPENOCD}",
       "serverArgs": [],
-      "searchDir": [
-        "${workspaceFolder}",
-        "${env:RMEC_OPENOCD_SCRIPTS}"
-      ],
+      "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": [
-        "tools/debug/board-c-openocd.cfg"
-      ]
+      "configFiles": ["tools/debug/board-c-openocd.cfg"]
     },
     {
       "name": "Attach dmmc02 BMI088 after verified download",
@@ -90,14 +67,9 @@
       "servertype": "openocd",
       "serverpath": "${env:RMEC_OPENOCD}",
       "serverArgs": [],
-      "searchDir": [
-        "${workspaceFolder}",
-        "${env:RMEC_OPENOCD_SCRIPTS}"
-      ],
+      "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": [
-        "tools/debug/dmmc02-openocd.cfg"
-      ]
+      "configFiles": ["tools/debug/dmmc02-openocd.cfg"]
     },
     {
       "name": "Attach Board C (OpenOCD TCP)",
@@ -137,6 +109,48 @@
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
       "miDebuggerServerAddress": "127.0.0.1:3333",
       "launchCompleteCommand": "None"
+    },
+    {
+      "name": "Attach Board C external application (Horco)",
+      "type": "cortex-debug",
+      "toolchainPrefix": "arm-none-eabi",
+      "request": "attach",
+      "cwd": "${workspaceFolder}",
+      "executable": "${input:rmecBoardCExternalElf}",
+      "servertype": "openocd",
+      "serverpath": "${env:RMEC_OPENOCD}",
+      "serverArgs": ["-l", "out/build/external-application/openocd.log"],
+      "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
+      "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
+      "configFiles": ["tools/debug/board-c-openocd.cfg"]
+    },
+    {
+      "name": "Attach DM-MC02 external application (Horco)",
+      "type": "cortex-debug",
+      "toolchainPrefix": "arm-none-eabi",
+      "request": "attach",
+      "cwd": "${workspaceFolder}",
+      "executable": "${input:rmecDmmc02ExternalElf}",
+      "servertype": "openocd",
+      "serverpath": "${env:RMEC_OPENOCD}",
+      "serverArgs": ["-l", "out/build/external-application/openocd.log"],
+      "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
+      "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
+      "configFiles": ["tools/debug/dmmc02-openocd.cfg"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "rmecBoardCExternalElf",
+      "type": "promptString",
+      "description": "Board C external application ELF path",
+      "default": "${workspaceFolder}/out/build/external-application/platform/stm32f407/firmware/rmec_board_c_rtos_application.elf"
+    },
+    {
+      "id": "rmecDmmc02ExternalElf",
+      "type": "promptString",
+      "description": "DM-MC02 external application ELF path",
+      "default": "${workspaceFolder}/out/build/external-application/rmec_dmmc02_rtos_application.elf"
     }
   ]
 }
