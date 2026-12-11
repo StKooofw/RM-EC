@@ -79,6 +79,33 @@ class LayerDependencyTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "task.c"):
             application_compile_records(args, db, graph.replace("    task.obj\n", ""))
 
+    def test_custom_application_uses_physical_paths_for_approved_sdk_includes(self):
+        root = Path.cwd().resolve()
+        source = root / "framework"
+        app = root / "external" / "application.c"
+        cache = root / "sdk-cache"
+        include = "reference/board_c/11.ist8310/Drivers/CMSIS/Include"
+        physical_include = cache / "CMSIS/Include"
+        sdk_header = physical_include / "core_cm4.h"
+        private_header = app.with_name("private.h")
+        unapproved_header = physical_include.with_name("Extra") / "private.h"
+        args = SimpleNamespace(board="board_c", source=source, build=source / "out",
+                               arm_bin=root / "toolchain/bin", application_sources=[app])
+        record = {"file": str(app), "directory": str(args.build), "output": "app.obj"}
+        policy = {"runtime_includes": {"board_c": [include]}}
+
+        def physical_path(path):
+            return physical_include if path == source / include else Path(path).resolve()
+
+        with (
+            patch("system_core_gate.POLICY", policy),
+            patch("system_core_gate.real", side_effect=physical_path),
+            patch("system_core_gate.object_dependencies",
+                  return_value={app, sdk_header, private_header, unapproved_header}),
+        ):
+            self.assertEqual(custom_application_dependencies(args, [record]),
+                             {app, private_header, unapproved_header})
+
     def test_platform_backend_filter_excludes_runtime_and_non_c_files(self):
         self.assertTrue(
             is_platform_peripheral_backend(
@@ -178,6 +205,7 @@ class LayerDependencyTests(unittest.TestCase):
             extra_dependencies["bsp.obj"] = f"    {public_header}\n"
             with (
                 self.subTest(app_root=app_root),
+                patch("system_core_gate.POLICY", {"runtime_includes": {"dmmc02": []}}),
                 patch("system_core_gate.nm_symbols", side_effect=symbols),
                 patch("system_core_gate.subprocess.check_output", side_effect=dependencies),
                 redirect_stdout(io.StringIO()),
