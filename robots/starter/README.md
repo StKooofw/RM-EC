@@ -18,7 +18,7 @@ cmake --build out/build/dmmc02-starter-debug
 
 Release 使用 `f407-rtos-release` 和 `dmmc02-rtos-release`，并选择独立的 Release 构建目录。Board C 固件目标为 `rmec_board_c_rtos_application`，DM-MC02 固件目标为 `rmec_dmmc02_rtos_application`。各目标生成 ELF、MAP、HEX 和 System Core 依赖检查结果。链接后通过工具链随附的 Arm GDB 模拟器执行固件入口，验证板端启动函数收到应用描述符。
 
-连接板卡后，按[双板验收流程](../../docs/development/dual-board-validation.md)执行。用 ELF 的 Debug 符号查看 `rmec_starter_observed_tick`。在前后两次暂停时读取该值，中间让调度器自由运行约 1 秒。用 `(uint32_t)(after - before)` 计算无符号前向差值，回绕时算法相同。按实际运行窗口核对增量，双板时基均为每毫秒 1 tick，允许至多一个 100 ms 发布周期的采样误差和已记录的计时误差。记录板卡、源码 SHA、固件哈希、运行窗口和两次读数。MC02 写入按 Issue #18 准入。
+连接板卡后，按[双板验收流程](../../docs/development/dual-board-validation.md)执行。用 ELF 的 Debug 符号查看 `rmec_starter_observed_tick`。在前后两次暂停时读取该值，中间让调度器自由运行约 1 秒。用 `(uint32_t)(after - before)` 计算无符号前向差值，回绕时算法相同。按实际运行窗口核对增量，双板时基均为每毫秒 1 tick，允许至多一个 100 ms 发布周期的采样误差和已记录的计时误差。记录板卡、源码 SHA、固件哈希、运行窗口和两次读数。MC02 写入遵循上述双板验收流程中的逐次核对。
 
 ## 仓库外双任务示例
 
@@ -63,9 +63,20 @@ cmake --build out/build/external-application
 
 ### 选择公共组件
 
-`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor`、`dm_motor` 和 `bmi088`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
+`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor`、`dm_motor`、`i2c`、`bmi088` 和 `can`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
 
 选择 `i2c` 时，应用可从 BSP 取得 I2C 实例。以 [`i2c_lifecycle_app.c`](i2c_lifecycle_app.c) 为 `RMEC_APPLICATION_SOURCE`，以 [`i2c_lifecycle.c`](i2c_lifecycle.c) 为 `RMEC_APPLICATION_EXTRA_SOURCES`。同一份任务源码在 Board C 使用 I2C3，在 DM-MC02 使用 I2C1。任务初始化并释放总线，观察 `rmec_starter_i2c_done` 及两次状态。接入实际 I2C 设备前按[板卡资源和单所有者合同](../../docs/modules/i2c.md)核对引脚及接口占用。
+
+选择 `can` 时，[`can_lifecycle.c`](can_lifecycle.c) 使用同一公共 CAN 实例 API。Board C 绑定 CAN1，DM-MC02 绑定 FDCAN1。示例只进入静默模式，不提交发送请求。观察 `rmec_starter_can_observation` 中初始化、启动、运行状态、停止和释放的结果。每个板卡绑定只允许一个实例所有者。
+
+```powershell
+cmake --preset f407-rtos-debug -B out/build/f407-can-example `
+  "-DRMEC_APPLICATION_SOURCE=robots/starter/can_lifecycle.c" `
+  "-DRMEC_APPLICATION_COMPONENTS=can"
+cmake --build out/build/f407-can-example
+```
+
+DM-MC02 使用 `dmmc02-rtos-debug` 和独立构建目录。真实 CAN 收发按[线侧验收](../../docs/development/dual-board-validation.md#classic-can)执行。
 
 选择 `bmi088` 时，应用可通过 `rmec_board_bmi088` 使用板载传感器。以 [`bmi088_app.c`](bmi088_app.c) 为装配入口，额外源选择 [`bmi088_example.c`](../../application/bmi088_example/bmi088_example.c)。同一采样任务复用现有 Board C SPI1 和 DM-MC02 SPI2 轮询绑定。该应用拥有采样任务和 SPI 实例，普通诊断与 DMA 台架有各自独立构建入口。观察 `rmec_bmi088_example_output.startup_attempts`、`.status` 和 `.sample.sequence`。样本年龄由 `.timestamp_ms - .sample.completed_ms` 以无符号 32 位计算。
 

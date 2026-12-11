@@ -924,6 +924,10 @@ def gate(args):
         expected_image |= {"RMEC_CAN_INSTANCE_ENABLED", POLICY["can_hal"][args.board]}
         if args.board == "board_c":
             expected_image |= {"RMEC_CAN_BENCH_BOARD_C", "HSE_VALUE=12000000U"}
+    if args.application_can:
+        if "RMEC_CUSTOM_APPLICATION" not in effective:
+            raise ContractError("The application CAN binding requires a custom application profile")
+        expected_image |= {"RMEC_CAN_INSTANCE_ENABLED", POLICY["can_hal"][args.board]}
     if args.config == "Release":
         expected_image.add("NDEBUG")
     entry_definitions = actual_definitions(entry_record)
@@ -1055,6 +1059,7 @@ def main():
     parser.add_argument("--ar", type=Path)
     parser.add_argument("--objcopy", type=Path)
     parser.add_argument("--arm-bin", required=True, type=Path)
+    parser.add_argument("--application-can", action="store_true")
     parser.add_argument("--application-source", dest="application_sources", action="append", type=Path, default=[])
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_]+", args.target):

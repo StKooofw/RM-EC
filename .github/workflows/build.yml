@@ -321,6 +321,16 @@ jobs:
           cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$assembly" "-DRMEC_APPLICATION_EXTRA_SOURCES=$source" '-DRMEC_APPLICATION_COMPONENTS=i2c'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build $build --parallel 2
+      - name: Build an external application with the board CAN binding
+        if: ${{ matrix.application == true }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-can-lifecycle.c'
+          Copy-Item -LiteralPath robots/starter/can_lifecycle.c -Destination $source
+          $build = 'out/build/external-can-lifecycle'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=can'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Check Robot BMI088 composition
         if: ${{ matrix.robot_bmi088 == true }}
         shell: pwsh
