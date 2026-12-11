@@ -48,6 +48,10 @@ DM-MC02 首次回退 **FAIL**。`flash write_image` 报 `Error connecting DP: ca
 
 源码 `49d1246d45447f23bc50f6409b19fe3e60c00acb`，现场包 `RM-EC-external-bmi088-field-49d1246.zip` 的 `f407-rtos-release`，HEX SHA-256 `2bde0be0dfe399dceccba73e1b87af5b1711d263d1e025fcf9cd1b516bd859d0`。仅写 S0，写前双读、HEX Verify、独立整扇区对账及复位均完成。12 对非停机采样中，两对连续读取的整结构完全一致且通过新鲜度条件，序号从 224 到 353，样本龄均为 0 ms，启动尝试计数均为 1，测得加速度模长为 9.81–9.85 m/s²。其余十对因读取期间应用更新而未用于结构结论。全部采样的 CFSR/HFSR 为零。板载传感器数据确实到达外置应用，启动与持续采样子项 **PASS WITH CONDITIONS**。本次没有改变板姿态，安装轴、量测精度和故障注入恢复仍待验。S0 回退读回与原镜像逐字节一致，复位通过。原始记录和解码结果见 `out/board-c-external-bmi088-release-20261211/`。
 
+### DM-MC02 同批外置 BMI088 Release
+
+同源码 `49d1246d45447f23bc50f6409b19fe3e60c00acb` 的 MC02 Release HEX SHA-256 `ab4291e9812f3f2e9ae524cc71ee24f200f7e3eb812c411b609b9159fdee67c1`。首次烧录与整 S0 匹配，BMI088 采样时发生 CMSIS-DAP 错帧，没有取得可判定的新鲜样本。原镜像经物理重连、范围对账、补写及全 S0 验证恢复。后续使用已在 I2C 试次通过的单包模式和 4 KiB 分块补测，仍在偏移 `0x4000` 写入时报 Horco 链路错误，未到候选 Verify 或运行。重连后两次独立完整 S0 读回一致，确认候选仅写入前 16 KiB。仅回退已锁定的 S0，Verify、完整逐字节读回与复位通过，原镜像 S0 SHA-256 为 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。原镜像复位后 16/16 组样本任务推进，核心无故障。BMI088 实板功能保持 **HARDWARE VERIFICATION PENDING**，Horco 物理根因仍 **UNKNOWN**。两次试次原始证据见 `out/mc02-external-bmi088-release-20261211/` 与 `out/mc02-external-bmi088-release-quirk-20261211/`。
+
 ## 2026-12-11 双板外置 L6 I2C 启停
 
 使用 `RM-EC-application-i2c-multisource-field-03260e5.zip` 的两份 Release 候选，源码 `03260e5167d87a138ed944be55f7c4a598d9cd4e`。两板均由 Horco FW 2.1.0、HID、250 kHz 操作，供电沿用本批现场报告的稳定 3.29 V，未另记测点。两板 S0 写前独立双读与可信归档一致，写入后 HEX Verify、独立整扇区逐字节对账和复位均通过。MC02 本次使用 `cmsis-dap quirk enable` 和 4 KiB 写入块。
