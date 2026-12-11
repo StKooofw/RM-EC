@@ -6,6 +6,8 @@
 
 2026-12-11 Horco 只读身份核验确认 `8147221232`/COM11 为 Board C STM32F407、`0340448332`/COM5 为 DM-MC02 STM32H723。DPIDR 分别为 `0x2BA01477` 和 `0x6BA02477`。本轮没有 Flash 或运行态操作，功能验收仍按现场批次保持 `HARDWARE VERIFICATION PENDING`。
 
+同日 Board C S0/S1 各完成两次 Horco 只读整扇区读取，四份退出码为 0，逐字节一致。S0 SHA-256 为 `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239`，S1 SHA-256 为 `e982c7a52921af9e87bc7676e43b4c6cc9869ffe787fa35c8c325390ec2aa4fb`。针对 RC `8335026` 的 Board C Robot Debug 候选已离线生成候选和恢复整扇区文件，尚未写入或运行验证。
+
 驻板 MC02 Robot Release `979a11dbfd4776182532ef697893c1106048e01f` 的 Flash Verify 和完整 S0 对账通过，非停机静默运行独立取得 10/10 样本。停核试次为 1/10，HID 重复响应的物理来源待定位。Issue #18 已关闭。双板 INFRA 线侧、#14–#16 真实通信和新版 L6 实板及独立人员换手进入后续集中验收。相关镜像、原始数据要求与回执索引存于工作目录 `out/field-acceptance-batch/`。 [现场验收](HARDWARE_ACCEPTANCE.md)
 
 `f11b6c408357d6f59d7dca6472b78ecde0679632` 的源码包 SHA-256 为 `2a16eecb02b6b6102e7d7b355ebc4799ccbfa8fa8b4950c1de110b6d0d9ea001`。从 H 盘干净目录完成 Host 185/185。固件矩阵沿用 `8335026` 的标准 ARM 10/10、Robot＋BMI088 6/6 和 16 份 HEX 对账，VS Code 调试入口只改开发工作流。集中验收通信包已绑定 RC `8335026`，实板和换手仍 **HARDWARE VERIFICATION PENDING**。
