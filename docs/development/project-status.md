@@ -2,7 +2,7 @@
 
 ## 当前集成与集中验收
 
-本批基线为 `develop` `f11b6c408357d6f59d7dca6472b78ecde0679632`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#152–#155 已集成双板外置 BMI088、Release 类型调试 ELF、Task Registry 观测和 Windows FreeRTOS 长路径修复。#156 新增 Board C/DM-MC02 外置应用的 VS Code/Horco 调试入口，合并后 CI 41/41。 [#156](https://github.com/StKooofw/RM-EC/pull/156) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/48735896626)
+本批基线为 `develop` `0f3aadd2ab5016a469d1a528eece8af417aa16cc`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#152–#155 已集成双板外置 BMI088、Release 类型调试 ELF、Task Registry 观测和 Windows FreeRTOS 长路径修复。#156 新增 Board C/DM-MC02 外置应用的 VS Code/Horco 调试入口，#158 校正 Horco COM 归属，#159 记录 Board C S0/S1 只读预检。以上提交均通过对应 CI，硬件功能仍按现场批次区分。
 
 2026-12-11 Horco 只读身份核验确认 `8147221232`/COM11 为 Board C STM32F407、`0340448332`/COM5 为 DM-MC02 STM32H723。DPIDR 分别为 `0x2BA01477` 和 `0x6BA02477`。本轮没有 Flash 或运行态操作，功能验收仍按现场批次保持 `HARDWARE VERIFICATION PENDING`。
 

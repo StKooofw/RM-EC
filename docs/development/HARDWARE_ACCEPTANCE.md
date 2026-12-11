@@ -32,7 +32,7 @@ Board C 由 Horco PnP 后缀 `8147221232`、COM11 和 DPIDR `0x2BA01477` 确认�
 
 本次源码基线为远端 `develop` `979a11dbfd4776182532ef697893c1106048e01f`。现场工作树分支 `codex/record-can-instance-979a` 的未提交差异仅为文档。软件候选为 `dmmc02-topic-debug` 和 `dmmc02-topic-release`，ARM GNU `13.3.1`。现行远端 `develop` Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) 与候选源码 SHA 一致。
 
-目标由 Horco COM5 父设备序列号 `0340448332` 和只读 SWD 识别共同确认。Horco CMSIS-DAP FW `2.1.0`，xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。只读检查得到 DPIDR `0x6ba02477`、AP IDR `0x84770001`、DBGMCU ID `0x10016483`、Flash `1024 KiB`。上一份现场记录报告 SWD VTref–GND `3.29 V`，执行器已物理断开，测量日期为 2026-12-08。本轮未重新测量电压，故以下试次保留此条件。
+目标由 Horco PnP 后缀 `0340448332`、COM5 和只读 SWD 识别共同确认。Horco CMSIS-DAP FW `2.1.0`，xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。只读检查得到 DPIDR `0x6ba02477`、AP IDR `0x84770001`、DBGMCU ID `0x10016483`、Flash `1024 KiB`。上一份现场记录报告 SWD VTref–GND `3.29 V`，执行器已物理断开，测量日期为 2026-12-08。本轮未重新测量电压，故以下试次保留此条件。
 
 | 配置 | ELF SHA-256 | MAP SHA-256 | HEX SHA-256 | ELF 入口 | HEX 内容与写入范围 |
 | --- | --- | --- | --- | --- | --- |
