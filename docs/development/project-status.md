@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-11 当前交付基线
+
+远端 `develop` 已推进到 `0301ab3f6d2dc4b4cf3e392dd6018efaafc526a6`，合并 PR #161 后的 develop Actions 为运行 `48748615262`。当前发布分支 `release/rmec-rc-8335026` 仍为固件候选 `8335026138da018ef9d9cd88a3fb6f5accfe99e7`，`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。精确源码包 `H:\rm27\worktrees\RM-EC\out\rebuild-source-0301ab3\RM-EC-develop-0301ab3.zip` 已生成，ZIP SHA-256 为 `BD54FD181DC6888CA06DD7B8199154497C57C0FA810CC2CDCC1D451E6CC70350`，manifest 与提交逐项绑定校验通过。当前 shell 缺少 MSVC 编译器，空目录 Host 复建未完成，故该归档不升级为本地复建 PASS。远端同 SHA CI、既有 RC 固件 185/185 与 ARM 证据继续分别记录。实板 UART/CAN/RS485、完整 Robot Release 运行态、开发者换手和正式发布仍待验。
+
 ## 当前集成与集中验收
 
 本批基线为 `develop` `0f3aadd2ab5016a469d1a528eece8af417aa16cc`，发布分支 `main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。#152–#155 已集成双板外置 BMI088、Release 类型调试 ELF、Task Registry 观测和 Windows FreeRTOS 长路径修复。#156 新增 Board C/DM-MC02 外置应用的 VS Code/Horco 调试入口，#158 校正 Horco COM 归属，#159 记录 Board C S0/S1 只读预检。以上提交均通过对应 CI，硬件功能仍按现场批次区分。

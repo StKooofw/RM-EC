@@ -1,6 +1,6 @@
 # 双板能力矩阵
 
-状态更新 · 2026-12-11。最新远端 `develop` 为 `46317745bbc2864170ab803267fd8652315ac4e6`，合并 PR #160 后的 Actions `48746944875` 为 41/41。固件内容与已验证的 RC `8335026138da018ef9d9cd88a3fb6f5accfe99e7` 相同，本次仅收敛状态文档。L6 通用应用状态/安全运行时已集成。远端 main 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。Issue #18 已关闭，旧写入 BLOCKED 条目保留为历史快照。Board C 身份和 S0/S1 只读预检已完成，写入与运行态仍按现场条件登记。MC02 Topic/Daemon Debug/Release 已有 PASS WITH CONDITIONS 记录，CMSIS-DAP 错帧的物理发送来源仍 UNKNOWN。UART/CAN/RS485 真实对端和当前 Robot Release 的运行态验收仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**，依具体记录判定。MC02 Topic/Daemon Debug/Release 结果见[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-10-mc02-topicdaemon-debugrelease-实板试次)。
+状态更新 · 2026-12-11。最新远端 `develop` 为 `0301ab3f6d2dc4b4cf3e392dd6018efaafc526a6`，PR #161 合并后的 Actions 正在运行 `48748615262`。精确源码包 `RM-EC-develop-0301ab3.zip` 已生成并完成 manifest/提交绑定校验，ZIP SHA-256 为 `BD54FD181DC6888CA06DD7B8199154497C57C0FA810CC2CDCC1D451E6CC70350`。当前 shell 缺少本地 MSVC 编译器，空目录 Host 复建尚未完成，故不将归档标为本地复建 PASS。固件内容仍绑定已验证的 RC `8335026138da018ef9d9cd88a3fb6f5accfe99e7`。Issue #18 已关闭，Board C 身份与 S0/S1 只读预检完成，MC02 Topic/Daemon Debug/Release 为 PASS WITH CONDITIONS，CMSIS-DAP 错帧物理来源仍 UNKNOWN。UART/CAN/RS485 真实对端、当前 Robot Release 运行态、独立开发者换手和正式发布仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**。
 
 2026-12-03 新现场证据见[双板现场窗口](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)。Board C 的当前 `develop` Robot Release 已写入并完成同一路径整扇区内容对账，静默启动、HAL/RTOS 时基和 Robot 任务推进通过。DM-MC02 的通过项限于既有普通 RTOS 镜像的只读匹配和时基推进。当前双板真实输入、线侧和应用行为继续分项验收。
 
