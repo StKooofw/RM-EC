@@ -75,6 +75,12 @@ DM-MC02 首次回退 **FAIL**。`flash write_image` 报 `Error connecting DP: ca
 
 5/5 组非停机样本确认初始化、启动、诊断、停止和释放均返回 `RMEC_OK`。启动时的诊断状态为 `RUNNING`；释放后 CAN1 硬件保留 `SILM=1`、`INAK=1`，PD1 回到输入状态。RTOS tick 1139→1654，核心故障为零。Board C 静默启停 **PASS WITH CONDITIONS**。原 S0–S1 共 32,768 B 已逐字节恢复，复位通过。原始记录在 H 盘 `out/external-can-lifecycle/board-c-live/`。DM-MC02 此示例的软件构建通过，实板运行待验；两板真实 CAN 对端的收发、ACK 和故障恢复继续按 Issue #15 验收。
 
+## Board C 外置应用异步 UART RX 启停
+
+Board C `f407-rtos-debug` 使用外置 `uart_rx_lifecycle.c` 和 `RMEC_APPLICATION_COMPONENTS=uart_async`。源码 `fd6e7faf8242d0b06c91399ea47cfbd680f43957`，HEX SHA-256 `c2bf4067cf8fb1f57ba2452d884d713ed7205bc8abdec449aec9e245791ed2ea`。使用 Horco `8147221232`、FW 2.1.0、HID、250 kHz，沿用现场报告稳定 3.29 V，测点未另记。候选 S0–S1 写前独立双读、HEX Verify 和整扇区读回匹配后复位运行。
+
+5/5 组非停机样本确认初始化、启动、状态读取、RX drain、停止和释放均为 `RMEC_OK`。记录到 `RUNNING`、运行代次 1、收到字节和 GAP 均为 0，RTOS tick 1134→1649，CFSR/HFSR 全零。无外部输入时的 RX 生命周期 **PASS WITH CONDITIONS**。原 S0–S1 共 32,768 B 已逐字节恢复并复位。DM-MC02 此示例仅完成软件构建，真实 UART 数据与异常恢复继续按 Issue #14 验收。原始文件位于 H 盘 `out/external-uart-rx/board-c-live/`。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。
