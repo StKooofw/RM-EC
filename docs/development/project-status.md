@@ -2,7 +2,7 @@
 
 ## 2026-12-11 当前交付基线
 
-远端 `develop` 已推进到 `0301ab3f6d2dc4b4cf3e392dd6018efaafc526a6`，合并 PR #161 后的 develop Actions 为运行 `48748615262`。当前发布分支 `release/rmec-rc-8335026` 仍为固件候选 `8335026138da018ef9d9cd88a3fb6f5accfe99e7`，`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。精确源码包 `H:\rm27\worktrees\RM-EC\out\rebuild-source-0301ab3\RM-EC-develop-0301ab3.zip` 已生成，ZIP SHA-256 为 `BD54FD181DC6888CA06DD7B8199154497C57C0FA810CC2CDCC1D451E6CC70350`，manifest 与提交逐项绑定校验通过。当前 shell 缺少 MSVC 编译器，空目录 Host 复建未完成，故该归档不升级为本地复建 PASS。远端同 SHA CI、既有 RC 固件 185/185 与 ARM 证据继续分别记录。实板 UART/CAN/RS485、完整 Robot Release 运行态、开发者换手和正式发布仍待验。
+远端 `develop` 已推进到 `ec539c9c96725b172ddd4e7c2cee2cbce124db7a`，合并 PR #163 后的 develop Actions `48752564924` 为 41/41。PR #163 修复外置应用 Horco 附加配置中的固定 OpenOCD 日志路径，未改变固件。当前发布分支 `release/rmec-rc-8335026` 仍为固件候选 `8335026138da018ef9d9cd88a3fb6f5accfe99e7`，`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。精确源码包 `H:\rm27\worktrees\RM-EC\out\rebuild-source-0301ab3\RM-EC-develop-0301ab3.zip` 绑定前一交付基线 `0301ab3`，ZIP SHA-256 为 `BD54FD181DC6888CA06DD7B8199154497C57C0FA810CC2CDCC1D451E6CC70350`。当前固件仍沿用 RC `8335026` 的 Host 185/185、ARM 和 HEX 证据，`ec539c9` 的本地源码包需在下一次 H 盘归档中重新生成。实板 UART/CAN/RS485、完整 Robot Release 运行态、开发者换手和正式发布仍待验。
 
 ## 当前集成与集中验收
 
