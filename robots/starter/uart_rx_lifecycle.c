@@ -1,0 +1,101 @@
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include "rmec_system.h"
+#include "rmec_uart_async.h"
+
+#if defined(STM32F407xx)
+#include "board_c/rmec_uart_async.h"
+#elif defined(STM32H723xx)
+#include "dmmc02/rmec_uart_async.h"
+#else
+#error "Provide an application UART binding for this board"
+#endif
+
+enum { STACK_WORDS = 320U, READS = 50U, EVENT_CAPACITY = 16U };
+static StaticTask_t task_storage;
+_Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
+
+volatile struct {
+    rmec_status_t init_status, start_status, status_result, drain_status, stop_status,
+        deinit_status;
+    rmec_uart_async_state_t running_state;
+    uint32_t run_generation, bytes, gaps;
+    bool done;
+} rmec_starter_uart_rx_observation = {
+    .init_status = RMEC_ERROR_NOT_INITIALIZED,
+    .start_status = RMEC_ERROR_NOT_INITIALIZED,
+    .status_result = RMEC_ERROR_NOT_INITIALIZED,
+    .drain_status = RMEC_ERROR_NOT_INITIALIZED,
+    .stop_status = RMEC_ERROR_NOT_INITIALIZED,
+    .deinit_status = RMEC_ERROR_NOT_INITIALIZED,
+};
+
+static void observe(rmec_uart_async_t *port)
+{
+    rmec_uart_async_status_t status = {0};
+    rmec_starter_uart_rx_observation.status_result = rmec_uart_async_get_status(port, &status);
+    rmec_starter_uart_rx_observation.running_state = status.state;
+    rmec_starter_uart_rx_observation.run_generation = status.run_generation;
+    for (unsigned int i = 0; i < READS; ++i) {
+        rmec_uart_async_event_t events[EVENT_CAPACITY];
+        size_t count;
+        vTaskDelay(pdMS_TO_TICKS(10U));
+        const rmec_status_t drained =
+            rmec_uart_async_rx_drain(port, events, EVENT_CAPACITY, &count);
+        rmec_starter_uart_rx_observation.drain_status = drained;
+        for (size_t index = 0; index < count; ++index) {
+            rmec_starter_uart_rx_observation.bytes += events[index].type == RMEC_UART_ASYNC_DATA;
+            rmec_starter_uart_rx_observation.gaps += events[index].type == RMEC_UART_ASYNC_GAP;
+        }
+        if (drained != RMEC_OK) {
+            break;
+        }
+    }
+}
+
+static void run(void *context)
+{
+    rmec_uart_async_t *port = context;
+    const rmec_uart_async_profile_t profile = {
+        .baud_rate = 115200U,
+        .directions = RMEC_UART_ASYNC_RX,
+        .data_bits = 8U,
+        .stop_bits = 1U,
+        .parity = RMEC_UART_PARITY_NONE,
+    };
+    const rmec_status_t initialized = rmec_uart_async_init(port, &profile);
+    rmec_starter_uart_rx_observation.init_status = initialized;
+    if (initialized == RMEC_OK) {
+        const rmec_status_t started = rmec_uart_async_start(port);
+        rmec_starter_uart_rx_observation.start_status = started;
+        if (started == RMEC_OK) {
+            observe(port);
+        }
+        const rmec_status_t stopped = rmec_uart_async_stop(port);
+        rmec_starter_uart_rx_observation.stop_status = stopped;
+        if (stopped == RMEC_OK) {
+            rmec_starter_uart_rx_observation.deinit_status = rmec_uart_async_deinit(port);
+        }
+    }
+    rmec_starter_uart_rx_observation.done = true;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(1000U));
+    }
+}
+
+static rmec_status_t create_task(void *context)
+{
+    (void)context;
+#if defined(STM32F407xx)
+    rmec_uart_async_t *port = &rmec_board_c_referee_uart;
+#else
+    rmec_uart_async_t *port = dmmc02_uart_async_referee();
+#endif
+    return xTaskCreateStatic(run, "UART RX", STACK_WORDS, port, 1U, task_stack, &task_storage) !=
+                   NULL
+               ? RMEC_OK
+               : RMEC_ERROR_INTERNAL;
+}
+
+const rmec_system_application_t rmec_application = {.create_task = create_task};

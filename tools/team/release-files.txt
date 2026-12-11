@@ -345,6 +345,7 @@ robots/starter/input_components.c
 robots/starter/i2c_lifecycle.c
 robots/starter/i2c_lifecycle_app.c
 robots/starter/topic_daemon.c
+robots/starter/uart_rx_lifecycle.c
 robots/starter/README.md
 robots/wheeled/assembly.c
 robots/wheeled/assembly.h
