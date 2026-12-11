@@ -42,6 +42,8 @@ L6 试次后恢复驻板 Robot Release `979a11dbfd4776182532ef697893c1106048e01f
 
 DM-MC02 首次回退 **FAIL**。`flash write_image` 报 `Error connecting DP: cannot read IDR` 和 `error waiting for target flash write algorithm`，退出时还报告 Flash 锁定操作失败。下一只读会话在 CMSIS-DAP `CMD_INFO` 无响应。现场将 Horco 按原端口重连后，两份独立完整 S0 读回逐字节一致，SHA-256 `ab65a633c6f79551d6b634f0b6d5dd246ec9212f77fe9f50fd2288411ee1dd70`。读回显示前 32 KiB 已匹配原镜像，其余为擦除态。仅补写 `0x08008000–0x0800a9ff`，无额外擦除。补写 Verify 通过，独立完整 S0 读回与原镜像 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a` 逐字节一致。复位后 16/16 样本核心故障为零，RTOS 从 16,200 推进到 18,162，Robot 从 5,389 推进到 6,043。**原镜像已恢复**。证据见该目录的 `restore.log`、`s0-reconnected-*.log`、`restore-tail.log` 与 `restored-runtime.log`。链路失效的物理根因仍 **UNKNOWN**。Issue #18 保持 CLOSED。
 
+同一 RC 的 DM-MC02 标准 Robot Debug 补测，HEX SHA-256 `05e5f3bb1ecbc918526faeff71e8c4c2fdc896ba4d49fc44e18de400b93c8c02`。S0 写前独立双读与可信原镜像匹配，候选及原镜像分别以 8 KiB 写入块执行，每次仅擦除 S0。两次均完成对应 HEX Verify 和独立全扇区逐字节对账。候选复位后 16/16 样本中 HAL 和 RTOS 各推进 1,961 tick，Robot 推进 655 周期，`arm=0`、CAN 软件模式 SILENT、输入失能、持续输出抑制，核心故障为零。静默运行子项 **PASS WITH CONDITIONS**。原镜像复位后同一采样脚本再取得 16/16，任务推进且核心无故障。原始记录见 `out/mc02-standard-robot-debug-20261211/`。本次分块成功，链路历史故障根因仍未判定。
+
 ### Board C 外置 L6 应用板载 BMI088 采样
 
 源码 `49d1246d45447f23bc50f6409b19fe3e60c00acb`，现场包 `RM-EC-external-bmi088-field-49d1246.zip` 的 `f407-rtos-release`，HEX SHA-256 `2bde0be0dfe399dceccba73e1b87af5b1711d263d1e025fcf9cd1b516bd859d0`。仅写 S0，写前双读、HEX Verify、独立整扇区对账及复位均完成。12 对非停机采样中，两对连续读取的整结构完全一致且通过新鲜度条件，序号从 224 到 353，样本龄均为 0 ms，启动尝试计数均为 1，测得加速度模长为 9.81–9.85 m/s²。其余十对因读取期间应用更新而未用于结构结论。全部采样的 CFSR/HFSR 为零。板载传感器数据确实到达外置应用，启动与持续采样子项 **PASS WITH CONDITIONS**。本次没有改变板姿态，安装轴、量测精度和故障注入恢复仍待验。S0 回退读回与原镜像逐字节一致，复位通过。原始记录和解码结果见 `out/board-c-external-bmi088-release-20261211/`。
