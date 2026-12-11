@@ -284,6 +284,12 @@ if(RMEC_RS485_BENCH)
         "${PROJECT_SOURCE_DIR}/middleware/rmec_rs485_rx.c"
         "${PROJECT_SOURCE_DIR}/tests/hardware/dmmc02_rs485_observe.c")
     include("${PROJECT_SOURCE_DIR}/components/rs485/firmware.cmake" OPTIONAL)
+elseif("rs485" IN_LIST RMEC_APPLICATION_COMPONENTS)
+    target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/components/rs485"
+        "${PROJECT_SOURCE_DIR}/bsp/dmmc02" "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_sources(${target} PRIVATE stm32h7_rs485.c
+        "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_rs485.c")
+    include("${PROJECT_SOURCE_DIR}/components/rs485/firmware.cmake")
 endif()
 include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")
 rmec_core_resolve_profile(${target} ${RMEC_TARGET})

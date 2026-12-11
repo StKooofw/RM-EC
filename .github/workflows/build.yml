@@ -351,6 +351,16 @@ jobs:
           foreach ($vector in $vectors) {
             if (@($symbols -cmatch "^[0-9a-f]+ T $vector$").Count -ne 1) { throw "Missing strong UART vector $vector" }
           }
+      - name: Build an external DM-MC02 application with P4 RS485
+        if: ${{ matrix.application == true && startsWith(matrix.preset, 'dmmc02-') }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-rs485-rx-lifecycle.c'
+          Copy-Item -LiteralPath robots/starter/rs485_rx_lifecycle.c -Destination $source
+          $build = 'out/build/external-rs485-rx'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=rs485'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Check Robot BMI088 composition
         if: ${{ matrix.robot_bmi088 == true }}
         shell: pwsh

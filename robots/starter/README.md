@@ -87,6 +87,15 @@ cmake --preset f407-rtos-debug -B out/build/f407-uart-rx-example `
 cmake --build out/build/f407-uart-rx-example
 ```
 
+DM-MC02 外置应用可选择 `rs485`，使用现有 P4/USART2 公共异步实例。 [`rs485_rx_lifecycle.c`](rs485_rx_lifecycle.c) 启动纯接收、观察本次配置的首个生命周期 GAP、停止并释放资源。Board C 的该配置会在 CMake 提示不支持。物理收发与方向切换按[双板验收流程](../../docs/development/dual-board-validation.md#mc02-rs485-与真实输入)测试。
+
+```powershell
+cmake --preset dmmc02-rtos-debug -B out/build/dmmc02-rs485-rx-example `
+  "-DRMEC_APPLICATION_SOURCE=robots/starter/rs485_rx_lifecycle.c" `
+  "-DRMEC_APPLICATION_COMPONENTS=rs485"
+cmake --build out/build/dmmc02-rs485-rx-example
+```
+
 选择 `bmi088` 时，应用可通过 `rmec_board_bmi088` 使用板载传感器。以 [`bmi088_app.c`](bmi088_app.c) 为装配入口，额外源选择 [`bmi088_example.c`](../../application/bmi088_example/bmi088_example.c)。同一采样任务复用现有 Board C SPI1 和 DM-MC02 SPI2 轮询绑定。该应用拥有采样任务和 SPI 实例，普通诊断与 DMA 台架有各自独立构建入口。观察 `rmec_bmi088_example_output.startup_attempts`、`.status` 和 `.sample.sequence`。样本年龄由 `.timestamp_ms - .sample.completed_ms` 以无符号 32 位计算。
 
 需要查看 Release 应用中的结构体时，用相同配置在独立构建目录追加 `"-DCMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG -g"`。先逐字节对照两个 HEX，再用带类型的 ELF 观察标准 Release 固件。
