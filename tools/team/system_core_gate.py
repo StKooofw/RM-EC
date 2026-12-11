@@ -749,6 +749,10 @@ def custom_application_dependencies(args, records):
     shared = [args.source / name for name in
               ("bsp", "platform", "components", "middleware", "reference", "out/deps", "robots/framework")]
     shared.append(args.arm_bin.parent)
+    # Compiler depfiles can report the physical path behind a prepared SDK junction.
+    sdk_includes = POLICY["runtime_includes"][args.board]
+    shared.extend(real(args.source / name) for name in sdk_includes
+                  if name.startswith(("reference/", "out/deps/")))
     private = set(args.application_sources)
     for record in records:
         source = real(record["file"])
