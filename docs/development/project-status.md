@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-11 双板 L6 实板验收状态
+
+本批 `develop` 基线为 PR #169 合并提交 `8b7031a4cb21639d35f0e630d540d2cc79562b25`，CI [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48780889748)。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，RC 为 `8335026138da018ef9d9cd88a3fb6f5accfe99e7`。双板 L6 周期示例 Debug/Release 的启动、周期发布及合成输入恢复硬件子项 **PASS WITH CONDITIONS**。双板标准 Robot Debug/Release 的静默启动已验证。Board C 早先误写 S2、DM-MC02 首次回退时调试链路中断均已按完整读回证据恢复原镜像。Board C 外置 L6 BMI088 Release 已收到板载传感器新鲜样本。真实 UART/CAN/RS485、实际负载下安全行为和独立人员换手仍待验。 [集中验收](HARDWARE_ACCEPTANCE.md#2026-12-11-双板-l6-周期应用运行及恢复)
+
 ## 2026-12-11 当前交付基线
 
 远端 `develop` 已推进到 `ec539c9c96725b172ddd4e7c2cee2cbce124db7a`，合并 PR #163 后的 develop Actions `48752564924` 为 41/41。PR #163 修复外置应用 Horco 附加配置中的固定 OpenOCD 日志路径，未改变固件。当前发布分支 `release/rmec-rc-8335026` 仍为固件候选 `8335026138da018ef9d9cd88a3fb6f5accfe99e7`，`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。精确源码包 `H:\rm27\worktrees\RM-EC\out\rebuild-source-0301ab3\RM-EC-develop-0301ab3.zip` 绑定前一交付基线 `0301ab3`，ZIP SHA-256 为 `BD54FD181DC6888CA06DD7B8199154497C57C0FA810CC2CDCC1D451E6CC70350`。当前固件仍沿用 RC `8335026` 的 Host 185/185、ARM 和 HEX 证据，`ec539c9` 的本地源码包需在下一次 H 盘归档中重新生成。实板 UART/CAN/RS485、完整 Robot Release 运行态、开发者换手和正式发布仍待验。
