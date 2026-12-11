@@ -8,14 +8,14 @@
 
 ## 2026-12-11 Horco 双板身份只读核验
 
-本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM5）和 `0340448332`（COM11）。
+本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。
 
 | Horco PnP 后缀 | 串口 | 目标身份 | DPIDR | 核心 | 结论 |
 | --- | --- | --- | --- | --- | --- |
-| `8147221232` | COM5 | Board C / STM32F407 | `0x2BA01477` | Cortex-M4 r0p1 | IDENTITY CONFIRMED |
-| `0340448332` | COM11 | DM-MC02 / STM32H723 | `0x6BA02477` | Cortex-M7 r1p2 | IDENTITY CONFIRMED |
+| `8147221232` | COM11 | Board C / STM32F407 | `0x2BA01477` | Cortex-M4 r0p1 | IDENTITY CONFIRMED |
+| `0340448332` | COM5 | DM-MC02 / STM32H723 | `0x6BA02477` | Cortex-M7 r1p2 | IDENTITY CONFIRMED |
 
-反向 target 组合用于判别错误配置，均按预期失败或读不到对应身份寄存器。原始 OpenOCD 日志和报告在 H 盘 `out/device-identity-20261211/`，报告 SHA-256 为 `D249D5902485EB448647997FF1F3C4F5863C79151590F2B8063CE35520958BCB`。本轮结论限定为目标身份和调试链路可达，供电、执行器隔离、Flash 内容与功能运行仍需按具体现场试次记录。
+反向 target 组合用于判别错误配置，均按预期失败或读不到对应身份寄存器。原始 OpenOCD 日志和报告在 H 盘 `out/device-identity-20261211/`，修正后的报告 SHA-256 为 `35B240E5B5870F287D40AB0187D61726D17DEF85B6D2A308220016E063C2E5F4`。本轮结论限定为目标身份和调试链路可达，供电、执行器隔离、Flash 内容与功能运行仍需按具体现场试次记录。
 
 ## 2026-12-10 MC02 Topic/Daemon Debug/Release 实板试次
 
