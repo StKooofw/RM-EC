@@ -143,12 +143,13 @@ static void receive(void *context)
 static void publish(void *context)
 {
     (void)context;
+    TickType_t release = xTaskGetTickCount();
     for (;;) {
         begin_work(PUBLISHER);
         uint32_t sample = xTaskGetTickCount();
         rmec_topic_publish_wake(&topic, &sample, sample, &subscriber, 1U);
         finish_work(PUBLISHER);
-        vTaskDelay(pdMS_TO_TICKS(PAUSE_MS));
+        (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(PAUSE_MS));
     }
 }
 

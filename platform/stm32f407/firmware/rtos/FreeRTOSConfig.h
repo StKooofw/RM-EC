@@ -20,6 +20,7 @@ _Noreturn void board_c_rtos_fail(unsigned int reason);
 #define configKERNEL_PROVIDED_STATIC_MEMORY 0
 #define configCHECK_FOR_STACK_OVERFLOW 2
 #define INCLUDE_vTaskDelay 1
+#define INCLUDE_xTaskDelayUntil 1
 #define INCLUDE_xTaskGetSchedulerState 1
 #define INCLUDE_uxTaskGetStackHighWaterMark 1
 #define INCLUDE_xTaskGetIdleTaskHandle 1

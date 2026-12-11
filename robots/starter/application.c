@@ -18,6 +18,7 @@ static void run(void *context)
     uint32_t latest_tick;
     rmec_topic_t ticks = { .storage = &latest_tick, .size = sizeof latest_tick };
     rmec_subscription_t cursor = {0};
+    TickType_t release = xTaskGetTickCount();
 
     for (;;) {
         const uint32_t tick = xTaskGetTickCount();
@@ -26,7 +27,7 @@ static void run(void *context)
         if (rmec_topic_read(&ticks, &cursor, &observed, tick, 0U) == RMEC_TOPIC_NEW) {
             rmec_starter_observed_tick = observed;
         }
-        vTaskDelay(pdMS_TO_TICKS(STARTER_PERIOD_MS));
+        (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(STARTER_PERIOD_MS));
     }
 }
 

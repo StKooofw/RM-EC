@@ -2,6 +2,8 @@
 
 模板通过 System Core 的 `rmec_system_application_t` 注册一个静态 FreeRTOS 任务。任务每隔 100 ms 将实际调度 tick 发布到公共 Topic，读取新消息并更新 `rmec_starter_observed_tick`。同一任务拥有 Topic 和订阅游标。要加入第二个任务，请使用 `rmec_topic_rtos.h` 的同步接口。
 
+两个模板的周期发布任务均用 `xTaskPeriodicDelay()` 等待下一次计划唤醒。周期从任务开始时的 tick 计算，处理或抢占跨过一个以上唤醒点时直接等待下一个唤醒点。消息时间戳仍取实际发布时刻。
+
 ## 构建与观察
 
 从仓库根目录执行。先按[工程入口](../../README.md)准备对应板卡 SDK 和 FreeRTOS。使用不同构建目录保存参考应用和新应用的产物。
