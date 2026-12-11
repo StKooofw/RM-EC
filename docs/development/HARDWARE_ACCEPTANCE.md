@@ -48,6 +48,17 @@ DM-MC02 首次回退 **FAIL**。`flash write_image` 报 `Error connecting DP: ca
 
 源码 `49d1246d45447f23bc50f6409b19fe3e60c00acb`，现场包 `RM-EC-external-bmi088-field-49d1246.zip` 的 `f407-rtos-release`，HEX SHA-256 `2bde0be0dfe399dceccba73e1b87af5b1711d263d1e025fcf9cd1b516bd859d0`。仅写 S0，写前双读、HEX Verify、独立整扇区对账及复位均完成。12 对非停机采样中，两对连续读取的整结构完全一致且通过新鲜度条件，序号从 224 到 353，样本龄均为 0 ms，启动尝试计数均为 1，测得加速度模长为 9.81–9.85 m/s²。其余十对因读取期间应用更新而未用于结构结论。全部采样的 CFSR/HFSR 为零。板载传感器数据确实到达外置应用，启动与持续采样子项 **PASS WITH CONDITIONS**。本次没有改变板姿态，安装轴、量测精度和故障注入恢复仍待验。S0 回退读回与原镜像逐字节一致，复位通过。原始记录和解码结果见 `out/board-c-external-bmi088-release-20261211/`。
 
+## 2026-12-11 双板外置 L6 I2C 启停
+
+使用 `RM-EC-application-i2c-multisource-field-03260e5.zip` 的两份 Release 候选，源码 `03260e5167d87a138ed944be55f7c4a598d9cd4e`。两板均由 Horco FW 2.1.0、HID、250 kHz 操作，供电沿用本批现场报告的稳定 3.29 V，未另记测点。两板 S0 写前独立双读与可信归档一致，写入后 HEX Verify、独立整扇区逐字节对账和复位均通过。MC02 本次使用 `cmsis-dap quirk enable` 和 4 KiB 写入块。
+
+| 板卡及绑定 | HEX SHA-256 | 非停机采样 | 结论 |
+| --- | --- | --- | --- |
+| Board C I2C3 | `1f0695088c31358ddeaa5fe4fe6bed1ae91aab54ce9d72cf45a0e32f2dad928b` | 5/5 `DONE=1 INIT=0 DEINIT=0`，RTOS tick 1335→1820，CFSR/HFSR 全零 | 启停 PASS WITH CONDITIONS |
+| DM-MC02 I2C1 | `db87b3a81a0e0207cf2a7dcf1f3ec69a3c2d0404b91cb9c772a497caf646d8e3` | 5/5 `DONE=1 INIT=0 DEINIT=0`，RTOS tick 1376→1855，CFSR/HFSR 全零 | 启停 PASS WITH CONDITIONS |
+
+外置应用通过公共 API 完成实际 I2C 资源初始化和释放。本试次未发起总线事务，线侧传输及异常恢复另行验收。两板原镜像均已恢复，独立 S0 读回与写前逐字节一致并通过复位。MC02 回退后另取得 16/16 组静默运行样本。原始日志、候选、扇区镜像和 `FIELD-RESULT.json` 位于 H 盘 `out/board-c-i2c-lifecycle-release-20261211/` 和 `out/mc02-i2c-lifecycle-release-20261211/`。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。

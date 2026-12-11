@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-11 双板外置 L6 I2C 启停实测
+
+`03260e5167d87a138ed944be55f7c4a598d9cd4e` 的 Board C I2C3 Release 和 DM-MC02 I2C1 Release 各取得 5/5 组正常的初始化、释放及 RTOS 运行观察。两板原镜像均经完整扇区读回验证后恢复运行。线侧传输和故障恢复待验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-11-双板外置-l6-i2c-启停)
+
 ## 2026-12-11 双板 L6 现场执行
 
 PR #168 `dbe1fa55fee039b64d1ae4de7d69701000630c53` 的双板 Debug/Release 均完成板端启动、周期发布、11 轮合成输入超时与显式恢复。RC `8335026` 的双板标准 Robot Debug/Release 静默启动已采证。Board C 首次同名镜像误写 S2、DM-MC02 首次回退时 Horco 失联均已保留为失败试次，两板原镜像已完整读回验证并恢复运行。Board C 外置 L6 应用 `49d1246` Release 另取得实际 BMI088 采样推进和新鲜度证据，并恢复原镜像。各试次的镜像哈希、限制与原始路径见[集中验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-11-双板-l6-周期应用运行及恢复)。
