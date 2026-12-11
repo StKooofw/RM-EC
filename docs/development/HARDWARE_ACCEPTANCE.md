@@ -6,6 +6,42 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-11 双板 L6 周期应用运行及恢复
+
+候选来自 PR #168 的源码 `dbe1fa55fee039b64d1ae4de7d69701000630c53`，使用现场包 `RM-EC-L6-periodic-dbe1fa5.zip`。Board C 使用 Horco `8147221232`（COM11），DM-MC02 使用 `0340448332`（COM5）。两板均使用 Horco FW `2.1.0`、xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`、HID、SWD `250 kHz`。现场报告两板供电稳定在 3.29 V，测点未记录。Board C 执行器已确认物理断开，本批没有外部协议对端。
+
+| 板卡与配置 | 涉写扇区 | HEX SHA-256 | 稳定样本 | 结果 |
+| --- | --- | --- | ---: | --- |
+| Board C Debug | S0–S1 | `8a893eda762fecc5b4ac65eeb4a8608fb4fab6d453d50e222cb63d01a9d14d35` | 61/64 | PASS WITH CONDITIONS |
+| Board C Release | S0 | `994c354d3e2ba3f91a6241e35a34e160a24ca72ef6ad7bdcd3f38e02ad491065` | 62/64 | PASS WITH CONDITIONS |
+| DM-MC02 Debug | S0 | `d761cd72897ca1ef5772e7ebec79eff05f40f456cb122f9ca13a7bd9b0279595` | 61/64 | PASS WITH CONDITIONS |
+| DM-MC02 Release | S0 | `904dfaa8c97a10d603120977c1d62e6f1e55d8f5a1bce54eada3cd51386a7e34` | 63/64 | PASS WITH CONDITIONS |
+
+四项均完成写前独立双读、Verify、独立整扇区读回、复位运行、采样及恢复。每项观测到 11 轮合成输入超时失能、新消息及显式重新使能，采到的 12 个相邻发布时间间隔均为 500 tick。实际负载下的错期、物理执行器输出、真实通信对端和独立队员换手仍 **NOT TESTED**。原始日志、ELF/MAP/HEX 摘要、写前写后及恢复读回位于 H 盘工作树 `out/board-c-l6-{debug,release}-live-20261211/` 与 `out/mc02-l6-{debug,release}-live-20261211/`，各有 `candidate.json` 和 `FIELD-RESULT.json`。
+
+### Board C 写入范围事件与纠正试次
+
+首次试次 **FAIL，已恢复**。将 UART 现场版 `f407-robot-debug`（HEX `8fe5dace08515f19d1ed465884e8e94737902e7782f2b45d3bd837d70e2dd828`，S0–S1）的预检用于同名标准版（HEX `bd326316fabc64e7c7621115431dde1a6d81178e7ee322636d140041f71505ff`），造成标准版写入 S2。该会话已执行写入、Verify 和复位，整扇区对账发现超范围写入。S0/S1 以当次双读恢复，S2 以 2026-12-08 两份一致的完整读回恢复，并核对 2026-12-04 恢复副本。现场确认期间无额外 S2 写入、执行器已断开。恢复后独立读回的 49,152 B 与锁定恢复件逐字节一致，复位后核心故障为零。S2 恢复 SHA-256 `88f65d5041bb7e8bbadf3b86a8e9bc6fc148be24e792780498cfabf673f03c50`。原始证据见 `out/board-c-live-20261211-write/` 的恢复日志和扇区文件。其 `live-evidence.json` 是恢复前快照。
+
+重新从标准固件包提取确切成员，核对板卡、HEX SHA-256 和全部涉写 S0–S2 后，另行完成 RC `8335026138da018ef9d9cd88a3fb6f5accfe99e7` 标准 Robot Debug 的双读、写入、Verify、整扇区对账、运行及回退。16/16 非停机样本中 CAN1 `SILM=1`、`LBKM=0`，`arm=0`、输入失能、四轮目标为零，核心故障为零。HAL 与 RTOS 各推进 2,055 tick，Robot 推进 687 周期。静默启动与软件输出抑制 **PASS WITH CONDITIONS**。首次 BTR 地址错误的日志已保留，结论采用正确地址 `0x4000641c` 的 `runtime-corrected.log`。证据见 `out/board-c-standard-robot-debug-20261211/`。后续写入前以实际文件 SHA-256、板卡和全部涉写扇区锁定候选，独立读回匹配后再复位运行。
+
+### DM-MC02 驻板 Robot Release 恢复后运行
+
+L6 试次后恢复驻板 Robot Release `979a11dbfd4776182532ef697893c1106048e01f`。S0 独立整扇区读回逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。Debug 试次恢复后的 40 组非停机观察中 RTOS 从 454 推进至 4,948，Robot 从 153 推进至 1,650，首尾核心故障为零。证据见 `out/mc02-l6-debug-live-20261211/restored-robot-runtime.log` 和 `out/mc02-l6-release-live-20261211/` 的恢复读回与复位日志。CMSIS-DAP/HID 历史重复响应的物理来源仍 **UNKNOWN**。
+
+### 双板标准 RC Robot Release 静默运行
+
+使用标准固件包源码 `8335026138da018ef9d9cd88a3fb6f5accfe99e7`，沿用本批 Horco 和供电条件。每板均在写入前核对包成员的 ELF、MAP、HEX 摘要和全部涉写范围。每个涉写扇区在两个独立会话中读取并与已有恢复件对账。HEX Verify 和另一个只读会话的独立整扇区对账完成后才复位。运行样本通过无工作区的 MEM-AP 采集。
+
+| 板卡 | HEX SHA-256 | 涉写 | 运行结果 |
+| --- | --- | --- | --- |
+| Board C | `92a05381fd9a5e1a4cc406144804228fe5bed50fb26bde3c935fb2129b1e83c9` | S0–S2 | 16/16 样本。HAL 和 RTOS 各推进 2,055 tick，Robot 推进 687 周期。CAN1 静默，`arm=0`、无有效输入、输出抑制、四轮目标零，核心故障零。 |
+| DM-MC02 | `447797553eab2d23de0d8243830bb14bf2a6d5584c5f3ddd84ee8a4b428883fa` | S0 | 16/16 样本。HAL 和 RTOS 各推进 1,959 tick，Robot 推进 653 周期。软件 CAN 模式为 SILENT，`arm=0`、输入失能、输出抑制，核心故障零。 |
+
+两板候选的 Flash Verify 与静默运行子项 **PASS WITH CONDITIONS**，适用条件为无真实输入和外部对端。Board C 回退后 S0–S2 共 49,152 B 与原镜像逐字节一致，复位后核心故障为零。MC02 的回退状态按其独立恢复记录判定。原始证据位于 `out/board-c-standard-robot-release-20261211/` 与 `out/mc02-standard-robot-release-20261211/`。
+
+DM-MC02 写回驻板镜像时在 `flash write_image` 阶段报 `Error connecting DP: cannot read IDR` 与 `error waiting for target flash write algorithm`。退出时另报告 Flash 锁定操作失败。随后新的只读会话在 CMSIS-DAP `CMD_INFO` 无响应。首次回退会话 **FAIL**，当前 S0 内容、Flash 锁定状态和 CPU 运行状态 **UNKNOWN**。候选烧录、整扇区匹配和静默样本均在该故障前取得。恢复件 `restore.hex` 仍保留，其离线展开的完整 S0 与两份写前读回一致。按物理重连后的只读结果确定下一步恢复范围。证据见 `restore.log` 与 `s0-after-failed-restore.log`。Issue #18 保持 CLOSED。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。

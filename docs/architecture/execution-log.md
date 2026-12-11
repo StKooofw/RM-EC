@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-11 双板 L6 现场执行
+
+PR #168 `dbe1fa55fee039b64d1ae4de7d69701000630c53` 的双板 Debug/Release 均完成板端启动、周期发布、11 轮合成输入超时与显式恢复，并完成镜像恢复。RC `8335026` 的 Board C 标准 Robot Debug/Release 和 DM-MC02 标准 Robot Release 静默启动已采证。Board C 首次同名镜像误写 S2 的试次判定 FAIL，S0–S2 已按证据恢复并完整读回。DM-MC02 标准 Robot Release 试次的回退会话发生链路故障，后续只读在 `CMD_INFO` 失败。各试次的镜像哈希、限制与原始路径见[集中验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-11-双板-l6-周期应用运行及恢复)。
+
 ## 2026-12-11 Robot 活动 deadline 故障摘要
 
 Host 集成测试表明 Robot deadline fault 在 1000 ms 限频窗口中重复发生时，首次故障行已输出，slot 继续累计 `first_ms`、`last_ms` 和 `count`；但恢复分支只输出 `recover` 事件，最终次数和末次故障时刻没有进入诊断 UART 记录。`record_recovery()` 现于多次故障 episode 恢复时先输出最终六字段汇总，再输出恢复事件。首次只发生一次的记录保持原有输出顺序和数量。集成回归验证了恢复行内容、时间戳、计数以及 summary-before-recover 顺序。

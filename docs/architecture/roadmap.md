@@ -1,6 +1,6 @@
 # RM-EC 实施路线
 
-状态更新 · 2026-12-11。远端 `develop` 已推进到 `0301ab3f6d2dc4b4cf3e392dd6018efaafc526a6`，合并 PR #161 后的 Actions 运行 `48748615262`。精确源码包已生成并完成 Git 提交绑定校验，ZIP SHA-256 为 `BD54FD181DC6888CA06DD7B8199154497C57C0FA810CC2CDCC1D451E6CC70350`。当前 shell 缺少本地 MSVC 编译器，空目录 Host 复建待具备工具链的环境执行。固件候选仍绑定 RC `8335026138da018ef9d9cd88a3fb6f5accfe99e7`。Board C 身份与 S0/S1 只读预检完成，写入和运行态仍待现场条件。UART/CAN/RS485 真实对端、完整 Robot Release 运行态、独立开发者换手和正式发布仍未完成。
+状态更新 · 2026-12-11。现场批次的 `develop` 基线为 `8b7031a4cb21639d35f0e630d540d2cc79562b25`，合并 PR #169 后 Actions `48780889748` 为 41/41。双板 L6 周期应用 Debug/Release 已通过启动、周期发布和合成输入恢复子项。RC `8335026138da018ef9d9cd88a3fb6f5accfe99e7` 的双板标准 Robot Release 已采得静默启动和任务推进证据。真实 UART/CAN/RS485 对端、实际负载下的安全闭环、独立开发者换手和正式发布仍未完成。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-11-双板-l6-周期应用运行及恢复)
 
 | 顺序 | 输入与交付 | 验收条件 |
 |---|---|---|
