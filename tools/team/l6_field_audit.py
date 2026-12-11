@@ -100,8 +100,11 @@ def reconcile(rows):
             raise ValueError(f'invalid RUNNING or unexpected state at sample {index}')
         if stopped is not None:
             if timeouts == stopped[3]:
-                if not all(progress(stopped[field], row[field]) for field in (1, 2, 4, 6)):
-                    raise ValueError(f'fresh input or recovery action not observed at sample {index}')
+                if not all(progress(stopped[field], row[field]) for field in (1, 2, 4)):
+                    raise ValueError(f'fresh input or recovery not observed at sample {index}')
+                # The starter reasserts inhibit on recovery, then explicitly enables on start.
+                if ((actions - stopped[6]) & MASK) != 2:
+                    raise ValueError(f'expected two recovery/start safety actions at sample {index}')
                 cycles += 1
             stopped = None
         running = row

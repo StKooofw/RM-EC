@@ -73,6 +73,22 @@ class FieldAuditTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'fresh input'):
             reconcile(captures(log(rows), PROFILE))
 
+    def test_recovery_requires_inhibit_and_explicit_start_actions(self):
+        for difference in (-1, 1):
+            rows = [(*row[:6], row[6] + difference, *row[7:]) if index >= 2 else row
+                    for index, row in enumerate(fixture())]
+            with self.subTest(difference=difference), self.assertRaisesRegex(
+                ValueError, 'expected two recovery/start safety actions at sample 3'
+            ):
+                reconcile(captures(log(rows), PROFILE))
+
+    def test_ready_snapshot_can_split_recovery_and_start_actions(self):
+        rows = fixture()
+        started = rows[2]
+        ready = (*started[:5], 2, started[6] - 1, 0, 0x0101, 0)
+        rows = rows[:2] + [ready] + rows[2:-1]
+        self.assertEqual(reconcile(captures(log(rows), PROFILE))['observed_recoveries'], 3)
+
     def test_stop_requires_output_zero_and_inhibit(self):
         rows = fixture()
         rows[1] = (*rows[1][:-1], 1)
