@@ -104,13 +104,17 @@ target_link_options(${board_c_target} PRIVATE ${f407_cpu_flags} -nostartfiles
     -Wl,--cref
     # Keep the I2C API and binding in the ELF for inspection while boot leaves I2C disabled.
     -Wl,--undefined=board_c_i2c3,--undefined=rmec_i2c_init,--undefined=rmec_i2c_deinit,--undefined=rmec_i2c_transfer)
-if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_CAPTURE OR RMEC_M3508_ONCE)
+if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_CAPTURE OR RMEC_M3508_ONCE OR
+   "can" IN_LIST RMEC_APPLICATION_COMPONENTS)
     if(NOT RMEC_BOARD_C_RTOS)
         message(FATAL_ERROR "The CAN application requires Board C FreeRTOS")
     endif()
     set(can_hal "${PROJECT_SOURCE_DIR}/reference/board_c/14.CAN/Drivers/STM32F4xx_HAL_Driver")
     target_include_directories(${board_c_target} SYSTEM PRIVATE "${can_hal}/Inc")
-    target_compile_definitions(${board_c_target} PRIVATE HAL_CAN_MODULE_ENABLED RMEC_CAN_BENCH_BOARD_C)
+    target_compile_definitions(${board_c_target} PRIVATE HAL_CAN_MODULE_ENABLED)
+    if(NOT RMEC_CUSTOM_APPLICATION)
+        target_compile_definitions(${board_c_target} PRIVATE RMEC_CAN_BENCH_BOARD_C)
+    endif()
     target_sources(${board_c_target} PRIVATE stm32f407_can.c "${board_c_bsp}/board_c_can.c"
         "${board_c_hal}/Src/stm32f4xx_hal_gpio.c" "${can_hal}/Src/stm32f4xx_hal_can.c")
     include("${PROJECT_SOURCE_DIR}/components/can/firmware.cmake" OPTIONAL)
@@ -189,7 +193,7 @@ if(RMEC_CAN_BENCH OR RMEC_WHEELED_ROBOT OR RMEC_CAN_INTERNAL_TEST OR RMEC_CAN_CA
     elseif(RMEC_WHEELED_ROBOT)
         set(robot_target ${board_c_target})
         include("${PROJECT_SOURCE_DIR}/robots/wheeled/firmware.cmake")
-    else()
+    elseif(RMEC_CAN_BENCH)
         set(bench_target ${board_c_target})
         include("${PROJECT_SOURCE_DIR}/application/can_bench/firmware.cmake")
     endif()

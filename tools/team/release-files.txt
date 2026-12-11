@@ -340,6 +340,7 @@ robots/framework/rmec_application_runtime.c
 robots/framework/rmec_application_runtime.h
 robots/starter/application.c
 robots/starter/bmi088_app.c
+robots/starter/can_lifecycle.c
 robots/starter/input_components.c
 robots/starter/i2c_lifecycle.c
 robots/starter/i2c_lifecycle_app.c
