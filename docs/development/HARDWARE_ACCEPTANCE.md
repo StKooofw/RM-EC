@@ -17,6 +17,17 @@
 
 反向 target 组合用于判别错误配置，均按预期失败或读不到对应身份寄存器。原始 OpenOCD 日志和报告在 H 盘 `out/device-identity-20261211/`，修正后的报告 SHA-256 为 `35B240E5B5870F287D40AB0187D61726D17DEF85B6D2A308220016E063C2E5F4`。本轮结论限定为目标身份和调试链路可达，供电、执行器隔离、Flash 内容与功能运行仍需按具体现场试次记录。
 
+## 2026-12-11 Board C 只读扇区预检
+
+Board C 由 Horco PnP 后缀 `8147221232`、COM11 和 DPIDR `0x2BA01477` 确认。使用 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`、250 kHz、`read-sector.cfg` 只读读取 Sector 0 和 Sector 1，各执行两次独立进程。Flash 身份为 STM32F407、1024 KiB，保护寄存器符合预期，CFSR/HFSR 为零。四次读取退出码均为 0。
+
+| 扇区 | 起始地址 | 长度 | Read A SHA-256 | Read B SHA-256 | 逐字节 |
+| --- | --- | ---: | --- | --- | --- |
+| S0 | `0x08000000` | 16,384 | `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239` | `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239` | MATCH |
+| S1 | `0x08004000` | 16,384 | `e982c7a52921af9e87bc7676e43b4c6cc9869ffe787fa35c8c325390ec2aa4fb` | `e982c7a52921af9e87bc7676e43b4c6cc9869ffe787fa35c8c325390ec2aa4fb` | MATCH |
+
+本次预检针对 RC `8335026138da018ef9d9cd88a3fb6f5accfe99e7` 的 `f407-robot-debug` HEX，SHA-256 `8fe5dace08515f19d1ed465884e8e94737902e7782f2b45d3bd837d70e2dd828`。离线生成的候选整扇区 SHA-256 为 S0 `eaa76a0827f2bd0c9f83d0436b7e22d9fbf871863579038dd85d99b81d284381`、S1 `a51bc48130efe0b5b2a54bdfad5efee28976b63595dd661e925ed784641d36e2`。恢复件沿用本次可信读回，写入、Verify、写后读回和运行态仍 **NOT TESTED**。原始日志、读回和 `images.json` 位于 H 盘 `out/board-c-readonly-20261211/`。
+
 ## 2026-12-10 MC02 Topic/Daemon Debug/Release 实板试次
 
 本次源码基线为远端 `develop` `979a11dbfd4776182532ef697893c1106048e01f`。现场工作树分支 `codex/record-can-instance-979a` 的未提交差异仅为文档。软件候选为 `dmmc02-topic-debug` 和 `dmmc02-topic-release`，ARM GNU `13.3.1`。现行远端 `develop` Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) 与候选源码 SHA 一致。
