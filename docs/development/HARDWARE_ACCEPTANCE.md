@@ -6,6 +6,17 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-11 Horco 双板身份只读核验
+
+本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM5）和 `0340448332`（COM11）。
+
+| Horco PnP 后缀 | 串口 | 目标身份 | DPIDR | 核心 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| `8147221232` | COM5 | Board C / STM32F407 | `0x2BA01477` | Cortex-M4 r0p1 | IDENTITY CONFIRMED |
+| `0340448332` | COM11 | DM-MC02 / STM32H723 | `0x6BA02477` | Cortex-M7 r1p2 | IDENTITY CONFIRMED |
+
+反向 target 组合用于判别错误配置，均按预期失败或读不到对应身份寄存器。原始 OpenOCD 日志和报告在 H 盘 `out/device-identity-20261211/`，报告 SHA-256 为 `D249D5902485EB448647997FF1F3C4F5863C79151590F2B8063CE35520958BCB`。本轮结论限定为目标身份和调试链路可达，供电、执行器隔离、Flash 内容与功能运行仍需按具体现场试次记录。
+
 ## 2026-12-10 MC02 Topic/Daemon Debug/Release 实板试次
 
 本次源码基线为远端 `develop` `979a11dbfd4776182532ef697893c1106048e01f`。现场工作树分支 `codex/record-can-instance-979a` 的未提交差异仅为文档。软件候选为 `dmmc02-topic-debug` 和 `dmmc02-topic-release`，ARM GNU `13.3.1`。现行远端 `develop` Actions [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48410733832) 与候选源码 SHA 一致。
