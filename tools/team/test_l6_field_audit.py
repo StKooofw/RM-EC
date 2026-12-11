@@ -90,6 +90,31 @@ class FieldAuditTest(unittest.TestCase):
         rows[3] = None
         self.assertEqual(reconcile(rows)['observed_recoveries'], 1)
 
+    def test_recoveries_cannot_be_combined_across_a_counter_reset(self):
+        rows = fixture()[:5]
+        rows += [rows[-1], run(1, 1, 0, 0, 2), stop(1, 1, 1, 0, 3), run(501, 2, 1, 1, 5)]
+        rows += [rows[-1]] * (64 - len(rows))
+        text = log(rows).replace(line(6, rows[5]), line(6, rows[5], rows[6]))
+        with self.assertRaisesRegex(ValueError, 'sample counter regressed at sample 7'):
+            reconcile(captures(text, PROFILE))
+
+    def test_counter_regression_after_three_cycles_is_rejected(self):
+        for field, name in ((2, 'sample'), (3, 'timeout'), (4, 'recovery'), (6, 'safety action')):
+            rows = fixture()
+            last = list(rows[-1])
+            last[field] -= 1
+            rows[-1] = tuple(last)
+            with self.subTest(counter=name), self.assertRaisesRegex(
+                ValueError, f'{name} counter regressed at sample 64'
+            ):
+                reconcile(captures(log(rows), PROFILE))
+
+    def test_forward_counter_wrap_remains_valid(self):
+        fields = (2, 3, 4, 6)
+        rows = [tuple((word - 2) & 0xFFFFFFFF if index in fields else word
+                      for index, word in enumerate(row)) for row in fixture()]
+        self.assertEqual(reconcile(captures(log(rows), PROFILE))['observed_recoveries'], 3)
+
 
 if __name__ == '__main__':
     unittest.main()
