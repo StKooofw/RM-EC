@@ -14,6 +14,7 @@ PROFILES = [f'{board}-rtos-{mode}' for board in TARGETS for mode in ('debug', 'r
 SAMPLE = re.compile(r'FIELD_SAMPLE (\d+) (STABLE|CHANGED) CFSR=([0-9a-f]{8}) '
                     r'HFSR=([0-9a-f]{8}) FIRST=\{([^{}]+)\} SECOND=\{([^{}]+)\}', re.I)
 MASK = 0xFFFFFFFF
+COUNTERS = ((2, 'sample'), (3, 'timeout'), (4, 'recovery'), (6, 'safety action'))
 
 
 def words(text):
@@ -63,10 +64,16 @@ def progress(before, after):
 
 def reconcile(rows):
     running = stopped = None
+    previous = None
     cycles = 0
     for index, row in enumerate(rows, start=1):
         if row is None:
             continue
+        if previous is not None:
+            for field, name in COUNTERS:
+                if ((row[field] - previous[field]) & MASK) >= (1 << 31):
+                    raise ValueError(f'{name} counter regressed at sample {index}')
+        previous = row
         link, stamp, samples, timeouts, _, state_reason, actions, _, flags, applied = row
         state, reason = state_reason & 0xff, (state_reason >> 8) & 0xff
         if state == 2:
