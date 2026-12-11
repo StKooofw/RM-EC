@@ -40,7 +40,11 @@ L6 试次后恢复驻板 Robot Release `979a11dbfd4776182532ef697893c1106048e01f
 
 两板候选的 Flash Verify 与静默运行子项 **PASS WITH CONDITIONS**，适用条件为无真实输入和外部对端。Board C 回退后 S0–S2 共 49,152 B 与原镜像逐字节一致，复位后核心故障为零。MC02 的回退状态按其独立恢复记录判定。原始证据位于 `out/board-c-standard-robot-release-20261211/` 与 `out/mc02-standard-robot-release-20261211/`。
 
-DM-MC02 写回驻板镜像时在 `flash write_image` 阶段报 `Error connecting DP: cannot read IDR` 与 `error waiting for target flash write algorithm`。退出时另报告 Flash 锁定操作失败。随后新的只读会话在 CMSIS-DAP `CMD_INFO` 无响应。首次回退会话 **FAIL**，当前 S0 内容、Flash 锁定状态和 CPU 运行状态 **UNKNOWN**。候选烧录、整扇区匹配和静默样本均在该故障前取得。恢复件 `restore.hex` 仍保留，其离线展开的完整 S0 与两份写前读回一致。按物理重连后的只读结果确定下一步恢复范围。证据见 `restore.log` 与 `s0-after-failed-restore.log`。Issue #18 保持 CLOSED。
+DM-MC02 首次回退 **FAIL**。`flash write_image` 报 `Error connecting DP: cannot read IDR` 和 `error waiting for target flash write algorithm`，退出时还报告 Flash 锁定操作失败。下一只读会话在 CMSIS-DAP `CMD_INFO` 无响应。现场将 Horco 按原端口重连后，两份独立完整 S0 读回逐字节一致，SHA-256 `ab65a633c6f79551d6b634f0b6d5dd246ec9212f77fe9f50fd2288411ee1dd70`。读回显示前 32 KiB 已匹配原镜像，其余为擦除态。仅补写 `0x08008000–0x0800a9ff`，无额外擦除。补写 Verify 通过，独立完整 S0 读回与原镜像 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a` 逐字节一致。复位后 16/16 样本核心故障为零，RTOS 从 16,200 推进到 18,162，Robot 从 5,389 推进到 6,043。**原镜像已恢复**。证据见该目录的 `restore.log`、`s0-reconnected-*.log`、`restore-tail.log` 与 `restored-runtime.log`。链路失效的物理根因仍 **UNKNOWN**。Issue #18 保持 CLOSED。
+
+### Board C 外置 L6 应用板载 BMI088 采样
+
+源码 `49d1246d45447f23bc50f6409b19fe3e60c00acb`，现场包 `RM-EC-external-bmi088-field-49d1246.zip` 的 `f407-rtos-release`，HEX SHA-256 `2bde0be0dfe399dceccba73e1b87af5b1711d263d1e025fcf9cd1b516bd859d0`。仅写 S0，写前双读、HEX Verify、独立整扇区对账及复位均完成。12 对非停机采样中，两对连续读取的整结构完全一致且通过新鲜度条件，序号从 224 到 353，样本龄均为 0 ms，启动尝试计数均为 1，测得加速度模长为 9.81–9.85 m/s²。其余十对因读取期间应用更新而未用于结构结论。全部采样的 CFSR/HFSR 为零。板载传感器数据确实到达外置应用，启动与持续采样子项 **PASS WITH CONDITIONS**。本次没有改变板姿态，安装轴、量测精度和故障注入恢复仍待验。S0 回退读回与原镜像逐字节一致，复位通过。原始记录和解码结果见 `out/board-c-external-bmi088-release-20261211/`。
 
 ## 2026-12-11 Horco 双板身份只读核验
 
