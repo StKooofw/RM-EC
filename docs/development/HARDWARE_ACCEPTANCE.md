@@ -63,6 +63,12 @@ DM-MC02 首次回退 **FAIL**。`flash write_image` 报 `Error connecting DP: ca
 
 外置应用通过公共 API 完成实际 I2C 资源初始化和释放。本试次未发起总线事务，线侧传输及异常恢复另行验收。两板原镜像均已恢复，独立 S0 读回与写前逐字节一致并通过复位。MC02 回退后另取得 16/16 组静默运行样本。原始日志、候选、扇区镜像和 `FIELD-RESULT.json` 位于 H 盘 `out/board-c-i2c-lifecycle-release-20261211/` 和 `out/mc02-i2c-lifecycle-release-20261211/`。
 
+## 2026-12-11 Board C 外置 L6 公共输入组件
+
+源码 `8d423a4714446422a4f92b4cb1265992db566a46`，`RM-EC-application-components-field-8d423a4.zip` 的 `f407-rtos-release`，HEX SHA-256 `c55842e18f164e52e374ab426a105595591340390f665f12e53da3617a388c20`。使用 Horco `8147221232`、FW 2.1.0、HID、250 kHz。供电沿用本批现场报告的稳定 3.29 V，测点未另记。执行器和外部对端均未接入。仅写 S0，写前独立双读、HEX Verify、写后整扇区对账、复位和独立回退对账均完成。
+
+5/5 组非停机样本中应用周期从 4 推进到 17，DBUS 有效标记为 1，裁判更新掩码为 1，解析限额为 80，PID 限幅结果为 `0x42a00000`（80.0），CFSR/HFSR 始终为零。外置应用装配和实际任务调用公共组件子项 **PASS WITH CONDITIONS**，输入为固件内置测试帧。UART 真机对端、协议线侧错误恢复、物理输出及独立队员换手仍待验；MC02 此候选未实测。原 S0 已逐字节恢复并复位。原始候选、转储、日志和 `FIELD-RESULT.json` 位于 H 盘 `out/board-c-l6-input-components-release-20261211/`。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。
