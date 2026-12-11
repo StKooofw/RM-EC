@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-11 Board C 外置应用公共输入组件
+
+`8d423a4714446422a4f92b4cb1265992db566a46` 的 Board C Release 在实际 RTOS 任务中调用公共 DBUS、裁判和 PID，5/5 组非停机样本达到预期。使用固件内置输入向量，真实通信和物理输出仍待验。原镜像回退、完整 S0 读回和复位通过。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-11-board-c-外置-l6-公共输入组件)
+
 ## 2026-12-11 双板外置 L6 I2C 启停实测
 
 `03260e5167d87a138ed944be55f7c4a598d9cd4e` 的 Board C I2C3 Release 和 DM-MC02 I2C1 Release 各取得 5/5 组正常的初始化、释放及 RTOS 运行观察。两板原镜像均经完整扇区读回验证后恢复运行。线侧传输和故障恢复待验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-11-双板外置-l6-i2c-启停)
