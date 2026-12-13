@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-13 DM-MC02 SPI2 Release 复位时序修复
+
+旧 DMA Release 从 Flash 启动后在 SPI2 配置读回阶段失败。通过同镜像复位后断点对照定位到首笔 CFG1 写入。修复源码 `a4fe4db4b588446eabbbc43bd4ce4f341183a290` 通过 Host DMA 专项、ARM Debug/Release，Release 三次无断点实板启动均得到稳定新鲜样本。原镜像已完整恢复并验证运行。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-13-dm-mc02-spi2-dma-release-复位时序复验)
+
 ## 2026-12-11 Board C 外置应用公共输入组件
 
 `8d423a4714446422a4f92b4cb1265992db566a46` 的 Board C Release 在实际 RTOS 任务中调用公共 DBUS、裁判和 PID，5/5 组非停机样本达到预期。使用固件内置输入向量，真实通信和物理输出仍待验。原镜像回退、完整 S0 读回和复位通过。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-11-board-c-外置-l6-公共输入组件)
