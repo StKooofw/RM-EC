@@ -38,8 +38,12 @@ PA9/PA10 保留给 USART1 AF7，PA13/PA14 保留给 SWD，PC13–PC15 保留给�
 | DM-MC02 实板 | Phase 08.3 完成 100 个 PA15 实体周期，GPIO Driver、Board API 与 IDR 一致。与 USART1 115200 8N1 同板环回共存。该轮通过 2,499 笔事务 |
 | 普通输出实板 | **NOT TESTED**。PD10 为 LCD 控制路径。PE14 可作为调查候选，仍需确认扩展口实际负载、可达测点和测试专用绑定 |
 
+## 外置应用读取板载用户键
+
+选择 `RMEC_APPLICATION_COMPONENTS=gpio` 后，两板应用都可以调用 `rmec_gpio_read_user_key(&high)`。Board C 复用既有 PA0 HAL 输入与上拉配置。DM-MC02 复用已验证的 GPIO V1 PA15 输入配置。BSP 持有实例及初始化所有权，应用在任务上下文读取原始电平并检查返回码。电平输出仅在调用返回 `RMEC_OK` 时有效。 [双板示例](../../robots/starter/gpio_key.c)
+
 ## 后续板端移植
 
-- Board C/STM32F407IGHx 使用 F4 的 `AHB1ENR`，需接入 F4 CMSIS/HAL、Cortex-M4F 工具链参数、启动和链接文件，以及该板修订的 BSP 引脚与安全态。可从原厂参考中的 PA0 用户键开始核对；PH10–PH12 还涉及 RGB 与 TIM5 PWM 所有权。 [Board C 资料](../hardware/board_c.md)
+- Board C 的普通 GPIO 扩展仍按具体板卡修订核对；PH10–PH12 由 RGB 和 TIM5 PWM 使用。 [Board C 资料](../hardware/board_c.md)
 - STM32G431 使用 G4 的 `AHB2ENR`，需确认目标板和具体封装，接入 G4 CMSIS Device 与 HAL，分别验证引脚、上下拉、驱动速度、AF 和上电状态。 [G431 平台说明](../../platform/stm32g431/README.md)
-- 两者可复用通用 GPIO 合同和 Host 用例模式，并分别为实际 Platform 适配增加测试。两者的 GPIO 后端、目标编译及实板验证均待完成。
+- 新板沿用 GPIO 合同和 Host 用例模式，分别验证 Platform 适配与实板行为。

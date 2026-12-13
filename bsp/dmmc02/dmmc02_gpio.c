@@ -59,10 +59,15 @@ static rmec_status_t user_key_init(void)
     return status;
 }
 
+rmec_status_t rmec_gpio_read_user_key(bool *high)
+{
+    return rmec_gpio_read(&user_key, high);
+}
+
 static bool user_key_is_high(void)
 {
     bool high = false;
-    (void)rmec_gpio_read(&user_key, &high);
+    (void)rmec_gpio_read_user_key(&high);
     return high;
 }
 #else

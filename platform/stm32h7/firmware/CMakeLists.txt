@@ -154,7 +154,7 @@ elseif(RMEC_WHEELED_ROBOT OR "uart_async" IN_LIST RMEC_APPLICATION_COMPONENTS)
         target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/bsp")
     endif()
 endif()
-if(RMEC_DMMC02_GPIO_V1)
+if(RMEC_DMMC02_GPIO_V1 OR "gpio" IN_LIST RMEC_APPLICATION_COMPONENTS)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_BINARY_DIR}/components/gpio")
     target_compile_options(rmec_gpio PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections -fstack-usage
         $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)

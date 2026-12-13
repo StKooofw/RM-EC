@@ -27,4 +27,8 @@ rmec_status_t rmec_gpio_read(const rmec_gpio_t *pin, bool *high);
 /* An open-drain output releases the line when high is true. */
 rmec_status_t rmec_gpio_write(rmec_gpio_t *pin, bool high);
 
+/* Board-owned user input for applications selecting the gpio component.
+ * The BSP configures the pad at startup. Read the raw level in task context. */
+rmec_status_t rmec_gpio_read_user_key(bool *high);
+
 #endif
