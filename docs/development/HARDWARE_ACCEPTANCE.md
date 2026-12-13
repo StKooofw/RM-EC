@@ -6,6 +6,14 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 DM-MC02 RC 5a46dad 独立看门狗复位与诊断恢复
+
+源码 `5a46dad544eb0301681f8e62a43d09e1158c5430` 的 `dmmc02-infra-release`，HEX SHA-256 `0a55bfbc02a33717debcaf62a0bb6ca3822a77dbbdf7e23ed80d6871af837ca2`。Horco FW 2.1.0、xPack OpenOCD HID 单包模式、SWD 250 kHz。沿用稳定供电和执行器隔离，UART/P4 未接外部对端。S0 写前双读、HEX Verify、另一会话完整 131,072 B 对账及启动通过。
+
+在诊断任务运行后，通过 MEM-AP 向测试命令变量写入一次 `2`。监测会话未停核或发出调试器复位。触发前 IWDG1 复位标志为零，RTOS tick 683 → 1,798，诊断周期 170 → 449。之后启动代码记录的 RCC 复位标志为 `0x04420000`，其中 `IWDG1RSTF` 已置位。恢复后 RTOS tick 439 → 1,359，诊断周期 110 → 340，命令清零，核心 Fault 为零。**IWDG 实际复位、复位原因记录与诊断任务恢复 PASS**。外部 UART 日志、真实负载及其他故障来源仍单独验收。
+
+试次结束已恢复驻板镜像，HEX Verify、完整 S0 逐字节对账和复位通过，16/16 组观察确认静默失能和任务推进。原始记录位于 `out/mc02-rc5a46dad-watchdog/`，`FIELD-RESULT.json` SHA-256 `ffe26a19fa49ffa26014195ef5bf0bf7f27c701f21c56f6e71c235bd5e1a0335`。
+
 ## 2026-12-14 Board C RC 5a46dad Robot BMI088 Debug/Release 实板复验
 
 源码 `5a46dad544eb0301681f8e62a43d09e1158c5430`。Horco FW 2.1.0、xPack OpenOCD HID、SWD 250 kHz，确认 STM32F407 身份与保护状态。沿用执行器隔离台架和此前 3.29 V 供电记录。两次试次各自将 S0–S2 写前双读与可信原镜像逐字节比较。仅擦写该三个扇区。两份 HEX Verify 与写后独立的 49,152 B 整扇区字节对账均通过。Release 的采样 ELF 对应逐字节相同的带符号构建。

@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-14 DM-MC02 IWDG 实板复位
+
+当前 RC `5a46dad` 的 INFRA Release 在一次明确注入后观察到 `IWDG1RSTF`，系统自动重启且诊断任务继续推进。原镜像已完整恢复。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-独立看门狗复位与诊断恢复)
+
 ## 2026-12-14 Board C 当前候选 Robot BMI088
 
 `5a46dad` 的 Robot＋BMI088 Debug/Release 均完成 Flash 启动、整 S0–S2 对账及各 12/12 组静默运行快照。两次试次分别回退，完整读回与写前镜像一致，复位后核心运行且故障寄存器为零。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-robot-bmi088-debugrelease-实板复验)
