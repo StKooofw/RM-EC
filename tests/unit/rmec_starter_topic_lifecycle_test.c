@@ -101,10 +101,12 @@ static void check_observation(void)
         RMEC_APPLICATION_RUNNING, RMEC_APPLICATION_RUNNING,
         RMEC_APPLICATION_SAFE_STOP, RMEC_APPLICATION_SAFE_STOP,
         RMEC_APPLICATION_SAFE_STOP, RMEC_APPLICATION_RUNNING, RMEC_APPLICATION_SAFE_STOP,
+        RMEC_APPLICATION_SAFE_STOP, RMEC_APPLICATION_RUNNING, RMEC_APPLICATION_RUNNING,
+        RMEC_APPLICATION_SAFE_STOP,
     };
-    static const uint32_t samples[] = {0U, 0U, 1U, 1U, 1U, 1U, 1U, 2U, 2U};
-    static const uint32_t actions[] = {1U, 1U, 2U, 2U, 3U, 3U, 3U, 5U, 6U};
-    static const uint32_t timeouts[] = {0U, 0U, 0U, 0U, 1U, 1U, 1U, 1U, 2U};
+    static const uint32_t samples[] = {0U, 0U, 1U, 1U, 1U, 1U, 1U, 2U, 2U, 2U, 3U, 4U, 4U};
+    static const uint32_t actions[] = {1U, 1U, 2U, 2U, 3U, 3U, 3U, 5U, 6U, 6U, 8U, 8U, 9U};
+    static const uint32_t timeouts[] = {0U, 0U, 0U, 0U, 1U, 1U, 1U, 1U, 2U, 2U, 2U, 2U, 3U};
     const rmec_application_state_t state = states[step];
     const bool running = state == RMEC_APPLICATION_RUNNING;
     const rmec_link_t link = running ? RMEC_LINK_ONLINE :
@@ -112,14 +114,16 @@ static void check_observation(void)
     const rmec_application_safety_reason_t reason = running ? RMEC_APPLICATION_SAFETY_NONE :
         (state == RMEC_APPLICATION_SAFE_STOP ? RMEC_APPLICATION_SAFETY_INPUT_STALE :
                                              RMEC_APPLICATION_SAFETY_STARTUP);
-    const uint32_t last = step >= 7U ? first_sample + 500U : (step >= 2U ? first_sample : 0U);
+    const uint32_t last = step >= 11U ? first_sample + 750U :
+        (step >= 10U ? first_sample + 700U :
+         (step >= 7U ? first_sample + 500U : (step >= 2U ? first_sample : 0U)));
     CHECK(!locked && rmec_second_app_tasks.slots[SUBSCRIBER].stats.runs == step);
     CHECK(rmec_second_app_observation.state == link);
     CHECK(rmec_second_app_observation.application_state == state);
     CHECK(rmec_second_app_observation.safety_reason == reason);
     CHECK(rmec_second_app_observation.samples == samples[step]);
     CHECK(rmec_second_app_observation.timeouts == timeouts[step]);
-    CHECK(rmec_second_app_observation.recoveries == (step >= 7U ? 1U : 0U));
+    CHECK(rmec_second_app_observation.recoveries == (step >= 10U ? 2U : (step >= 7U ? 1U : 0U)));
     CHECK(rmec_second_app_observation.safety_actions == actions[step]);
     CHECK(rmec_second_app_observation.application_errors == 0U);
     CHECK(rmec_second_app_observation.outputs_inhibited == !running);
@@ -130,7 +134,7 @@ static void check_observation(void)
 
 BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, TickType_t wait)
 {
-    static const TickType_t offsets[] = {0U, 0U, 99U, 100U, 200U, 400U, 500U, 600U};
+    static const TickType_t offsets[] = {0U, 0U, 99U, 100U, 200U, 400U, 500U, 600U, 601U, 700U, 750U, 850U};
     CHECK(!locked && !entry && exit_bits == UINT32_MAX && !value && wait == 100U);
     check_observation();
     switch (step) {
@@ -141,7 +145,11 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
     case 4: notification = true; break; /* Wakes do not refresh a Topic value. */
     case 5: publish_once(first_sample + 300U); break; /* Already stale when read. */
     case 6: publish_once(first_sample + 500U); break;
-    case 8: longjmp(finished, 1);
+    case 7: publish_once(first_sample + 600U); break; /* Replaces the value at expiry. */
+    case 8: notification = true; break; /* The replacement cannot restore permission. */
+    case 9: publish_once(first_sample + 700U); break;
+    case 10: publish_once(first_sample + 750U); break; /* Timely updates keep permission. */
+    case 12: longjmp(finished, 1);
     default: break;
     }
     if (step != 0U) {
@@ -160,6 +168,6 @@ int main(void)
         entries[SUBSCRIBER](NULL);
         return EXIT_FAILURE;
     }
-    CHECK(rmec_second_app_tasks.slots[PUBLISHER].stats.runs == 3U);
+    CHECK(rmec_second_app_tasks.slots[PUBLISHER].stats.runs == 6U);
     return EXIT_SUCCESS;
 }
