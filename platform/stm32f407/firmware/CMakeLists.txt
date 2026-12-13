@@ -212,16 +212,18 @@ if(RMEC_ADC_BENCH)
     target_sources(${board_c_target} PRIVATE stm32f407_adc.c "${board_c_bsp}/board_c_adc.c"
         "${PROJECT_SOURCE_DIR}/components/adc/rmec_adc.c" "${PROJECT_SOURCE_DIR}/tests/hardware/adc_observe.c")
 endif()
-if(RMEC_BOARD_C_RGB_DIAGNOSTIC)
+if(RMEC_BOARD_C_RGB_DIAGNOSTIC OR "pwm" IN_LIST RMEC_APPLICATION_COMPONENTS)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/pwm" "${PROJECT_BINARY_DIR}/components/pwm")
     target_compile_options(rmec_pwm PRIVATE ${f407_cpu_flags} -ffunction-sections -fdata-sections)
-    target_compile_definitions(${board_c_target} PRIVATE RMEC_BOARD_C_RGB_DIAGNOSTIC)
     target_include_directories(${board_c_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
-        "${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_SOURCE_DIR}/components/uart"
-        "${PROJECT_SOURCE_DIR}/tests/hardware")
+        "${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_SOURCE_DIR}/components/uart")
     target_sources(${board_c_target} PRIVATE stm32f407_board_io.c "${board_c_bsp}/board_c_io.c"
-        "${board_c_hal}/Src/stm32f4xx_hal_gpio.c"
-        "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_rgb_observe.c")
+        "${board_c_hal}/Src/stm32f4xx_hal_gpio.c")
+    if(RMEC_BOARD_C_RGB_DIAGNOSTIC)
+        target_compile_definitions(${board_c_target} PRIVATE RMEC_BOARD_C_RGB_DIAGNOSTIC)
+        target_include_directories(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/tests/hardware")
+        target_sources(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_rgb_observe.c")
+    endif()
     target_link_libraries(${board_c_target} PRIVATE rmec_pwm)
 endif()
 include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")

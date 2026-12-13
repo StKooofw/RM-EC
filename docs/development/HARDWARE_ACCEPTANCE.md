@@ -6,6 +6,15 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 双板外置应用 PWM 启停与显式恢复
+
+源码 `64d0ae64d868a5e0f9dbbf5be21e944754224531` 的独立 `pwm_lifecycle.c`，在仓库外目录使用 `RMEC_APPLICATION_COMPONENTS=pwm`。两板 Debug/Release 均通过 System Core prelink/postlink，Host 187/187。源码只通过公共 PWM 和应用生命周期 API 控制板载负载。两板各采 31 组非停机快照，依序观察就绪、启用、失能、恢复至就绪、显式重新使能和释放。仅两次启用阶段授予输出许可，计数器与比较输出均开启。其它阶段 GPIO 输入回读为低，释放后计时器时钟关闭。两板的核心故障均为零。
+
+- Board C `f407-rtos-release` HEX `dc2bc4bf5131f039cfe01c88706cfdc5b12fb68a6ed9c99c3305689669736c0c`。Flash 仅 S0，Horco 2.1.0、HID、SWD 250 kHz。TIM5 CH1 启用期读到 PH10 高、低，显式重启期确认计数器及通道开启。写前双读、HEX Verify、独立整扇区对账及回退复位通过。原 S0 SHA-256 `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239`。
+- DM-MC02 `dmmc02-rtos-release` 的 Flash HEX `cbea04250403ce191209c8b19f11109f758a76d44142235b7dde6e2a30815e6b`。Horco 2.1.0、HID 单包、SWD 250 kHz。候选写入遇 `expected 4, got 54`，两次独立完整 S0 读回确认仅写入 4 KiB 前缀。原镜像 Verify、整 S0 回读及复位运行 16/16 通过。随后以相同 Release 对象重链接至 AXI SRAM，SRAM BIN `40a1384437cfdd3098a999e7cf29332825f53315aa48a45b55725365fec8e1b9`。RAM 写入读回及启动通过，两次 TIM12 CH2 启用都读到 PB15 高、低。试次后 S0 与已核验的恢复件逐字节一致，原驻板程序正常运行。
+
+Board C Flash 及 DM-MC02 SRAM 的板载台架行为 **PASS WITH CONDITIONS**。本 MC02 外置应用 Flash 运行、直接示波器频率/占空比、外部执行器输出及真实故障注入均 **NOT TESTED**。原始日志与镜像在 H 盘 `out/external-app-pwm-20261214/`。
+
 ## 2026-12-14 Board C 板载 IST8310 与 I2C3 恢复
 
 由 RC `79a0895f991fd313cfe1d4dcd9c9ee5285f0eddf` 的精确源码包构建。使用 Horco FW 2.1.0、CMSIS-DAP HID、SWD 250 kHz。实测使用板载传感器，无外加通信对端。写前对涉写扇区各独立双读并匹配可信恢复件，候选 HEX Verify、独立整扇区对账及复位完成。两次均恢复原镜像，原扇区 Verify、独立读回对账和复位后核心运行通过。
