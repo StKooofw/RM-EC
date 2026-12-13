@@ -143,13 +143,15 @@ DMA IRQ 改为在单次交换期间累积已观察到的状态，仅清对应硬
 
 使用源码 `fd6e7faf8242d0b06c91399ea47cfbd680f43957` 的外置 UART Debug 对象重链接到 AXI SRAM，BIN SHA-256 `5d45ff63e3da6e122425849fa9cab4b72d99850b91f98c5553584b60e4a07f31`。5/5 组样本确认初始化、启动、状态读取、RX drain、停止和释放成功，RTOS tick 1155→1876。释放后 USART1 时钟和 NVIC IRQ 关闭，PA10 回到模拟模式。无外部输入，接收字节与 GAP 均为零。SRAM 启停 **PASS WITH CONDITIONS**。试次只写 SRAM，复位后完整 S0 与原件一致，原驻板固件恢复运行。Flash 烧录试次结果和 Issue #14 真实对端验收独立登记。证据位于 H 盘 `out/mc02-external-uart-sram-20261213/`。
 
-## 2026-12-13 DM-MC02 修复版 SPI2 DMA Debug 与 RC Robot BMI088 Release
+## 2026-12-13 DM-MC02 修复版 SPI2 DMA Debug 与 RC Robot BMI088 Debug/Release
 
 SPI2 复位修复版 `dmmc02-bmi088-dma-debug` 来自 `a4fe4db4b588446eabbbc43bd4ce4f341183a290`，HEX SHA-256 `2fb2f0b1adf43210f44a16d7317dd1df63aa0e8029254483ccbcd4ab6b562987`。同 Release 的采样流程取得 16 组非停机快照，D-Cache 关闭、核心故障均为零，7 组稳定新鲜数据的序号从 24 推进到 108。候选从 Flash 无断点启动，Debug 启动和采样子项 **PASS WITH CONDITIONS**。证据见 `out/mc02-bmi088-dma-release-field-20261213-231439/fixed-debug/`。
 
 RC `79a0895f991fd313cfe1d4dcd9c9ee5285f0eddf` 的 `dmmc02-robot-release-bmi088` 来自干净源码包构建。HEX SHA-256 `34e0686bc4e0787c879aff4c80dd24d423e4970f11f29f1bc236f142d98e0c1f`，与同优化带符号构建的 HEX 逐字节一致。Flash 采样观察到 7 组稳定有效的 Robot 姿态结果，序号 52→145，样本龄 19–31 ms。12/12 组中 Robot 周期 434→1088，FDCAN1 `MON=1`、`INIT=0`，`arm=0`、`inhibit=1`、四轮目标均为零，核心故障均为零。**板载 BMI088 到 Robot 姿态消费者及静默启动 PASS WITH CONDITIONS**。实物姿态标定、真实对端、输出及故障恢复仍分别待验。证据见 `out/rc-rebuild-79a0895/mc02-robot-bmi088-field/`。
 
 两项均使用 Horco 2.1.0、HID 单包和 250 kHz，现场确认稳定供电、UART/P4 未接外部设备、执行器隔离。两候选均仅写 S0，写前独立双读、HEX Verify 和独立整扇区字节比对通过。两次均按锁定的备份完整恢复驻板 Robot Release，S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，各取得 16/16 组原镜像正常运行快照。
+
+同一 RC 的 `dmmc02-robot-debug-bmi088` HEX SHA-256 `23cb565d0e29ec68ad51e420c6d4df2cc8d062bd55358b990e3f3015a926e7b9`。S0 写前独立双读、候选 Verify 和完整 S0 对账通过。用同样判据取得 8 组稳定有效姿态，序号 52→147，样本龄 24–43 ms。12/12 组中 Robot 周期 436→1105，CAN 保持静默，输出保持失能，四轮目标及核心故障均为零。Debug 子项亦 **PASS WITH CONDITIONS**。回退和第一笔补写各遇一次 CMSIS-DAP `expected 4, got 54`。两次各用独立双读确认已写前缀，第二次仅补写剩余 14,848 B 已确认擦除的字，未重新擦除。原 HEX Verify、S0 独立逐字节对账、复位及 16/16 原镜像运行均通过。原始证据见 `out/rc-rebuild-79a0895/mc02-robot-bmi088-debug-field/`。
 
 ## 2026-12-13 DM-MC02 外置 USART1 RX Flash 启停复验
 

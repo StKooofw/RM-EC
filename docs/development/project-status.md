@@ -4,7 +4,7 @@
 
 #181 已合入 `develop` 的 `79a0895f991fd313cfe1d4dcd9c9ee5285f0eddf`，独立技术复核通过，[合并 CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49128418792)。同 SHA 的 `release/rmec-rc-79a0895` [CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49129109217)。精确源码包 SHA-256 `347dd7d800243fd93562e252000c406ffb789387f2f26c68e7b5fddf00efcaeb`，干净目录复建 Host 187/187、DMA 1/1、ARM 18/18。四份标准 Robot HEX 和其余八份对应产物沿用上一候选相同字节，变化集中于六份 DM-MC02 BMI088 配置。
 
-修复版 MC02 SPI2 DMA Debug/Release 与 RC Robot BMI088 Release 已完成 Flash 启动与采样。#182 的 USART1 RX 启停 Flash 补测合入 `38d9840424fbbff57a158fe415fd82f68fee1ea7`，[合并 CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49129316759)。真实 UART/CAN/RS485 对端、实际负载安全恢复、未参与实现的队员独立换手和正式发布仍待验。 [集中验收](HARDWARE_ACCEPTANCE.md#2026-12-13-dm-mc02-修复版-spi2-dma-debug-与-rc-robot-bmi088-release)
+修复版 MC02 SPI2 DMA Debug/Release 与 RC Robot BMI088 Debug/Release 已完成 Flash 启动与采样。#182 的 USART1 RX 启停 Flash 补测合入 `38d9840424fbbff57a158fe415fd82f68fee1ea7`，[合并 CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49129316759)。真实 UART/CAN/RS485 对端、实际负载安全恢复、未参与实现的队员独立换手和正式发布仍待验。 [集中验收](HARDWARE_ACCEPTANCE.md#2026-12-13-dm-mc02-修复版-spi2-dma-debug-与-rc-robot-bmi088-debugrelease)
 
 ## 2026-12-13 外置通信应用交付状态
 
