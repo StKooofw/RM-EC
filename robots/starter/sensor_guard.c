@@ -116,7 +116,9 @@ static void supervise(void *context)
         const bool enable = rmec_sensor_guard_enable != 0U;
         rmec_sensor_guard_enable = 0U;
         const rmec_application_state_t previous = runtime.state;
-        if ((!fresh || missed_deadline) && previous == RMEC_APPLICATION_RUNNING) {
+        if ((!fresh || missed_deadline) &&
+            (previous == RMEC_APPLICATION_RUNNING ||
+             (had_sample && previous == RMEC_APPLICATION_READY))) {
             status = rmec_application_runtime_stop(&runtime, RMEC_APPLICATION_SAFETY_INPUT_STALE, now);
             ++rmec_sensor_guard_observation.timeouts;
         } else if (sample == RMEC_TOPIC_NEW && previous == RMEC_APPLICATION_SAFE_STOP) {
