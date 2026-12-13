@@ -1,5 +1,13 @@
 # RM-EC 项目台账
 
+## 2026-12-14 发布候选 84287c4 与集中换手
+
+`release/rmec-rc-84287c4` 固定 `84287c44e6b65f7645e25893fba9612b1ab9e1de`，包含 #194 Topic/Daemon 过期失能、#195 外置 GPIO、#196 独立 SPI 与 #197 ADC 过期使能修复。保留 `release/rmec-rc-5a46dad` 作为上一候选。`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。
+
+源码 ZIP SHA-256 `fcb2861af390d5a8bf53e389b26636d338c0730f35badd6375ebb6436c46e783`，配套固件 ZIP `2e0be69497b055895a62f0470d25aa3cc27731da3e1bd4625bea7a375ef8d035`。H 盘干净复建 Host 188/188、ARM 42/42。18 套原配置与上一候选 HEX 相同，24 套仓库外应用与各自原构建逐字节一致，含 8 套直接匹配 #194–#197 板端试次的 Release 镜像。固件 ZIP 的 173 项全部通过包内核验。ClangCL DMA 1/1 见[同 SHA develop CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49164706140)。
+
+团队换手从 `out/rc-rebuild-84287c4/DEVELOPER-HANDOFF.md` 开始。本机将示例周期改为 20 ms 后通过双板 Debug/Release 4/4，换手队员仍需独立提交运行及回退回执。真实 DBUS／裁判输入、活动 CAN 对端、P4 RS485、实际负载与正式发布继续按原门禁执行。 [集中验收](HARDWARE_ACCEPTANCE.md) · [换手回执](team_workflow.md#换手回执)
+
 ## 2026-12-14 发布候选 5a46dad 与 MC02 运行复验
 
 `release/rmec-rc-5a46dad` 固定 `5a46dad544eb0301681f8e62a43d09e1158c5430`。相对 `7095723` 只有路线与台账差异。精确源码包在 H 盘干净目录复建 Host 188/188、ARM 30/30，30 个 HEX 与实测或已核验基准逐字节一致。[同 SHA develop Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49145784277)，含 ClangCL DMA 1/1。源码 ZIP SHA-256 `06e078ad766a0463712ff249163b3bae26fdc6a163eefd5cffe6090b0f26917c`，配套固件 ZIP `e0aeaeb6f94b4f40510af5e1e7dfd3f1e16def0642f69f41034417b123590c8a`，产物和换手入口在 `out/rc-rebuild-5a46dad/`。
