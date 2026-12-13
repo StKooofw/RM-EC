@@ -143,6 +143,12 @@ DMA IRQ 改为在单次交换期间累积已观察到的状态，仅清对应硬
 
 使用源码 `fd6e7faf8242d0b06c91399ea47cfbd680f43957` 的外置 UART Debug 对象重链接到 AXI SRAM，BIN SHA-256 `5d45ff63e3da6e122425849fa9cab4b72d99850b91f98c5553584b60e4a07f31`。5/5 组样本确认初始化、启动、状态读取、RX drain、停止和释放成功，RTOS tick 1155→1876。释放后 USART1 时钟和 NVIC IRQ 关闭，PA10 回到模拟模式。无外部输入，接收字节与 GAP 均为零。SRAM 启停 **PASS WITH CONDITIONS**。试次只写 SRAM，复位后完整 S0 与原件一致，原驻板固件恢复运行。Flash 烧录试次结果和 Issue #14 真实对端验收独立登记。证据位于 H 盘 `out/mc02-external-uart-sram-20261213/`。
 
+## 2026-12-13 DM-MC02 外置 USART1 RX Flash 启停复验
+
+沿用原试次的 `fd6e7faf8242d0b06c91399ea47cfbd680f43957`、`dmmc02-rtos-debug` 和 HEX SHA-256 `55af708692de229b36051aecec120ab297c6e351e61bffe34e664c78e7fd6f9e`。重新核对 ELF 重导 HEX 与实际写入件、15,400 B 有效载荷、S0 单扇区及写前独立双读。使用 Horco 2.1.0、HID 单包、250 kHz，沿用稳定供电及执行器隔离，UART/P4 外部断开。候选烧录、HEX Verify、独立整 S0 逐字节对账及复位均通过，候选 S0 SHA-256 `b016e260d216aa1f1bfaaba32a7ed3d6a42ef1f973c14155f9332e1b577fc5ad`。
+
+Flash 启动后的 5/5 组快照确认 USART1 RX 初始化、启动、状态、drain、停止及释放均成功。释放后时钟和 IRQ 关闭、PA10 回到模拟模式，RTOS tick 1016→1766，CFSR/HFSR 全零。**Flash 启停 PASS WITH CONDITIONS**，无外部输入，真实数据与失联恢复仍按 Issue #14 验收。原镜像 Verify、完整 S0 独立读回、复位和静默运行 16/16 通过。原始文件见 H 盘 `out/mc02-external-uart-flash-retest-20261213-233045/`。先前掉线试次保留作链路故障记录。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。
