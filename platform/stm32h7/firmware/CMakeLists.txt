@@ -268,8 +268,6 @@ if(RMEC_ADC_BENCH OR RMEC_RS485_BENCH)
         message(FATAL_ERROR "Use a dedicated bare-metal peripheral candidate")
     endif()
 endif()
-if(RMEC_ADC_BENCH)
-endif()
 if(RMEC_ADC_BENCH OR "adc" IN_LIST RMEC_APPLICATION_COMPONENTS)
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/components/adc")
     target_sources(${target} PRIVATE stm32h7_adc.c "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_adc.c"
