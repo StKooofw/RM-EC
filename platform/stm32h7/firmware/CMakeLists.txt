@@ -165,7 +165,7 @@ if(RMEC_DMMC02_GPIO_V1 OR "gpio" IN_LIST RMEC_APPLICATION_COMPONENTS)
     target_link_libraries(${target} PRIVATE rmec_gpio)
 endif()
 if(RMEC_DMMC02_SPI_DIAGNOSTIC OR RMEC_DMMC02_BMI088_DIAGNOSTIC OR RMEC_BMI088_EXAMPLE OR
-   "bmi088" IN_LIST RMEC_APPLICATION_COMPONENTS)
+   "bmi088" IN_LIST RMEC_APPLICATION_COMPONENTS OR "spi" IN_LIST RMEC_APPLICATION_COMPONENTS)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/spi" "${PROJECT_BINARY_DIR}/components/spi")
     target_compile_options(rmec_spi PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections -fstack-usage
         $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)
@@ -173,7 +173,7 @@ if(RMEC_DMMC02_SPI_DIAGNOSTIC OR RMEC_DMMC02_BMI088_DIAGNOSTIC OR RMEC_BMI088_EX
     if(RMEC_DMMC02_SPI_DIAGNOSTIC)
         list(APPEND spi_sources "${PROJECT_SOURCE_DIR}/tests/hardware/dmmc02_spi_validation.c")
         target_compile_definitions(${target} PRIVATE RMEC_DMMC02_SPI_DIAGNOSTIC)
-    else()
+    elseif(RMEC_BMI088_EXAMPLE OR RMEC_DMMC02_BMI088_DIAGNOSTIC OR "bmi088" IN_LIST RMEC_APPLICATION_COMPONENTS)
         add_subdirectory("${PROJECT_SOURCE_DIR}/components/bmi088" "${PROJECT_BINARY_DIR}/components/bmi088")
         target_compile_options(rmec_bmi088 PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
             -Wall -Wextra -Werror -fstack-usage)
