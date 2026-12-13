@@ -110,6 +110,19 @@ Board C `f407-rtos-debug` 使用外置 `uart_rx_lifecycle.c` 和 `RMEC_APPLICATI
 
 第一次回退在偏移 `0x4000` 时因 Horco 失联中止。两次独立完整读回一致，确认前 16 KiB 已与原镜像匹配、其余仍为擦除态。无额外擦除，仅补写七个已确认缺失的 4 KiB 块。原 HEX Verify 和独立完整 S0 字节对账通过，原镜像 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。复位后 16/16 样本任务推进且核心故障为零。Horco 的物理失联原因仍未知。原始日志、镜像和 `FIELD-RESULT.json` 位于 H 盘 `out/mc02-adc1-20261213/`。
 
+## 2026-12-13 DM-MC02 BMI088 轮询与 SPI2 DMA 实板对照
+
+使用 Horco `0340448332`、FW 2.1.0、HID 单包兼容及 SWD 250 kHz。各候选使用实际 H723 Debug 编译对象，将向量、代码和数据初值重链接到 AXI SRAM。物理装载区间核对后逐字节读回 SRAM，才从复位入口运行。每轮结束重启原驻板镜像；131,072 B S0 与试次前逐字节一致，原镜像任务推进且核心故障为零。没有擦写 Flash。
+
+| 工况 | 源码 / SRAM BIN SHA-256 | 运行结果 |
+| --- | --- | --- |
+| SPI2 轮询 | `b390b6502a196a5497a8ec94560044910084fcb6` / `27c518a1abcf7d97f6820c1ba7609563cc59205c7b14a6399b8d7319ea6c4c91` | 16 组中 5 组稳定新鲜样本，序号 1660→1735，加速度模长 9.76–9.82 m/s²。 |
+| 原 SPI2 DMA | `b390b6502a196a5497a8ec94560044910084fcb6` / `abc12ae52343b9cce5c54b37bc309212bb8e38a51c034af0f356c09c71ff13e4` | 16/16 组报告超时，有效样本 0。独立寄存器诊断的 7/7 组显示两 DMA `NDTR=0`，SPI EOT/TXC 均置位，两软件 DMA 完成记录为零。 |
+| 修复后 SPI2 DMA，D-Cache 关闭 | `8b51d7882db263524c65c005d923a0d4ac13e950` / `45c70481b100a9faf80419871f53d1a0d056885dd799cbfa9531de43de8648b9` | 16 组中 4 组稳定新鲜样本，序号 67→146。 |
+| 修复后 SPI2 DMA，D-Cache 开启 | `8b51d7882db263524c65c005d923a0d4ac13e950` / `04d1c5873e033c2382d5eec282df85bdebe3bd5725964770453aeb9a77bee37e` | 16 组中 8 组稳定新鲜样本，序号 25→141。`SCB->CCR.DC=1`，加速度模长 9.75–9.83 m/s²。 |
+
+DMA IRQ 改为在单次交换期间累积已观察到的状态，仅清对应硬件标志。Host 复现完成 IRQ 后再到一次无标志的 IRQ，旧代码失败、修复后通过。板端新鲜样本仅采用前后读取一致且时标及序号匹配的记录。轮询和修复后 DMA 的 SRAM 诊断 **PASS WITH CONDITIONS**，覆盖板载传感器真实采样。正式 Flash 候选、SPI 波形、安装轴标定与实物故障注入恢复仍待验。本次结果也不解释 Horco 历史掉线。证据位于 H 盘 `out/mc02-bmi088-{sram,dma-sram,dma-snapshot,dma-fixed-sram,dma-cached-sram}-20261213/`。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。
