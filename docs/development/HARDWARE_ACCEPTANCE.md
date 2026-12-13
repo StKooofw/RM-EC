@@ -6,6 +6,17 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 双板外置 RTOS 应用 ADC 周期采样
+
+源码 `6bb0c323b4fad5813b34cb86408d2c9837c9bdc7` 的 `adc_sampling.c` 从仓库外目录通过 `RMEC_APPLICATION_COMPONENTS=adc` 构建。两板各使用一个静态任务持有 ADC，按 25 ms 调度采样，保存每路完整 32 轮成功和失败计数。使用 Horco FW 2.1.0、CMSIS-DAP HID、SWD 250 kHz。候选均仅涉及 S0，写前独立双读、候选 HEX Verify、独立完整 S0 对账及复位完成。核心故障寄存器为零。
+
+| Release 配置 | HEX SHA-256 | 从 Flash 实测 |
+| --- | --- | --- |
+| `f407-rtos-release` | `87ee786d9166cee1f7e50677d98211c7dcd7e2a356535825b6637ffcb9563f7f` | PF10、内部温度、VREFINT 各 32/32 转换通过，失败 0，末次原始值 1420、950、1477。PF10 模拟模式，ADC1/ADC3 有时钟，ADC2 未开启。 |
+| `dmmc02-rtos-release` | `da2200d063c4e00e53e8e54d22b5db17759cc9c62712e4132945230cf9f0289f` | PC4、PA5 各 32/32 转换通过，失败 0，末次原始值 1290、831。两引脚为模拟模式。禁用 OpenOCD 目标工作区后，候选和回退均走直接写入。 |
+
+两板原 S0 均已 Verify、独立逐字节对账并恢复运行。DM-MC02 原 Robot 再取得 16/16 组静默运行样本。**外置应用实际周期采样 PASS WITH CONDITIONS**。实测外部电压响应、标定、电气故障及恢复未覆盖。原始数据位于 H 盘 `out/external-app-adc-20261214/`。
+
 ## 2026-12-14 双板外置应用 PWM 启停与显式恢复
 
 源码 `64d0ae64d868a5e0f9dbbf5be21e944754224531` 的独立 `pwm_lifecycle.c`，在仓库外目录使用 `RMEC_APPLICATION_COMPONENTS=pwm`。两板 Debug/Release 均通过 System Core prelink/postlink，Host 187/187。源码只通过公共 PWM 和应用生命周期 API 控制板载负载。两板各采 31 组非停机快照，依序观察就绪、启用、失能、恢复至就绪、显式重新使能和释放。仅两次启用阶段授予输出许可，计数器与比较输出均开启。其它阶段 GPIO 输入回读为低，释放后计时器时钟关闭。两板的核心故障均为零。
