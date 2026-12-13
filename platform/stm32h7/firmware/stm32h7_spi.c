@@ -85,6 +85,15 @@ static void release(const stm32h7_spi2_binding_t *binding)
     __HAL_RCC_SPI123_CONFIG(binding->previous_clock);
 }
 
+static void reset_spi2(void)
+{
+    __HAL_RCC_SPI2_FORCE_RESET();
+    __HAL_RCC_SPI2_RELEASE_RESET();
+    /* Complete a peripheral read after releasing RCC reset before writing
+     * configuration. The first CFG1 write can otherwise lose MBR at -O2. */
+    (void)SPI2->CFG1;
+}
+
 static rmec_status_t configure(void *context, const rmec_spi_config_t *config)
 {
     stm32h7_spi2_binding_t *binding = context;
@@ -116,8 +125,7 @@ static rmec_status_t configure(void *context, const rmec_spi_config_t *config)
     binding->previous_clock = __HAL_RCC_GET_SPI123_SOURCE();
     __HAL_RCC_SPI123_CONFIG(RCC_SPI123CLKSOURCE_CLKP);
     __HAL_RCC_SPI2_CLK_ENABLE();
-    __HAL_RCC_SPI2_FORCE_RESET();
-    __HAL_RCC_SPI2_RELEASE_RESET();
+    reset_spi2();
     /* Keep the CRC width encoding equal to DSIZE while CRCEN is clear. */
     const uint32_t cfg1 = (7U << SPI_CFG1_DSIZE_Pos) | (7U << SPI_CFG1_CRCSIZE_Pos) |
                           (mbr << SPI_CFG1_MBR_Pos);
@@ -151,8 +159,7 @@ static rmec_status_t stop(void *context)
     }
 #endif
     __HAL_RCC_SPI2_CLK_ENABLE();
-    __HAL_RCC_SPI2_FORCE_RESET();
-    __HAL_RCC_SPI2_RELEASE_RESET();
+    reset_spi2();
     release(context);
     return RMEC_OK;
 }
@@ -250,8 +257,7 @@ static rmec_status_t abort_transfer(void *context)
             return RMEC_OK;
         }
     }
-    __HAL_RCC_SPI2_FORCE_RESET();
-    __HAL_RCC_SPI2_RELEASE_RESET();
+    reset_spi2();
     return RMEC_ERROR_HARDWARE;
 }
 
