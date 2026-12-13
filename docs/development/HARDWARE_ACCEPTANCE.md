@@ -131,6 +131,14 @@ DMA IRQ 改为在单次交换期间累积已观察到的状态，仅清对应硬
 
 原镜像回退两次遇 Horco `expected 4, got 54`。每次独立双读均用于界定实际写入内容。最后保留已匹配前缀，只补写确认擦除的 18,944 B，按范围分别使用独立会话。原 HEX Verify、新会话完整 S0 逐字节比对、复位及 16/16 组运行采样通过。恢复 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。证据位于 H 盘 `out/mc02-bmi088-dma-flash-20261213/`。
 
+## 2026-12-13 DM-MC02 SPI2 DMA Release 复位时序复验
+
+候选 `1a7270b10a59ae77bf5bebf9d60b71c00d48ee9e` 的 DMA Release HEX `580d72b5ce0030346dd2e3598d8eb9ca0d0e77462503b774eff8979cb004924d` 通过写入、Verify、独立整 S0 对账和 Flash 启动。16 组运行快照均返回 `RMEC_ERROR_HARDWARE` 且有效样本数为 0。SPI2 初始化期望 `CFG1=0x50070007`，读回 `0x00070007`，报错发生在 DMA 开始前。停止在 RCC 释放复位和第一笔 CFG1 写入之间，原候选读回匹配并得到 4 组稳定新鲜样本。
+
+修复源码 `a4fe4db4b588446eabbbc43bd4ce4f341183a290` 在 SPI2 释放复位后先读外设寄存器。`dmmc02-bmi088-dma-release` HEX SHA-256 `d94e629b9ad43f3401c662a00cb8a73c120c967380209f7e582b65563aae6795`，18,416 B，仅触及 S0。Horco FW 2.1.0、CMSIS-DAP HID 单包兼容、SWD 250 kHz，沿用已确认的稳定供电与执行器隔离，P4／UART 无外部对端。写前两次整 S0 对账、HEX Verify 和另一次整 S0 逐字节对账通过。三次无断点复位各采 16 组快照，稳定新鲜样本分别为 9、7、4 组，序号均推进，加速度模长 9.73–9.85 m/s²。`VTOR=0x08000000`、D-Cache 关闭，48 组快照的 CFSR/HFSR 为零。**修复候选 Flash Release 启动和 BMI088 DMA 采样 PASS WITH CONDITIONS**。同修复的 Debug 已构建，历史 Flash Debug 见上一节。实物故障恢复、SPI 波形和安装轴标定仍待测。
+
+原 Robot Release 已恢复。完整 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，恢复后 16/16 组运行采样确认任务推进、CAN 静默、输出保持失能、核心故障寄存器为零。写前、写后、对照和恢复原始数据见 H 盘 `out/mc02-bmi088-dma-release-field-20261213-231439/`。
+
 ## 2026-12-13 DM-MC02 外置 USART1 RX SRAM 启停补测
 
 使用源码 `fd6e7faf8242d0b06c91399ea47cfbd680f43957` 的外置 UART Debug 对象重链接到 AXI SRAM，BIN SHA-256 `5d45ff63e3da6e122425849fa9cab4b72d99850b91f98c5553584b60e4a07f31`。5/5 组样本确认初始化、启动、状态读取、RX drain、停止和释放成功，RTOS tick 1155→1876。释放后 USART1 时钟和 NVIC IRQ 关闭，PA10 回到模拟模式。无外部输入，接收字节与 GAP 均为零。SRAM 启停 **PASS WITH CONDITIONS**。试次只写 SRAM，复位后完整 S0 与原件一致，原驻板固件恢复运行。Flash 烧录试次结果和 Issue #14 真实对端验收独立登记。证据位于 H 盘 `out/mc02-external-uart-sram-20261213/`。
