@@ -10,6 +10,9 @@
 #ifdef RMEC_BOARD_C_RGB_DIAGNOSTIC
 #include "board_c_rgb_observe.h"
 #endif
+#ifdef RMEC_APPLICATION_GPIO
+#include "board_c_io.h"
+#endif
 
 #if defined(RMEC_CUSTOM_APPLICATION)
 extern const rmec_system_application_t rmec_application;
@@ -124,9 +127,16 @@ static rmec_status_t platform_init(void)
 static rmec_status_t board_init(void)
 {
     /* The readiness image reserves the I2C pins and leaves them in reset mode. */
-    return (RCC->APB1ENR & RCC_APB1ENR_I2C3EN) == 0U &&
-           (RCC->AHB1ENR & (RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOCEN)) == 0U ?
-               RMEC_OK : RMEC_ERROR_BUSY;
+    const rmec_status_t status =
+        (RCC->APB1ENR & RCC_APB1ENR_I2C3EN) == 0U &&
+        (RCC->AHB1ENR & (RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOCEN)) == 0U ?
+            RMEC_OK : RMEC_ERROR_BUSY;
+#ifdef RMEC_APPLICATION_GPIO
+    if (status == RMEC_OK) {
+        return board_c_user_key_init();
+    }
+#endif
+    return status;
 }
 
 static const rmec_board_info_t board_info = {

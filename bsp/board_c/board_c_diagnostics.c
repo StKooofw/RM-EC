@@ -7,14 +7,13 @@ enum { IST_RESET = 6U };
 
 void board_c_key_init(void)
 {
-    const rmec_gpio_config_t config = {.direction = RMEC_GPIO_INPUT, .pull = RMEC_GPIO_PULL_UP};
-    (void)rmec_gpio_init(&board_c_user_key, &config);
+    (void)board_c_user_key_init();
 }
 
 bool board_c_key_is_high(void)
 {
     bool high = false;
-    (void)rmec_gpio_read(&board_c_user_key, &high);
+    (void)rmec_gpio_read_user_key(&high);
     return high;
 }
 

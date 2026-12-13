@@ -11,3 +11,14 @@ rmec_uart_t board_c_console_tx = {.backend = &stm32f407_usart6_tx_backend, .bind
 rmec_pwm_t board_c_blue_led_pwm = {.backend = &stm32f407_tim5_pwm_backend, .binding = &blue};
 rmec_pwm_t board_c_green_led_pwm = {.backend = &stm32f407_tim5_pwm_backend, .binding = &green};
 rmec_pwm_t board_c_red_led_pwm = {.backend = &stm32f407_tim5_pwm_backend, .binding = &red};
+
+rmec_status_t board_c_user_key_init(void)
+{
+    const rmec_gpio_config_t config = {.direction = RMEC_GPIO_INPUT, .pull = RMEC_GPIO_PULL_UP};
+    return rmec_gpio_init(&board_c_user_key, &config);
+}
+
+rmec_status_t rmec_gpio_read_user_key(bool *high)
+{
+    return rmec_gpio_read(&board_c_user_key, high);
+}
