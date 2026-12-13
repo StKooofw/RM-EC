@@ -321,6 +321,16 @@ jobs:
           cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$assembly" "-DRMEC_APPLICATION_EXTRA_SOURCES=$source" '-DRMEC_APPLICATION_COMPONENTS=i2c'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build $build --parallel 2
+      - name: Build an external application with the board ADC binding
+        if: ${{ matrix.application == true }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-adc-sampling.c'
+          Copy-Item -LiteralPath robots/starter/adc_sampling.c -Destination $source
+          $build = 'out/build/external-adc-sampling'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=adc'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Build an external application with the board PWM binding
         if: ${{ matrix.application == true }}
         shell: pwsh
