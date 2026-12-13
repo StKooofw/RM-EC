@@ -1,5 +1,11 @@
 # RM-EC 项目台账
 
+## 2026-12-14 发布候选 7095723
+
+`release/rmec-rc-7095723` 固定 `70957237b1699fcac26544ba3f0b77da997e95dc`，包含 #184–#188 的板载 I2C、外置 PWM、ADC 和 Topic 失能恢复成果。[同 SHA develop CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49143418948)。干净源码包复建 Host 188/188、ClangCL DMA 1/1、ARM 30/30。18 套原 RC 配置全部与 `79a0895` 相同，12 套外置程序与经核验的对应版本逐字节一致。源码 ZIP SHA-256 `2e61100ff4991c6fade4c8643a7b9f05c8e4712c567f292cc8ff358eb9d2fc22`，配套固件 ZIP `4662007db27aa0cb1a183d38ec19d8a29c6951572792767ddb8744f278761790`。
+
+双板 PWM 与 ADC→Topic→PWM 的板载失能、安全恢复和显式重新使能均有匹配 HEX 的 Flash 证据。#14–#16 保留独立通信批次和原镜像清单，11 个试次的归档与固件已对账。新候选源码、固件、复建日志和换手步骤见 `out/rc-rebuild-7095723/`。未参与实现的队员换手、真实通信、实际负载和发布仍待验。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。 [双板证据](HARDWARE_ACCEPTANCE.md) · [换手条件](team_workflow.md#换手回执)
+
 ## 2026-12-13 SPI2 修复、UART 补测与当前 RC
 
 #181 已合入 `develop` 的 `79a0895f991fd313cfe1d4dcd9c9ee5285f0eddf`，独立技术复核通过，[合并 CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49128418792)。同 SHA 的 `release/rmec-rc-79a0895` [CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49129109217)。精确源码包 SHA-256 `347dd7d800243fd93562e252000c406ffb789387f2f26c68e7b5fddf00efcaeb`，干净目录复建 Host 187/187、DMA 1/1、ARM 18/18。四份标准 Robot HEX 和其余八份对应产物沿用上一候选相同字节，变化集中于六份 DM-MC02 BMI088 配置。
