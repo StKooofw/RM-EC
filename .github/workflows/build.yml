@@ -321,6 +321,16 @@ jobs:
           cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$assembly" "-DRMEC_APPLICATION_EXTRA_SOURCES=$source" '-DRMEC_APPLICATION_COMPONENTS=i2c'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build $build --parallel 2
+      - name: Build a dual-component external ADC and PWM application
+        if: ${{ matrix.application == true }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-sensor-guard.c'
+          Copy-Item -LiteralPath robots/starter/sensor_guard.c -Destination $source
+          $build = 'out/build/external-sensor-guard'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=adc;pwm'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Build an external application with the board ADC binding
         if: ${{ matrix.application == true }}
         shell: pwsh
