@@ -1,0 +1,112 @@
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "dmmc02_pwm.h"
+#include "rmec_adc.h"
+#include "rmec_system.h"
+#include "rmec_pwm_backend.h"
+#include "task.h"
+
+#define CHECK(condition) do { \
+    if (!(condition)) { \
+        fprintf(stderr, "step %u line %d: %s\n", step, __LINE__, #condition); \
+        exit(EXIT_FAILURE); \
+    } \
+} while (0)
+
+extern const rmec_system_application_t rmec_application;
+extern volatile uint32_t rmec_sensor_guard_enable;
+
+static TickType_t tick;
+static unsigned int step, created;
+static bool enabled, locked;
+static jmp_buf producer_yield, complete;
+static void (*tasks[2])(void *);
+static TaskHandle_t consumer;
+rmec_pwm_t dmmc02_buzzer_pwm;
+
+static rmec_status_t adc_start(void) { return RMEC_OK; }
+static rmec_status_t adc_read(unsigned int channel, uint16_t *raw)
+{
+    CHECK(channel == 0U);
+    *raw = 1234U;
+    return RMEC_OK;
+}
+const rmec_adc_port_t rmec_board_adc = {adc_start, adc_read, 12U, 1U};
+
+rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config, rmec_pwm_rate_t *rate)
+{
+    CHECK(pwm == &dmmc02_buzzer_pwm && config->frequency_hz == 2000U && rate != NULL);
+    return RMEC_OK;
+}
+
+rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool value)
+{
+    CHECK(pwm == &dmmc02_buzzer_pwm && !locked);
+    enabled = value;
+    return RMEC_OK;
+}
+
+rmec_status_t rmec_pwm_deinit(rmec_pwm_t *pwm)
+{
+    CHECK(pwm == &dmmc02_buzzer_pwm);
+    return RMEC_OK;
+}
+
+TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
+                              configSTACK_DEPTH_TYPE words, void *context,
+                              UBaseType_t priority, StackType_t *stack, StaticTask_t *storage)
+{
+    CHECK(created < 2U && priority == 2U - created && name && words && !context && stack && storage);
+    tasks[created++] = entry;
+    if (created == 1U) { consumer = storage; }
+    return storage;
+}
+
+TickType_t xTaskGetTickCount(void) { return tick; }
+void vTaskDelay(TickType_t ticks) { (void)ticks; CHECK(false); }
+void taskENTER_CRITICAL(void) { CHECK(!locked); locked = true; }
+void taskEXIT_CRITICAL(void) { CHECK(locked); locked = false; }
+
+BaseType_t xTaskNotify(TaskHandle_t task, uint32_t value, eNotifyAction action)
+{
+    CHECK(!locked && task == consumer && value == 1U && action == eSetBits);
+    return pdTRUE;
+}
+
+BaseType_t xTaskDelayUntil(TickType_t *release, TickType_t interval)
+{
+    CHECK(!locked && *release == tick && interval == 25U);
+    longjmp(producer_yield, 1);
+}
+
+BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, TickType_t wait)
+{
+    static const bool expected[] = {false, false, true, false, false, true, false};
+    static const uint32_t offsets[] = {0U, 25U, 150U, 175U, 200U, 325U};
+    CHECK(!locked && entry == 0U && exit_bits == UINT32_MAX && !value && wait == 25U);
+    CHECK(enabled == expected[step]);
+    if (step == 6U) { longjmp(complete, 1); }
+    /* Step 2 publishes exactly at the expiry boundary, across tick rollover,
+     * before this consumer checks the Topic. Step 5 has no new publication. */
+    tick = UINT32_MAX - 49U + offsets[step];
+    rmec_sensor_guard_enable = step == 0U ? 0U : 1U;
+    ++step;
+    if (step == 6U) { return pdFALSE; }
+    if (setjmp(producer_yield) == 0) {
+        tasks[1](NULL);
+        CHECK(false);
+    }
+    return pdTRUE;
+}
+
+int main(void)
+{
+    CHECK(rmec_application.create_task(NULL) == RMEC_OK && created == 2U);
+    if (setjmp(complete) == 0) {
+        tasks[0](NULL);
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
+}

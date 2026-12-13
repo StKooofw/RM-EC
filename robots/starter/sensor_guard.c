@@ -18,7 +18,12 @@ static StaticTask_t producer_tcb, consumer_tcb;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t producer_stack[STACK_WORDS];
 _Alignas(portBYTE_ALIGNMENT) static StackType_t consumer_stack[STACK_WORDS];
 static TaskHandle_t consumer;
-static uint16_t sample_storage;
+typedef struct {
+    uint32_t sampled_ms;
+    uint16_t raw;
+} adc_sample_t;
+
+static adc_sample_t sample_storage;
 static rmec_topic_t topic = {.storage = &sample_storage, .size = sizeof sample_storage};
 static bool fresh;
 
@@ -61,7 +66,8 @@ static void publish(void *context)
         uint16_t raw;
         if (status == RMEC_OK && rmec_sensor_guard_pause == 0U &&
             rmec_board_adc.read(0U, &raw) == RMEC_OK) {
-            rmec_topic_publish_wake(&topic, &raw, now_ms(), &consumer, 1U);
+            const adc_sample_t value = {.sampled_ms = now_ms(), .raw = raw};
+            rmec_topic_publish_wake(&topic, &value, value.sampled_ms, &consumer, 1U);
         }
         (void)xTaskDelayUntil(&release, pdMS_TO_TICKS(PERIOD_MS));
     }
@@ -77,6 +83,7 @@ static void supervise(void *context)
     const rmec_pwm_config_t config = {.frequency_hz = 2000U, .duty_permyriad = 2000U};
     rmec_application_runtime_t runtime = {0};
     rmec_subscription_t cursor = {0};
+    uint32_t last_sampled_ms = 0U;
     rmec_pwm_rate_t rate;
     rmec_status_t status = rmec_pwm_init(output, &config, &rate);
     const bool owns_output = status == RMEC_OK || status == RMEC_ERROR_HARDWARE;
@@ -92,19 +99,24 @@ static void supervise(void *context)
     while (status == RMEC_OK) {
         (void)rmec_topic_wait(pdMS_TO_TICKS(PERIOD_MS));
         uint32_t now;
-        uint16_t raw;
+        adc_sample_t value;
+        const bool had_sample = cursor.seen;
         const rmec_topic_result_t sample =
-            rmec_topic_read_current_locked(&topic, &cursor, &raw, now_ms, &now, FRESH_MS);
+            rmec_topic_read_current_locked(&topic, &cursor, &value, now_ms, &now, FRESH_MS);
         fresh = sample == RMEC_TOPIC_NEW || sample == RMEC_TOPIC_SAME;
+        bool missed_deadline = false;
         if (sample == RMEC_TOPIC_NEW) {
-            rmec_sensor_guard_observation.last_raw = raw;
+            /* Coalescing can replace an expired sample before the receiver runs. */
+            missed_deadline = had_sample && value.sampled_ms - last_sampled_ms >= FRESH_MS;
+            last_sampled_ms = value.sampled_ms;
+            rmec_sensor_guard_observation.last_raw = value.raw;
             ++rmec_sensor_guard_observation.samples;
         }
 
         const bool enable = rmec_sensor_guard_enable != 0U;
         rmec_sensor_guard_enable = 0U;
         const rmec_application_state_t previous = runtime.state;
-        if (!fresh && previous == RMEC_APPLICATION_RUNNING) {
+        if ((!fresh || missed_deadline) && previous == RMEC_APPLICATION_RUNNING) {
             status = rmec_application_runtime_stop(&runtime, RMEC_APPLICATION_SAFETY_INPUT_STALE, now);
             ++rmec_sensor_guard_observation.timeouts;
         } else if (sample == RMEC_TOPIC_NEW && previous == RMEC_APPLICATION_SAFE_STOP) {
