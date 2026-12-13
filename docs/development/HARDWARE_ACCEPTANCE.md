@@ -6,6 +6,17 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 Board C RC 5a46dad Robot BMI088 Debug/Release 实板复验
+
+源码 `5a46dad544eb0301681f8e62a43d09e1158c5430`。Horco FW 2.1.0、xPack OpenOCD HID、SWD 250 kHz，确认 STM32F407 身份与保护状态。沿用执行器隔离台架和此前 3.29 V 供电记录。两次试次各自将 S0–S2 写前双读与可信原镜像逐字节比较。仅擦写该三个扇区。两份 HEX Verify 与写后独立的 49,152 B 整扇区字节对账均通过。Release 的采样 ELF 对应逐字节相同的带符号构建。
+
+| 构建 | HEX SHA-256 | 非停机快照 | 稳定且有效的姿态快照 | Robot 周期 | RTOS tick | 最大 BMI088 样本龄 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Debug | `1fce845bb9de152ec11676d322310d1903864a85fa8564f0fb9da48363b6d75c` | 12/12 | 9 | 475 → 1098 | 1427 → 3296 | 30 ms |
+| Release | `0e266b835fcc7134b798b6264029ae1fd45c62189bcef32f68571ce6f95a78fc` | 12/12 | 8 | 379 → 1004 | 1138 → 3011 | 29 ms |
+
+两次试次全部样本保持 CAN1 静默、`arm=0`、`inhibit=1`、命令禁用、四轮目标为零、CFSR/HFSR 为零。**板载 BMI088 数据到 Robot 消费者及静默启动 PASS WITH CONDITIONS**。每次均恢复 S0–S2 原始完整内容，各扇区 Verify、独立读回逐字节比对、复位运行通过。受控姿态标定、真实通信和实际负载安全闭环仍待验。原始证据见 `out/board-c-rc5a46dad-robot-bmi088-20261214-031727/`，`FIELD-RESULT.json` SHA-256 `9974c759ceddfce1cb261a129c35783dbe902629c8a30253b7f136535de5c92c`。
+
 ## 2026-12-14 DM-MC02 RC 5a46dad Robot BMI088 Release 与回退
 
 候选 `5a46dad544eb0301681f8e62a43d09e1158c5430` 的 `dmmc02-robot-release-bmi088` HEX SHA-256 `34e0686bc4e0787c879aff4c80dd24d423e4970f11f29f1bc236f142d98e0c1f`。STM32H723 使用 Horco FW 2.1.0、xPack OpenOCD HID、SWD 250 kHz。现场确认供电稳定，沿用 VTref–GND 3.29 V 记录。执行器隔离，UART/P4 无外部对端。
