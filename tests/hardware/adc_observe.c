@@ -1,6 +1,5 @@
 #include "rmec_adc.h"
 
-extern const rmec_adc_port_t rmec_board_adc;
 volatile struct {
     uint32_t count;
     rmec_status_t init, status[3];

@@ -338,6 +338,7 @@ robots/README.md
 robots/framework/CMakeLists.txt
 robots/framework/rmec_application_runtime.c
 robots/framework/rmec_application_runtime.h
+robots/starter/adc_sampling.c
 robots/starter/application.c
 robots/starter/bmi088_app.c
 robots/starter/can_lifecycle.c

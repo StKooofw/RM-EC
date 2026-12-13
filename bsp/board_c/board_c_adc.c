@@ -7,6 +7,10 @@ rmec_status_t stm32f407_adc_read(ADC_TypeDef *, unsigned int, uint16_t *);
 static bool ready;
 static rmec_status_t start(void)
 {
+    if (ready || (RCC->APB2ENR & (RCC_APB2ENR_ADC1EN | RCC_APB2ENR_ADC2EN |
+                                 RCC_APB2ENR_ADC3EN)) != 0U) {
+        return RMEC_ERROR_BUSY;
+    }
     __HAL_RCC_GPIOF_CLK_ENABLE();
     GPIOF->MODER |= 3U << 20U;
     GPIOF->PUPDR &= ~(3U << 20U);
