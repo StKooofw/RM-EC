@@ -6,6 +6,17 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 Board C 板载 IST8310 与 I2C3 恢复
+
+由 RC `79a0895f991fd313cfe1d4dcd9c9ee5285f0eddf` 的精确源码包构建。使用 Horco FW 2.1.0、CMSIS-DAP HID、SWD 250 kHz。实测使用板载传感器，无外加通信对端。写前对涉写扇区各独立双读并匹配可信恢复件，候选 HEX Verify、独立整扇区对账及复位完成。两次均恢复原镜像，原扇区 Verify、独立读回对账和复位后核心运行通过。
+
+| 配置 | 镜像 SHA-256 | 实板结果 |
+| --- | --- | --- |
+| `f407-release`，`RMEC_BOARD_C_IST8310_DIAGNOSTIC=ON`，S0 | `70c7a39ab42f0c7e4730b826117f3c89e3525d6762f0c020a4100525a096d454` | I2C3 配置为 400 kHz，WHO_AM_I `0x10`，常规 ID 读 1000/1000，16 组有效磁场样本无采样错误。探测不存在的地址得到 ADDRESS_NACK。1 ms 事务超时触发去初始化及重新初始化，随后正确读回 ID，并成功释放 I2C3。 |
+| `f407-rtos-release`，`RMEC_BOARD_C_SENSOR_DIAGNOSTIC=ON`，S0–S1 | `e38477a3502f17170a5c304801cf4ec8865c02815825d24e42ddc315377dd97e` | RTOS 传感器任务完成 NACK 试次、正确 ID 复读、后续采样和 I2C3 释放。两轮合计 19 组有效磁场样本，29 次数据未就绪，0 次样本错误。随后 BMI088 SPI1 有效样本数 28→97，RTOS tick 2014→3477，8/8 组核心故障寄存器为零。 |
+
+板载 IST8310 实际 I2C 事务、受控地址 NACK 恢复、裸机短超时重建与 RTOS 消费者运行均通过本次判据。磁场标定、总线时序波形、物理断线及外部 I2C 对端 **NOT TESTED**。原始数据、映像哈希和读回保存在 H 盘 `out/board-c-ist8310-rc79a0895-20261214/`。
+
 ## 2026-12-11 双板 L6 周期应用运行及恢复
 
 候选来自 PR #168 的源码 `dbe1fa55fee039b64d1ae4de7d69701000630c53`，使用现场包 `RM-EC-L6-periodic-dbe1fa5.zip`。Board C 使用 Horco `8147221232`（COM11），DM-MC02 使用 `0340448332`（COM5）。两板均使用 Horco FW `2.1.0`、xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`、HID、SWD `250 kHz`。现场报告两板供电稳定在 3.29 V，测点未记录。Board C 执行器已确认物理断开，本批没有外部协议对端。
