@@ -94,6 +94,14 @@ Board C `f407-rtos-debug` 使用外置 `uart_rx_lifecycle.c` 和 `RMEC_APPLICATI
 
 三次均恢复原镜像。恢复 Verify 与独立 S0 字节对账通过，原镜像全 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，每次复位后均取得 16/16 组正常运行样本。真实 UART/CAN/RS485 输入、有效收发、ACK、方向切换波形和故障恢复继续按 #14–#16 单独验收。
 
+## 2026-12-13 DM-MC02 驻板 UART RX 只读复核
+
+驻板 Robot Release 源码 `979a11dbfd4776182532ef697893c1106048e01f`。本次完整 S0 读回与此前恢复件逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。Horco `0340448332`、FW 2.1.0、HID 单包兼容、250 kHz。MEM-AP 未停核、复位或写 Flash，未读取会消费数据的 RDR。现场供电稳定，外部端口无对端，执行器隔离。
+
+8/8 组寄存器样本确认 UART5 DBUS、USART1 裁判均处于仅接收状态，外设时钟、RX IRQ、NVIC 和 REACK 均已置位。UART5 `BRR=640`、两停止位、偶校验，USART1 `BRR=556`、一停止位、无校验，对应 64 MHz APB 下配置的 100000 8E2 与 115200 8N1。RTOS tick 1071823→1073151，Robot 周期 356920→357362，CFSR/HFSR 全零。驻板 RX 配置和任务推进子项 **PASS WITH CONDITIONS**。
+
+两路软件状态各 5/5 为 `RUNNING`，运行代次 1。DBUS GAP 为 0，裁判 GAP 与帧错误分类计数均为 1714，采样窗口内保持不变。历史 Debug 试次中的计数不一致仍保留为原试次记录。当前 Release 可以确认计数一致，错误物理来源仍 **UNKNOWN**。软件布局来自同优化的带类型 BSP 对象，去掉调试信息后核对原 Release 编译对象的内容、指令和重定位。原始日志、布局和 `FIELD-RESULT.json` 位于 `out/mc02-resident-uart-readonly-20261213/`。外置 USART1 候选运行和真实 DBUS／裁判对端继续按 Issue #14 验收。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。
