@@ -347,6 +347,7 @@ robots/starter/i2c_lifecycle.c
 robots/starter/i2c_lifecycle_app.c
 robots/starter/pwm_lifecycle.c
 robots/starter/rs485_rx_lifecycle.c
+robots/starter/sensor_guard.c
 robots/starter/topic_daemon.c
 robots/starter/uart_rx_lifecycle.c
 robots/starter/README.md
@@ -475,6 +476,7 @@ tests/unit/rmec_system_core_test.c
 tests/unit/rmec_application_runtime_test.c
 tests/unit/rmec_starter_input_components_test.c
 tests/unit/rmec_starter_periodic_test.c
+tests/unit/rmec_starter_sensor_guard_test.c
 tests/unit/rmec_starter_topic_lifecycle_test.c
 tests/unit/rmec_task_services_test.c
 tests/unit/ra04_can/validation_task_test.c

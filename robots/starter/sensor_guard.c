@@ -1,0 +1,154 @@
+#include "rmec_adc.h"
+#include "rmec_application_runtime.h"
+#include "rmec_system.h"
+#include "rmec_topic_rtos.h"
+
+#if defined(STM32F407xx)
+#include "board_c_io.h"
+static rmec_pwm_t *const output = &board_c_blue_led_pwm;
+#elif defined(STM32H723xx)
+#include "dmmc02_pwm.h"
+static rmec_pwm_t *const output = &dmmc02_buzzer_pwm;
+#else
+#error "Provide an application PWM binding for this board"
+#endif
+
+enum { STACK_WORDS = 256U, PERIOD_MS = 25U, FRESH_MS = 125U };
+static StaticTask_t producer_tcb, consumer_tcb;
+_Alignas(portBYTE_ALIGNMENT) static StackType_t producer_stack[STACK_WORDS];
+_Alignas(portBYTE_ALIGNMENT) static StackType_t consumer_stack[STACK_WORDS];
+static TaskHandle_t consumer;
+typedef struct {
+    uint32_t sampled_ms;
+    uint16_t raw;
+} adc_sample_t;
+
+static adc_sample_t sample_storage;
+static rmec_topic_t topic = {.storage = &sample_storage, .size = sizeof sample_storage};
+static bool fresh;
+
+/* These debugger controls are for the board-local example. */
+volatile uint32_t rmec_sensor_guard_pause;
+volatile uint32_t rmec_sensor_guard_enable;
+volatile struct {
+    uint32_t adc_start_status, pwm_status, samples, last_raw;
+    uint32_t timeouts, recoveries, state, permitted;
+} rmec_sensor_guard_observation = {
+    .adc_start_status = RMEC_ERROR_NOT_INITIALIZED,
+    .pwm_status = RMEC_ERROR_NOT_INITIALIZED,
+};
+
+static uint32_t now_ms(void)
+{
+    return (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS;
+}
+
+static rmec_status_t set_inhibit(void *context, bool inhibited,
+                                rmec_application_safety_reason_t reason)
+{
+    (void)reason;
+    return rmec_pwm_set_enabled(context, !inhibited);
+}
+
+static bool recovery_ready(void *context)
+{
+    (void)context;
+    return fresh;
+}
+
+static void publish(void *context)
+{
+    (void)context;
+    const rmec_status_t status = rmec_board_adc.start();
+    rmec_sensor_guard_observation.adc_start_status = status;
+    TickType_t release = xTaskGetTickCount();
+    for (;;) {
+        uint16_t raw;
+        if (status == RMEC_OK && rmec_sensor_guard_pause == 0U &&
+            rmec_board_adc.read(0U, &raw) == RMEC_OK) {
+            const adc_sample_t value = {.sampled_ms = now_ms(), .raw = raw};
+            rmec_topic_publish_wake(&topic, &value, value.sampled_ms, &consumer, 1U);
+        }
+        (void)xTaskDelayUntil(&release, pdMS_TO_TICKS(PERIOD_MS));
+    }
+}
+
+static void supervise(void *context)
+{
+    (void)context;
+    const rmec_application_runtime_binding_t binding = {
+        .set_output_inhibit = set_inhibit, .recovery_ready = recovery_ready,
+        .context = output,
+    };
+    const rmec_pwm_config_t config = {.frequency_hz = 2000U, .duty_permyriad = 2000U};
+    rmec_application_runtime_t runtime = {0};
+    rmec_subscription_t cursor = {0};
+    uint32_t last_sampled_ms = 0U;
+    rmec_pwm_rate_t rate;
+    rmec_status_t status = rmec_pwm_init(output, &config, &rate);
+    const bool owns_output = status == RMEC_OK || status == RMEC_ERROR_HARDWARE;
+    if (status == RMEC_OK) {
+        status = rmec_application_runtime_init(&runtime, &binding, now_ms());
+    }
+    if (status == RMEC_OK) {
+        status = rmec_application_runtime_ready(&runtime, now_ms());
+    }
+    rmec_sensor_guard_observation.pwm_status = status;
+    rmec_sensor_guard_observation.state = runtime.state;
+
+    while (status == RMEC_OK) {
+        (void)rmec_topic_wait(pdMS_TO_TICKS(PERIOD_MS));
+        uint32_t now;
+        adc_sample_t value;
+        const bool had_sample = cursor.seen;
+        const rmec_topic_result_t sample =
+            rmec_topic_read_current_locked(&topic, &cursor, &value, now_ms, &now, FRESH_MS);
+        fresh = sample == RMEC_TOPIC_NEW || sample == RMEC_TOPIC_SAME;
+        bool missed_deadline = false;
+        if (sample == RMEC_TOPIC_NEW) {
+            /* Coalescing can replace an expired sample before the receiver runs. */
+            missed_deadline = had_sample && value.sampled_ms - last_sampled_ms >= FRESH_MS;
+            last_sampled_ms = value.sampled_ms;
+            rmec_sensor_guard_observation.last_raw = value.raw;
+            ++rmec_sensor_guard_observation.samples;
+        }
+
+        const bool enable = rmec_sensor_guard_enable != 0U;
+        rmec_sensor_guard_enable = 0U;
+        const rmec_application_state_t previous = runtime.state;
+        if ((!fresh || missed_deadline) && previous == RMEC_APPLICATION_RUNNING) {
+            status = rmec_application_runtime_stop(&runtime, RMEC_APPLICATION_SAFETY_INPUT_STALE, now);
+            ++rmec_sensor_guard_observation.timeouts;
+        } else if (sample == RMEC_TOPIC_NEW && previous == RMEC_APPLICATION_SAFE_STOP) {
+            status = rmec_application_runtime_recover(&runtime, now);
+            if (status == RMEC_OK) {
+                ++rmec_sensor_guard_observation.recoveries;
+            }
+        } else if (enable && fresh && previous == RMEC_APPLICATION_READY) {
+            status = rmec_application_runtime_start(&runtime, now);
+        }
+        rmec_sensor_guard_observation.pwm_status = status;
+        rmec_sensor_guard_observation.state = runtime.state;
+        rmec_sensor_guard_observation.permitted = rmec_application_runtime_outputs_permitted(&runtime);
+    }
+    if (owns_output) {
+        (void)rmec_pwm_deinit(output);
+    }
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(1000U));
+    }
+}
+
+static rmec_status_t create_tasks(void *context)
+{
+    consumer = xTaskCreateStatic(supervise, "ADC supervisor", STACK_WORDS, context,
+                                 2U, consumer_stack, &consumer_tcb);
+    if (consumer == NULL) {
+        return RMEC_ERROR_INTERNAL;
+    }
+    return xTaskCreateStatic(publish, "ADC producer", STACK_WORDS, context,
+                             1U, producer_stack, &producer_tcb) != NULL
+               ? RMEC_OK : RMEC_ERROR_INTERNAL;
+}
+
+const rmec_system_application_t rmec_application = {.create_task = create_tasks};

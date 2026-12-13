@@ -292,6 +292,17 @@ target_link_libraries(rmec_starter_topic_lifecycle_test PRIVATE rmec_middleware
 add_test(NAME rmec_starter_topic_lifecycle COMMAND rmec_starter_topic_lifecycle_test)
 set_tests_properties(rmec_starter_topic_lifecycle PROPERTIES TIMEOUT 5)
 
+add_executable(rmec_starter_sensor_guard_test rmec_starter_sensor_guard_test.c
+    "${PROJECT_SOURCE_DIR}/robots/starter/sensor_guard.c")
+target_compile_definitions(rmec_starter_sensor_guard_test PRIVATE STM32H723xx)
+target_include_directories(rmec_starter_sensor_guard_test PRIVATE uart_board_c
+    "${PROJECT_SOURCE_DIR}/bsp/dmmc02" "${PROJECT_SOURCE_DIR}/components/adc"
+    "${PROJECT_SOURCE_DIR}/components/pwm")
+target_link_libraries(rmec_starter_sensor_guard_test PRIVATE rmec_middleware
+    rmec_application_runtime)
+add_test(NAME rmec_starter_sensor_guard COMMAND rmec_starter_sensor_guard_test)
+set_tests_properties(rmec_starter_sensor_guard PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_starter_input_components_test rmec_starter_input_components_test.c
     "${PROJECT_SOURCE_DIR}/robots/starter/input_components.c")
 target_include_directories(rmec_starter_input_components_test PRIVATE uart_board_c)
