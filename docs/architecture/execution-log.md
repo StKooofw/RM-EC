@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-14 Board C INFRA 实板故障链
+
+RC `5a46dad` 的 Board C INFRA Release 已验证计算负载引发超预算、撤负载后计数停止增长、TIM7 ISR 积压清空后记录恢复，以及一次真实 IWDG 复位后诊断任务恢复。原 S0 已完整恢复。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-诊断负载isr-积压与看门狗复位)
+
 ## 2026-12-14 DM-MC02 IWDG 实板复位
 
 当前 RC `5a46dad` 的 INFRA Release 在一次明确注入后观察到 `IWDG1RSTF`，系统自动重启且诊断任务继续推进。原镜像已完整恢复。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-独立看门狗复位与诊断恢复)
