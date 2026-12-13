@@ -102,6 +102,14 @@ Board C `f407-rtos-debug` 使用外置 `uart_rx_lifecycle.c` 和 `RMEC_APPLICATI
 
 两路软件状态各 5/5 为 `RUNNING`，运行代次 1。DBUS GAP 为 0，裁判 GAP 与帧错误分类计数均为 1714，采样窗口内保持不变。历史 Debug 试次中的计数不一致仍保留为原试次记录。当前 Release 可以确认计数一致，错误物理来源仍 **UNKNOWN**。软件布局来自同优化的带类型 BSP 对象，去掉调试信息后核对原 Release 编译对象的内容、指令和重定位。原始日志、布局和 `FIELD-RESULT.json` 位于 `out/mc02-resident-uart-readonly-20261213/`。外置 USART1 候选运行和真实 DBUS／裁判对端继续按 Issue #14 验收。
 
+## 2026-12-13 DM-MC02 ADC1 双通道转换
+
+源码 `de08c07718e56bd088af692ac26aa47f2f5f5544`，`dmmc02-debug` 加 `RMEC_ADC_BENCH=ON`，HEX SHA-256 `213eaa29867fd572513bd2e1544c7459eac72960f27867745f310517f1451d38`。Horco `0340448332`、FW 2.1.0、xPack OpenOCD HID 兼容模式、250 kHz。沿用本次确认的供电和隔离条件，未对模拟端注入已知电压。写前独立双读、HEX Verify、独立整 S0 逐字节对账及复位均通过。
+
+5/5 组非停机快照均确认 ADC 启动首次成功、32 轮循环已完成、末轮 PC4／ADC1_IN4 和 PA5／ADC1_IN19 转换均返回 `RMEC_OK`。末轮 12 位原始计数分别为 1312 和 942，以假设 VREF+ 3300 mV 得到输入等效值 1057 和 759 mV。HAL tick 489→1110，CFSR/HFSR 全零。启动与末轮转换 **PASS WITH CONDITIONS**。台架只保留末轮状态，逐轮成功率、参考与引脚标定、外部电压响应和异常恢复仍待验。
+
+第一次回退在偏移 `0x4000` 时因 Horco 失联中止。两次独立完整读回一致，确认前 16 KiB 已与原镜像匹配、其余仍为擦除态。无额外擦除，仅补写七个已确认缺失的 4 KiB 块。原 HEX Verify 和独立完整 S0 字节对账通过，原镜像 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。复位后 16/16 样本任务推进且核心故障为零。Horco 的物理失联原因仍未知。原始日志、镜像和 `FIELD-RESULT.json` 位于 H 盘 `out/mc02-adc1-20261213/`。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。
