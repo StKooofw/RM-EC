@@ -123,6 +123,18 @@ Board C `f407-rtos-debug` 使用外置 `uart_rx_lifecycle.c` 和 `RMEC_APPLICATI
 
 DMA IRQ 改为在单次交换期间累积已观察到的状态，仅清对应硬件标志。Host 复现完成 IRQ 后再到一次无标志的 IRQ，旧代码失败、修复后通过。板端新鲜样本仅采用前后读取一致且时标及序号匹配的记录。轮询和修复后 DMA 的 SRAM 诊断 **PASS WITH CONDITIONS**，覆盖板载传感器真实采样。正式 Flash 候选、SPI 波形、安装轴标定与实物故障注入恢复仍待验。本次结果也不解释 Horco 历史掉线。证据位于 H 盘 `out/mc02-bmi088-{sram,dma-sram,dma-snapshot,dma-fixed-sram,dma-cached-sram}-20261213/`。
 
+## 2026-12-13 DM-MC02 SPI2 DMA Debug 正式 Flash 启动
+
+修复源码 `8b51d7882db263524c65c005d923a0d4ac13e950`，固件输入与 PR #179 合并提交 `1a7270b10a59ae77bf5bebf9d60b71c00d48ee9e` 一致。`dmmc02-bmi088-dma-debug` HEX SHA-256 `49a95dbc54ac98060a5b42b4771c0806a54517852bd27f7c89eb43f1db2fb6b5`，有效载荷 17,444 B。使用 Horco FW 2.1.0、CMSIS-DAP HID 单包兼容、250 kHz。S0 写前双读、HEX Verify 和另一次完整 S0 对账均通过。候选 S0 SHA-256 `b1deee3bb2a0b7b66d21c9a83a92f86a6dc1cf746673fafc4a469ce6a18dd231`。
+
+候选复位后 `VTOR=0x08000000`，D-Cache 关闭，16/16 组非停机快照的核心故障为零。序号、时标一致的稳定新鲜样本共 8 组，序号 37→130，加速度模长 9.72–9.89 m/s²，RTOS tick 503→2961。**Flash Debug 启动和板载 SPI2 DMA 实际采样 PASS WITH CONDITIONS**。D-Cache 开启沿用对应 SRAM 试次，正式 Flash Release、实物故障恢复和安装标定仍待验证。
+
+原镜像回退两次遇 Horco `expected 4, got 54`。每次独立双读均用于界定实际写入内容。最后保留已匹配前缀，只补写确认擦除的 18,944 B，按范围分别使用独立会话。原 HEX Verify、新会话完整 S0 逐字节比对、复位及 16/16 组运行采样通过。恢复 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。证据位于 H 盘 `out/mc02-bmi088-dma-flash-20261213/`。
+
+## 2026-12-13 DM-MC02 外置 USART1 RX SRAM 启停补测
+
+使用源码 `fd6e7faf8242d0b06c91399ea47cfbd680f43957` 的外置 UART Debug 对象重链接到 AXI SRAM，BIN SHA-256 `5d45ff63e3da6e122425849fa9cab4b72d99850b91f98c5553584b60e4a07f31`。5/5 组样本确认初始化、启动、状态读取、RX drain、停止和释放成功，RTOS tick 1155→1876。释放后 USART1 时钟和 NVIC IRQ 关闭，PA10 回到模拟模式。无外部输入，接收字节与 GAP 均为零。SRAM 启停 **PASS WITH CONDITIONS**。试次只写 SRAM，复位后完整 S0 与原件一致，原驻板固件恢复运行。Flash 烧录试次结果和 Issue #14 真实对端验收独立登记。证据位于 H 盘 `out/mc02-external-uart-sram-20261213/`。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。
