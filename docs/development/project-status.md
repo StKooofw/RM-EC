@@ -6,6 +6,8 @@
 
 MC02 Robot＋BMI088 Release 完成本轮 Verify、整 S0 双读、12/12 组板端运行与原镜像回退。Debug 保留逐字节相同的实板证据。#14 UART 缺真实 DBUS、裁判源与采集，#15 CAN 缺活动对端及线侧采样，#16 P4 RS485 缺对端及方向和差分采样。真实负载安全闭环和独立队员实板换手仍待回执。`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，现阶段未正式发布。 [现场证据](HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-robot-bmi088-release-与回退)
 
+Board C 补齐 `5a46dad` 的 Robot＋BMI088 Debug/Release 实板证据。双镜像各 12/12 组静默运行，候选和恢复均通过 Verify 与整 S0–S2 对账。 [Board C 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-robot-bmi088-debugrelease-实板复验)
+
 ## 2026-12-14 发布候选 7095723
 
 `release/rmec-rc-7095723` 固定 `70957237b1699fcac26544ba3f0b77da997e95dc`，包含 #184–#188 的板载 I2C、外置 PWM、ADC 和 Topic 失能恢复成果。[同 SHA develop CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49143418948)。干净源码包复建 Host 188/188、ClangCL DMA 1/1、ARM 30/30。18 套原 RC 配置全部与 `79a0895` 相同，12 套外置程序与经核验的对应版本逐字节一致。源码 ZIP SHA-256 `2e61100ff4991c6fade4c8643a7b9f05c8e4712c567f292cc8ff358eb9d2fc22`，配套固件 ZIP `4662007db27aa0cb1a183d38ec19d8a29c6951572792767ddb8744f278761790`。

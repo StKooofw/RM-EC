@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-14 Board C 当前候选 Robot BMI088
+
+`5a46dad` 的 Robot＋BMI088 Debug/Release 均完成 Flash 启动、整 S0–S2 对账及各 12/12 组静默运行快照。两次试次分别回退，完整读回与写前镜像一致，复位后核心运行且故障寄存器为零。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-robot-bmi088-debugrelease-实板复验)
+
 ## 2026-12-14 DM-MC02 RC Release 运行与回退
 
 `5a46dad544eb0301681f8e62a43d09e1158c5430` 的 Robot＋BMI088 Release 完成 S0 写前双读、HEX Verify、写后两次整 S0 对账以及 12/12 非停机快照。试次结束恢复驻板原镜像，Verify、独立整 S0 对账、复位及 16/16 组运行采样通过。Debug 复建 HEX 与已测镜像逐字节一致。 [板端证据](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-robot-bmi088-release-与回退)

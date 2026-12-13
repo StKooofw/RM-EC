@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-14 Board C 当前 RC `5a46dad` 的 Robot＋BMI088 Debug/Release 已取得板载传感器消费和静默失能实板证据，原镜像回退通过。真实通信、实际负载和独立换手仍按原判据验收。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-robot-bmi088-debugrelease-实板复验)
+
 2026-12-14 当前交付候选 `5a46dad` 冻结，干净复建 Host 188/188、ARM 与逐字节 HEX 对照 30/30。DM-MC02 Robot＋BMI088 Release 已实测启动、传感器消费及静默失能并验证回退。真实对端、实际负载与独立换手仍按原判据验收。 [台账](../development/project-status.md#2026-12-14-发布候选-5a46dad-与-mc02-运行复验)
 
 2026-12-14 发布候选更新。`release/rmec-rc-7095723` 的 `70957237b1699fcac26544ba3f0b77da997e95dc` 已从干净源码包复建，Host 188/188、ARM 30/30。两板的 ADC、板载 PWM 及 ADC→Topic→PWM 显式安全恢复已有与固件摘要对应的实板证据。真实 UART、CAN、P4 RS485、实际负载、独立换手与正式发布继续按原判据验收。以下日期化状态保留对应历史基线。 [项目台账](../development/project-status.md#2026-12-14-发布候选-7095723)
