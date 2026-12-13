@@ -1,5 +1,9 @@
 # 双板能力矩阵
 
+2026-12-14 Board C INFRA Release 补齐 RC `5a46dad` 的任务超预算、TIM7 ISR 诊断积压、IWDG 复位与恢复实板证据。外部 UART 日志和实际负载安全验证仍待采证。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-诊断负载isr-积压与看门狗复位)
+
+2026-12-14 DM-MC02 INFRA Release 补齐 RC `5a46dad` 的任务超预算、TIM23 ISR 诊断积压和恢复实板证据。 [MC02 现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-诊断负载与-isr-积压)
+
 2026-12-14 Board C 当前 RC `5a46dad` 的 Robot＋BMI088 Debug/Release 已取得板载传感器消费和静默失能实板证据，原镜像回退通过。真实通信、实际负载和独立换手仍按原判据验收。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-robot-bmi088-debugrelease-实板复验)
 
 2026-12-14 当前候选 `5a46dad`。DM-MC02 Robot＋BMI088 Release 从 Flash 启动并通过 12/12 组运行态采样，包括 BMI088 新鲜数据、RTOS 推进及执行器隔离条件下的静默失能。恢复原镜像已整扇区对账。Debug 与已测 HEX 逐字节一致。真实 UART/CAN/P4 RS485、实际负载和独立队员换手保持待验。以下日期化记录对应各自镜像。 [板端证据](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-robot-bmi088-release-与回退)
