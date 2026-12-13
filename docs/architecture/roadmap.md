@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-14 当前交付候选 `5a46dad` 冻结，干净复建 Host 188/188、ARM 与逐字节 HEX 对照 30/30。DM-MC02 Robot＋BMI088 Release 已实测启动、传感器消费及静默失能并验证回退。真实对端、实际负载与独立换手仍按原判据验收。 [台账](../development/project-status.md#2026-12-14-发布候选-5a46dad-与-mc02-运行复验)
+
 2026-12-14 发布候选更新。`release/rmec-rc-7095723` 的 `70957237b1699fcac26544ba3f0b77da997e95dc` 已从干净源码包复建，Host 188/188、ARM 30/30。两板的 ADC、板载 PWM 及 ADC→Topic→PWM 显式安全恢复已有与固件摘要对应的实板证据。真实 UART、CAN、P4 RS485、实际负载、独立换手与正式发布继续按原判据验收。以下日期化状态保留对应历史基线。 [项目台账](../development/project-status.md#2026-12-14-发布候选-7095723)
 
 状态更新 · 2026-12-11。现场批次的 `develop` 基线为 `8b7031a4cb21639d35f0e630d540d2cc79562b25`，合并 PR #169 后 Actions `48780889748` 为 41/41。双板 L6 周期应用 Debug/Release 已通过启动、周期发布和合成输入恢复子项。RC `8335026138da018ef9d9cd88a3fb6f5accfe99e7` 的双板标准 Robot Debug/Release 已采得静默启动和任务推进证据。真实 UART/CAN/RS485 对端、实际负载下的安全闭环、独立开发者换手和正式发布仍未完成。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-11-双板-l6-周期应用运行及恢复)

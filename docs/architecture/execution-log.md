@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-14 DM-MC02 RC Release 运行与回退
+
+`5a46dad544eb0301681f8e62a43d09e1158c5430` 的 Robot＋BMI088 Release 完成 S0 写前双读、HEX Verify、写后两次整 S0 对账以及 12/12 非停机快照。试次结束恢复驻板原镜像，Verify、独立整 S0 对账、复位及 16/16 组运行采样通过。Debug 复建 HEX 与已测镜像逐字节一致。 [板端证据](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-robot-bmi088-release-与回退)
+
 ## 2026-12-13 DM-MC02 SPI2 Release 复位时序修复
 
 旧 DMA Release 从 Flash 启动后在 SPI2 配置读回阶段失败。通过同镜像复位后断点对照定位到首笔 CFG1 写入。修复源码 `a4fe4db4b588446eabbbc43bd4ce4f341183a290` 通过 Host DMA 专项、ARM Debug/Release，Release 三次无断点实板启动均得到稳定新鲜样本。原镜像已完整恢复并验证运行。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-13-dm-mc02-spi2-dma-release-复位时序复验)
