@@ -6,6 +6,16 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 DM-MC02 RC 5a46dad Robot BMI088 Release 与回退
+
+候选 `5a46dad544eb0301681f8e62a43d09e1158c5430` 的 `dmmc02-robot-release-bmi088` HEX SHA-256 `34e0686bc4e0787c879aff4c80dd24d423e4970f11f29f1bc236f142d98e0c1f`。STM32H723 使用 Horco FW 2.1.0、xPack OpenOCD HID、SWD 250 kHz。现场确认供电稳定，沿用 VTref–GND 3.29 V 记录。执行器隔离，UART/P4 无外部对端。
+
+写前两次完整 S0 读回均匹配驻板原镜像。此次关闭 OpenOCD 目标工作区，限定在 S0 擦除和写入。候选 HEX Verify 通过，写后另两次完整 S0 各读 131,072 B，均与含填充的期望扇区逐字节一致，SHA-256 `b2589a046e4e02e0bad976fb12b587ec5bc202422c091f67856099e72e08c2bb`。
+
+复位后 12/12 组非停机快照中，RTOS tick 37,084 → 39,108，Robot 周期 12,181 → 12,849。12 组 BMI088 源样本均新鲜，最大样本龄 27 ms，其中 8 组由连续两次相同读数确认有效姿态快照。CAN 全程静默，`arm=0`、`inhibit=1`、四轮目标为零，CFSR/HFSR 均为零。**Release 启动、板载 BMI088 到 Robot 消费者及静默状态 PASS WITH CONDITIONS**。Debug HEX `23cb565d0e29ec68ad51e420c6d4df2cc8d062bd55358b990e3f3015a926e7b9` 与前次已验证镜像逐字节一致，沿用 [12/12 组原试次](#2026-12-13-dm-mc02-修复版-spi2-dma-debug-与-rc-robot-bmi088-debugrelease)。本轮真实 UART/CAN/P4 RS485、实际负载和物理故障恢复仍 **NOT TESTED**。
+
+试次结束已恢复驻板 Robot Release `979a11dbfd4776182532ef697893c1106048e01f`。原 HEX Verify、另一次完整 S0 读回及复位通过。恢复 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，16/16 组采样确认正常推进和静默失能。证据位于 `out/mc02-post-reconnect-s0-readonly-20261214-024409/`，`FIELD-RESULT.json` SHA-256 `f0b64cd61bd953021094194eb25c119ff88a5d2784e5d95586ca9ccef13fbaf8`。
+
 ## 2026-12-14 双板 ADC Topic 超时失能与显式恢复
 
 外置 `sensor_guard.c` 源码 `ee43577c0d47dfa5759b78c0562de8e86eef2a53`。选择 `adc;pwm`，ADC 任务发布真实转换值，独立监控任务读取 Topic 并拥有 PWM 及应用安全状态。使用 Horco 2.1.0 和 SWD 250 kHz。两份 Release 从 Flash 运行且只涉及 S0。写前各两次独立全扇区读回、候选 HEX Verify、另一会话整 S0 字节对账和复位均通过。MC02 使用关闭目标工作区的直接写入。

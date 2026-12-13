@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-14 当前候选 `5a46dad`。DM-MC02 Robot＋BMI088 Release 从 Flash 启动并通过 12/12 组运行态采样，包括 BMI088 新鲜数据、RTOS 推进及执行器隔离条件下的静默失能。恢复原镜像已整扇区对账。Debug 与已测 HEX 逐字节一致。真实 UART/CAN/P4 RS485、实际负载和独立队员换手保持待验。以下日期化记录对应各自镜像。 [板端证据](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-robot-bmi088-release-与回退)
+
 状态更新 · 2026-12-11。最新远端 `develop` 为 `0301ab3f6d2dc4b4cf3e392dd6018efaafc526a6`，PR #161 合并后的 Actions 正在运行 `48748615262`。精确源码包 `RM-EC-develop-0301ab3.zip` 已生成并完成 manifest/提交绑定校验，ZIP SHA-256 为 `BD54FD181DC6888CA06DD7B8199154497C57C0FA810CC2CDCC1D451E6CC70350`。当前 shell 缺少本地 MSVC 编译器，空目录 Host 复建尚未完成，故不将归档标为本地复建 PASS。固件内容仍绑定已验证的 RC `8335026138da018ef9d9cd88a3fb6f5accfe99e7`。Issue #18 已关闭，Board C 身份与 S0/S1 只读预检完成，MC02 Topic/Daemon Debug/Release 为 PASS WITH CONDITIONS，CMSIS-DAP 错帧物理来源仍 UNKNOWN。UART/CAN/RS485 真实对端、当前 Robot Release 运行态、独立开发者换手和正式发布仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**。
 
 2026-12-03 新现场证据见[双板现场窗口](../development/HARDWARE_ACCEPTANCE.md#2026-12-03-双板现场窗口)。Board C 的当前 `develop` Robot Release 已写入并完成同一路径整扇区内容对账，静默启动、HAL/RTOS 时基和 Robot 任务推进通过。DM-MC02 的通过项限于既有普通 RTOS 镜像的只读匹配和时基推进。当前双板真实输入、线侧和应用行为继续分项验收。
