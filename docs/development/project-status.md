@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-13 外置通信应用交付状态
+
+现场基线为 `develop` `b390b6502a196a5497a8ec94560044910084fcb6`，#173–#175 已集成外置 CAN、UART RX 及 MC02 P4 RS485。合并后 CI [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48809943261)。同提交从干净源码包复建 Host 187/187、标准 ARM 10/10，四份标准 Robot HEX 与 RC `8335026` 相同。DM-MC02 的 FDCAN1 静默及 P4 RS485 RX-only 启停已实测；USART1 RX 候选在写入时失联，原镜像完整恢复并正常运行。#14–#16 的真实对端、独立队员换手和正式发布仍待验。 [集中验收](HARDWARE_ACCEPTANCE.md#dm-mc02-外置应用通信资源启停与回退)
+
 ## 2026-12-11 双板 L6 实板验收状态
 
 本批 `develop` 基线为 PR #169 合并提交 `8b7031a4cb21639d35f0e630d540d2cc79562b25`，CI [41/41](https://github.com/StKooofw/RM-EC/actions/runs/48780889748)。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`，RC 为 `8335026138da018ef9d9cd88a3fb6f5accfe99e7`。双板 L6 周期示例 Debug/Release 的启动、周期发布及合成输入恢复硬件子项 **PASS WITH CONDITIONS**。双板标准 Robot Debug/Release 的静默启动已验证。Board C 早先误写 S2、DM-MC02 首次回退时调试链路中断均已按完整读回证据恢复原镜像。Board C 外置 L6 BMI088 Release 已收到板载传感器新鲜样本。真实 UART/CAN/RS485、实际负载下安全行为和独立人员换手仍待验。 [集中验收](HARDWARE_ACCEPTANCE.md#2026-12-11-双板-l6-周期应用运行及恢复)

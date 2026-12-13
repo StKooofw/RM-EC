@@ -81,6 +81,19 @@ Board C `f407-rtos-debug` 使用外置 `uart_rx_lifecycle.c` 和 `RMEC_APPLICATI
 
 5/5 组非停机样本确认初始化、启动、状态读取、RX drain、停止和释放均为 `RMEC_OK`。记录到 `RUNNING`、运行代次 1、收到字节和 GAP 均为 0，RTOS tick 1134→1649，CFSR/HFSR 全零。无外部输入时的 RX 生命周期 **PASS WITH CONDITIONS**。原 S0–S1 共 32,768 B 已逐字节恢复并复位。DM-MC02 此示例仅完成软件构建，真实 UART 数据与异常恢复继续按 Issue #14 验收。原始文件位于 H 盘 `out/external-uart-rx/board-c-live/`。
 
+## DM-MC02 外置应用通信资源启停与回退
+
+2026-12-11 两份 Debug 候选使用 Horco FW 2.1.0、HID、250 kHz、`cmsis-dap quirk enable` 及 4 KiB 写入块。两次均完成 S0 写前独立双读、HEX Verify、候选整扇区独立对账和复位。候选各取得 5/5 组非停机样本，核心故障均为零。无外部对端，现场沿用先前供电记录。
+
+| 候选 | 源码与 HEX SHA-256 | 实板结果 |
+| --- | --- | --- |
+| P4 RS485 RX-only | `15fe3b48fee7ce62904b89b4de0cb072df5556d2` / `5a95751b23d4c1297794d9cf0f742014ec9fe203ac59be3b30c3af10dbf77ef5` | 初始化、启动、首个生命周期 GAP、停止和释放均符合预期。释放后 DE 为低，USART2 时钟关闭，RTOS tick 1083→1620。**PASS WITH CONDITIONS**。原始记录 `out/external-app-rs485-baseline/mc02-rx-live/`。 |
+| FDCAN1 静默 | `fdb212e29c34d3f4f551b01010b1b2a8a0e9368e` / `8a3d05d55261ca3dadfdb984bbc77143046b08796c1b16b64b34c6dbf494bbc8` | 公共 API 启停及释放成功。回到 INIT，MON 仍为 1，TX 无待发，PD1 回到输入。RTOS tick 1070→1575。**PASS WITH CONDITIONS**。原始记录 `out/external-can-lifecycle/mc02-live/`。 |
+
+2026-12-13 的 USART1 RX Debug 候选源码 `fd6e7faf8242d0b06c91399ea47cfbd680f43957`，HEX SHA-256 `55af708692de229b36051aecec120ab297c6e351e61bffe34e664c78e7fd6f9e`。现场确认供电稳定、外部通信端口未接设备、执行器隔离。目标核验及写前独立双读通过。候选在首个 4 KiB 块写入时发生 Horco 连接错误，后续日志有 `WriteFile 0x0000048F`，未到 Verify 或候选复位。故障后两次独立读回确认 131,072 B 的 S0 全为擦除态，SHA-256 `b5a41c3758763bbec72769fab4a2533bf2db0b6312d93d25a695f9e4b9e02260`。复核目标及保护状态后直接写回已锁定的原镜像。UART 候选烧录试次 **FAIL**，运行 **NOT TESTED**。原始记录 `out/external-uart-rx/mc02-live-20261213/`。当前证据未定位 Horco 失联的物理原因。
+
+三次均恢复原镜像。恢复 Verify 与独立 S0 字节对账通过，原镜像全 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，每次复位后均取得 16/16 组正常运行样本。真实 UART/CAN/RS485 输入、有效收发、ACK、方向切换波形和故障恢复继续按 #14–#16 单独验收。
+
 ## 2026-12-11 Horco 双板身份只读核验
 
 本轮仅执行 SWD 身份核验，未执行 Flash 读回、写入、Verify 或运行态采样。工具为 Horco CMSIS-DAP FW `2.1.0` 与 xPack OpenOCD `0.12.0+dev-02228-ge5888bda3-dirty`，SWD `250 kHz`。现场枚举的两只设备均为 `VID_EF1A:74E5`，后缀分别为 `8147221232`（COM11）和 `0340448332`（COM5）。
