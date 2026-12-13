@@ -4,6 +4,10 @@
 
 RC `5a46dad` 的 Board C INFRA Release 已验证计算负载引发超预算、撤负载后计数停止增长、TIM7 ISR 积压清空后记录恢复，以及一次真实 IWDG 复位后诊断任务恢复。原 S0 已完整恢复。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-诊断负载isr-积压与看门狗复位)
 
+## 2026-12-14 DM-MC02 INFRA 诊断负载
+
+同 RC 的 DM-MC02 INFRA Release 验证了任务超预算与撤除负载后的稳定恢复，并在 TIM23 ISR 注入停止后确认积压排空、故障恢复计数推进。原镜像完整恢复。 [MC02 现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-诊断负载与-isr-积压)
+
 ## 2026-12-14 DM-MC02 IWDG 实板复位
 
 当前 RC `5a46dad` 的 INFRA Release 在一次明确注入后观察到 `IWDG1RSTF`，系统自动重启且诊断任务继续推进。原镜像已完整恢复。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-独立看门狗复位与诊断恢复)

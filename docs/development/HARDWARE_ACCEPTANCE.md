@@ -16,6 +16,12 @@
 
 **板载诊断负载观测、ISR 积压处理和真实 IWDG 复位与恢复 PASS**。两次均恢复原 S0，完整读回与写前镜像逐字节一致，复位后核心正常运行。实际负载的安全闭环与外部 UART 仍分别验收。原始日志位于 `out/board-c-rc5a46dad-infra-20261214-034228/`，`FIELD-RESULT.json` SHA-256 `4748c7952460dc7e09a33eeb646aa2172b7c8c592018fd032def3940c4dd1f4d`。
 
+## 2026-12-14 DM-MC02 RC 5a46dad 诊断负载与 ISR 积压
+
+沿用同候选 `dmmc02-infra-release` 的 [HEX 与探针配置](#2026-12-14-dm-mc02-rc-5a46dad-独立看门狗复位与诊断恢复)。S0 写前双读、HEX Verify、独立整扇区读回及复位通过。诊断台架计算负载使最大执行时间从 28 µs 增至 1,044 µs，CPU load 从 8‰ 增至 211‰。撤去负载后，两次稳定窗口的超预算计数均为 144，CPU load 回到 8‰，诊断周期继续推进。TIM23 ISR 注入期间已消费 354 条，丢弃 347 条。停止注入后最终样本为消费 367 条、丢弃 353 条、恢复计数 1，核心故障为零。UART 路径记录提交计数，线侧字节待测。
+
+**板载任务超预算与稳定恢复、ISR 积压处理 PASS**。回退原镜像后整 S0 与写前备份逐字节一致，复位与 16/16 组静默运行通过。证据位于 `out/mc02-rc5a46dad-watchdog/load-isr/`，`FIELD-RESULT.json` SHA-256 `393596e3ffb5960031166850700f30936099d355a2fe6cf4e95b7d2d264b4164`。
+
 ## 2026-12-14 DM-MC02 RC 5a46dad 独立看门狗复位与诊断恢复
 
 源码 `5a46dad544eb0301681f8e62a43d09e1158c5430` 的 `dmmc02-infra-release`，HEX SHA-256 `0a55bfbc02a33717debcaf62a0bb6ca3822a77dbbdf7e23ed80d6871af837ca2`。Horco FW 2.1.0、xPack OpenOCD HID 单包模式、SWD 250 kHz。沿用稳定供电和执行器隔离，UART/P4 未接外部对端。S0 写前双读、HEX Verify、另一会话完整 131,072 B 对账及启动通过。

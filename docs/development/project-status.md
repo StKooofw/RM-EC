@@ -12,6 +12,8 @@ MC02 `5a46dad` 的 INFRA Release 已通过真实 IWDG 复位、RCC 复位原因�
 
 Board C INFRA Release 已通过 RC `5a46dad` 的任务超预算与稳定恢复、TIM7 ISR 诊断积压及 IWDG 复位与恢复实测。写后及回退均通过完整 S0 核验。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-诊断负载isr-积压与看门狗复位)
 
+同批 DM-MC02 INFRA Release 已验证超预算、撤负载和 TIM23 ISR 积压后的恢复。驻板镜像恢复后 16/16 组运行通过。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-诊断负载与-isr-积压)
+
 ## 2026-12-14 发布候选 7095723
 
 `release/rmec-rc-7095723` 固定 `70957237b1699fcac26544ba3f0b77da997e95dc`，包含 #184–#188 的板载 I2C、外置 PWM、ADC 和 Topic 失能恢复成果。[同 SHA develop CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49143418948)。干净源码包复建 Host 188/188、ClangCL DMA 1/1、ARM 30/30。18 套原 RC 配置全部与 `79a0895` 相同，12 套外置程序与经核验的对应版本逐字节一致。源码 ZIP SHA-256 `2e61100ff4991c6fade4c8643a7b9f05c8e4712c567f292cc8ff358eb9d2fc22`，配套固件 ZIP `4662007db27aa0cb1a183d38ec19d8a29c6951572792767ddb8744f278761790`。
