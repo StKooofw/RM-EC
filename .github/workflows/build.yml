@@ -331,6 +331,16 @@ jobs:
           cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=adc;pwm'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build $build --parallel 2
+      - name: Build an external application with the board SPI binding
+        if: ${{ matrix.application == true }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-spi-gyro-id.c'
+          Copy-Item -LiteralPath robots/starter/spi_gyro_id.c -Destination $source
+          $build = 'out/build/external-spi-gyro-id'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=spi'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Build an external application with the board GPIO binding
         if: ${{ matrix.application == true }}
         shell: pwsh

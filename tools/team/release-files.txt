@@ -349,6 +349,7 @@ robots/starter/i2c_lifecycle_app.c
 robots/starter/pwm_lifecycle.c
 robots/starter/rs485_rx_lifecycle.c
 robots/starter/sensor_guard.c
+robots/starter/spi_gyro_id.c
 robots/starter/topic_daemon.c
 robots/starter/uart_rx_lifecycle.c
 robots/starter/README.md

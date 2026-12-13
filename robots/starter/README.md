@@ -65,7 +65,7 @@ cmake --build out/build/external-application
 
 ### 选择公共组件
 
-`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor`、`dm_motor`、`i2c`、`bmi088`、`can`、`uart_async`、`pwm`、`adc` 和 `gpio`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
+`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor`、`dm_motor`、`i2c`、`spi`、`bmi088`、`can`、`uart_async`、`pwm`、`adc` 和 `gpio`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
 
 选择 `gpio` 时，[`gpio_key.c`](gpio_key.c) 用公共 `rmec_gpio_read_user_key()` 每 20 ms 读取板载输入。BSP 在应用启动前完成配置，Board C 使用 PA0 上拉，DM-MC02 使用 PA15 无内部上下拉。`rmec_starter_gpio_key` 记录返回码、成功采样数和原始高低电平。代码在两板完全相同。该接口没有去抖，按键业务逻辑由应用定义。
 
@@ -134,6 +134,8 @@ cmake --build out/build/team-pwm
 ```
 
 `rmec_starter_pwm_observation.phase` 的 1–6 依次为就绪、启用、失能、恢复至就绪、显式重新使能和释放。阶段 2、5 才授予输出许可。`operation_status` 和 `release_status` 均应为 `RMEC_OK`。前五个阶段各保留 500 ms，使用配对 ELF 观察状态，并在板端采集实际输出。
+
+选择 `spi` 时，[`spi_gyro_id.c`](spi_gyro_id.c) 通过 `rmec_spi.h` 直接使用板载 SPI。装配部分选择 Board C SPI1 或 DM-MC02 SPI2 和相应片选，任务使用同一组传输和释放逻辑。用 `-DRMEC_APPLICATION_COMPONENTS=spi` 运行示例，观察 `rmec_starter_spi_observation` 中的三项状态、32 次成功计数和 ID `0x0F`。`spi;bmi088` 可共同编译，应用必须为共享总线和片选指定单一所有者。
 
 选择 `bmi088` 时，应用可通过 `rmec_board_bmi088` 使用板载传感器。以 [`bmi088_app.c`](bmi088_app.c) 为装配入口，额外源选择 [`bmi088_example.c`](../../application/bmi088_example/bmi088_example.c)。同一采样任务复用现有 Board C SPI1 和 DM-MC02 SPI2 轮询绑定。该应用拥有采样任务和 SPI 实例，普通诊断与 DMA 台架有各自独立构建入口。观察 `rmec_bmi088_example_output.startup_attempts`、`.status` 和 `.sample.sequence`。样本年龄由 `.timestamp_ms - .sample.completed_ms` 以无符号 32 位计算。
 
