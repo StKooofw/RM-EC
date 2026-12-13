@@ -44,6 +44,8 @@ CMSIS-DAP `command mismatch` 或 transfer count 错误应保存完整 OpenOCD �
 
 Phase 04.5 Debug ELF 的装载范围为 `0x08000000–0x08000D23`。当前镜像的地址必须按实际 HEX 检查。擦写单位为 128 KiB，在镜像全部位于首扇区的情况下，确认授权并核对首扇区备份后，使用 `flash erase_sector 0 0 0` 只擦除首扇区，再用 `flash write_image <HEX> 0 ihex` 写入、`verify_image <HEX> 0 ihex` 校验，最后 `reset run` 并保存日志。禁止执行全片擦除或写 Option Bytes。当前附加调试配置不提供自动下载。
 
+目标已隔离、整扇区备份和恢复件已锁定时，若既有 Horco 块写报错，可以用当前 xPack OpenOCD 的直接写入路径完成受控试次。对本次写入和回退配置，在加载 `target/stm32h7x.cfg` 前加入 `set WORKAREASIZE 0`。保持原探针、后端、SWD 速率和涉写扇区，检查日志实际出现 `falling back to single memory accesses`，再分别执行 Verify、独立 MEM-AP 整扇区对账和复位运行。此前写入失败时先停止并独立双读界定已写范围。2026-12-14 的外置 PWM Release 完成候选和原镜像回退验证。 [现场证据](HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-同一外置-pwm-release-flash-补测)
+
 Phase 09.2V 在备用 C 板完成不暂停预检后，用独立有线 ST-LINK/V2 `V2J46S7`、240 kHz、OpenOCD `st-link` SWD 驱动和 AP0 `mem_ap` 目标读取 DM-MC02。连接配置使用 `reset_config none`，禁用调试服务，无默认 H7 `examine-end` 事件及 Flash 算法工作区。ST-LINK 与 Horco 分开接入，同一时刻仅一只探针连接目标。实测两次完整 Sector 0 一致，双时基推进。只读命令、运行状态与适用范围见本机 `out/phase092v/phase092v-report.md`。
 
 Phase 09.2W 专项恢复与验收使用 Horco、250 kHz 显式擦除首扇区、烧录和 Verify，并用 ST-LINK/V2 在 240 kHz 交叉读回。常规开发执行现有备份门禁及恢复规则，双探针证据用于有明确调查目标的异常诊断或专项验证。出现差异时停止写入并保存原件。写前备份、工具 Verify、整扇区比较和应用运行各自留档。

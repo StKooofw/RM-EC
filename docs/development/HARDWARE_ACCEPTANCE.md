@@ -15,6 +15,12 @@
 
 Board C Flash 及 DM-MC02 SRAM 的板载台架行为 **PASS WITH CONDITIONS**。本 MC02 外置应用 Flash 运行、直接示波器频率/占空比、外部执行器输出及真实故障注入均 **NOT TESTED**。原始日志与镜像在 H 盘 `out/external-app-pwm-20261214/`。
 
+### 2026-12-14 DM-MC02 同一外置 PWM Release Flash 补测
+
+使用合并源码包 `f6f6f6a9e0ab8ffff9bf7be2d21b098b783269da` 复建 `dmmc02-rtos-release`，HEX SHA-256 `cbea04250403ce191209c8b19f11109f758a76d44142235b7dde6e2a30815e6b`，与上次写入候选逐字节一致。Horco 固件 2.1.0、HID 单包和 SWD 250 kHz 保持一致，OpenOCD xPack `0.12.0+dev-02228-ge5888bda3-dirty` 在加载 H7 target 前设 `WORKAREASIZE=0`。日志确认候选四块及回退十一块均通过单次内存访问写入。候选负载 14,316 B、仅擦写 S0；写前独立双读、HEX Verify 及独立整 S0 对账均通过。候选整 S0 SHA-256 `2ec75c0498271344d984ce4df7a5b368a6c89489d046b48e4e767550ae16a9ad`。
+
+Flash 复位后 30 组非停机快照覆盖全部六阶段。两次启用均读到 PB15 高低电平；停用及恢复至就绪时回读为低，释放后 TIM12 时钟关闭。核心故障为零，RTOS tick 1058→3568。**Flash 启动与板载 PWM 生命周期 PASS WITH CONDITIONS**。回退 Verify、完整 S0 对账和复位通过，原 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，驻板 Robot 恢复后 16/16 组保持静默和输出失能。两次操作无 CMSIS-DAP 错帧。此前失败试次保留，错帧的物理来源仍未确定。直接波形、外部负载和真实故障注入仍待验。证据见 `out/mc02-pwm-flash-nowork-20261214-005606/`。
+
 ## 2026-12-14 Board C 板载 IST8310 与 I2C3 恢复
 
 由 RC `79a0895f991fd313cfe1d4dcd9c9ee5285f0eddf` 的精确源码包构建。使用 Horco FW 2.1.0、CMSIS-DAP HID、SWD 250 kHz。实测使用板载传感器，无外加通信对端。写前对涉写扇区各独立双读并匹配可信恢复件，候选 HEX Verify、独立整扇区对账及复位完成。两次均恢复原镜像，原扇区 Verify、独立读回对账和复位后核心运行通过。
