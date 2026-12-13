@@ -274,16 +274,19 @@ _Alignas(32) static uint8_t dma_tx[32] __attribute__((section(".spi_dma")));
 _Alignas(32) static uint8_t dma_rx[32] __attribute__((section(".spi_dma")));
 static volatile uint32_t rx_result, tx_result;
 
+/* Latch observations until the next exchange. An empty IRQ must not erase completion. */
 void DMA1_Stream0_IRQHandler(void)
 {
-    rx_result = DMA1->LISR & DMA_RX_FLAGS;
-    DMA1->LIFCR = DMA_RX_FLAGS;
+    const uint32_t flags = DMA1->LISR & DMA_RX_FLAGS;
+    rx_result |= flags;
+    DMA1->LIFCR = flags;
 }
 
 void DMA1_Stream1_IRQHandler(void)
 {
-    tx_result = DMA1->LISR & DMA_TX_FLAGS;
-    DMA1->LIFCR = DMA_TX_FLAGS;
+    const uint32_t flags = DMA1->LISR & DMA_TX_FLAGS;
+    tx_result |= flags;
+    DMA1->LIFCR = flags;
 }
 
 rmec_status_t stm32h7_spi2_dma_exchange(const uint8_t *tx, uint8_t *rx, size_t length, uint32_t timeout)

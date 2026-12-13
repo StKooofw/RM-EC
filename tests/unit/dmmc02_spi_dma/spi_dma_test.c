@@ -71,6 +71,10 @@ uint32_t HAL_GetTick(void)
             CHECK(irq_enabled[0] && irq_enabled[1]);
             DMA1_Stream0_IRQHandler();
             DMA1_Stream1_IRQHandler();
+            /* A pending second IRQ can arrive after the flags were cleared. */
+            dma.LISR = 0U;
+            DMA1_Stream0_IRQHandler();
+            DMA1_Stream1_IRQHandler();
         }
     }
     return ticks++;
