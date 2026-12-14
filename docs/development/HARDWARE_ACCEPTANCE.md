@@ -6,6 +6,12 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 双板 PWM 停用再次确认
+
+PR #215 `38841642ea9c41c9401621cf65a235b7ad71bd02` 合入 `develop` `1f02dc934cccea4783b5fe6e2681bd53d6b240a7`。公共 PWM 的每次停用都会重走硬件确认。Board C `f407-rtos-release` HEX `b91fd5d11f9e5bd8b3df71bd776879aad97bdf57976c4052a32b88c97b45952e`，DM-MC02 `dmmc02-rtos-release` HEX `6c8422caf28543bb2c5b6000a2564dad0ad7da0b7875366eaf361c8c835a6ade`。Horco HID 250 kHz、外部执行器隔离，均仅擦写 S0，写前双读、候选 Verify 和独立整扇区逐字节核对通过。
+
+两板 ADC→Topic→板载 PWM 均通过 7/7 个检查点。失联两次均确认比较输出关闭和引脚为低，陈旧请求被清除，恢复输入时仍保持禁用。显式新请求才能重新使能。两板原镜像 Verify、整 S0 独立读回和恢复后运行通过。模拟高电平故障使用 Host 的 Board C 后端替身。真实外部负载和波形待验。原始证据 `out/pwm-recheck-disabled/`，索引 SHA-256 `8b713b1ccc790fa3bd90d7be88de35b1fc93586ac1a2f2472d66330bf515412f`。 [PR #215](https://github.com/StKooofw/RM-EC/pull/215)
+
 ## 双板 L6 输出隔离与输入恢复
 
 PR #212 `bcd4f942efcc6bd2401eaaf0f440d67e23e8d5b8` 的功能树已合入 `develop` `2f0f3f633e578260b4346d28a3699e34a66ed19a`。双板均使用 Horco HID 250 kHz，供电稳定、外部执行器隔离。以下 `*-rtos-release` 候选四次均只写 S0，写前双读、候选 Verify、独立整 S0 读回、原镜像 Verify、完整读回和恢复后运行通过。
