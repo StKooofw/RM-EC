@@ -13,12 +13,14 @@ volatile struct {
     rmec_status_t init_status, start_status, receive_status, stop_status, deinit_status;
     uint32_t first_gap, generation;
     bool done;
+    rmec_status_t isolation_status;
 } rmec_starter_rs485_observation = {
     .init_status = RMEC_ERROR_NOT_INITIALIZED,
     .start_status = RMEC_ERROR_NOT_INITIALIZED,
     .receive_status = RMEC_ERROR_NOT_INITIALIZED,
     .stop_status = RMEC_ERROR_NOT_INITIALIZED,
     .deinit_status = RMEC_ERROR_NOT_INITIALIZED,
+    .isolation_status = RMEC_ERROR_NOT_INITIALIZED,
 };
 
 static void run(void *context)
@@ -34,8 +36,12 @@ static void run(void *context)
             rmec_starter_rs485_observation.receive_status = rmec_rs485_async_receive(&port, &event);
             rmec_starter_rs485_observation.first_gap = event.gap;
             rmec_starter_rs485_observation.generation = event.generation;
-            rmec_starter_rs485_observation.stop_status =
-                rmec_rs485_async_stop(&port, (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS);
+        }
+        const rmec_status_t stopped =
+            rmec_rs485_async_stop(&port, (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS);
+        rmec_starter_rs485_observation.stop_status = stopped;
+        if (stopped == RMEC_ERROR_HARDWARE) {
+            rmec_starter_rs485_observation.isolation_status = rmec_rs485_async_recover_quiesce(&port);
         }
         rmec_starter_rs485_observation.deinit_status = rmec_rs485_async_deinit(&port);
     }

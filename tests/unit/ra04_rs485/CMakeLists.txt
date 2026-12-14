@@ -28,3 +28,9 @@ add_test(NAME rmec_ra04_rs485_v1_frozen_tick COMMAND rmec_ra04_rs485_h7 v1_froze
 set_tests_properties(rmec_ra04_rs485_api rmec_ra04_rs485_h7 rmec_ra04_rs485_bench
     rmec_ra04_rs485_bench_rx_only rmec_ra04_rs485_bench_frame_timeout
     rmec_ra04_rs485_v1_binding rmec_ra04_rs485_v1_frozen_tick PROPERTIES TIMEOUT 5)
+
+add_executable(rmec_ra04_rs485_starter starter_test.c "${rs485}/rmec_rs485_async.c")
+target_include_directories(rmec_ra04_rs485_starter PRIVATE "${rs485}" "${bsp}"
+    ../uart_board_c "${PROJECT_SOURCE_DIR}/components/system")
+add_test(NAME rmec_ra04_rs485_starter COMMAND rmec_ra04_rs485_starter)
+set_tests_properties(rmec_ra04_rs485_starter PROPERTIES TIMEOUT 5)
