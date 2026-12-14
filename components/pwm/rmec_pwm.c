@@ -112,7 +112,7 @@ rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool enabled)
         return status;
     }
     const rmec_pwm_state_t next = enabled ? RMEC_PWM_ENABLED : RMEC_PWM_DISABLED;
-    if (next == pwm->state) {
+    if (enabled && pwm->state == RMEC_PWM_ENABLED) {
         return RMEC_OK;
     }
     const rmec_status_t result = pwm->backend->set_enabled(pwm->binding, enabled);

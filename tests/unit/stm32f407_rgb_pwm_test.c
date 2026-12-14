@@ -199,6 +199,7 @@ static void failed_isolation_retains_ownership(void)
     CHECK(rmec_pwm_init(&board_c_red_led_pwm, &red, &rate) == RMEC_OK);
     CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, true) == RMEC_OK);
     CHECK(rmec_pwm_set_enabled(&board_c_red_led_pwm, true) == RMEC_OK);
+    CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, false) == RMEC_OK);
     GPIOH->IDR = 1U << 10U;
     CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, false) == RMEC_ERROR_HARDWARE);
     CHECK(TIM5->CCER == 0x100U && (TIM5->CR1 & TIM_CR1_CEN));
