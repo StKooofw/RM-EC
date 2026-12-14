@@ -47,6 +47,8 @@ static const void *initial_owner;
 static rmec_can_hw_tx_t controller_tx;
 static rmec_can_claim_t claim;
 static rmec_status_t terminal_start;
+static bool reject_startup_isolation;
+static unsigned int startup_logs;
 static const rmec_robot_config_t *config;
 static const rmec_robot_control_t *observed_robot;
 static rmec_robot_control_t reference;
@@ -213,6 +215,10 @@ static void cancel(void *context) {
 
 static bool quiesce(void *context) {
   CHECK(context == NULL && atomic_load(&claim.owner) != NULL);
+  if (reject_startup_isolation) {
+    ++isolation_calls;
+    return false;
+  }
   if (recover_can_runtime) {
     CHECK(atomic_load(&claim.owner) == initial_owner);
     ++isolation_calls;
@@ -265,6 +271,10 @@ static rmec_can_hw_tx_t tx_state(void *context) {
 static uint32_t now(void) {
   /* Start reads the clock once. Each cycle then reads start, RX decision,
    * input commit, final output decision and finish in that order. */
+  if (input_starts == 0U && (terminal_start != RMEC_OK ||
+                            (recover_can_start && can_starts <= 2U))) {
+    return offset + cycle_ms[0];
+  }
   ++clock_reads;
   uint32_t stamp = offset + (recover_can_runtime ? runtime_ms[cycle] : cycle_ms[cycle]);
   if (fault_during_tx && ((cycle == 6U && clock_reads >= 4U) ||
@@ -448,6 +458,9 @@ void vTaskDelay(TickType_t ticks) {
   CHECK(rmec_robot_can_status == terminal_start && rmec_robot_arm == 0U);
   CHECK(can_starts == 1U && input_starts == 0U && startup_delays == 0U);
   CHECK(cycle == 0U && sent_count == 0U && cancel_count == 0U);
+  CHECK(startup_logs == (reject_startup_isolation ? 2U : 1U));
+  CHECK((atomic_load(&claim.owner) != NULL) == reject_startup_isolation);
+  if (reject_startup_isolation) { CHECK(isolation_calls == 2U); }
   longjmp(finished, 1);
 }
 
@@ -461,6 +474,36 @@ UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task) {
 
 bool rmec_robot_record_line(void *context, const char *data, uint32_t length) {
   (void)context;
+  if (input_starts == 0U) {
+    char expected[56];
+    int size;
+    if (terminal_start != RMEC_OK) {
+      CHECK(startup_logs < (reject_startup_isolation ? 2U : 1U));
+      const unsigned int source = startup_logs == 0U ? 4U : 6U;
+      const rmec_status_t code = startup_logs == 0U ? terminal_start : RMEC_ERROR_HARDWARE;
+      size = snprintf(expected, sizeof expected, "%08x %08x %08x 00000061 00000061 00000001\r\n",
+                      (unsigned int)RMEC_DIAG_FATAL, source, (unsigned int)code);
+    } else {
+      CHECK(recover_can_start && startup_logs < 3U);
+      const uint32_t first = offset + cycle_ms[0] - startup_delays * 100U;
+      if (startup_logs < 2U) {
+        size = snprintf(expected, sizeof expected,
+                        "%08x 00000004 %08x %08x %08x %08x\r\n",
+                        (unsigned int)RMEC_DIAG_ERROR, (unsigned int)RMEC_ERROR_TIMEOUT,
+                        (unsigned int)first, (unsigned int)(first + startup_logs * 100U),
+                        startup_logs + 1U);
+      } else {
+        size = snprintf(expected, sizeof expected, "recover %u 4\r\n",
+                        (unsigned int)(first + 200U));
+      }
+    }
+    if (size <= 0 || (uint32_t)size != length || memcmp(data, expected, length) != 0) {
+      fprintf(stderr, "Startup log %u expected %s, got %.*s\n",
+              startup_logs, expected, (int)length, data);
+      CHECK(false);
+    }
+    ++startup_logs;
+  }
   if (length >= 8U && memcmp(data, "timeout ", 8U) == 0) {
     ++timeout_events;
   }
@@ -491,6 +534,7 @@ void rmec_robot_start_input(rmec_robot_input_t *input,
   (void)stats;
   CHECK(can_starts == (recover_can_start ? 3U : 1U) && input_starts == 0U);
   CHECK(rmec_robot_can_status != RMEC_OK);
+  CHECK(startup_logs == (recover_can_start ? 3U : 0U));
   ++input_starts;
 }
 
@@ -615,7 +659,8 @@ int main(int argc, char **argv) {
     silent = strcmp(argv[1], "runtime-silent") == 0;
     offset = UINT32_MAX - 110U;
   }
-  if (strcmp(argv[1], "start-fatal") == 0) {
+  reject_startup_isolation = strcmp(argv[1], "start-isolation-failure") == 0;
+  if (strcmp(argv[1], "start-fatal") == 0 || reject_startup_isolation) {
     terminal_start = RMEC_ERROR_HARDWARE;
   } else if (strcmp(argv[1], "start-busy") == 0) {
     terminal_start = RMEC_ERROR_BUSY;

@@ -30,7 +30,12 @@ volatile rmec_status_t rmec_robot_can_status = RMEC_ERROR_NOT_INITIALIZED;
 volatile rmec_can_fault_t rmec_robot_can_last_fault;
 volatile uint32_t rmec_robot_can_generation;
 rmec_robot_input_stats_t rmec_robot_input_stats;
-enum { CAN_RETRY_MS = 100 };
+enum {
+  CAN_RETRY_MS = 100,
+  CAN_START_SOURCE = 4,
+  SUPERVISION_START_SOURCE = 5,
+  CAN_START_ISOLATION_SOURCE = 6,
+};
 
 static void record_recovery(rmec_fault_slot_t *fault, uint32_t now) {
   if (rmec_fault_recover(fault, now)) {
@@ -43,12 +48,17 @@ static void record_recovery(rmec_fault_slot_t *fault, uint32_t now) {
   }
 }
 
-static void record_fault(rmec_fault_slot_t *fault, uint16_t source,
-                         rmec_status_t status, uint32_t now) {
-  if (rmec_fault_report(fault, source, (uint16_t)status, RMEC_DIAG_ERROR, now,
-                        1000)) {
+static void report_fault(rmec_fault_slot_t *fault, uint16_t source,
+                         rmec_status_t status, rmec_diag_level_t level,
+                         uint32_t now) {
+  if (rmec_fault_report(fault, source, (uint16_t)status, level, now, 1000)) {
     (void)rmec_fault_write(&fault->record, rmec_robot_record_line, NULL);
   }
+}
+
+static void record_fault(rmec_fault_slot_t *fault, uint16_t source,
+                         rmec_status_t status, uint32_t now) {
+  report_fault(fault, source, status, RMEC_DIAG_ERROR, now);
 }
 
 static rmec_can_state_t can_state(void) {
@@ -99,26 +109,42 @@ static void run(void *argument) {
       .mode = silent ? RMEC_CAN_SILENT : RMEC_CAN_ACTIVE,
   };
   rmec_robot_arm = 0;
+  rmec_fault_slot_t startup_fault = {0};
   rmec_status_t startup = start_can(&config);
   /* The instance classifies a start timeout as recoverable only when
    * the backend has confirmed isolation. */
   while (startup == RMEC_ERROR_TIMEOUT && can_state() == RMEC_CAN_STOPPED) {
     rmec_robot_can_status = startup;
     rmec_robot_arm = 0;
+    record_fault(&startup_fault, CAN_START_SOURCE, startup,
+                 rmec_time_now_ms(io->time));
     rmec_delay_ms(io->time, CAN_RETRY_MS);
     rmec_robot_arm = 0;
     startup = restart_can(&config);
   }
-  uint32_t previous = 0;
-  if (startup == RMEC_OK) {
-    previous = rmec_time_now_ms(io->time);
+  const bool can_started = startup == RMEC_OK;
+  uint32_t previous = rmec_time_now_ms(io->time);
+  if (can_started) {
+    record_recovery(&startup_fault, previous);
     if (!rmec_robot_supervision_start(&supervision, robot.config, previous)) {
       startup = RMEC_ERROR_INTERNAL;
     }
   }
   if (startup != RMEC_OK) {
     rmec_robot_can_status = startup;
-    (void)release_can();
+    report_fault(&startup_fault,
+                 can_started ? SUPERVISION_START_SOURCE : CAN_START_SOURCE,
+                 startup, RMEC_DIAG_FATAL, previous);
+    const rmec_status_t isolation = release_can();
+    if (isolation != RMEC_OK) {
+      const uint32_t now = rmec_time_now_ms(io->time);
+      const rmec_fault_t fault = {
+          .first_ms = now, .last_ms = now, .count = 1,
+          .source = CAN_START_ISOLATION_SOURCE, .code = (uint16_t)isolation,
+          .level = RMEC_DIAG_FATAL,
+      };
+      (void)rmec_fault_write(&fault, rmec_robot_record_line, NULL);
+    }
     for (;;) {
       rmec_robot_arm = 0;
       vTaskDelay(pdMS_TO_TICKS(1000));
