@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## DM-MC02 ADC 超时后的停止确认
+
+PR #219 合入 `develop` `cc2e5b9ff9a292ab8d02f4f0925c735d02ad09d6`。ADC1 转换超时后确认硬件停止再允许新请求。Host 194/194，MC02 外置 Debug/Release 2/2，两份镜像均通过正常采样、独立整 S0 读回及原镜像恢复。Debug 另验证受控超时后新转换。真实输入精度、对端、负载、独立队员换手和正式发布仍按集中验收。 [实板记录](HARDWARE_ACCEPTANCE.md#dm-mc02-adc-超时后的停止确认)
+
 ## Board C ADC 转换超时隔离与恢复
 
 PR #217 修复 Board C 的转换超时路径，合入 `develop` `3b0d6713ef2af9939a4c33d30dbcf36552817d54`。Host 192/192，相关 ARM 3/3。外置采样 Debug/Release 在 Board C 通过三通道运行和恢复原镜像，Debug 另验证 ADC3 受控超时后的恢复与 ADC1 持续采样。实际输入标定、真实对端、外部负载和独立换手仍按集中验收执行。 [实板记录](HARDWARE_ACCEPTANCE.md#board-c-adc-转换超时隔离与恢复)

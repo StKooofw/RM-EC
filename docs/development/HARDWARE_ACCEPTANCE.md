@@ -6,6 +6,12 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## DM-MC02 ADC 超时后的停止确认
+
+PR #219 `95b5a85a2c6cf27f341bcb98c1718aeba51dbccc` 合入 `develop` `cc2e5b9ff9a292ab8d02f4f0925c735d02ad09d6`。DM-MC02 外置 ADC Debug HEX `e2804ccf0f9d5c13656a045c497ffc1d2b57eabff34ae6a34b9d33db16932828`，Release HEX `f3fa9ce2c8f5a7ad9b9998571f62a3d0700276a56205c19f9753cf4a1a9ce66e`。Horco HID 250 kHz，单包与关闭工作区，执行器隔离。仅写 S0，候选 Verify、独立整扇区读回及原镜像回退通过。
+
+无注入时两份均是 PC4 与 PA5 各 32/32。Debug 在受控断点跳过第一次 PC4 触发，返回超时时确认 ADSTART/ADSTP 为零，ADC12 共享配置保持。后续 PC4 共 31/32、PA5 为 32/32，核心故障寄存器为零。停止持续卡住由 Host 注入验证，物理故障、外部输入响应和精度另验。原始证据在 `out/mc02-adc-stop-confirmation/`，Debug 和 Release 索引 SHA-256 分别为 `ee23a66300a7b9cc20722173f29f1cf48cf5f7f0200add294298c93b37b8904b`、`d6b3757be68587e0de1a5a5d44cfba7d04b2cb25af8fdbd952d4e612a7dd6240`。 [PR #219](https://github.com/StKooofw/RM-EC/pull/219)
+
 ## Board C ADC 转换超时隔离与恢复
 
 PR #217 `2f468f3d683274b11df316392e0779a28ebe4497` 合入 `develop` `3b0d6713ef2af9939a4c33d30dbcf36552817d54`。Board C 外置采样 Debug HEX `e6b1bbf5e8d0a71440619439d9439087a4a4733be0d36a2e3832bb1f5d4579de`，Release HEX `07b585274ffc978fab9b83264460975345c86513b2c67ba58645c8f6fed800f2`。Horco HID 250 kHz，执行器隔离。每次仅写 S0，写前双读、候选 Verify、独立整 S0 核对和原镜像回退通过，两次回退后确认运行。
