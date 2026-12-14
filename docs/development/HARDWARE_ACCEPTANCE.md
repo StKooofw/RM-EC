@@ -6,6 +6,18 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 外置应用 UART 诊断出口
+
+`uart_diagnostics.c` 使用 `RMEC_APPLICATION_COMPONENTS=uart_console` 和公共诊断缓冲、同步 UART 零等待写入。Board C `f407-rtos-release` HEX `0f3ff51e72f9ff81b844dfdfba83aa0200465126ea0c19e13cffef9193b069a9` 使用 USART6/PG14，DM-MC02 `dmmc02-rtos-release` HEX `2e36c3b67c02db5cac49e18019f3ed73baae72db9381c889d54c808c6ea0adae` 使用 USART1/PA9。两板供电稳定，执行器隔离，无串口采集对端。Horco HID 250 kHz，仅写 S0，写前双读、候选 Verify、独立整扇区读回及原镜像回退均通过。
+
+两板各 3/3 组非停机采样确认公共驱动接收了警告和恢复记录，Board C 共提交 69 字节，MC02 共提交 68 字节。输出缓冲完整排空、UART 只开 TX、外设 TXE/TC 置位，RTOS tick 分别 1382→1704 和 1438→1758，CFSR/HFSR 均为零。线侧文字、速率和波形待对端采集。原始日志和扇区证据见 `out/starter-uart-diagnostics/`，索引 SHA-256 `6f74995664cab52b29375e67fe4067afe6d91dd1e7ef0e632ee36fa8601aae4e`。
+
+## 2026-12-14 双板参考应用启动诊断
+
+PR #205 `bef552436251de2eadf8d4c14b772a34eb23bf3c` 已合入 `develop` `efbca2e524e7aa613115afd3c74a16e70d6583cd`。Board C Debug HEX `4f649d8fdbad1f6b4e55191dad91f265497e3a0a92e907ac8c701b43b235cac0` 仅写 S0–S2。DM-MC02 Release HEX `f666e4929fbbd5734398bdd124b699bc8090a78eef2ede03ea4766143b3e0c2d` 仅写 S0。稳定 3.29 V，执行器隔离，未接通信对端。Horco FW 2.1.0、HID、250 kHz，MC02 使用单包和禁用工作区配置。两板均通过候选 Verify、独立整扇区读回、正常静默启动和恢复原镜像。各 5/5 组观察保持输出失能、无核心故障，Robot 周期分别 440→611 和 454→631。
+
+Board C Debug 以硬件断点在 `start_can()` 返回后注入 `RMEC_ERROR_HARDWARE`，用项目的 `rmec-robot-log` 读出 `00000004 00000004 00000007 00000003 00000003 00000001`。CAN 认领已释放，`arm=0`，控制周期为零，CFSR/HFSR 为零。此项为板端软件注入。物理故障、真实对端与隔离错误的板端验证仍分项验收。原始日志与完整扇区证据位于 `out/robot-startup-diagnostics/`，索引 SHA-256 `ad4832eb48059ac92c609d614f8677529157fca6859589a2c7b741d9fe7734c9`。 [PR #205](https://github.com/StKooofw/RM-EC/pull/205)
+
 ## 2026-12-14 双板外置 CAN Release 与 P4 隔离修复
 
 以 `develop` `4b994752426a7a491e4d93f3bebdee254a9794d5` 构建仓库外 `can_lifecycle.c`，选 `RMEC_APPLICATION_COMPONENTS=can`。双板 Release 通过 System Core prelink/postlink，HEX 与前次归档对应 Release 逐字节一致。试次使用 Horco 2.1.0、HID、250 kHz，执行器隔离，沿用 3.29 V 稳定供电，未接 CAN 对端。MC02 关闭目标 RAM 工作区并使用单包和 4 KiB 写入块。

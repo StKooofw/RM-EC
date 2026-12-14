@@ -1,0 +1,89 @@
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include "rmec_diagnostics.h"
+#include "rmec_isr_diagnostics.h"
+#include "rmec_system.h"
+#include "rmec_uart.h"
+
+#if defined(STM32F407xx)
+#include "board_c_io.h"
+static rmec_uart_t *const console = &board_c_console_tx;
+#elif defined(STM32H723xx)
+#include "dmmc02_uart.h"
+static rmec_uart_t *const console = &dmmc02_uart1;
+#else
+#error "Provide an application UART console binding for this board"
+#endif
+
+enum { STACK_WORDS = 256U, BYTE_BUDGET = 8U, LOG_SOURCE = 1U, LOG_CODE = 1U };
+static StaticTask_t task_storage;
+_Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
+static rmec_diag_outbox_t outbox;
+
+volatile struct {
+    uint32_t bytes_accepted;
+    rmec_status_t init_status;
+    rmec_status_t write_status;
+    bool done;
+} rmec_starter_uart_diag_observation = {
+    .init_status = RMEC_ERROR_NOT_INITIALIZED,
+    .write_status = RMEC_ERROR_NOT_INITIALIZED,
+};
+
+static bool try_byte(void *context, uint8_t byte)
+{
+    size_t accepted;
+    rmec_starter_uart_diag_observation.write_status =
+        rmec_uart_write(context, &byte, 1U, 0U, &accepted);
+    return accepted == 1U;
+}
+
+static bool drain(void)
+{
+    while (outbox.offset != outbox.length) {
+        rmec_starter_uart_diag_observation.bytes_accepted +=
+            rmec_diag_outbox_drain(&outbox, BYTE_BUDGET, try_byte, console);
+        const rmec_status_t status = rmec_starter_uart_diag_observation.write_status;
+        if (status != RMEC_OK && status != RMEC_ERROR_TIMEOUT) {
+            return false;
+        }
+        vTaskDelay(pdMS_TO_TICKS(1U));
+    }
+    return true;
+}
+
+static void run(void *context)
+{
+    (void)context;
+    const rmec_uart_config_t config = {
+        .baud_rate = 115200U, .data_bits = 8U, .stop_bits = 1U,
+        .parity = RMEC_UART_PARITY_NONE, .tx_enabled = true,
+    };
+    rmec_starter_uart_diag_observation.init_status = rmec_uart_init(console, &config);
+    if (rmec_starter_uart_diag_observation.init_status == RMEC_OK) {
+        rmec_fault_slot_t example = {0};
+        const uint32_t now = (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS;
+        (void)rmec_fault_report(&example, LOG_SOURCE, LOG_CODE, RMEC_DIAG_WARNING, now, 1000U);
+        (void)rmec_fault_report(&example, LOG_SOURCE, LOG_CODE, RMEC_DIAG_WARNING, now, 1000U);
+        if (rmec_fault_write(&example.record, rmec_diag_outbox_enqueue, &outbox) && drain()) {
+            const uint32_t recovered = (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS;
+            (void)rmec_fault_recover(&example, recovered);
+            rmec_starter_uart_diag_observation.done =
+                rmec_diag_event_write(RMEC_EVENT_RECOVER, recovered, LOG_SOURCE,
+                                      rmec_diag_outbox_enqueue, &outbox) && drain();
+        }
+    }
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(1000U));
+    }
+}
+
+static rmec_status_t create_task(void *context)
+{
+    return xTaskCreateStatic(run, "UART diagnostics", STACK_WORDS, context, 1U,
+                             task_stack, &task_storage) != NULL
+               ? RMEC_OK : RMEC_ERROR_INTERNAL;
+}
+
+const rmec_system_application_t rmec_application = {.create_task = create_task};

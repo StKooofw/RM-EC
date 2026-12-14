@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-14 双板参考应用启动诊断
+
+PR #205 已合入 `develop` `efbca2e524e7aa613115afd3c74a16e70d6583cd`，轮式参考应用记录 CAN 启动重试、恢复与终止清理。Host 191/191，两板 ARM Debug/Release 4/4，合并 CI 41/41。Board C Debug 和 DM-MC02 Release 正常静默启动通过，Board C 另通过板端软件注入下的 FATAL 导出和 CAN 资源释放。真实通信与实物故障仍按 #14–#16 验收。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-双板参考应用启动诊断) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/49258883321)
+
 ## 2026-12-14 双板外置 CAN Release 与 P4 隔离修复
 
 `develop` `4b994752426a7a491e4d93f3bebdee254a9794d5` 合入 #203，覆盖外置 P4 RX 硬件错误后的隔离和资源释放。Host 190/190，合并 CI 41/41。修订后 P4 RX Release 和双板外置 CAN Release 取得正常启停、写后对账和原镜像回退证据。现有 `84287c4` RC 之后的生产代码差异限于外置 UART RX 和 P4 RX 两个示例。#14–#16 的实际对端场景、实际负载安全恢复和独立队员换手仍待采证。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-双板外置-can-release-与-p4-隔离修复) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/49252730604)
