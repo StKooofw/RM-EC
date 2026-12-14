@@ -30,14 +30,17 @@ volatile struct {
 
 static rmec_status_t start_bus(void)
 {
+    const rmec_spi_config_t config = {.mode = RMEC_SPI_MODE_3, .max_sck_hz = 500000U};
+    rmec_status_t status = rmec_spi_init(bus, &config);
 #if defined(STM32H723xx)
-    const rmec_status_t prepared = dmmc02_spi2_prepare_selects();
-    if (prepared != RMEC_OK) {
-        return prepared;
+    if (status == RMEC_OK) {
+        status = dmmc02_spi2_prepare_selects();
+        if (status != RMEC_OK) {
+            rmec_starter_spi_observation.release_status = rmec_spi_deinit(bus);
+        }
     }
 #endif
-    const rmec_spi_config_t config = {.mode = RMEC_SPI_MODE_3, .max_sck_hz = 500000U};
-    return rmec_spi_init(bus, &config);
+    return status;
 }
 
 static rmec_status_t read_id(void)
