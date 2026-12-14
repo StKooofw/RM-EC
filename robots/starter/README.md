@@ -149,3 +149,18 @@ cmake --preset f407-rtos-debug -B out/build/f407-input-example `
   "-DRMEC_APPLICATION_COMPONENTS=dbus;referee;algorithms"
 cmake --build out/build/f407-input-example
 ```
+
+## UART 诊断日志
+
+将 `uart_diagnostics.c` 复制到应用目录，选用 `RMEC_APPLICATION_COMPONENTS=uart_console`。使用任一双板 RTOS Debug 或 Release preset。以 Board C 为例。
+
+```powershell
+cmake --preset f407-rtos-release -B out/build/f407-uart-console `
+  "-DRMEC_APPLICATION_SOURCE=robots/starter/uart_diagnostics.c" `
+  "-DRMEC_APPLICATION_COMPONENTS=uart_console"
+cmake --build out/build/f407-uart-console
+```
+
+Board C 使用 USART6/PG14 TX，DM-MC02 使用 USART1/PA9 TX。DM-MC02 的同步 UART 后端在该应用运行期间还持有 TIM5。应用任务独占串口，按 115200 8N1 单向发送，不能与同一串口上的异步裁判输入并用。起动时通过公共诊断接口输出一条聚合警告和一条 `recover`，只有可接受的字节才从发送缓冲移除；每个任务周期最多提交八字节。
+
+在线侧验收时，用 3.3 V TTL 接收器连接板卡 TX 和 GND。按对应板卡资料核对实际连接器标识，执行器保持隔离。先开始串口采集，再复位，保留原始文本和配对的 HEX SHA-256。预期第一行为诊断六列，级别 `00000002`、来源与代码均为 `00000001`、计数 `00000002`。第二行为 `recover <毫秒> 1`。`rmec_starter_uart_diag_observation` 记录启动和写入状态、被外设接受的字节数及任务完成标志。最后按双板验收流程回退并核对。板内 TX 完成位与接收端记录分别验收。

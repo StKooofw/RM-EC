@@ -141,6 +141,11 @@ if(RMEC_DMMC02_UART_DIAGNOSTIC)
     target_sources(${target} PRIVATE ${uart_sources})
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/tests/hardware")
     target_link_libraries(${target} PRIVATE rmec_uart)
+elseif("uart_console" IN_LIST RMEC_APPLICATION_COMPONENTS)
+    target_compile_options(rmec_uart PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
+        $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)
+    target_sources(${target} PRIVATE stm32h7_uart.c "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_uart.c")
+    target_link_libraries(${target} PRIVATE rmec_uart)
 elseif(RMEC_WHEELED_ROBOT OR "uart_async" IN_LIST RMEC_APPLICATION_COMPONENTS)
     target_compile_options(rmec_uart_async PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
         -fstack-usage $<$<CONFIG:Debug>:-Og;-g3> $<$<CONFIG:Release>:-Os>)

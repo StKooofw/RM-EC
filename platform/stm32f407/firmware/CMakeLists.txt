@@ -218,12 +218,19 @@ if(RMEC_ADC_BENCH OR "adc" IN_LIST RMEC_APPLICATION_COMPONENTS)
     endif()
 endif()
 if(RMEC_BOARD_C_RGB_DIAGNOSTIC OR "pwm" IN_LIST RMEC_APPLICATION_COMPONENTS OR
-   "gpio" IN_LIST RMEC_APPLICATION_COMPONENTS)
+   "gpio" IN_LIST RMEC_APPLICATION_COMPONENTS OR "uart_console" IN_LIST RMEC_APPLICATION_COMPONENTS)
     target_include_directories(${board_c_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
         "${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_SOURCE_DIR}/components/uart"
         "${PROJECT_SOURCE_DIR}/components/pwm")
     target_sources(${board_c_target} PRIVATE stm32f407_board_io.c "${board_c_bsp}/board_c_io.c"
         "${board_c_hal}/Src/stm32f4xx_hal_gpio.c")
+endif()
+if("uart_console" IN_LIST RMEC_APPLICATION_COMPONENTS)
+    if(NOT TARGET rmec_uart)
+        add_subdirectory("${PROJECT_SOURCE_DIR}/components/uart" "${PROJECT_BINARY_DIR}/components/uart")
+    endif()
+    target_compile_options(rmec_uart PRIVATE ${f407_cpu_flags} -ffunction-sections -fdata-sections)
+    target_link_libraries(${board_c_target} PRIVATE rmec_uart)
 endif()
 if("gpio" IN_LIST RMEC_APPLICATION_COMPONENTS)
     add_subdirectory("${PROJECT_SOURCE_DIR}/components/gpio" "${PROJECT_BINARY_DIR}/components/gpio")
