@@ -17,8 +17,8 @@ void board_c_rgb_observe(void)
         const rmec_pwm_config_t config = {.frequency_hz = 1000U, .duty_permyriad = 1000U * (i + 1U)};
         rmec_pwm_rate_t rate;
         rmec_status_t status = rmec_pwm_init(rgb[i], &config, &rate);
-        acquired[i] = status == RMEC_OK;
-        if (acquired[i]) {
+        acquired[i] = status == RMEC_OK || status == RMEC_ERROR_HARDWARE;
+        if (status == RMEC_OK) {
             status = rmec_pwm_set_enabled(rgb[i], true);
             enabled |= status == RMEC_OK;
         }
