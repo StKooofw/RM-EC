@@ -6,6 +6,21 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 RC fc9fc11 双板 Robot 与 BMI088
+
+固定源码 `fc9fc11329503ddb2bec8193944a7d5e332b73c8`。两板执行器隔离，无外部通信对端，现场确认供电稳定 3.29 V。使用 Horco FW 2.1.0、xPack OpenOCD 0.12.0-7、HID 和 SWD 250 kHz。DM-MC02 采用单包、无目标 RAM 工作区和 4 KiB 写入块。四次均完成写前独立双读、候选 HEX Verify、另一会话整扇区逐字节对账、复位和运行。每次的恢复镜像 Verify、完整扇区读回和复位后运行通过。
+
+| 板卡与配置 | HEX SHA-256 | Flash | Robot 运行计数 | 稳定且新鲜的 BMI088／姿态组 |
+| --- | --- | --- | --- | --- |
+| Board C Debug | `48147ec035ccbfeb0fddcf46bac2f80f97e8e527598e9ff20a85b04fdf27153c` | S0–S2 | 402→1050 | 8/12 |
+| Board C Release | `a82bc6be33f8dc7cdba9b1669e94e1bf02087ef0bdc33c18288186a71abfa5e0` | S0–S2 | 413→1061 | 6/12 |
+| DM-MC02 Debug | `ca703ee14ea5876fc79bbf517b34308f7eba5444b310713818fe4d1b19c66595` | S0 | 430→1112 | 6/12 |
+| DM-MC02 Release | `ff480d4d7cee92f8b797fbba46a154ce0c7eb6a6ea901051994785702c0ce23c` | S0 | 430→1095 | 10/12 |
+
+每个配置的 12/12 组均确认 CAN 静默、`arm=0`、命令未使能、输出失能、四路目标零、CFSR/HFSR 为零。新鲜数据及 RTOS/HAL 时基持续推进。采样时每组连续读姿态两次，仅将两个快照完全相同且有效的组计入稳定样本。其余组保留原始读数。此结果覆盖隔离条件下的 L6 启动和板载传感器消费。真实 DBUS／裁判信号、CAN 线路 ACK 和 Bus-Off、P4 RS485 方向与差分时序、外部负载的安全恢复及独立队员换手仍按各自判据待验。
+
+原始配置、日志和读回在 `out/rc-fc9fc11/field/` 与 `out/rc-fc9fc11/field-debug/`。索引 `field/DUAL-BOARD-RESULT.json` SHA-256 `15e3266252ae5cba89f02433a8d66e4aa929736827689741254688ac62796bde`，包含配对调试 ELF 和整扇区摘要。
+
 ## DM-MC02 ADC 超时后的停止确认
 
 PR #219 `95b5a85a2c6cf27f341bcb98c1718aeba51dbccc` 合入 `develop` `cc2e5b9ff9a292ab8d02f4f0925c735d02ad09d6`。DM-MC02 外置 ADC Debug HEX `e2804ccf0f9d5c13656a045c497ffc1d2b57eabff34ae6a34b9d33db16932828`，Release HEX `f3fa9ce2c8f5a7ad9b9998571f62a3d0700276a56205c19f9753cf4a1a9ce66e`。Horco HID 250 kHz，单包与关闭工作区，执行器隔离。仅写 S0，候选 Verify、独立整扇区读回及原镜像回退通过。
