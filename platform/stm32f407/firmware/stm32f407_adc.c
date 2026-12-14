@@ -15,6 +15,10 @@ void stm32f407_adc_start(void)
 
 rmec_status_t stm32f407_adc_read(ADC_TypeDef *adc, unsigned int channel, uint16_t *raw)
 {
+    if ((adc->CR2 & ADC_CR2_ADON) == 0U) {
+        adc->CR2 = ADC_CR2_ADON;
+        HAL_Delay(1);
+    }
     adc->SR = 0;
     adc->SQR3 = channel;
     adc->CR2 |= ADC_CR2_SWSTART;
@@ -24,5 +28,9 @@ rmec_status_t stm32f407_adc_read(ADC_TypeDef *adc, unsigned int channel, uint16_
             return RMEC_OK;
         }
     }
+    /* Clearing ADON stops this instance without resetting the shared ADC block. */
+    adc->CR2 = 0U;
+    (void)adc->CR2;
+    adc->SR = 0U;
     return RMEC_ERROR_TIMEOUT;
 }
