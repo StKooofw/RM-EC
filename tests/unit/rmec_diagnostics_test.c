@@ -334,6 +334,36 @@ static int test_infra_recovery_with_backlog(void)
     return 0;
 }
 
+static int test_critical_history(void)
+{
+    volatile rmec_diag_critical_history_t history = {0};
+    rmec_fault_t fault = {.level = RMEC_DIAG_FATAL, .source = 4U, .code = 7U,
+                          .first_ms = UINT32_MAX - 1U, .last_ms = UINT32_MAX - 1U,
+                          .count = 1U};
+    rmec_diag_retain_critical(&history, &fault);
+    fault.source = 6U;
+    fault.code = 9U;
+    fault.first_ms = fault.last_ms = 0U;
+    rmec_diag_retain_critical(&history, &fault);
+    fault.level = RMEC_DIAG_ERROR;
+    for (uint32_t i = 1U; i <= 20U; ++i) {
+        fault.last_ms = i;
+        fault.count = i;
+        rmec_diag_retain_critical(&history, &fault);
+    }
+    fault.level = RMEC_DIAG_WARNING;
+    fault.source = 3U;
+    rmec_diag_retain_critical(&history, &fault);
+    CHECK(!history.writing);
+    CHECK(history.first_fatal.source == 4U && history.first_fatal.code == 7U);
+    CHECK(history.first_fatal.first_ms == UINT32_MAX - 1U);
+    CHECK(history.latest_fatal.source == 6U && history.latest_fatal.code == 9U);
+    CHECK(history.latest_fatal.last_ms == 0U && history.latest_fatal.count == 1U);
+    CHECK(history.latest_error.source == 6U && history.latest_error.count == 20U);
+    CHECK(history.latest_error.last_ms == 20U);
+    return 0;
+}
+
 static int test_fault_latest_code(void)
 {
     rmec_fault_slot_t fault = {0};
@@ -386,6 +416,8 @@ int main(void)
     if (boundaries != 0) { return boundaries; }
     const int outbox = test_diagnostic_outbox();
     if (outbox != 0) { return outbox; }
+    const int critical = test_critical_history();
+    if (critical != 0) { return critical; }
     const int latest = test_fault_latest_code();
     if (latest != 0) { return latest; }
     const int retention = test_fault_retention_under_saturation();

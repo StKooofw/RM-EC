@@ -1,6 +1,23 @@
 #include "rmec_diagnostics.h"
 #include <string.h>
 
+void rmec_diag_retain_critical(volatile rmec_diag_critical_history_t *history,
+                               const rmec_fault_t *fault)
+{
+    if (fault->level == RMEC_DIAG_FATAL) {
+        history->writing = true;
+        if (history->first_fatal.count == 0U) {
+            history->first_fatal = *fault;
+        }
+        history->latest_fatal = *fault;
+        history->writing = false;
+    } else if (fault->level == RMEC_DIAG_ERROR) {
+        history->writing = true;
+        history->latest_error = *fault;
+        history->writing = false;
+    }
+}
+
 bool rmec_diag_outbox_enqueue(void *context, const char *data, uint32_t length)
 {
     rmec_diag_outbox_t *outbox = context;
