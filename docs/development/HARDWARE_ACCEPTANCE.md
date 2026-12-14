@@ -6,6 +6,12 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 双板最高优先级应用启动顺序
+
+PR #210 `b425dea5e33c73b09f36af446e5a3c68761c218d` 已合入 `develop` `194887316d611f235d53160da4f1c9eb9d95d703`。各自从 Flash 运行同一最高优先级外置任务。Board C Debug HEX `43c2287192466bc0c5f7d059164cd081f64520d7453c5a309d4d7d0b95a6bc68`，DM-MC02 Debug HEX `bb434399bcae2c19be5bc69b10b124cfce4b507534ec0d246a8824795dfa0043`。稳定供电、执行器隔离，Horco HID 250 kHz。仅写 S0，候选和恢复 Verify、独立整扇区核对和复位运行通过。
+
+首次进入外置任务时两板均为 System Core `RUNNING`，应用循环计数为 0。Board C 的 Bootstrap／应用优先级为 2／3，DM-MC02 为 3／4。另一次非停机采样分别观察到应用计数 43→52、47→56，CFSR/HFSR 为零。Board C 第一次 GDB 取证遇同名符号歧义，原镜像恢复后重新双读并完成复测。原始日志位于 `out/bootstrap-dispatch-order/field/`，索引 SHA-256 `a8e708b2cbb311730cdccd89df8b1e10d39e66b677ac21d61fb4b4f98ef5766c`。 [PR #210](https://github.com/StKooofw/RM-EC/pull/210)
+
 ## 2026-12-14 双板关键故障保留
 
 PR #207 `e08f5640d08eaba909101c4c6cba745e68a29a1b` 合入 `develop` `b10099d362d37846781f42e391a0729c6e6d38b9`。两板继续用稳定供电、执行器隔离和无真实通信对端的台架。Horco FW 2.1.0，HID，SWD 250 kHz。DM-MC02 的写入使用单包、禁用目标 RAM 工作区和 4 KiB 分块。两板各两次完成写前双读、HEX Verify、独立整扇区核对、静默运行和原镜像回退。所有采样中 `arm=0`、`inhibit=1`、CFSR/HFSR 为零。
