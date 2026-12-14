@@ -1,6 +1,6 @@
 # ADC、TIM 与 RS485 交付
 
-Board C 固定参考 `59d12b1adcd321dbf1f9e9166aef5eb95ab657bf` 的 `7.ADC_24V_power/Src/adc.c` 与 `bsp/boards/bsp_adc.c` 给出 PF10／ADC3_IN8 电源分压采样，以及 ADC1 内部温度和 VREFINT 通道。公共 `rmec_adc_port_t` 按索引返回原始计数。Board C 索引 0、1、2 对应分压、温度传感器和内部参考。Board C 采用 12 位及长采样窗口。用指定参考电压调用 `rmec_adc_pin_mv` 可换算 ADC 输入等效电压。实板以假设 VREF+ = 3300 mV 换算，32 轮末帧三通道状态均为 OK，计数 2892、934、1478，对应 2331、753、1191 mV。分压前电压及摄氏温度缺少独立计量和校准，本轮保留原始值与等效电压。
+Board C 固定参考 `59d12b1adcd321dbf1f9e9166aef5eb95ab657bf` 的 `7.ADC_24V_power/Src/adc.c` 与 `bsp/boards/bsp_adc.c` 给出 PF10／ADC3_IN8 电源分压采样，以及 ADC1 内部温度和 VREFINT 通道。公共 `rmec_adc_port_t` 按索引返回原始计数。Board C 索引 0、1、2 对应分压、温度传感器和内部参考。Board C 采用 12 位及长采样窗口。 Board C 转换超时会停止本次实例并清除标志，保留共享配置和另一转换器；下次读取先重新使能该实例，沿用启动稳定等待，再发出新的软件触发。用指定参考电压调用 `rmec_adc_pin_mv` 可换算 ADC 输入等效电压。实板以假设 VREF+ = 3300 mV 换算，32 轮末帧三通道状态均为 OK，计数 2892、934、1478，对应 2331、753、1191 mV。分压前电压及摄氏温度缺少独立计量和校准，本轮保留原始值与等效电压。
 
 DM-MC02 固定参考 `0ad8a919495c6da38f36b9352ca1118e490ef4c2` 的 `CtrBoard-H7_ADC` 确认 ADC1_IN4／PC4 与 ADC1_IN19／PA5。候选依此顺序提供 12 位原始计数。实际输入网名、分压和参考精度尚未取得充分证据，接口以通道命名。2026-12-13，`de08c07` 单 ADC 候选实板首次启动成功。完成 32 轮后末帧两路状态为 OK，原始计数为 1312 和 942。外部电压响应及启动故障恢复尚待验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-13-dm-mc02-adc1-双通道转换)
 

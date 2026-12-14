@@ -384,6 +384,12 @@ target_include_directories(rmec_peripheral_test PRIVATE rs485_mock "${PROJECT_SO
     "${PROJECT_SOURCE_DIR}/components/system" "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
 add_test(NAME rmec_peripheral_adc_rs485 COMMAND rmec_peripheral_test)
 
+add_executable(rmec_f407_adc_test stm32f407_adc_test.c
+    "${f407_firmware}/stm32f407_adc.c")
+target_include_directories(rmec_f407_adc_test PRIVATE board_c_adc_mock
+    "${PROJECT_SOURCE_DIR}/components/adc" "${PROJECT_SOURCE_DIR}/components/system")
+add_test(NAME rmec_board_c_adc_timeout_isolation COMMAND rmec_f407_adc_test)
+
 add_executable(rmec_h723_adc_test stm32h7_adc_test.c
     "${dmmc02_firmware}/stm32h7_adc.c"
     "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_adc.c"
