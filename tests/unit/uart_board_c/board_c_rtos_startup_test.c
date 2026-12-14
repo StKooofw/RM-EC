@@ -19,7 +19,10 @@ static bool robot, can_bench, can_creation_failure, can_dispatched;
 static bool topic, topic_creation_failure, topic_created;
 static unsigned int tasks_created, applications_created, delays;
 static TickType_t scheduler_tick;
-static void (*bootstrap)(void *), (*can_task)(void *);
+static void (*first_ready)(void *), (*can_task)(void *);
+static void *first_arg;
+static UBaseType_t first_priority;
+static bool bootstrap_priority_restored;
 static uint32_t can_start_tick;
 
 static jmp_buf scheduler_exit;
@@ -34,7 +37,7 @@ void HAL_ResumeTick(void) { TIM7->DIER = TIM_DIER_UIE; }
 void HAL_Delay(uint32_t ms) { (void)ms; abort(); }
 void __NOP(void)
 {
-    assert(tasks_created == 2U && applications_created == 0U);
+    assert(tasks_created == 1U && applications_created == 0U);
     assert(!system_state.application_task_created);
     if (topic_creation_failure) {
         assert(topic_created && system_state.state == RMEC_SYSTEM_READY);
@@ -56,29 +59,64 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
                               UBaseType_t priority, StackType_t *stack, StaticTask_t *storage)
 {
     assert(system_state.state == RMEC_SYSTEM_READY && stack != NULL);
+    /* FreeRTOS selects the new task on a same-priority tie before scheduler start. */
+    if (first_ready == NULL || priority >= first_priority) {
+        first_ready = entry;
+        first_arg = arg;
+        first_priority = priority;
+    }
     if (strcmp(name, "CAN bench") == 0) {
-        assert(can_bench && tasks_created == 2U && applications_created == 0U);
+        assert(can_bench && applications_created == 0U);
         assert(priority == 1U && words == 384U && arg == NULL);
         can_task = entry;
         return can_creation_failure ? NULL : storage;
     }
-    assert(priority == 2U && words == 256U);
-    assert(arg == (void *)(uintptr_t)tasks_created && tasks_created < 2U);
-    if (tasks_created++ == 0U) { bootstrap = entry; }
+    if (strcmp(name, "External app") == 0) {
+        assert(robot && priority == configMAX_PRIORITIES - 1U);
+        return storage;
+    }
+    assert(words == 256U && tasks_created < 2U);
+    if (strcmp(name, "Bootstrap") == 0) {
+        assert(tasks_created == 1U && arg == NULL && priority == configMAX_PRIORITIES - 1U);
+    } else {
+        assert(strcmp(name, "FPU") == 0 && tasks_created == 0U);
+        assert(arg == (void *)(uintptr_t)1U && priority == 2U);
+    }
+    ++tasks_created;
     return storage;
+}
+
+static void external_app(void *context)
+{
+    assert(context == &system_state);
+    if (system_state.state != RMEC_SYSTEM_RUNNING) {
+        fputs("Maximum-priority application ran before System Core RUNNING\n", stderr);
+        exit(EXIT_FAILURE);
+    }
+}
+
+void vTaskPrioritySet(TaskHandle_t task, UBaseType_t priority)
+{
+    assert(task == NULL && priority == 2U && !bootstrap_priority_restored);
+    assert(system_state.state == RMEC_SYSTEM_RUNNING);
+    bootstrap_priority_restored = true;
+    if (robot) { external_app(&system_state); }
 }
 
 static rmec_status_t create_application(void *context)
 {
     assert(context == &system_state && system_state.state == RMEC_SYSTEM_READY);
-    assert(tasks_created == 2U);
+    static StackType_t stack[256];
+    static StaticTask_t task;
+    assert(xTaskCreateStatic(external_app, "External app", 256U, context,
+                             configMAX_PRIORITIES - 1U, stack, &task) != NULL);
     ++applications_created;
     return RMEC_OK;
 }
 
 static bool create_topic(void)
 {
-    assert(topic && !topic_created && tasks_created == 2U);
+    assert(topic && !topic_created);
     assert(system_state.state == RMEC_SYSTEM_READY);
     assert(!system_state.application_task_creation_attempted);
     topic_created = true;
@@ -94,7 +132,7 @@ void vTaskStartScheduler(void)
     if (can_bench) {
         assert(can_task != NULL);
     }
-    bootstrap(NULL);
+    first_ready(first_arg);
     abort();
 }
 
@@ -133,7 +171,7 @@ const rmec_can_port_t rmec_bench_can = {
 
 void vTaskDelay(TickType_t ticks)
 {
-    assert(system_state.state == RMEC_SYSTEM_RUNNING);
+    assert(system_state.state == RMEC_SYSTEM_RUNNING && bootstrap_priority_restored);
     ++delays;
     const bool hal_tick_enabled = (TIM7->DIER & TIM_DIER_UIE) != 0U;
     if (can_bench) {

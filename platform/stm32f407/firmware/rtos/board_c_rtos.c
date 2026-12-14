@@ -15,6 +15,8 @@ typedef struct {
     uint32_t fpu_pass[2], stack_words[2], idle_stack_words;
 } board_c_rtos_result_t;
 
+enum { RUNTIME_PRIORITY = 2U };
+
 volatile board_c_rtos_result_t board_c_rtos_result;
 static rmec_system_t *runtime_system;
 static volatile bool probe_isr;
@@ -105,7 +107,8 @@ static void runtime_contract(void)
         observed.code == record.code && observed.timestamp_ms == record.timestamp_ms &&
         rmec_error_clear(&runtime_system->errors) == RMEC_OK;
 
-    /* The application can begin using the HAL timebase at Bootstrap's first yield. */
+    /* Application tasks may run as soon as Bootstrap lowers its priority. */
+    vTaskPrioritySet(NULL, RUNTIME_PRIORITY);
     if (runtime_system->application_task_created) {
         return;
     }
@@ -161,11 +164,9 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
     }
     runtime_system = system;
     board_c_rtos_result.ready = 1U;
-    for (uintptr_t task = 0; task < 2U; ++task) {
-        if (xTaskCreateStatic(run, task == 0U ? "Bootstrap" : "FPU",
-                              256U, (void *)task, 2U, stacks[task], &task_storage[task]) == NULL) {
-            board_c_rtos_fail(7U);
-        }
+    if (xTaskCreateStatic(run, "FPU", 256U, (void *)(uintptr_t)1U,
+                          RUNTIME_PRIORITY, stacks[1], &task_storage[1]) == NULL) {
+        board_c_rtos_fail(7U);
     }
 #ifdef RMEC_BOARD_C_SENSOR_DIAGNOSTIC
     if (!board_c_create_sensor_task()) {
@@ -200,6 +201,11 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
     extern bool rmec_can_internal_create(void);
     configASSERT(rmec_can_internal_create());
 #endif
+    /* Before scheduler start, the last task created wins an equal-priority tie. */
+    if (xTaskCreateStatic(run, "Bootstrap", 256U, NULL, configMAX_PRIORITIES - 1U,
+                          stacks[0], &task_storage[0]) == NULL) {
+        board_c_rtos_fail(7U);
+    }
     vTaskStartScheduler();
     board_c_rtos_fail(8U);
 }

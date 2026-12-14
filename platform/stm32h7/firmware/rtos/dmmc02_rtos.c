@@ -162,6 +162,8 @@ static void bootstrap_run(void *argument)
         startup_failure(RTOS_FAILURE_SYSTEM_START, RMEC_ERROR_INTERNAL);
     }
 
+    rmec_rtos_diagnostics.stage = RTOS_RUNNING;
+    vTaskPrioritySet(NULL, BOOTSTRAP_PRIORITY);
     const TickType_t period = pdMS_TO_TICKS(BOOTSTRAP_PERIOD_MS);
     TickType_t release = xTaskGetTickCount();
     for (;;) {
@@ -204,11 +206,6 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
     }
     rmec_rtos_diagnostics.stage = RTOS_READY;
 
-    bootstrap_task = xTaskCreateStatic(bootstrap_run, "Bootstrap", BOOTSTRAP_STACK_WORDS, NULL,
-                                       BOOTSTRAP_PRIORITY, bootstrap_stack, &bootstrap_tcb);
-    if (bootstrap_task == NULL) {
-        startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
-    }
 #ifdef RMEC_DMMC02_FPU_DIAGNOSTIC
     if (dmmc02_fpu_create_tasks() != pdPASS) {
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
@@ -261,6 +258,12 @@ _Noreturn void dmmc02_rtos_start(const rmec_system_application_t *application,
         startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
     }
 #endif
+    /* Before scheduler start, the last task created wins an equal-priority tie. */
+    bootstrap_task = xTaskCreateStatic(bootstrap_run, "Bootstrap", BOOTSTRAP_STACK_WORDS, NULL,
+                                       configMAX_PRIORITIES - 1U, bootstrap_stack, &bootstrap_tcb);
+    if (bootstrap_task == NULL) {
+        startup_failure(RTOS_FAILURE_TASK_CREATE, RMEC_ERROR_INTERNAL);
+    }
     vTaskStartScheduler();
     startup_failure(RTOS_FAILURE_SCHEDULER_RETURN, RMEC_ERROR_INTERNAL);
 }

@@ -9,6 +9,7 @@ typedef uint32_t TickType_t;
 typedef uint32_t configSTACK_DEPTH_TYPE;
 typedef struct { unsigned int unused; } StaticTask_t;
 
+#define configMAX_PRIORITIES 4U
 #define configMINIMAL_STACK_SIZE 128U
 #define configTICK_RATE_HZ 1000U
 #define portBYTE_ALIGNMENT 8U

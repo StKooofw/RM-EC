@@ -140,6 +140,7 @@
           "symbols": [
             "uxTaskGetStackHighWaterMark",
             "vTaskDelay",
+            "vTaskPrioritySet",
             "vTaskStartScheduler",
             "xTaskCreateStatic",
             "xTaskDelayUntil",
