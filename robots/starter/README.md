@@ -65,7 +65,7 @@ cmake --build out/build/external-application
 
 ### 选择公共组件
 
-`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor`、`dm_motor`、`i2c`、`spi`、`bmi088`、`can`、`uart_async`、`pwm`、`adc` 和 `gpio`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
+`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor`、`dm_motor`、`i2c`、`spi`、`bmi088`、`can`、`uart_async`、`uart_console`、`pwm`、`adc` 和 `gpio`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
 
 选择 `gpio` 时，[`gpio_key.c`](gpio_key.c) 用公共 `rmec_gpio_read_user_key()` 每 20 ms 读取板载输入。BSP 在应用启动前完成配置，Board C 使用 PA0 上拉，DM-MC02 使用 PA15 无内部上下拉。`rmec_starter_gpio_key` 记录返回码、成功采样数和原始高低电平。代码在两板完全相同。该接口没有去抖，按键业务逻辑由应用定义。
 

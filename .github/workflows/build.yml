@@ -401,6 +401,25 @@ jobs:
           foreach ($vector in $vectors) {
             if (@($symbols -cmatch "^[0-9a-f]+ T $vector$").Count -ne 1) { throw "Missing strong UART vector $vector" }
           }
+      - name: Build an external application with the UART diagnostics console
+        if: ${{ matrix.application == true }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-uart-diagnostics.c'
+          Copy-Item -LiteralPath robots/starter/uart_diagnostics.c -Destination $source
+          $build = 'out/build/external-uart-console'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=uart_console'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $PSNativeCommandUseErrorActionPreference = $false
+          $output = cmake --preset ${{ matrix.preset }} -B 'out/build/external-uart-console-conflict' "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=uart_console;uart_async' 2>&1
+          $rc = $LASTEXITCODE
+          $output | ForEach-Object { Write-Host $_ }
+          if ($rc -eq 0 -or (($output -join ' ') -notmatch 'The UART console and selected UART consumer share the board UART')) {
+            throw 'Expected the UART console and asynchronous RX to reject shared ownership'
+          }
+          exit 0
       - name: Build an external DM-MC02 application with P4 RS485
         if: ${{ matrix.application == true && startsWith(matrix.preset, 'dmmc02-') }}
         shell: pwsh
