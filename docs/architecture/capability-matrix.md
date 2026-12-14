@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-14，当前 RC 的双板 ADC→Topic→PWM 外置 Release 完成板载负载下七个检查点和原镜像恢复。公共组件、应用状态及安全接口由同一应用源码消费。外部负载安全、ADC 标定与波形保持待验。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-rc-fc9fc11-adc-topic-pwm-安全链)
+
 2026-12-14，RC `fc9fc11` 双板 Robot＋BMI088 Debug/Release 从 Flash 启动、板载传感器消费、执行器隔离下的静默失能、原镜像恢复均通过。四种配置各 12/12 组核心安全状态通过。真实输入、线侧、外部负载与独立换手待验。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-rc-fc9fc11-双板-robot-与-bmi088)
 
 2026-12-14，双板外置 CAN Release 实测静默启停、TX 输出释放及原镜像恢复。修订后的 P4 RX Release 完成正常启停和回退。隔离错误分支由 Host 注入覆盖。线侧通信和物理故障恢复仍待验。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-双板外置-can-release-与-p4-隔离修复)
