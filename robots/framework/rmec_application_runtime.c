@@ -20,6 +20,7 @@ static rmec_status_t inhibit_outputs(rmec_application_runtime_t *runtime,
     runtime->last_safety_reason = reason;
     const rmec_status_t status =
         runtime->binding->set_output_inhibit(runtime->binding->context, true, reason);
+    runtime->output_inhibit_confirmed = status == RMEC_OK;
     if (status != RMEC_OK) {
         runtime->active_safety_reason = RMEC_APPLICATION_SAFETY_OUTPUT_ACTION_FAILED;
         set_state(runtime, RMEC_APPLICATION_FAULT, now_ms);
@@ -68,14 +69,15 @@ rmec_status_t rmec_application_runtime_start(rmec_application_runtime_t *runtime
         return RMEC_ERROR_BUSY;
     }
 
+    runtime->output_inhibit_confirmed = false;
     const rmec_status_t status = runtime->binding->set_output_inhibit(
         runtime->binding->context, false, RMEC_APPLICATION_SAFETY_NONE);
     if (status != RMEC_OK) {
         runtime->output_permission_revoked = true;
         runtime->active_safety_reason = RMEC_APPLICATION_SAFETY_OUTPUT_ACTION_FAILED;
         set_state(runtime, RMEC_APPLICATION_FAULT, now_ms);
-        (void)runtime->binding->set_output_inhibit(runtime->binding->context, true,
-                                                   RMEC_APPLICATION_SAFETY_OUTPUT_ACTION_FAILED);
+        runtime->output_inhibit_confirmed = runtime->binding->set_output_inhibit(
+            runtime->binding->context, true, RMEC_APPLICATION_SAFETY_OUTPUT_ACTION_FAILED) == RMEC_OK;
         return status;
     }
     runtime->output_permission_revoked = false;
@@ -133,13 +135,16 @@ rmec_status_t rmec_application_runtime_recover(rmec_application_runtime_t *runti
     if (runtime->state != RMEC_APPLICATION_SAFE_STOP && runtime->state != RMEC_APPLICATION_FAULT) {
         return RMEC_ERROR_NOT_INITIALIZED;
     }
-    if (!runtime->binding->recovery_ready(runtime->binding->context)) {
+    const bool already_inhibited = runtime->output_inhibit_confirmed;
+    if (already_inhibited && !runtime->binding->recovery_ready(runtime->binding->context)) {
         return RMEC_ERROR_BUSY;
     }
-
     const rmec_status_t status = inhibit_outputs(runtime, runtime->last_safety_reason, now_ms);
     if (status != RMEC_OK) {
         return status;
+    }
+    if (!already_inhibited && !runtime->binding->recovery_ready(runtime->binding->context)) {
+        return RMEC_ERROR_BUSY;
     }
     runtime->active_safety_reason = RMEC_APPLICATION_SAFETY_NONE;
     set_state(runtime, RMEC_APPLICATION_READY, now_ms);
@@ -155,4 +160,9 @@ bool rmec_application_runtime_outputs_permitted(const rmec_application_runtime_t
 {
     return runtime != NULL && runtime->state == RMEC_APPLICATION_RUNNING &&
            !runtime->output_permission_revoked;
+}
+
+bool rmec_application_runtime_inhibit_confirmed(const rmec_application_runtime_t *runtime)
+{
+    return runtime != NULL && runtime->output_inhibit_confirmed;
 }
