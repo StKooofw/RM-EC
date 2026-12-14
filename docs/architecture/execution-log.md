@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-14 RC fc9fc11 双板实板和集中交付
+
+当前 Robot＋BMI088 Debug/Release 四套实际烧录并运行。两板各配置均通过 12 组静默、零输出、无核心故障检查，板载 IMU 数据和任务计数持续推进。两板原镜像全扇区恢复。精确源码包空目录复建 Host 194/194、标准及组合 ARM 16/16，另有专项和外置应用 ARM 50/50。#14–#16 的 11 份候选和配对符号与本 RC 构建作逐字节核对。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-rc-fc9fc11-双板-robot-与-bmi088)
+
 ## 2026-12-14 双板外置通信示例实板
 
 PR #201 的双板 UART RX Debug/Release 实测正常生命周期和原镜像回退。`develop` `80f781fb42e89c228fbfaae1d031ed2c16c4a485` 的 MC02 P4 RS485 Release 实测 RX-only 启停，释放后 DE 为低，USART2 时钟关闭。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-双板外置-uart-rx-与-dm-mc02-p4-rs485-启停)

@@ -1,5 +1,13 @@
 # RM-EC 项目台账
 
+## 2026-12-14 发布候选 fc9fc11 与集中验收
+
+`release/rmec-rc-fc9fc11` 固定 `fc9fc11329503ddb2bec8193944a7d5e332b73c8`，包含 #210 启动顺序、#212 输出隔离、#214–#215 PWM 停用、#217 和 #219 双板 ADC 异常恢复。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。`84287c4` 仍作为前一候选保留。 [同 SHA develop CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49300452127)
+
+精确源码 ZIP SHA-256 `5ebe94c0d9b197bc6aa848c4c5df1e4566f12209e88f5b9541821c468fa45d5b`。空目录复建 Host 194/194、标准及组合 ARM 16/16，另有专项与外置应用 ARM 50/50。同批两板 Robot＋BMI088 Debug/Release 四份固件已实测启动、传感器消费和受控静默失能，原镜像全部恢复。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-rc-fc9fc11-双板-robot-与-bmi088)
+
+现场与换手 ZIP `out/rc-fc9fc11/RM-EC-RC-fc9fc11-field-handoff.zip`，SHA-256 `e4baf7f1ac53e1f33094d45278ca84413986337ead4b9c4c38da2e4240c4a2dc`。包内固件 ZIP 有 66 个配置，另有 #14–#16 的 11 个通信试次及配对 ELF。按 `START-HERE.md` 开始。真实通信、ADC 标定、RGB 波形、外部负载安全和独立队员实板换手仍待验。正式 Release 与 Tag 尚未创建。
+
 ## DM-MC02 ADC 超时后的停止确认
 
 PR #219 合入 `develop` `cc2e5b9ff9a292ab8d02f4f0925c735d02ad09d6`。ADC1 转换超时后确认硬件停止再允许新请求。Host 194/194，MC02 外置 Debug/Release 2/2，两份镜像均通过正常采样、独立整 S0 读回及原镜像恢复。Debug 另验证受控超时后新转换。真实输入精度、对端、负载、独立队员换手和正式发布仍按集中验收。 [实板记录](HARDWARE_ACCEPTANCE.md#dm-mc02-adc-超时后的停止确认)

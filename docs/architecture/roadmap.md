@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-14 当前集中验收候选为 `fc9fc11`。本批建立在 `84287c4` 的公共接口和外置应用修复上，纳入应用停用、ADC 超时隔离、启动顺序和诊断增量。双板 Robot＋BMI088 Debug/Release 的启动、板载传感器消费与原镜像恢复通过。真对端、外部负载安全、独立队员实板换手及发布仍按五阶段退出判据。以下历史记录仅对应各自候选。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-rc-fc9fc11-双板-robot-与-bmi088)
+
 2026-12-14 当前交付候选 `84287c4` 已纳入公共 GPIO/SPI 和外置应用失能修复。从干净源码包复建 Host 188/188、ARM 42/42，12 组既有标准及 DMA 镜像和 6 组混合配置继承同字节候选的覆盖范围。真实通信、实际负载与独立队员换手需分别留证后方能正式发布。 [交付台账](../development/project-status.md#2026-12-14-发布候选-84287c4-与集中换手)
 
 2026-12-14 Board C 当前 RC `5a46dad` 的 Robot＋BMI088 Debug/Release 已取得板载传感器消费和静默失能实板证据，原镜像回退通过。真实通信、实际负载和独立换手仍按原判据验收。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-robot-bmi088-debugrelease-实板复验)
