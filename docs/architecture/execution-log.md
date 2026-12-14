@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-14 双板外置通信示例实板
+
+PR #201 的双板 UART RX Debug/Release 实测正常生命周期和原镜像回退。`develop` `80f781fb42e89c228fbfaae1d031ed2c16c4a485` 的 MC02 P4 RS485 Release 实测 RX-only 启停，释放后 DE 为低，USART2 时钟关闭。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-双板外置-uart-rx-与-dm-mc02-p4-rs485-启停)
+
 ## 2026-12-14 Board C INFRA 实板故障链
 
 RC `5a46dad` 的 Board C INFRA Release 已验证计算负载引发超预算、撤负载后计数停止增长、TIM7 ISR 积压清空后记录恢复，以及一次真实 IWDG 复位后诊断任务恢复。原 S0 已完整恢复。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-诊断负载isr-积压与看门狗复位)

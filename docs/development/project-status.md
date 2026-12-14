@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-14 双板外置 UART RX 与 DM-MC02 P4 RS485 实板
+
+PR #201 修复外置 UART RX 在初始化硬件故障或停止失败后遗漏的释放步骤，已合入 `develop` `80f781fb42e89c228fbfaae1d031ed2c16c4a485`。Host 189/189，双板外置应用 ARM Debug/Release 4/4，合并 CI 41/41。四份 UART RX 镜像和 DM-MC02 P4 RS485 RX-only Release 均完成烧录、实板启停和回退。真实对端和异常恢复由 #14–#16 单独验收，独立队员换手及正式发布仍待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-双板外置-uart-rx-与-dm-mc02-p4-rs485-启停) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/49248648970)
+
 ## 2026-12-14 发布候选 84287c4 与集中换手
 
 `release/rmec-rc-84287c4` 固定 `84287c44e6b65f7645e25893fba9612b1ab9e1de`，包含 #194 Topic/Daemon 过期失能、#195 外置 GPIO、#196 独立 SPI 与 #197 ADC 过期使能修复。保留 `release/rmec-rc-5a46dad` 作为上一候选。`main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。

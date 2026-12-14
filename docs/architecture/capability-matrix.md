@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-14，双板 UART RX 外置示例 Debug/Release 和 DM-MC02 P4 RX-only Release 已通过无对端的 Flash 启停及原镜像恢复。两板 UART 真实流量、CAN 线侧及 P4 方向周转继续等待对端和波形证据。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-双板外置-uart-rx-与-dm-mc02-p4-rs485-启停)
+
 2026-12-14 Board C INFRA Release 补齐 RC `5a46dad` 的任务超预算、TIM7 ISR 诊断积压、IWDG 复位与恢复实板证据。外部 UART 日志和实际负载安全验证仍待采证。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-board-c-rc-5a46dad-诊断负载isr-积压与看门狗复位)
 
 2026-12-14 DM-MC02 INFRA Release 补齐 RC `5a46dad` 的任务超预算、TIM23 ISR 诊断积压和恢复实板证据。 [MC02 现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-5a46dad-诊断负载与-isr-积压)
