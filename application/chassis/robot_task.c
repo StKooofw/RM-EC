@@ -18,6 +18,7 @@ static rmec_robot_input_t input;
 static StaticTask_t storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t stack[512];
 volatile uint32_t rmec_robot_arm;
+volatile rmec_diag_critical_history_t rmec_robot_critical;
 static const rmec_task_contract_t contract = {.name = "Robot control",
                                               .period_ms = 3,
                                               .budget_ms = 2,
@@ -39,6 +40,7 @@ enum {
 
 static void record_recovery(rmec_fault_slot_t *fault, uint32_t now) {
   if (rmec_fault_recover(fault, now)) {
+    rmec_diag_retain_critical(&rmec_robot_critical, &fault->record);
     /* Preserve the final aggregate after rate-limited repeat reports. */
     if (fault->record.count > 1U) {
       (void)rmec_fault_write(&fault->record, rmec_robot_record_line, NULL);
@@ -52,6 +54,7 @@ static void report_fault(rmec_fault_slot_t *fault, uint16_t source,
                          rmec_status_t status, rmec_diag_level_t level,
                          uint32_t now) {
   if (rmec_fault_report(fault, source, (uint16_t)status, level, now, 1000)) {
+    rmec_diag_retain_critical(&rmec_robot_critical, &fault->record);
     (void)rmec_fault_write(&fault->record, rmec_robot_record_line, NULL);
   }
 }
@@ -143,6 +146,7 @@ static void run(void *argument) {
           .source = CAN_START_ISOLATION_SOURCE, .code = (uint16_t)isolation,
           .level = RMEC_DIAG_FATAL,
       };
+      rmec_diag_retain_critical(&rmec_robot_critical, &fault);
       (void)rmec_fault_write(&fault, rmec_robot_record_line, NULL);
     }
     for (;;) {
@@ -333,6 +337,8 @@ static void run(void *argument) {
       input.require_fresh_pair = true;
       if (rmec_fault_report(&rmec_robot_deadline_fault, 3, RMEC_ERROR_TIMEOUT,
                             RMEC_DIAG_ERROR, fault_ms, 1000)) {
+        rmec_diag_retain_critical(&rmec_robot_critical,
+                                  &rmec_robot_deadline_fault.record);
         (void)rmec_diag_event_write(RMEC_EVENT_TIMEOUT, fault_ms,
                                     rmec_robot_deadline_fault.record.count,
                                     rmec_robot_record_line, NULL);

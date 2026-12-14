@@ -55,6 +55,7 @@ static rmec_robot_control_t reference;
 static rmec_can_frame_t sent[CYCLE_COUNT];
 static unsigned int sent_cycles[CYCLE_COUNT], cancel_cycle;
 extern volatile uint32_t rmec_robot_arm;
+extern volatile rmec_diag_critical_history_t rmec_robot_critical;
 extern volatile rmec_status_t rmec_robot_can_status;
 extern volatile rmec_can_fault_t rmec_robot_can_last_fault;
 extern volatile uint32_t rmec_robot_can_generation;
@@ -460,6 +461,13 @@ void vTaskDelay(TickType_t ticks) {
   CHECK(cycle == 0U && sent_count == 0U && cancel_count == 0U);
   CHECK(startup_logs == (reject_startup_isolation ? 2U : 1U));
   CHECK((atomic_load(&claim.owner) != NULL) == reject_startup_isolation);
+  CHECK(!rmec_robot_critical.writing);
+  CHECK(rmec_robot_critical.first_fatal.source == 4U);
+  CHECK(rmec_robot_critical.first_fatal.code == terminal_start);
+  CHECK(rmec_robot_critical.first_fatal.count == 1U);
+  CHECK(rmec_robot_critical.latest_fatal.source == (reject_startup_isolation ? 6U : 4U));
+  CHECK(rmec_robot_critical.latest_fatal.code ==
+        (reject_startup_isolation ? RMEC_ERROR_HARDWARE : terminal_start));
   if (reject_startup_isolation) { CHECK(isolation_calls == 2U); }
   longjmp(finished, 1);
 }
@@ -758,6 +766,10 @@ int main(int argc, char **argv) {
   }
   if (recover_can_start) {
     CHECK(can_starts == 3U && startup_delays == 2U);
+    CHECK(rmec_robot_critical.latest_error.source == 4U);
+    CHECK(rmec_robot_critical.latest_error.code == RMEC_ERROR_TIMEOUT);
+    CHECK(rmec_robot_critical.latest_error.count == 2U);
+    CHECK(rmec_robot_critical.first_fatal.count == 0U);
     CHECK(zero_frame(&sent[0]) && zero_frame(&sent[1]) && zero_frame(&sent[2]));
     CHECK(!zero_frame(&sent[3]));
   }

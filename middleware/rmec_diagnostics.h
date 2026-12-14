@@ -10,6 +10,16 @@ typedef struct {
     rmec_diag_level_t level;
 } rmec_fault_t;
 
+/* Zero-initialize. A single task records diagnosed faults independently of its
+ * output sink. A zero count means no record. A halted debugger can read a
+ * completed snapshot when writing is false. Contents are reset on reboot. */
+typedef struct {
+    rmec_fault_t latest_error, first_fatal, latest_fatal;
+    bool writing;
+} rmec_diag_critical_history_t;
+void rmec_diag_retain_critical(volatile rmec_diag_critical_history_t *history,
+                               const rmec_fault_t *fault);
+
 /* Static one-owner records. A slot tracks one source during an active episode. */
 typedef struct {
     uint32_t period_ms, budget_ms, stack_words;
