@@ -8,6 +8,8 @@
 
 团队换手从 `out/rc-rebuild-84287c4/DEVELOPER-HANDOFF.md` 开始。本机将示例周期改为 20 ms 后通过双板 Debug/Release 4/4，换手队员仍需独立提交运行及回退回执。真实 DBUS／裁判输入、活动 CAN 对端、P4 RS485、实际负载与正式发布继续按原门禁执行。 [集中验收](HARDWARE_ACCEPTANCE.md) · [换手回执](team_workflow.md#换手回执)
 
+同批 MC02 的 #15 台架 Debug HEX 与集中验收镜像完全相同，实测 16/16 控制器内部环回与静默恢复。原镜像已恢复，线侧 ACK、活动对端和 Bus-Off 恢复继续待验。 [MC02 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-84287c4-can-控制器静默内环回)
+
 ## 2026-12-14 发布候选 5a46dad 与 MC02 运行复验
 
 `release/rmec-rc-5a46dad` 固定 `5a46dad544eb0301681f8e62a43d09e1158c5430`。相对 `7095723` 只有路线与台账差异。精确源码包在 H 盘干净目录复建 Host 188/188、ARM 30/30，30 个 HEX 与实测或已核验基准逐字节一致。[同 SHA develop Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49145784277)，含 ClangCL DMA 1/1。源码 ZIP SHA-256 `06e078ad766a0463712ff249163b3bae26fdc6a163eefd5cffe6090b0f26917c`，配套固件 ZIP `e0aeaeb6f94b4f40510af5e1e7dfd3f1e16def0642f69f41034417b123590c8a`，产物和换手入口在 `out/rc-rebuild-5a46dad/`。

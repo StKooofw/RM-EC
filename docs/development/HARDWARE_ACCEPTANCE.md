@@ -6,6 +6,14 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 DM-MC02 RC 84287c4 CAN 控制器静默内环回
+
+源码 `84287c44e6b65f7645e25893fba9612b1ab9e1de` 的 `dmmc02-can-bench-debug`，启用 `RMEC_CAN_INSTANCE_VALIDATION`，默认主动模式关闭。HEX SHA-256 `b16653063deee5ec5520cf4fed68988ff909ffb398b1ad2c01391cb3e95ef264`，与 #15 集中现场包 `RM-EC-wire-field-8335026.zip` 的 DM-MC02 Debug 台架 HEX 逐字节相同。Horco FW 2.1.0、HID 单包、SWD 250 kHz，沿用隔离台架且未接外部 CAN 对端。
+
+只发送内部环回命令 2。31 ms 内发送受理、入队、控制器终态、发送成功及内部接收各 16/16，接收序号 0–15。ACK、发送错误、未确认、取消、接收错误、Bus-Off 均为零。命令前后控制器均为 RUNNING/SILENT，`CCCR.MON=1`、`CCCR.INIT=0`、`CCCR.TEST=0`，核心故障为零。**DM-MC02 控制器内部环回与静默恢复 PASS**。外部收发器、物理 ACK、过滤对端及 Bus-Off 恢复仍按 #15 独立试次验收。
+
+候选仅写 S0，写前双读、HEX Verify、写后完整 131,072 B 对账通过。原镜像回退、独立全 S0 对账与复位通过，恢复后 16/16 组确认驻板应用推进且保持静默失能。原始证据在 `out/mc02-can-loopback-84287c4/`，`FIELD-RESULT.json` SHA-256 `f911bc4cf75bed2ae5fd75d13158c231c3e75f350ded984848ee97e9a04dda86`。
+
 ## 2026-12-14 Board C RC 5a46dad 诊断负载、ISR 积压与看门狗复位
 
 `f407-infra-release` 源码 `5a46dad544eb0301681f8e62a43d09e1158c5430`，HEX SHA-256 `12294f9dbf530806a285745f83269ac45d71c8731e2d5c77e9f78b531e608f8d`。STM32F407 连接 Horco FW 2.1.0、SWD 250 kHz。执行器保持隔离，沿用先前 3.29 V 供电记录，未接外部 UART 采集。每次试次只擦写 S0，写前双读、HEX Verify、写后独立整扇区对账和复位通过。
