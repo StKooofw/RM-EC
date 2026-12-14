@@ -11,6 +11,7 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
                               configSTACK_DEPTH_TYPE words, void *arg,
                               UBaseType_t priority, StackType_t *stack, StaticTask_t *storage);
 void vTaskStartScheduler(void);
+void vTaskPrioritySet(TaskHandle_t task, UBaseType_t priority);
 void vTaskDelay(TickType_t ticks);
 BaseType_t xTaskDelayUntil(TickType_t *release, TickType_t period);
 TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period);
