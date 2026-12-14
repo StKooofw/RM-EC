@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-14 双板外置 CAN Release 与 P4 隔离修复
+
+`develop` `4b994752426a7a491e4d93f3bebdee254a9794d5` 合入 #203，覆盖外置 P4 RX 硬件错误后的隔离和资源释放。Host 190/190，合并 CI 41/41。修订后 P4 RX Release 和双板外置 CAN Release 取得正常启停、写后对账和原镜像回退证据。现有 `84287c4` RC 之后的生产代码差异限于外置 UART RX 和 P4 RX 两个示例。#14–#16 的实际对端场景、实际负载安全恢复和独立队员换手仍待采证。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-双板外置-can-release-与-p4-隔离修复) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/49252730604)
+
 ## 2026-12-14 双板外置 UART RX 与 DM-MC02 P4 RS485 实板
 
 PR #201 修复外置 UART RX 在初始化硬件故障或停止失败后遗漏的释放步骤，已合入 `develop` `80f781fb42e89c228fbfaae1d031ed2c16c4a485`。Host 189/189，双板外置应用 ARM Debug/Release 4/4，合并 CI 41/41。四份 UART RX 镜像和 DM-MC02 P4 RS485 RX-only Release 均完成烧录、实板启停和回退。真实对端和异常恢复由 #14–#16 单独验收，独立队员换手及正式发布仍待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-双板外置-uart-rx-与-dm-mc02-p4-rs485-启停) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/49248648970)

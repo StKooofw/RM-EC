@@ -6,6 +6,19 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 双板外置 CAN Release 与 P4 隔离修复
+
+以 `develop` `4b994752426a7a491e4d93f3bebdee254a9794d5` 构建仓库外 `can_lifecycle.c`，选 `RMEC_APPLICATION_COMPONENTS=can`。双板 Release 通过 System Core prelink/postlink，HEX 与前次归档对应 Release 逐字节一致。试次使用 Horco 2.1.0、HID、250 kHz，执行器隔离，沿用 3.29 V 稳定供电，未接 CAN 对端。MC02 关闭目标 RAM 工作区并使用单包和 4 KiB 写入块。
+
+| 候选 | Release HEX SHA-256 | 五组非停机采样 |
+| --- | --- | --- |
+| Board C | `82e9219b08ac5249d8645d477e1010fa4289b1d995866cafe717e31d489a5ac7` | RTOS tick 1227→1736，SILM 与 INAK 置位，TX 引脚回到输入 |
+| DM-MC02 | `2fa7417e21e645a40eafc0afd9c7b590008033399dc9e301ea896be2748ad7a5` | RTOS tick 1173→1671，MON 与 INIT 置位，TX 无待发，TX 引脚回到输入 |
+
+两次都只擦写 S0。写前独立双读、HEX Verify、另一会话整扇区逐字节读回及复位通过。两板五项 CAN 生命周期操作均为 `RMEC_OK`，各 5/5 组核心故障为零。回退后完整 S0 与写前逐字节一致，两板恢复运行。**无对端静默启停 PASS WITH CONDITIONS**。真实收发、ACK、Bus-Off 与恢复继续按 #15 验收。原始记录 `out/starter-can-release-4b99475/field-sha256.txt` SHA-256 `2814f7538c7e691f0f4c0d490f6bb292bc90d9bf598cb8e2a3d06f24e245a9b4`。
+
+PR #203 `d697b876bd51142cba788f9fc9e7ea95ee4c6447` 修复 P4 外置示例在硬件故障后遗漏的隔离恢复。真实公共驱动的 Host 注入分别验证启动失败和停止失败后的释放，以及隔离持续失败时保留认领。Release HEX `4166e05a295237d1b524cb10aa7bf1080cf3525035330621c781e1f5cc7cf18d` 在 DM-MC02 完成同一只接收流程。仅写 S0，写后与恢复后独立整扇区逐字节对账通过。5/5 组实测启动和释放通过，DE 为低，USART2 时钟关闭，RTOS tick 1197→1744，核心故障为零。回退后原应用正常运行 16/16。物理故障及方向周转仍按 #16 验收。原始记录 `out/starter-rs485-release-on-fault/field/field-sha256.txt` SHA-256 `13756862316bbc53eae194cd4fad16c9fee06a124bf427c696806048e32b537e`。 [PR #203](https://github.com/StKooofw/RM-EC/pull/203)
+
 ## 2026-12-14 双板外置 UART RX 与 DM-MC02 P4 RS485 启停
 
 UART RX 外置示例来自 PR #201 `7ebccbdf3454170325de3c899d884f5de93760a9`，与 `develop` 合并提交 `80f781fb42e89c228fbfaae1d031ed2c16c4a485` 的源码树一致。选用 `RMEC_APPLICATION_COMPONENTS=uart_async`。两板使用 Horco FW 2.1.0、xPack OpenOCD 0.12.0-7、HID 和 SWD 250 kHz，现场确认供电稳定 3.29 V、执行器隔离。DM-MC02 使用单包、无目标 RAM 工作区和 4 KiB 写入块。现场通信端口未接对端。
