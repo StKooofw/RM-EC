@@ -6,6 +6,19 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 双板关键故障保留
+
+PR #207 `e08f5640d08eaba909101c4c6cba745e68a29a1b` 合入 `develop` `b10099d362d37846781f42e391a0729c6e6d38b9`。两板继续用稳定供电、执行器隔离和无真实通信对端的台架。Horco FW 2.1.0，HID，SWD 250 kHz。DM-MC02 的写入使用单包、禁用目标 RAM 工作区和 4 KiB 分块。两板各两次完成写前双读、HEX Verify、独立整扇区核对、静默运行和原镜像回退。所有采样中 `arm=0`、`inhibit=1`、CFSR/HFSR 为零。
+
+| 候选 | HEX SHA-256 | Flash 范围 | 5/5 正常运行的 Robot 周期 |
+| --- | --- | --- | --- |
+| Board C Debug | `0aef8d47b9ca08581bc6548441679f4747a26b8def85968d10b05878f98236d2` | S0–S2 | 441→614 |
+| Board C Release | `90029ced0cc29c748073160e18f5131c7b4b119328fb9ee85a388c835a306f0f` | S0–S2 | 431→604 |
+| DM-MC02 Debug | `26e2184158be1554cdae6117f8d0e6f02b366bdfe5cc6a9ebbbd42fff70c6e22` | S0 | 456→629 |
+| DM-MC02 Release | `2875dcb4ec84bf3cb8e81e4c4738a3f0d6f2b07e642dec74c4717881146e5301` | S0 | 450→621 |
+
+两板 Debug 在 `start_can()` 返回后通过硬件断点注入 `RMEC_ERROR_HARDWARE`。独立 RAM 区的首次及最近 FATAL 均为来源 4、错误 7、次数 1，写入标志为零。CAN 认领清空，控制周期为零。Host 另外覆盖重复 ERROR、后续清理失败及时间回绕。实物故障仍单独验收。该历史在复位后清空。原始记录 `out/retain-critical-diagnostics/` 的 Debug 索引 SHA-256 `1274df16ff9c73feefbcd1b2fd7d50224138837f31602503fe314e5ea8611621`，`release-field/` 索引 SHA-256 `305abe6332f0f120a6d89f9552f78fe48530f7569c5b68cd9915dcf63b80dcef`。 [PR #207](https://github.com/StKooofw/RM-EC/pull/207)
+
 ## 2026-12-14 外置应用 UART 诊断出口
 
 `uart_diagnostics.c` 使用 `RMEC_APPLICATION_COMPONENTS=uart_console` 和公共诊断缓冲、同步 UART 零等待写入。Board C `f407-rtos-release` HEX `0f3ff51e72f9ff81b844dfdfba83aa0200465126ea0c19e13cffef9193b069a9` 使用 USART6/PG14，DM-MC02 `dmmc02-rtos-release` HEX `2e36c3b67c02db5cac49e18019f3ed73baae72db9381c889d54c808c6ea0adae` 使用 USART1/PA9。两板供电稳定，执行器隔离，无串口采集对端。Horco HID 250 kHz，仅写 S0，写前双读、候选 Verify、独立整扇区读回及原镜像回退均通过。

@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-14 双板关键故障留存
+
+PR #207 在公共诊断中加入独立的首次 FATAL、最近 FATAL 和最近 ERROR 内存记录，参考应用已接入。`develop` 合并提交 `b10099d362d37846781f42e391a0729c6e6d38b9`，Host 191/191，双板 Robot Debug/Release 4/4，合并 CI 41/41。两板四份镜像完成静默运行和回退，Debug 完成板端软件注入读取。外置日志接收、#14–#16 真实线侧、负载安全和独立队员换手仍待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-双板关键故障保留) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/49264526164)
+
 ## 2026-12-14 双板参考应用启动诊断
 
 PR #205 已合入 `develop` `efbca2e524e7aa613115afd3c74a16e70d6583cd`，轮式参考应用记录 CAN 启动重试、恢复与终止清理。Host 191/191，两板 ARM Debug/Release 4/4，合并 CI 41/41。Board C Debug 和 DM-MC02 Release 正常静默启动通过，Board C 另通过板端软件注入下的 FATAL 导出和 CAN 资源释放。真实通信与实物故障仍按 #14–#16 验收。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-双板参考应用启动诊断) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/49258883321)
