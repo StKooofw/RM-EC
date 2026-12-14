@@ -6,6 +6,21 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 双板外置 UART RX 与 DM-MC02 P4 RS485 启停
+
+UART RX 外置示例来自 PR #201 `7ebccbdf3454170325de3c899d884f5de93760a9`，与 `develop` 合并提交 `80f781fb42e89c228fbfaae1d031ed2c16c4a485` 的源码树一致。选用 `RMEC_APPLICATION_COMPONENTS=uart_async`。两板使用 Horco FW 2.1.0、xPack OpenOCD 0.12.0-7、HID 和 SWD 250 kHz，现场确认供电稳定 3.29 V、执行器隔离。DM-MC02 使用单包、无目标 RAM 工作区和 4 KiB 写入块。现场通信端口未接对端。
+
+| 候选 | HEX SHA-256 | Flash 扇区 | 三次非停机采样 RTOS tick 首尾 |
+| --- | --- | --- | --- |
+| Board C Debug | `c783b94167408a417c0afbed75336225a44d6f7d6279b6ffeb724dcc0d241f3a` | S0–S1 | 1385 → 1700 |
+| Board C Release | `13e269f0c169cd0d03c745054301e4c0e3bfb2c03dc3edc01af09d997477c74f` | S0 | 1372 → 1698 |
+| DM-MC02 Debug | `c17712ad22059fb15b9a4d374f80e11fa2ddc32d7ca1f7c5cc09e337c43e88f0` | S0 | 1433 → 1751 |
+| DM-MC02 Release | `8f671e6de999e27fa05027dc6fc48fa1676f0007d2c4b0bdc382997684ee2846` | S0 | 1419 → 1747 |
+
+四次均通过写前独立双读、HEX Verify、写后独立整扇区对账和复位。每次六项操作均为 `RMEC_OK`，记录到 RUNNING、代次 1、`done=1`、零字节、零 GAP，核心故障寄存器为零。回退后整扇区与写前备份逐字节一致，两板恢复运行。**无输入 UART RX 生命周期 PASS WITH CONDITIONS**。异常资源释放由 Host 注入覆盖，真实流量及物理异常恢复按 #14 验收。原始记录 `out/starter-uart-release-on-fault/` 和 `out/starter-uart-release-field-7ebccbd/` 的 `field-sha256.txt` SHA-256 分别为 `74ae5da6bdb7779ba29fa360d2ec5b9111fc06280beee3f019f79d0876cb1846` 和 `e4c3861c24cdcf21f2d4dbd54bb62a7d9dba8c4a7aca0286bb8eb70d691e7386`。 [PR #201](https://github.com/StKooofw/RM-EC/pull/201)
+
+DM-MC02 P4 外置 RX-only 示例来自 `80f781fb42e89c228fbfaae1d031ed2c16c4a485`，用 `dmmc02-rtos-release` 和 `RMEC_APPLICATION_COMPONENTS=rs485`，HEX SHA-256 `997831c2df332d2e86514ed00bedb5c6c44ad4867cefd49df8ed522c00e7a427`。沿用隔离、无对端和 Horco 单包配置。仅擦写 S0，写前双读、HEX Verify、独立整 S0 读回和复位通过。5/5 组非停机样本确认五项操作均为 `RMEC_OK`，首个生命周期 GAP 为 1、代次 1、`done=1`，释放后 DE 为低、USART2 时钟关闭。RTOS tick 1174 → 1703，核心故障寄存器为零。回退的 S0 与写前备份逐字节一致，原 Robot 恢复后 16/16 组静默失能并正常推进。**P4 只接收启停 PASS WITH CONDITIONS**。真实收发、异常恢复和方向周转波形按 #16 验收。原始记录 `out/starter-rs485-release-80f781f/` 的 `field-sha256.txt` SHA-256 `c46d278b39034dbe2da37a22586b339ccf781b43f4879580dbc7ab48cb1d5aa3`。
+
 ## 2026-12-14 DM-MC02 RC 84287c4 外置 BMI088 复验
 
 依据固定源码 `84287c44e6b65f7645e25893fba9612b1ab9e1de`，将 `bmi088_app.c` 与采样任务复制到仓库外。构建 `dmmc02-rtos-release`、`RMEC_APPLICATION_COMPONENTS=bmi088`，保留调试符号。候选 HEX SHA-256 `1edb326b82eeeca3f727592c4f0db51a0091f6b04d00f7ecb44f980c5bfbaaac`，与普通 Release 逐字节一致，只写 S0。用同一源码复建 Board C 外置 Release，HEX 与既有板端试次 `2bde0be0dfe399dceccba73e1b87af5b1711d263d1e025fcf9cd1b516bd859d0` 相同，沿用该板原始证据。使用 Horco FW 2.1.0、HID 单包和 SWD 250 kHz，关闭 OpenOCD 目标工作区。写前双读、候选 HEX Verify、独立整扇区读回及启动通过。
