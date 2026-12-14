@@ -41,13 +41,15 @@ typedef struct {
     uint32_t state_changed_ms;
     uint32_t transition_count;
     bool output_permission_revoked; /* Software permission, independent of actuator status. */
+    bool output_inhibit_confirmed; /* Last inhibit action returned OK. */
 } rmec_application_runtime_t;
 
 /* Initialize from zeroed storage. After startup, one application task owns all access.
  * The binding and its context outlive runtime. Callbacks must not re-enter this API.
  * Returning OK from the inhibit callback confirms the application output action.
  * An action error revokes software permission even if physical isolation failed.
- * Recover leaves permission revoked. Only a subsequent explicit start may grant it. */
+ * Recover reattempts unconfirmed inhibition even while inputs are unavailable.
+ * BUSY means prerequisites still block READY. Only explicit start grants permission. */
 rmec_status_t rmec_application_runtime_init(rmec_application_runtime_t *runtime,
                                             const rmec_application_runtime_binding_t *binding,
                                             uint32_t now_ms);
@@ -64,5 +66,7 @@ rmec_status_t rmec_application_runtime_recover(rmec_application_runtime_t *runti
 
 rmec_application_state_t rmec_application_runtime_state(const rmec_application_runtime_t *runtime);
 bool rmec_application_runtime_outputs_permitted(const rmec_application_runtime_t *runtime);
+/* Confirmation reflects the application callback, not independent hardware monitoring. */
+bool rmec_application_runtime_inhibit_confirmed(const rmec_application_runtime_t *runtime);
 
 #endif

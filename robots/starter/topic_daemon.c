@@ -44,7 +44,6 @@ static rmec_status_t set_output_inhibit(void *context, bool inhibited,
                                         rmec_application_safety_reason_t reason)
 {
     (void)context;
-    rmec_second_app_observation.outputs_inhibited = inhibited;
     rmec_second_app_observation.safety_reason = reason;
     if (inhibited) {
         rmec_second_app_observation.applied_sample = 0U;
@@ -66,6 +65,8 @@ static void update_application_state(void)
         rmec_application_runtime_state(&application_runtime);
     rmec_second_app_observation.output_permission_revoked =
         !rmec_application_runtime_outputs_permitted(&application_runtime);
+    rmec_second_app_observation.outputs_inhibited =
+        rmec_application_runtime_inhibit_confirmed(&application_runtime);
     rmec_second_app_observation.safety_reason = application_runtime.active_safety_reason;
 }
 
