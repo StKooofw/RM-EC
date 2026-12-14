@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 双板 PWM 停用再次确认
+
+PR #215 已合入 `develop` `1f02dc934cccea4783b5fe6e2681bd53d6b240a7`。Host 191/191，两板标准 Robot Debug/Release 4/4 与既有候选 HEX 相同。两板外置 ADC→PWM Release 均通过 7/7 个板端检查点和原镜像回退。实际负载及线侧验证继续待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#双板-pwm-停用再次确认)
+
 ## 双板 L6 输出隔离与输入恢复
 
 PR #212 增加隔离确认接口，并允许 `recover()` 在输入不可用时重新尝试隔离。功能合并提交 `2f0f3f633e578260b4346d28a3699e34a66ed19a`。Host 191/191、双板外置应用 Debug/Release 4/4。两板替身回调与板载 ADC→PWM 试次分别为 5/5、7/7，原镜像均已恢复。实际负载、对端通信、独立换手及正式发布仍待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#双板-l6-输出隔离与输入恢复)
