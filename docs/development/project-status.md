@@ -10,6 +10,8 @@
 
 同批 MC02 的 #15 台架 Debug HEX 与集中验收镜像完全相同，实测 16/16 控制器内部环回与静默恢复。原镜像已恢复，线侧 ACK、活动对端和 Bus-Off 恢复继续待验。 [MC02 实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-84287c4-can-控制器静默内环回)
 
+同一 RC 的 MC02 外置 BMI088 应用通过板载持续采样，18 组非停机观察中 10 组新鲜、稳定，原镜像已恢复。姿态标定和故障恢复按各自试次验收。 [外置应用实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-rc-84287c4-外置-bmi088-复验)
+
 ## 2026-12-14 发布候选 5a46dad 与 MC02 运行复验
 
 `release/rmec-rc-5a46dad` 固定 `5a46dad544eb0301681f8e62a43d09e1158c5430`。相对 `7095723` 只有路线与台账差异。精确源码包在 H 盘干净目录复建 Host 188/188、ARM 30/30，30 个 HEX 与实测或已核验基准逐字节一致。[同 SHA develop Actions 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49145784277)，含 ClangCL DMA 1/1。源码 ZIP SHA-256 `06e078ad766a0463712ff249163b3bae26fdc6a163eefd5cffe6090b0f26917c`，配套固件 ZIP `e0aeaeb6f94b4f40510af5e1e7dfd3f1e16def0642f69f41034417b123590c8a`，产物和换手入口在 `out/rc-rebuild-5a46dad/`。

@@ -6,6 +6,14 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 DM-MC02 RC 84287c4 外置 BMI088 复验
+
+依据固定源码 `84287c44e6b65f7645e25893fba9612b1ab9e1de`，将 `bmi088_app.c` 与采样任务复制到仓库外。构建 `dmmc02-rtos-release`、`RMEC_APPLICATION_COMPONENTS=bmi088`，保留调试符号。候选 HEX SHA-256 `1edb326b82eeeca3f727592c4f0db51a0091f6b04d00f7ecb44f980c5bfbaaac`，与普通 Release 逐字节一致，只写 S0。用同一源码复建 Board C 外置 Release，HEX 与既有板端试次 `2bde0be0dfe399dceccba73e1b87af5b1711d263d1e025fcf9cd1b516bd859d0` 相同，沿用该板原始证据。使用 Horco FW 2.1.0、HID 单包和 SWD 250 kHz，关闭 OpenOCD 目标工作区。写前双读、候选 HEX Verify、独立整扇区读回及启动通过。
+
+18 组非停机快照中，10 组同步匹配外置应用观测和底层新鲜样本，序号 56 → 125，最大样本龄 0 ms，启动尝试为 1。静置加速度模长 9.76–9.88 m/s²。RTOS tick 1,312 → 2,882，核心故障为零。**当前候选外置应用真实 BMI088 采样 PASS WITH CONDITIONS**。姿态标定、采样故障及端到端负载另行验收。2026-12-11 的失联试次保留原结论。
+
+原镜像回退后整 S0 与写前备份逐字节一致，复位和 16/16 组静默运行通过。原始证据在 `out/mc02-external-bmi088-84287c4/`，`FIELD-RESULT.json` SHA-256 `698fa544d88c6f6b12133ed3b4e79bcd2aed43d852c0386a121e91bc389d82ca`。
+
 ## 2026-12-14 DM-MC02 RC 84287c4 CAN 控制器静默内环回
 
 源码 `84287c44e6b65f7645e25893fba9612b1ab9e1de` 的 `dmmc02-can-bench-debug`，启用 `RMEC_CAN_INSTANCE_VALIDATION`，默认主动模式关闭。HEX SHA-256 `b16653063deee5ec5520cf4fed68988ff909ffb398b1ad2c01391cb3e95ef264`，与 #15 集中现场包 `RM-EC-wire-field-8335026.zip` 的 DM-MC02 Debug 台架 HEX 逐字节相同。Horco FW 2.1.0、HID 单包、SWD 250 kHz，沿用隔离台架且未接外部 CAN 对端。
