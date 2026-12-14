@@ -6,6 +6,14 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 2026-12-14 DM-MC02 当前 DMA Release 与原镜像恢复
+
+`fc9fc11329503ddb2bec8193944a7d5e332b73c8` 的 `dmmc02-bmi088-dma-release`，HEX SHA-256 `98f112bdb3e3e0a01730e2aa24eb3f3bbb7f52e6713a6e51c976a2fbc9898a4a`，18,684 字节，仅涉 S0。Horco FW 2.1.0、HID 单包、SWD 250 kHz、无工作区，稳定 3.29 V、执行器隔离、UART/P4 无外部对端。候选 HEX Verify、完整 S0 独立读回和复位通过。运行第 16 组发生 CMSIS-DAP `expected 0x5 received 0xff`，此前取得 15 组观察，D-Cache 关闭，时基推进且核心故障为零。稳定完整采样判据未满足，DMA 运行 **PARTIAL**。
+
+初次恢复停在 CMD_INFO。重连后一次整扇区读取有 28 字节差异，而覆盖该区域的独立 320 字节读取与候选一致。另一整读与 1 KiB 循环分段也遇错帧。再次改变采集方式后，以独立会话逐个读取 16 KiB 窗口，正序和逆序各取得完整的 131,072 字节，两份均与写后候选一致。确认芯片和保护状态后仅恢复 S0。原镜像 Verify、独立完整读回和复位后的 16/16 组运行通过。原 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，Robot 计数 191→857，CAN 静默，输出失能，核心故障为零。
+
+恢复 **PASS**。Horco 错帧及短暂读回差异的物理来源仍为 **UNKNOWN**。当前 DMA 正式候选稳定采样、D-Cache 开启覆盖及物理恢复仍分开验收。原始证据 `out/rc-fc9fc11/field-dma-release/dmmc02/recovery-20261214-233126/`，`RECOVERY-RESULT.json` SHA-256 `ab2b6c9723124e7d4ba4ac470b8e99af7334ac6d3fb39c54d0135789dfc2bd96`。
+
 ## 2026-12-14 RC fc9fc11 ADC Topic PWM 安全链
 
 固定源码 `fc9fc11329503ddb2bec8193944a7d5e332b73c8`，使用源码包中已复建的 `sensor-guard` 外置 Release。该候选包含双板 ADC 超时恢复修复。现场保持稳定 3.29 V、执行器隔离及无外部通信对端。Board C 使用板载蓝灯，DM-MC02 使用板载蜂鸣器。Horco FW 2.1.0、xPack OpenOCD 0.12.0-7、HID、SWD 250 kHz；MC02 写入使用单包、无工作区和 4 KiB 分块。

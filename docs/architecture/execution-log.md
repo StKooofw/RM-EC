@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-14 DM-MC02 当前 DMA 候选与回退
+
+`fc9fc11` DMA Release Verify 和完整 S0 读回通过，运行采样因 Horco 错帧为 PARTIAL。恢复前用独立的 16 KiB 窗口正序和逆序完成两份整扇区比较。原镜像已 Verify、完整读回匹配并恢复运行 16/16。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-当前-dma-release-与原镜像恢复)
+
 ## 2026-12-14 当前 RC 的 ADC Topic PWM 运行验收
 
 `fc9fc11` 包含双板 ADC 超时恢复修复。本轮两板当前外置 Release 各完成七个安全链检查点，确认超时失能、旧请求清除、新数据恢复后保持失能及独立重新使能。原镜像完整恢复。MC02 写前一次读回出现局部差异，已保留原始文件，新的单包双读全 S0 一致后才开始候选写入，来源仍 UNKNOWN。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-rc-fc9fc11-adc-topic-pwm-安全链)
