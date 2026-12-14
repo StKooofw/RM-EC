@@ -8,7 +8,7 @@
 
 ## 2026-12-14 DM-MC02 RC 84287c4 外置 BMI088 复验
 
-依据固定源码 `84287c44e6b65f7645e25893fba9612b1ab9e1de`，将 `bmi088_app.c` 与采样任务复制到仓库外。构建 `dmmc02-rtos-release`、`RMEC_APPLICATION_COMPONENTS=bmi088`，保留调试符号。候选 HEX SHA-256 `1edb326b82eeeca3f727592c4f0db51a0091f6b04d00f7ecb44f980c5bfbaaac`，只写 S0。使用 Horco FW 2.1.0、HID 单包和 SWD 250 kHz，关闭 OpenOCD 目标工作区。写前双读、候选 HEX Verify、独立整扇区读回及启动通过。
+依据固定源码 `84287c44e6b65f7645e25893fba9612b1ab9e1de`，将 `bmi088_app.c` 与采样任务复制到仓库外。构建 `dmmc02-rtos-release`、`RMEC_APPLICATION_COMPONENTS=bmi088`，保留调试符号。候选 HEX SHA-256 `1edb326b82eeeca3f727592c4f0db51a0091f6b04d00f7ecb44f980c5bfbaaac`，与普通 Release 逐字节一致，只写 S0。用同一源码复建 Board C 外置 Release，HEX 与既有板端试次 `2bde0be0dfe399dceccba73e1b87af5b1711d263d1e025fcf9cd1b516bd859d0` 相同，沿用该板原始证据。使用 Horco FW 2.1.0、HID 单包和 SWD 250 kHz，关闭 OpenOCD 目标工作区。写前双读、候选 HEX Verify、独立整扇区读回及启动通过。
 
 18 组非停机快照中，10 组同步匹配外置应用观测和底层新鲜样本，序号 56 → 125，最大样本龄 0 ms，启动尝试为 1。静置加速度模长 9.76–9.88 m/s²。RTOS tick 1,312 → 2,882，核心故障为零。**当前候选外置应用真实 BMI088 采样 PASS WITH CONDITIONS**。姿态标定、采样故障及端到端负载另行验收。2026-12-11 的失联试次保留原结论。
 
