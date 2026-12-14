@@ -2,6 +2,8 @@
 #include <stdbool.h>
 #include "stm32h7xx_hal.h"
 
+enum { ADC_POLL_LIMIT = 100000U };
+
 static bool ready;
 
 static rmec_status_t start_timeout(void)
@@ -22,7 +24,7 @@ static rmec_status_t start(void)
     ADC1->CR = ADC_CR_ADVREGEN;
     HAL_Delay(1);
     ADC1->CR |= ADC_CR_ADCAL;
-    unsigned int remaining = 100000;
+    unsigned int remaining = ADC_POLL_LIMIT;
     while ((ADC1->CR & ADC_CR_ADCAL) && --remaining) { }
     if (!remaining) { return start_timeout(); }
     ADC1->CFGR = 2U << ADC_CFGR_RES_Pos; /* 12-bit single conversion. */
@@ -31,7 +33,7 @@ static rmec_status_t start(void)
     ADC1->PCSEL_RES0 = (1U << 4U) | (1U << 19U);
     ADC1->ISR = ADC_ISR_ADRDY;
     ADC1->CR |= ADC_CR_ADEN;
-    remaining = 100000;
+    remaining = ADC_POLL_LIMIT;
     while (!(ADC1->ISR & ADC_ISR_ADRDY) && --remaining) { }
     if (!remaining) { return start_timeout(); }
     ready = true;
@@ -42,15 +44,21 @@ static rmec_status_t read(unsigned int input, uint16_t *raw)
 {
     if (input >= 2U || raw == NULL) { return RMEC_ERROR_INVALID_PARAM; }
     if (!ready) { return RMEC_ERROR_NOT_INITIALIZED; }
-    if (ADC1->CR & ADC_CR_ADSTART) { return RMEC_ERROR_BUSY; }
+    if (ADC1->CR & (ADC_CR_ADSTART | ADC_CR_ADSTP)) { return RMEC_ERROR_BUSY; }
     ADC1->ISR = ADC_ISR_EOC | ADC_ISR_OVR | ADC_ISR_EOS;
     ADC1->SQR1 = (input == 0U ? 4U : 19U) << ADC_SQR1_SQ1_Pos;
     ADC1->CR |= ADC_CR_ADSTART;
-    for (unsigned int attempts = 0; attempts < 100000U; ++attempts) {
+    for (unsigned int attempts = 0; attempts < ADC_POLL_LIMIT; ++attempts) {
         if (ADC1->ISR & ADC_ISR_EOC) { *raw = (uint16_t)ADC1->DR; return RMEC_OK; }
     }
     if (ADC1->CR & ADC_CR_ADSTART) { ADC1->CR |= ADC_CR_ADSTP; }
-    return RMEC_ERROR_TIMEOUT;
+    /* Take ownership of another conversion only after the stop completes. */
+    for (unsigned int attempts = 0; attempts < ADC_POLL_LIMIT; ++attempts) {
+        if ((ADC1->CR & (ADC_CR_ADSTART | ADC_CR_ADSTP)) == 0U) {
+            return RMEC_ERROR_TIMEOUT;
+        }
+    }
+    return RMEC_ERROR_HARDWARE;
 }
 
 const rmec_adc_port_t stm32h7_adc1 = {start, read, 12U, 2U};

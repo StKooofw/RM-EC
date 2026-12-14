@@ -17,7 +17,8 @@ mock_adc_common_t mock_adc_common;
 GPIO_TypeDef mock_gpioa, mock_gpioc;
 static ADC_TypeDef adc;
 static bool stall_calibration, stall_ready;
-static bool fail_first_start;
+static bool fail_first_start, stall_conversion, stall_stop;
+static unsigned int stop_polls;
 static unsigned int clock_acquires, clock_releases, resets, register_accesses, conversions;
 
 ADC_TypeDef *mock_adc1(void)
@@ -33,7 +34,13 @@ ADC_TypeDef *mock_adc1(void)
     } else if (!stall_ready) {
         adc.ISR |= ADC_ISR_ADRDY;
     }
-    if ((adc.CR & ADC_CR_ADSTART) != 0U) {
+    if ((adc.CR & ADC_CR_ADSTP) != 0U && ++stop_polls >= 3U && !stall_stop) {
+        adc.CR &= ~(ADC_CR_ADSTP | ADC_CR_ADSTART);
+    }
+    if ((adc.CR & ADC_CR_ADSTART) != 0U && stall_conversion) {
+        adc.ISR &= ~ADC_ISR_EOC;
+    }
+    if ((adc.CR & ADC_CR_ADSTART) != 0U && !stall_conversion) {
         const unsigned int channel = adc.SQR1 >> ADC_SQR1_SQ1_Pos;
         CHECK(channel == (conversions % 2U == 0U ? 4U : 19U));
         ++conversions;
@@ -144,6 +151,28 @@ static void check_external_owner(void)
     CHECK(clock_acquires == 0U && resets == 0U && clock_releases == 0U && register_accesses == 0U);
 }
 
+static void check_conversion_timeout(bool stop_fails)
+{
+    check_success();
+    stall_conversion = true;
+    stall_stop = stop_fails;
+    uint16_t raw = 0xbeefU;
+    CHECK(stm32h7_adc1.read(0U, &raw) == (stop_fails ? RMEC_ERROR_HARDWARE : RMEC_ERROR_TIMEOUT));
+    CHECK(raw == 0xbeefU && stop_polls >= 3U);
+    CHECK(clock_acquires == 1U && clock_releases == 0U && resets == 0U);
+    if (stop_fails) {
+        CHECK(stm32h7_adc1.read(1U, &raw) == RMEC_ERROR_BUSY && raw == 0xbeefU);
+        CHECK(adc.SQR1 == (4U << ADC_SQR1_SQ1_Pos));
+        stall_stop = false;
+        (void)mock_adc1(); /* The pending stop completes before a later read. */
+    }
+    CHECK((adc.CR & (ADC_CR_ADSTART | ADC_CR_ADSTP)) == 0U);
+    stall_conversion = false;
+    CHECK(stm32h7_adc1.read(0U, &raw) == RMEC_OK && raw == 4U);
+    CHECK(stm32h7_adc1.read(1U, &raw) == RMEC_OK && raw == 19U);
+    CHECK(conversions == 2U && resets == 0U && clock_releases == 0U);
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 2);
@@ -155,6 +184,8 @@ int main(int argc, char **argv)
     } else if (strcmp(argv[1], "ready_timeout") == 0) {
         check_timeout(false);
         check_success();
+    } else if (strcmp(argv[1], "conversion_stop") == 0 || strcmp(argv[1], "conversion_stop_timeout") == 0) {
+        check_conversion_timeout(strcmp(argv[1], "conversion_stop_timeout") == 0);
     } else if (strcmp(argv[1], "external_owner") == 0) {
         check_external_owner();
     } else if (strcmp(argv[1], "repeated_failures") == 0) {

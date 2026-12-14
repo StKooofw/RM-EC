@@ -399,7 +399,7 @@ target_compile_definitions(rmec_h723_adc_test PRIVATE STM32H723xx)
 target_include_directories(rmec_h723_adc_test PRIVATE dmmc02_adc_mock
     "${PROJECT_SOURCE_DIR}/components/adc" "${PROJECT_SOURCE_DIR}/components/system")
 foreach(suite IN ITEMS success calibration_timeout ready_timeout external_owner repeated_failures
-    observe_retry observe_timeout observe_busy)
+    observe_retry observe_timeout observe_busy conversion_stop conversion_stop_timeout)
     add_test(NAME rmec_h723_adc_${suite} COMMAND rmec_h723_adc_test ${suite})
     set_tests_properties(rmec_h723_adc_${suite} PROPERTIES TIMEOUT 5)
 endforeach()
