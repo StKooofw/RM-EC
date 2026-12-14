@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-14 当前 RC 的板载安全链
+
+`fc9fc11329503ddb2bec8193944a7d5e332b73c8` 的两板外置 ADC→Topic→PWM Release 各通过七项实板安全状态和输出检查。两板原镜像已恢复并运行。当前集中交付包已包含本次两份同字节候选，按 `field-sensor-guard/FIELD-RESULT.json` 关联新增证据。真实外部负载、通信对端、ADC 标定、RGB 波形和独立队员换手继续待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-rc-fc9fc11-adc-topic-pwm-安全链)
+
 ## 2026-12-14 发布候选 fc9fc11 与集中验收
 
 `release/rmec-rc-fc9fc11` 固定 `fc9fc11329503ddb2bec8193944a7d5e332b73c8`，包含 #210 启动顺序、#212 输出隔离、#214–#215 PWM 停用、#217 和 #219 双板 ADC 异常恢复。`main` 为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。`84287c4` 仍作为前一候选保留。 [同 SHA develop CI 41/41](https://github.com/StKooofw/RM-EC/actions/runs/49300452127)
