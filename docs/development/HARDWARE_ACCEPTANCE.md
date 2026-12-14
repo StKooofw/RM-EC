@@ -6,6 +6,12 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## Board C ADC 转换超时隔离与恢复
+
+PR #217 `2f468f3d683274b11df316392e0779a28ebe4497` 合入 `develop` `3b0d6713ef2af9939a4c33d30dbcf36552817d54`。Board C 外置采样 Debug HEX `e6b1bbf5e8d0a71440619439d9439087a4a4733be0d36a2e3832bb1f5d4579de`，Release HEX `07b585274ffc978fab9b83264460975345c86513b2c67ba58645c8f6fed800f2`。Horco HID 250 kHz，执行器隔离。每次仅写 S0，写前双读、候选 Verify、独立整 S0 核对和原镜像回退通过，两次回退后确认运行。
+
+无注入的 Debug／Release 均三路各 32/32。Debug 用硬件断点跳过 ADC3 首次软件触发，确认超时后 ADC3 的 CR2/SR 为零，ADC1 CR2 保持 `0x1`，共享 CCR 保持 `0x810000`。到 32 轮结束时 ADC3 为 31/32，ADC1 两路各 32/32，最后样本三路均为 OK，CFSR/HFSR 为零。这是板端受控注入。外部输入标定、仪器波形和物理故障另验。原始记录 `out/board-c-adc-timeout/`，Debug 索引 SHA-256 `1cc630f25329b03e251cea3156608486c27b0e0d29c27d82ae227f105fdb688a`，Release 索引 SHA-256 `3c1c07df306e135882b48feb1ae18ac5d5fff88c99c42331def202deec06a4cd`。 [PR #217](https://github.com/StKooofw/RM-EC/pull/217)
+
 ## 双板 PWM 停用再次确认
 
 PR #215 `38841642ea9c41c9401621cf65a235b7ad71bd02` 合入 `develop` `1f02dc934cccea4783b5fe6e2681bd53d6b240a7`。公共 PWM 的每次停用都会重走硬件确认。Board C `f407-rtos-release` HEX `b91fd5d11f9e5bd8b3df71bd776879aad97bdf57976c4052a32b88c97b45952e`，DM-MC02 `dmmc02-rtos-release` HEX `6c8422caf28543bb2c5b6000a2564dad0ad7da0b7875366eaf361c8c835a6ade`。Horco HID 250 kHz、外部执行器隔离，均仅擦写 S0，写前双读、候选 Verify 和独立整扇区逐字节核对通过。
