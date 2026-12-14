@@ -91,7 +91,7 @@ cmake --build out/build/f407-can-example
 
 DM-MC02 使用 `dmmc02-rtos-debug` 和独立构建目录。真实 CAN 收发按[线侧验收](../../docs/development/dual-board-validation.md#classic-can)执行。
 
-选择 `uart_async` 时，[`uart_rx_lifecycle.c`](uart_rx_lifecycle.c) 通过公共异步 UART API 使用裁判接收口。Board C 使用 USART6，DM-MC02 使用 USART1，均为 115200 8N1。板卡绑定提供中断分发，应用任务持有接收口。示例有界读取一段 RX 事件后停止并释放。观察 `rmec_starter_uart_rx_observation` 的状态、接收字节和断流计数。当前接口支持 RX，现场的有效收发和异常恢复另行验收。
+选择 `uart_async` 时，[`uart_rx_lifecycle.c`](uart_rx_lifecycle.c) 通过公共异步 UART API 使用裁判接收口。Board C 使用 USART6，DM-MC02 使用 USART1，均为 115200 8N1。板卡绑定提供中断分发，应用任务持有接收口。示例有界读取一段 RX 事件后停止并释放。初始化报告硬件错误时，或停止失败时，仍调用释放接口确认隔离。分别检查 `init_status`、`stop_status` 和 `deinit_status`，释放失败时驱动继续持有该端口。观察 `rmec_starter_uart_rx_observation` 的状态、接收字节和断流计数。当前接口支持 RX，现场的有效收发和异常恢复另行验收。
 
 ```powershell
 cmake --preset f407-rtos-debug -B out/build/f407-uart-rx-example `

@@ -72,11 +72,12 @@ static void run(void *context)
         if (started == RMEC_OK) {
             observe(port);
         }
-        const rmec_status_t stopped = rmec_uart_async_stop(port);
-        rmec_starter_uart_rx_observation.stop_status = stopped;
-        if (stopped == RMEC_OK) {
-            rmec_starter_uart_rx_observation.deinit_status = rmec_uart_async_deinit(port);
-        }
+    }
+    if (initialized == RMEC_OK || initialized == RMEC_ERROR_HARDWARE) {
+        /* A failed configure or stop can leave a faulted claim. Deinit
+         * independently verifies isolation before releasing it. */
+        rmec_starter_uart_rx_observation.stop_status = rmec_uart_async_stop(port);
+        rmec_starter_uart_rx_observation.deinit_status = rmec_uart_async_deinit(port);
     }
     rmec_starter_uart_rx_observation.done = true;
     for (;;) {
