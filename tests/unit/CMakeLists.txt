@@ -303,6 +303,13 @@ target_link_libraries(rmec_starter_sensor_guard_test PRIVATE rmec_middleware
 add_test(NAME rmec_starter_sensor_guard COMMAND rmec_starter_sensor_guard_test)
 set_tests_properties(rmec_starter_sensor_guard PROPERTIES TIMEOUT 5)
 
+add_executable(rmec_starter_uart_rx_test rmec_starter_uart_rx_test.c)
+target_compile_definitions(rmec_starter_uart_rx_test PRIVATE STM32H723xx)
+target_include_directories(rmec_starter_uart_rx_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/bsp")
+target_link_libraries(rmec_starter_uart_rx_test PRIVATE rmec_uart_async)
+add_test(NAME rmec_starter_uart_rx_release COMMAND rmec_starter_uart_rx_test)
+set_tests_properties(rmec_starter_uart_rx_release PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_starter_input_components_test rmec_starter_input_components_test.c
     "${PROJECT_SOURCE_DIR}/robots/starter/input_components.c")
 target_include_directories(rmec_starter_input_components_test PRIVATE uart_board_c)
