@@ -483,6 +483,7 @@ tests/unit/rmec_starter_input_components_test.c
 tests/unit/rmec_starter_periodic_test.c
 tests/unit/rmec_starter_sensor_guard_test.c
 tests/unit/rmec_starter_topic_lifecycle_test.c
+tests/unit/rmec_starter_spi_claim_test.c
 tests/unit/rmec_starter_uart_rx_test.c
 tests/unit/rmec_task_services_test.c
 tests/unit/ra04_can/validation_task_test.c

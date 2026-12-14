@@ -303,6 +303,16 @@ target_link_libraries(rmec_starter_sensor_guard_test PRIVATE rmec_middleware
 add_test(NAME rmec_starter_sensor_guard COMMAND rmec_starter_sensor_guard_test)
 set_tests_properties(rmec_starter_sensor_guard PROPERTIES TIMEOUT 5)
 
+add_executable(rmec_starter_spi_claim_test rmec_starter_spi_claim_test.c)
+target_compile_definitions(rmec_starter_spi_claim_test PRIVATE STM32H723xx)
+target_include_directories(rmec_starter_spi_claim_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
+target_link_libraries(rmec_starter_spi_claim_test PRIVATE rmec_spi rmec_system_core)
+if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(rmec_starter_spi_claim_test PRIVATE /experimental:c11atomics)
+endif()
+add_test(NAME rmec_starter_spi_claim COMMAND rmec_starter_spi_claim_test)
+set_tests_properties(rmec_starter_spi_claim PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_starter_uart_rx_test rmec_starter_uart_rx_test.c)
 target_compile_definitions(rmec_starter_uart_rx_test PRIVATE STM32H723xx)
 target_include_directories(rmec_starter_uart_rx_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/bsp")
