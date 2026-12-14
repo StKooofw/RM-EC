@@ -58,7 +58,7 @@ PWM1 内部高电平计数为 `round(duty_permyriad × (ARR + 1) / 10000)`，半
 
 官方固定参考 `59d12b1adcd321dbf1f9e9166aef5eb95ab657bf` 的 `4.PWM_light/Src/tim.c:108–117` 与 `4.PWM_light/bsp/boards/bsp_led.c:20–26` 将蓝、绿、红分别绑定到 TIM5 CH1/2/3 与 PH10/11/12 AF2，高电平点亮。BSP 导出 `board_c_blue_led_pwm`、`board_c_green_led_pwm`、`board_c_red_led_pwm`。 [BSP](../../bsp/board_c/board_c_io.h)
 
-同一个前台或任务所有者必须串行操作三路。首个通道取得整个 TIM5，存在外部 TIM5 门控或本 PWM 组内的同通道声明时返回 `BUSY`，且不修改定时器或引脚。已初始化的通道共同固定 PSC/ARR，存在其他声明时拒绝改变频率。各通道可以独立设置占空比、启停与反初始化。停用或释放时把该脚切回 GPIO 低电平。任何通道仍在输出时，启停其他通道不产生共享更新事件。最后一路反初始化才关闭 TIM5 门控。Board C UART V1 使用 USART6 和 TIM7，DM-MC02 UART V1 的 TIM5 资源独立于 Board C。
+同一个前台或任务所有者必须串行操作三路。首个通道取得整个 TIM5，存在外部 TIM5 门控或本 PWM 组内的同通道声明时返回 `BUSY`，且不修改定时器或引脚。已初始化的通道共同固定 PSC/ARR，存在其他声明时拒绝改变频率。各通道可以独立设置占空比、启停与反初始化。停用或释放时将对应引脚切回推挽 GPIO，并核对模式、输出锁存和引脚均符合低电平状态。核对失败返回 `HARDWARE`，通道保持认领，调用方可通过 `deinit` 重新核对及释放。任何通道仍在输出时，启停其他通道不产生共享更新事件。最后一路反初始化才关闭 TIM5 门控。Board C UART V1 使用 USART6 和 TIM7，DM-MC02 UART V1 的 TIM5 资源独立于 Board C。
 
 使用 `f407-rtos-debug` 或 `f407-rtos-release` 并传入 `-DRMEC_BOARD_C_SENSOR_DIAGNOSTIC=ON` 构建 `rmec_board_c_rtos_sensors`。同一个 Sensor 任务在 1 kHz 下启动蓝、绿、红三路，占空比分别为 10%、20%、30%，保持约 100 ms 后释放全部通道。`board_c_rgb_status[0..2]` 依次记录蓝、绿、红，原 `board_c_blue_led_status` 仍记录蓝灯结果。Host 替身可验证寄存器与引脚配置。三路实际电平、占空比和启停瞬态均为 **NOT TESTED**。
 

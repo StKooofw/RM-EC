@@ -141,6 +141,12 @@ static rmec_status_t pwm_enable(void *binding, bool enabled)
         if ((TIM5->CCER & (TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E)) == 0U) {
             TIM5->CR1 &= ~TIM_CR1_CEN;
         }
+        /* The RGB channels use PH10, PH11 and PH12 in channel order. */
+        const unsigned int shift = 2U * (10U + index);
+        if (((pin->gpio->MODER >> shift) & 3U) != GPIO_MODE_OUTPUT_PP ||
+            ((pin->gpio->ODR | pin->gpio->IDR) & pin->mask) != 0U) {
+            return RMEC_ERROR_HARDWARE;
+        }
     }
     return RMEC_OK;
 }
@@ -174,7 +180,10 @@ static rmec_status_t pwm_configure(void *binding, const rmec_pwm_config_t *confi
         __HAL_RCC_TIM5_FORCE_RESET();
         __HAL_RCC_TIM5_RELEASE_RESET();
     }
-    pwm_enable(binding, false);
+    /* A failed hold-low still owns the channel so deinit can recheck it. */
+    tim5_claims |= claim;
+    const rmec_status_t status = pwm_enable(binding, false);
+    if (status != RMEC_OK) { return status; }
     if (!peers) {
         TIM5->PSC = 0;
         TIM5->CR1 = TIM_CR1_ARPE;
@@ -186,7 +195,6 @@ static rmec_status_t pwm_configure(void *binding, const rmec_pwm_config_t *confi
     *mode = (*mode & ~(0xffU << shift)) | (pwm1 << shift);
     pwm_duty(binding, config->duty_permyriad);
     if (!peers) { TIM5->EGR = TIM_EGR_UG; }
-    tim5_claims |= claim;
     *rate = (rmec_pwm_rate_t){clock, period};
     return RMEC_OK;
 }
@@ -194,7 +202,8 @@ static rmec_status_t pwm_release(void *binding)
 {
     const stm32f407_tim5_pwm_binding_t *channel = binding;
     const unsigned int index = channel->channel_index;
-    pwm_enable(binding, false);
+    const rmec_status_t status = pwm_enable(binding, false);
+    if (status != RMEC_OK) { return status; }
     *pwm_mode(index) &= ~(0xffU << pwm_mode_shift(index));
     *pwm_compare(index) = 0U;
     tim5_claims &= ~(1U << index);

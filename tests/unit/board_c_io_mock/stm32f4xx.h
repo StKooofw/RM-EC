@@ -2,7 +2,7 @@
 #define RMEC_TEST_BOARD_C_IO_DEVICE_H
 #include <stdint.h>
 
-typedef struct { uint32_t IDR, BSRR, MODER, AFR[2]; } GPIO_TypeDef;
+typedef struct { uint32_t IDR, ODR, BSRR, MODER, AFR[2]; } GPIO_TypeDef;
 typedef struct { volatile uint32_t CR1, DIER, EGR, CCMR1, CCMR2, CCER, PSC, ARR, CCR1, CCR2, CCR3; } TIM_TypeDef;
 typedef struct { uint32_t APB1ENR, APB2ENR; } RCC_TypeDef;
 typedef struct { uint32_t SR, DR, CR1, BRR; } USART_TypeDef;

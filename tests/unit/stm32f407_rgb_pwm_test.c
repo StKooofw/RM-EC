@@ -20,6 +20,7 @@ static const rmec_pwm_config_t red = {1000U, 7500U};
 static const rmec_pwm_config_t other_rate = {2000U, 5000U};
 static unsigned int observer_waits;
 static bool blue_held;
+static bool blue_fault_on_init;
 
 void test_gpio_h_clock_enable(void) { ++gpio_claims; }
 void test_tim5_reset(void) { ++timer_resets; test_tim5 = (TIM_TypeDef){0}; }
@@ -35,6 +36,7 @@ void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *config)
     while ((1U << pin) != config->Pin) { ++pin; CHECK(pin < 16U); }
     if (gpio == GPIOH && config->Mode == GPIO_MODE_OUTPUT_PP) {
         CHECK(gpio->BSRR == (config->Pin << 16U));
+        gpio->ODR &= ~config->Pin;
     }
     const unsigned int mode_shift = pin * 2U;
     const unsigned int af_shift = (pin % 8U) * 4U;
@@ -49,6 +51,11 @@ static unsigned int pin_mode(unsigned int pin)
 
 static void observe_delay(uint32_t duration)
 {
+    if (blue_fault_on_init) {
+        CHECK(duration == 100U && TIM5->CCER == 0x110U && pin_mode(10) == 1U);
+        GPIOH->IDR = 0U;
+        return;
+    }
     CHECK(duration == 100U && TIM5->CCER == 0x111U && (TIM5->CR1 & TIM_CR1_CEN));
     CHECK(TIM5->PSC == 0U && TIM5->ARR == 83999U);
     CHECK(TIM5->CCR1 == (blue_held ? 33600U : 8400U));
@@ -184,10 +191,53 @@ static void observer(void)
     CHECK(memcmp(TIM7, &tick, sizeof tick) == 0 && memcmp(USART6, &uart, sizeof uart) == 0);
 }
 
+static void failed_isolation_retains_ownership(void)
+{
+    rmec_pwm_rate_t rate;
+    rmec_pwm_t alias = {.backend = board_c_blue_led_pwm.backend, .binding = board_c_blue_led_pwm.binding};
+    CHECK(rmec_pwm_init(&board_c_blue_led_pwm, &blue, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_init(&board_c_red_led_pwm, &red, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, true) == RMEC_OK);
+    CHECK(rmec_pwm_set_enabled(&board_c_red_led_pwm, true) == RMEC_OK);
+    GPIOH->IDR = 1U << 10U;
+    CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, false) == RMEC_ERROR_HARDWARE);
+    CHECK(TIM5->CCER == 0x100U && (TIM5->CR1 & TIM_CR1_CEN));
+    CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, true) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_pwm_deinit(&board_c_blue_led_pwm) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_pwm_init(&alias, &blue, &rate) == RMEC_ERROR_BUSY);
+    GPIOH->IDR = 0U;
+    CHECK(rmec_pwm_deinit(&board_c_blue_led_pwm) == RMEC_OK);
+    CHECK(TIM5->CCER == 0x100U && TIM5->CCR3 == 63000U && (TIM5->CR1 & TIM_CR1_CEN));
+    CHECK(rmec_pwm_deinit(&board_c_red_led_pwm) == RMEC_OK);
+    CHECK((RCC->APB1ENR & RCC_APB1ENR_TIM5EN) == 0U);
+
+    GPIOH->IDR = 1U << 10U;
+    CHECK(rmec_pwm_init(&board_c_blue_led_pwm, &blue, &rate) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_pwm_init(&alias, &blue, &rate) == RMEC_ERROR_BUSY);
+    GPIOH->IDR = 0U;
+    CHECK(rmec_pwm_deinit(&board_c_blue_led_pwm) == RMEC_OK);
+    CHECK(rmec_pwm_init(&alias, &blue, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_deinit(&alias) == RMEC_OK);
+
+    CHECK(rmec_pwm_init(&board_c_red_led_pwm, &red, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_set_enabled(&board_c_red_led_pwm, true) == RMEC_OK);
+    GPIOH->IDR = 1U << 10U;
+    blue_fault_on_init = true;
+    board_c_rgb_observe();
+    CHECK(board_c_rgb_status[0] == RMEC_ERROR_HARDWARE);
+    CHECK(board_c_rgb_status[1] == RMEC_OK && board_c_rgb_status[2] == RMEC_ERROR_BUSY);
+    CHECK(TIM5->CCER == 0x100U && TIM5->CCR3 == 63000U && (TIM5->CR1 & TIM_CR1_CEN));
+    CHECK(rmec_pwm_deinit(&board_c_red_led_pwm) == RMEC_OK);
+    CHECK((RCC->APB1ENR & RCC_APB1ENR_TIM5EN) == 0U);
+    CHECK(rmec_pwm_init(&alias, &blue, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_deinit(&alias) == RMEC_OK);
+}
+
 int main(void)
 {
     foreign_tim5();
     rgb();
     observer();
+    failed_isolation_retains_ownership();
     return EXIT_SUCCESS;
 }
