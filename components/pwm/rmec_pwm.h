@@ -31,6 +31,8 @@ rmec_status_t rmec_pwm_configure(rmec_pwm_t *pwm, const rmec_pwm_config_t *confi
 
 /* While running, the latest duty takes effect at an eligible period boundary. */
 rmec_status_t rmec_pwm_set_duty(rmec_pwm_t *pwm, uint16_t duty_permyriad);
+/* Each disable request reasserts and verifies the hardware safe state.
+ * A failed verification latches FAULTED and retains ownership for deinit. */
 rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool enabled);
 
 #endif

@@ -95,7 +95,7 @@ static void lifecycle(void)
     CHECK(rmec_pwm_set_duty(&pwm, 10000U) == RMEC_OK && mock.compare == 12800U);
     CHECK(rmec_pwm_set_duty(&pwm, 10001U) == RMEC_ERROR_INVALID_PARAM && mock.compare == 12800U);
     CHECK(rmec_pwm_set_enabled(&pwm, false) == RMEC_OK && !mock.enabled);
-    CHECK(rmec_pwm_set_enabled(&pwm, false) == RMEC_OK && mock.enable_changes == 2U);
+    CHECK(rmec_pwm_set_enabled(&pwm, false) == RMEC_OK && mock.enable_changes == 3U);
     CHECK(rmec_pwm_deinit(&pwm) == RMEC_OK && !mock.claimed);
     CHECK(rmec_pwm_deinit(&pwm) == RMEC_ERROR_NOT_INITIALIZED);
     CHECK(rmec_pwm_init(&pwm, &initial, &rate) == RMEC_OK);
