@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-15 PR #224 双板 SPI ID 实板闭环
+
+PR #224 的 `852720b1a15c38947560e96bb26d65d2c2d3cc0e` 已合入 `develop` 的 `860e70228ec36cab40ef15794db4df833d75e69f`，合并 Actions 41/41。Host CTest 195/195，双板 RTOS Debug/Release ARM 4/4。Release 外置 SPI ID 候选在 Board C 与 DM-MC02 均完成写前双读、HEX Verify、32/32 次 `0x0f` 读取、tick 推进和零核心故障检查。两板随后恢复原镜像，完整读回和原 Robot 静默运行检查通过。 [集中验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-pr-224-双板-spi-资源所有权实板验收)
+
 ## 2026-12-14 DM-MC02 当前 DMA 候选与回退
 
 `fc9fc11` DMA Release Verify 和完整 S0 读回通过，运行采样因 Horco 错帧为 PARTIAL。恢复前用独立的 16 KiB 窗口正序和逆序完成两份整扇区比较。原镜像已 Verify、完整读回匹配并恢复运行 16/16。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-dm-mc02-当前-dma-release-与原镜像恢复)

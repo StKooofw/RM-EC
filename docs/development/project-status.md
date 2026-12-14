@@ -1,5 +1,11 @@
 # RM-EC 项目台账
 
+## 2026-12-15 PR #224 双板 SPI 资源所有权
+
+PR #224 的 `852720b1a15c38947560e96bb26d65d2c2d3cc0e` 已合入 `develop`，实际合并提交 `860e70228ec36cab40ef15794db4df833d75e69f`，合并 Actions 41/41。修复让 MC02 外置 SPI 应用先取得公共 SPI 总线，再执行片选准备，片选准备失败时立即释放总线，并在释放失败时保留 `FAULTED` 状态。Host CTest 为 195/195，Board C/DM-MC02 RTOS Debug/Release 四套 ARM 构建通过。
+
+两板 Release 外置 SPI ID 应用已完成 Horco 实板验收。Board C 与 DM-MC02 均写前双读、候选 Verify、32/32 次 `0x0f` ID 读取、RTOS 运行检查和原镜像恢复通过。该工作包状态为 **IMPLEMENTED · SOFTWARE VERIFIED · INDEPENDENTLY REVIEWED · INTEGRATED · HARDWARE VERIFIED**。动态 BMI088 采样、真实外部对端、负载安全和正式发布仍未由本工作包覆盖。现场汇总位于 H 盘 `out/starter-spi-claim/field/spi-id-20261215/SPI-ID-FIELD-RESULT.json`，SHA-256 `89dea51b2bd3e301e3594ca85ceea8fe9b0ef3ff210cde05851ea3d4bfa0aeb1`。 [PR #224](https://github.com/StKooofw/RM-EC/pull/224) · [集中验收](HARDWARE_ACCEPTANCE.md#2026-12-15-pr-224-双板-spi-资源所有权实板验收)
+
 ## 2026-12-14 当前 RC 的板载安全链
 
 `fc9fc11329503ddb2bec8193944a7d5e332b73c8` 的两板外置 ADC→Topic→PWM Release 各通过七项实板安全状态和输出检查。两板原镜像已恢复并运行。当前集中交付包已包含本次两份同字节候选，按 `field-sensor-guard/FIELD-RESULT.json` 关联新增证据。真实外部负载、通信对端、ADC 标定、RGB 波形和独立队员换手继续待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-rc-fc9fc11-adc-topic-pwm-安全链)
