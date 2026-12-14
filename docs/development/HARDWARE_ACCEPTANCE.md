@@ -6,6 +6,17 @@
 
 本文件中早于 2026-12-10 的 `Issue #18 BLOCKED` 状态是对应日期的历史快照。它们不表示当前写入状态，也不阻止其他 DM-MC02 开发、集成或实板验收。
 
+## 双板 L6 输出隔离与输入恢复
+
+PR #212 `bcd4f942efcc6bd2401eaaf0f440d67e23e8d5b8` 的功能树已合入 `develop` `2f0f3f633e578260b4346d28a3699e34a66ed19a`。双板均使用 Horco HID 250 kHz，供电稳定、外部执行器隔离。以下 `*-rtos-release` 候选四次均只写 S0，写前双读、候选 Verify、独立整 S0 读回、原镜像 Verify、完整读回和恢复后运行通过。
+
+| 用例 | Board C HEX SHA-256 | DM-MC02 HEX SHA-256 | 双板结果 |
+| --- | --- | --- | --- |
+| 隔离回调注入 | `da01385fa51a1b0137367dc7d4f3df473f2e22659175de0f4fe87892f40959b6` | `498616453080ca95e4b75b56c4780a053f321eb7bd54b65606cbd069c375ed3e` | 各 5/5。在输入不可用时从失败的应用失能回调恢复到已确认隔离，保持 FAULT 与禁止输出；输入恢复后进入 READY，另一次显式启动才授权。 |
+| ADC→Topic→板载 PWM | `4528e2559f3cae3627f3b66223fd4807b12adad66b0a068a3ad2584109e8d446` | `1c1509a60b420b2a757dc5274707b6b9c9dc411f78d659b405fa3e0291c87a5f` | 各 7/7。暂停采样后比较输出关闭且引脚读为低；陈旧请求被消费；新数据让应用回到 READY 且引脚继续为低；显式请求才开启输出，再次暂停后关闭。 |
+
+核心故障寄存器均为零。替身回调注入验证软件路径。真实外部负载和线端电气隔离待现场验收。原始数据位于 `out/l6-isolation-before-ready/`，两个证据索引 SHA-256 为 `d5a3aaa775cd45b8a5f053f84a14940cff76682c6fe7cf5edc363b1acd0d911d` 与 `33dfaf1430373d83511657cc3cdc7f022905997e0cbd347ad4a9355104c87177`。 [PR #212](https://github.com/StKooofw/RM-EC/pull/212)
+
 ## 2026-12-14 双板最高优先级应用启动顺序
 
 PR #210 `b425dea5e33c73b09f36af446e5a3c68761c218d` 已合入 `develop` `194887316d611f235d53160da4f1c9eb9d95d703`。各自从 Flash 运行同一最高优先级外置任务。Board C Debug HEX `43c2287192466bc0c5f7d059164cd081f64520d7453c5a309d4d7d0b95a6bc68`，DM-MC02 Debug HEX `bb434399bcae2c19be5bc69b10b124cfce4b507534ec0d246a8824795dfa0043`。稳定供电、执行器隔离，Horco HID 250 kHz。仅写 S0，候选和恢复 Verify、独立整扇区核对和复位运行通过。
