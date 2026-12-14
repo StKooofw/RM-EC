@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## Board C ADC 转换超时隔离与恢复
+
+PR #217 修复 Board C 的转换超时路径，合入 `develop` `3b0d6713ef2af9939a4c33d30dbcf36552817d54`。Host 192/192，相关 ARM 3/3。外置采样 Debug/Release 在 Board C 通过三通道运行和恢复原镜像，Debug 另验证 ADC3 受控超时后的恢复与 ADC1 持续采样。实际输入标定、真实对端、外部负载和独立换手仍按集中验收执行。 [实板记录](HARDWARE_ACCEPTANCE.md#board-c-adc-转换超时隔离与恢复)
+
 ## 双板 PWM 停用再次确认
 
 PR #215 已合入 `develop` `1f02dc934cccea4783b5fe6e2681bd53d6b240a7`。Host 191/191，两板标准 Robot Debug/Release 4/4 与既有候选 HEX 相同。两板外置 ADC→PWM Release 均通过 7/7 个板端检查点和原镜像回退。实际负载及线侧验证继续待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#双板-pwm-停用再次确认)
