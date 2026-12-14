@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-14 双板启动次序与通信候选调整
+
+PR #210 令两板 Bootstrap 先于最高优先级外置应用运行，完成 Core 启动后恢复原优先级。功能合并于 `194887316d611f235d53160da4f1c9eb9d95d703`，Host 191/191、双板 Robot Debug/Release 4/4、PR 和 Push CI 各 41/41。两板外置 Debug 实际首次进入、持续调度和原镜像回退通过。当前 #14、#15 的七个 RTOS 候选已重新冻结并保留配对符号；四份 #16 裸机 P4 HEX 与既有现场包字节一致。真实对端、负载安全、独立队员换手及正式发布仍待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-双板最高优先级应用启动顺序) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/49272721325)
+
 ## 2026-12-14 双板关键故障留存
 
 PR #207 在公共诊断中加入独立的首次 FATAL、最近 FATAL 和最近 ERROR 内存记录，参考应用已接入。`develop` 合并提交 `b10099d362d37846781f42e391a0729c6e6d38b9`，Host 191/191，双板 Robot Debug/Release 4/4，合并 CI 41/41。两板四份镜像完成静默运行和回退，Debug 完成板端软件注入读取。外置日志接收、#14–#16 真实线侧、负载安全和独立队员换手仍待现场。 [实板记录](HARDWARE_ACCEPTANCE.md#2026-12-14-双板关键故障保留) · [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/49264526164)
