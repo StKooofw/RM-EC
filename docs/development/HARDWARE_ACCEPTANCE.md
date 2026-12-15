@@ -1,5 +1,20 @@
 # 集中硬件验收
 
+## 2026-12-15 首个 ADC 样本与提前使能
+
+外置 `sensor_guard.c` 源码 `249b29f6f65fe2d8b110e79139d45e9cd5476275`，选择 `adc;pwm`。沿用现场确认的稳定 3.29 V、执行器隔离、无外部对端，Horco 2.1.0、xPack OpenOCD 0.12.0-7、HID、SWD 250 kHz。两板 Release 仅写 S0。写前独立双读、候选 HEX Verify、另一次完整读回及恢复镜像 Verify、完整读回、复位运行均通过。
+
+| 目标 | Release HEX SHA-256 | 首次生产任务入口 | READY 至最终停用样本数 |
+| --- | --- | --- | --- |
+| Board C 蓝灯 | `f91054bbe95525ac2ad526dded8946d51fb15d3bccef2e3fdbdaf8c939ee2e9a` | `0x0800159c` | 22→44 |
+| DM-MC02 蜂鸣器 | `ab147fc4273b8a3527cac3bd864a3139ff309d72ca172f742cb6527551eb90fd` | `0x08001d1c` | 22→43 |
+
+通过配对 ELF 定位生产任务，在第一次进入时用硬件断点确认零样本、READY、无许可，写入并读回应用 SRAM 使能请求，解除断点并继续。两板 READY 检查时请求已清零、输出关闭。随后显式使能、过期停用、过期请求清除、恢复后保持关闭、再次使能及最终停用均通过。Host 旧实现首轮错误使能，修复后通过。证据 `out/guard-first-20261215/field-sha256.txt` SHA-256 `e6bf5b5f4ee24622f864992c093991c5941ba0e07049b7858c6d2573da678ddb`。外部负载和连续波形待测。
+
+## 2026-12-15 MC02 DMA 分段与暂停快照
+
+沿用下节 `fc9fc11` DMA Release 与现场条件。原 Robot 固件只读对照中，双读 88 字节 Flash 在第 9 组出现同类错帧。USB 重连后 32 字节及 32＋32＋24 字节两组对照各 16/16 匹配。单一物理根因 UNKNOWN。重新核对、双读、仅写 S0、Verify 与完整读回通过。非停机分段采集完成 16 组，0 组完整双读一致。12 组首时标不同，另 4 组第二份内部序号跨代。暂停后每组双读 88 字节并恢复执行，4/4 组一致，序号 3516→3563，加速度模长 9.77–9.86 m/s²，恢复执行后 tick 均推进。暂停快照通过，非停机连续采样仍 PARTIAL。原镜像恢复后整 S0 匹配，16/16 组静默，Robot 计数 178→835。`out/rc-fc9fc11/field-dma-release/dmmc02/dma-isolated-20261215/SHA256SUMS.txt` SHA-256 `0032789c823ded33a4e4aa9a6cbb09025a45944b44dcb2ef95d08cc46edb949d`。
+
 ## 2026-12-15 MC02 DMA Release 复测
 
 沿用 `fc9fc11329503ddb2bec8193944a7d5e332b73c8` 的 DMA Release，HEX `98f112bdb3e3e0a01730e2aa24eb3f3bbb7f52e6713a6e51c976a2fbc9898a4a`。沿用现场确认 3.29 V、执行器隔离，Horco 2.1.0、HID 单包、250 kHz、无目标工作区。写前正序和逆序各读八个 16 KiB 窗口，与原 S0 一致。仅写 S0，HEX Verify 与独立完整读回通过，候选整扇区 SHA-256 `69bda69218770e96182d228c240217f7b142f5eb1f613d8f23902c19d8796142`。
