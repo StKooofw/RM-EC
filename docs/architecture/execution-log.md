@@ -2,7 +2,7 @@
 
 ## 2026-12-15 MC02 DMA 复测
 
-两种采样方式各出现一次命令错帧。完整 S0 与候选一致，运行 PARTIAL。回退前只读连接失败。双板整扇区读取增加 Horco 序列号检查，防止误选另一块板。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-release-复测)
+两种采样方式各出现一次命令错帧。完整 S0 与候选一致，运行 PARTIAL。回退前只读连接失败，重连后逆序和正序各完成整扇区核验。原镜像恢复通过，Robot 运行 16/16。双板整扇区读取增加 Horco 序列号检查，防止误选另一块板。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-release-复测)
 
 ## 2026-12-15 PR #224 双板 SPI ID 实板闭环
 

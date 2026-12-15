@@ -4,7 +4,7 @@
 
 沿用 `fc9fc11329503ddb2bec8193944a7d5e332b73c8` 的 DMA Release，HEX `98f112bdb3e3e0a01730e2aa24eb3f3bbb7f52e6713a6e51c976a2fbc9898a4a`。沿用现场确认 3.29 V、执行器隔离，Horco 2.1.0、HID 单包、250 kHz、无目标工作区。写前正序和逆序各读八个 16 KiB 窗口，与原 S0 一致。仅写 S0，HEX Verify 与独立完整读回通过，候选整扇区 SHA-256 `69bda69218770e96182d228c240217f7b142f5eb1f613d8f23902c19d8796142`。
 
-连续双读在第 4 组、二进制快照在第 3 组出现 `expected 0x5 received 0xff`。二进制第 2 组两份 88 字节逐字节一致，时标 138453、序号 6571，时基推进，核心故障为零。仅有一组稳定样本，运行 **PARTIAL**。回退前连接在 `CMD_INFO` 失败，尚未写回。下一步固定探针序列号，核实当前 S0 后恢复原镜像并检查运行。证据 `out/rc-fc9fc11/field-dma-release/dmmc02/dma-20261215-paired/`。
+连续双读在第 4 组、二进制快照在第 3 组出现 `expected 0x5 received 0xff`。二进制第 2 组两份 88 字节逐字节一致，时标 138453、序号 6571，时基推进，核心故障为零。仅有一组稳定样本，运行 **PARTIAL**。回退前连接在 `CMD_INFO` 失败。USB 重连后，绑定 MC02 的 Horco，重新核对身份和保护，逆序、正序两份完整 S0 均匹配候选。仅恢复 S0，原 HEX Verify 和独立完整读回通过，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。复位后 16/16 组静默失能、零核心故障，Robot 计数 190→845，tick 588→2550。恢复 **PASS**。原始文件索引 `SHA256SUMS.txt` 的 SHA-256 为 `8302517e598b28675145bf5abd432d07aba4a213064bd133322ebe65e273a295`。证据 `out/rc-fc9fc11/field-dma-release/dmmc02/dma-20261215-paired/`。
 
 两板及后续板卡默认使用 Horco。使用备用 ST-LINK 时记录原因。每次记录探针型号、固件、USB 序列号、目标线束和速度。 [探针选择与证据](../../tools/debug/README.md)
 

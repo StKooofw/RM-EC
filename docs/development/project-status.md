@@ -2,7 +2,7 @@
 
 ## 2026-12-15 MC02 DMA 复测与探针绑定
 
-`fc9fc11` DMA Release 的整 S0 写后核验通过。连续读取仍有错帧，回退前 `CMD_INFO` 失败，原镜像恢复待链路恢复。双 Horco 同时连接时，整扇区操作要求明确绑定目标板的 USB 序列号。 [现场记录](HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-release-复测)
+`fc9fc11` DMA Release 的整 S0 写后核验通过。连续读取仍有错帧，回退前 `CMD_INFO` 失败，重连后已通过原镜像恢复、完整读回和 16/16 组静默运行检查。双 Horco 同时连接时，整扇区操作要求明确绑定目标板的 USB 序列号。 [现场记录](HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-release-复测)
 
 ## 2026-12-15 PR #224 双板 SPI 资源所有权
 
