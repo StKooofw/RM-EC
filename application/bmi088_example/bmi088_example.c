@@ -6,7 +6,7 @@
 #endif
 
 /* Debugger output. A halted snapshot with valid=true contains one complete pair. */
-volatile struct {
+typedef struct {
     uint32_t timestamp_ms;
     uint32_t valid_samples;
     rmec_status_t status;
@@ -16,7 +16,16 @@ volatile struct {
     rmec_imu_sample_t sample;
     uint32_t startup_attempts, release_attempts;
     rmec_status_t last_release_status;
-} rmec_bmi088_example_output = { .status = RMEC_ERROR_NOT_INITIALIZED };
+} bmi088_output_t;
+
+volatile bmi088_output_t rmec_bmi088_example_output = { .status = RMEC_ERROR_NOT_INITIALIZED };
+
+#ifdef RMEC_SPI2_DMA_BENCH
+/* The debugger requests one publication and waits for the task to clear the flag.
+ * Keep the copy stable until the next request, including failed publications. */
+volatile uint32_t rmec_bmi088_capture_request;
+volatile bmi088_output_t rmec_bmi088_capture;
+#endif
 
 #ifdef RMEC_BMI088_TIMING_WINDOW
 volatile struct {
@@ -104,6 +113,12 @@ static void sample_task(void *argument)
             rmec_bmi088_example_output.valid_samples = output.sequence;
             rmec_bmi088_example_output.valid = true;
         }
+#ifdef RMEC_SPI2_DMA_BENCH
+        if (rmec_bmi088_capture_request != 0U) {
+            rmec_bmi088_capture = rmec_bmi088_example_output;
+            rmec_bmi088_capture_request = 0U;
+        }
+#endif
         if (startup == RMEC_OK) {
             rmec_delay_ms(time, SAMPLE_PERIOD_MS);
             continue;
