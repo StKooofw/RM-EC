@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-15 MC02 DMA 不停机采样
+
+`6d82e83` 的独立 DMA 示例按请求保存一次发布。Debug 和 Release 各 16/16 组不停机快照一致，均恢复原镜像。普通双板 BMI088 Debug HEX 与 `0423315` 前的 `db0337be` 基线相同。 [现场记录](HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-不停机快照)
+
 ## 2026-12-15 外置应用启动安全
 
 `249b29f` 双板首样本丢弃提前使能请求。Host 复现后修复，ARM Debug/Release 4/4，板载负载 Release 实测及回退通过。MC02 DMA 暂停快照 4/4，非停机仍 PARTIAL。 [现场记录](HARDWARE_ACCEPTANCE.md#2026-12-15-首个-adc-样本与提前使能)
