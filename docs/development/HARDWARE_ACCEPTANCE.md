@@ -1,5 +1,11 @@
 # 集中硬件验收
 
+## 2026-12-15 MC02 DMA Release 复测
+
+沿用 `fc9fc11329503ddb2bec8193944a7d5e332b73c8` 的 DMA Release，HEX `98f112bdb3e3e0a01730e2aa24eb3f3bbb7f52e6713a6e51c976a2fbc9898a4a`。沿用现场确认 3.29 V、执行器隔离，Horco 2.1.0、HID 单包、250 kHz、无目标工作区。写前正序和逆序各读八个 16 KiB 窗口，与原 S0 一致。仅写 S0，HEX Verify 与独立完整读回通过，候选整扇区 SHA-256 `69bda69218770e96182d228c240217f7b142f5eb1f613d8f23902c19d8796142`。
+
+连续双读在第 4 组、二进制快照在第 3 组出现 `expected 0x5 received 0xff`。二进制第 2 组两份 88 字节逐字节一致，时标 138453、序号 6571，时基推进，核心故障为零。仅有一组稳定样本，运行 **PARTIAL**。回退前连接在 `CMD_INFO` 失败，尚未写回。下一步固定探针序列号，核实当前 S0 后恢复原镜像并检查运行。证据 `out/rc-fc9fc11/field-dma-release/dmmc02/dma-20261215-paired/`。
+
 两板及后续板卡默认使用 Horco。使用备用 ST-LINK 时记录原因。每次记录探针型号、固件、USB 序列号、目标线束和速度。 [探针选择与证据](../../tools/debug/README.md)
 
 此处登记当前候选的现场队列。候选以[项目台账](project-status.md)和[PR 依赖表](pr-dependencies.md)的准确 SHA 为准。双板镜像构建及 Board C 的身份核验、备份和恢复见[双板验收流程](dual-board-validation.md)。Issue #18 已于 2026-12-10 关闭，Horco 单工具决策作为历史记录保留；后续 MC02 写入按[双板验收流程](dual-board-validation.md)逐次核对目标、供电、隔离、范围、备份、恢复与写后验证。历史板端结果保留在[执行日志](../architecture/execution-log.md)。
@@ -12,10 +18,12 @@ PR #224 的修复提交 `852720b1a15c38947560e96bb26d65d2c2d3cc0e` 已合入 `de
 
 | 板卡 | Release HEX / ELF / MAP SHA-256 | 涉写范围与写前备份 | 候选运行结果 | 恢复结果 |
 | --- | --- | --- | --- | --- |
-| Board C STM32F407 | HEX `ac99627712c58f5d3bde63151c2ef65b34cafdb0a912af3aad10302935558f23` · ELF `1d828425d41487abb134972a4dfc98d6be70769f1e56b50cc337b2fdaf214900` · MAP `23d76dfd0d8815babc6ac6bfbc0489380ba4718158405db7dda73d9703ca00e0` | 只写 S0。写前两次整 S0 均匹配恢复档 `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239`。S1/S2 也已双读匹配，未写入。 | **PASS**。32/32 次陀螺仪 ID 为 `0x0f`，`release=0`、`done=1`、RTOS tick 推进、CFSR/HFSR 为零。 | HEX Verify、整 S0 读回及原 Robot 复位运行均 **PASS**。 |
-| DM-MC02 STM32H723 | HEX `f8ca4122a172912dc9931faaec1c9dd31e22db8ae6bbab0fce243295104e97ec` · ELF `7c90f737f82ed5198ac615e981e71c746a6269c68240b7b024b4183302b1d0c5` · MAP `e49879478902f9d61e96d2c5d0942a3f7362f58b2b63c1b9852d9d56b6bad0e9` | 只写 S0。写前两次整 S0 均匹配恢复档 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。 | **PASS**。32/32 次陀螺仪 ID 为 `0x0f`，`release=0`、`done=1`、RTOS tick 推进、CFSR/HFSR 为零。 | HEX Verify、8×16 KiB 分段整 S0 读回及原 Robot 16/16 组静默运行均 **PASS**。 |
+| Board C STM32F407 | HEX `ac99627712c58f5d3bde63151c2ef65b34cafdb0a912af3aad10302935558f23` · ELF `1d828425d41487abb134972a4dfc98d6be70769f1e56b50cc337b2fdaf214900` · MAP `23d76dfd0d8815babc6ac6bfbc0489380ba4718158405db7dda73d9703ca00e0` | 只写 S0。写前两次整 S0 均匹配恢复档 `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239`。S1/S2 也已双读匹配，未写入。 | **PASS**。32/32 次陀螺仪 ID 为 `0x0f`，`release=0`、`done=1`、RTOS tick 推进、CFSR/HFSR 为零。 | 整 S0 BIN Verify、独立读回和复位后 3 组核心运行、SysTick 变化与零故障检查均 **PASS**。 |
+| DM-MC02 STM32H723 | HEX `f8ca4122a172912dc9931faaec1c9dd31e22db8ae6bbab0fce243295104e97ec` · ELF `7c90f737f82ed5198ac615e981e71c746a6269c68240b7b024b4183302b1d0c5` · MAP `e49879478902f9d61e96d2c5d0942a3f7362f58b2b63c1b9852d9d56b6bad0e9` | 只写 S0。写前两次整 S0 均匹配恢复档 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。 | **PASS**。32/32 次陀螺仪 ID 为 `0x0f`，`release=0`、`done=1`、RTOS tick 推进、CFSR/HFSR 为零。 | 整 S0 BIN Verify、8×16 KiB 分段整 S0 读回及原 Robot 16/16 组静默运行均 **PASS**。 |
 
-原始日志、分段读回、配置和摘要位于 H 盘 `H:\rm27\worktrees\RM-EC\out\starter-spi-claim\field\spi-id-20261215\`。汇总 `SPI-ID-FIELD-RESULT.json` SHA-256 为 `89dea51b2bd3e301e3594ca85ceea8fe9b0ef3ff210cde05851ea3d4bfa0aeb1`。该试次只证明外置 SPI 应用的启动、SPI 资源申请/释放和静态陀螺仪 ID 读取。真实传感器动态采样、外部通信对端、外部负载和独立队员换手仍按各自验收项记录。
+最终有效试次各取得 8 组完成态快照。先前试次曾因配置路径、日志重名、重复 DAP 和缺失板卡参数中断。MC02 恢复核对时一次未绑定序列号的只读请求选中了 Board C，读取身份失败，随后绑定 MC02 序列号完成核验。片选准备和释放失败仅由 Host 注入验证。
+
+原始日志、分段读回、配置和摘要位于 本地 `out/starter-spi-claim/field/spi-id-20261215/`。汇总 `SPI-ID-FIELD-RESULT.json` SHA-256 为 `89dea51b2bd3e301e3594ca85ceea8fe9b0ef3ff210cde05851ea3d4bfa0aeb1`。该试次只证明外置 SPI 应用的启动、SPI 资源申请/释放和静态陀螺仪 ID 读取。真实传感器动态采样、外部通信对端、外部负载和独立队员换手仍按各自验收项记录。
 
 ## 2026-12-14 DM-MC02 当前 DMA Release 与原镜像恢复
 
