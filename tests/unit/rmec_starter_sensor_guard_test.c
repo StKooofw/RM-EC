@@ -87,7 +87,7 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
     static const uint32_t offsets[] = {0U, 125U, 126U, 150U, 175U, 300U, 325U, 350U, 475U};
     CHECK(!locked && entry == 0U && exit_bits == UINT32_MAX && !value && wait == 25U);
     CHECK(enabled == expected[step]);
-    if (step >= 2U) {
+    if (step >= 1U) {
         CHECK(rmec_sensor_guard_enable == 0U);
     }
     if (step == 9U) { longjmp(complete, 1); }
@@ -96,7 +96,8 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
      * Step 3 delivers recovery data and a request together. Step 5 replaces
      * an expired value while RUNNING. */
     tick = UINT32_MAX - 49U + offsets[step];
-    rmec_sensor_guard_enable = (step == 0U || step == 2U) ? 0U : 1U;
+    /* Queue an early request before the first ADC publication. */
+    rmec_sensor_guard_enable = step == 2U ? 0U : 1U;
     ++step;
     if (step == 3U || step == 9U) { return pdFALSE; }
     if (setjmp(producer_yield) == 0) {

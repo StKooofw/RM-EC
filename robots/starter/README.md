@@ -122,7 +122,7 @@ cmake --build out/build/team-adc
 
 [`sensor_guard.c`](sensor_guard.c) 展示两个任务通过 Topic 组合 ADC 和板载 PWM。把示例复制到仓库外，用 `-DRMEC_APPLICATION_COMPONENTS="adc;pwm"` 选择公共组件。生产任务每 25 ms 采 ADC 通道 0，监控任务独占 PWM，125 ms 无新鲜数据时失能。该示例只使用 Board C 蓝灯或 DM-MC02 蜂鸣器。
 
-调试时先确认 `rmec_sensor_guard_observation.samples` 推进且 `state=READY`。将 `rmec_sensor_guard_enable` 置 1 显式启用。将 `rmec_sensor_guard_pause` 置 1 后确认 `SAFE_STOP`、输出许可为 0、板端低电平。数据暂停时的使能请求会被消费。应用就绪后，如果已收到的样本过期，或新样本跨过了完整的超时窗口，也会先进入 `SAFE_STOP`。即使同轮收到使能请求，仍要等下一次新样本恢复到 `READY` 后再发送新请求。解除暂停后确认数据重新推进、状态回到 `READY` 且板端继续保持低电平，再发送下一次显式使能。该步骤模拟采样中断，保留真实 ADC 和 PWM 硬件路径。
+监控任务处理首个样本时会丢弃提前写入的使能请求。调试时先确认 `rmec_sensor_guard_observation.samples` 推进且 `state=READY`。将 `rmec_sensor_guard_enable` 置 1 显式启用。将 `rmec_sensor_guard_pause` 置 1 后确认 `SAFE_STOP`、输出许可为 0、板端低电平。数据暂停时的使能请求会被消费。应用就绪后，如果已收到的样本过期，或新样本跨过了完整的超时窗口，也会先进入 `SAFE_STOP`。即使同轮收到使能请求，仍要等下一次新样本恢复到 `READY` 后再发送新请求。解除暂停后确认数据重新推进、状态回到 `READY` 且板端继续保持低电平，再发送下一次显式使能。该步骤模拟采样中断，保留真实 ADC 和 PWM 硬件路径。
 
 选择 `pwm` 时，外置应用可使用 Board C 的 TIM5 RGB 通道或 DM-MC02 的 TIM12 板载蜂鸣器绑定。[`pwm_lifecycle.c`](pwm_lifecycle.c) 的 Board C 配置使用蓝色 LED，DM-MC02 配置使用板载蜂鸣器。把该文件复制到框架目录之外，使用 `f407-rtos-release` 或 `dmmc02-rtos-release`。示例仅控制板载负载。
 

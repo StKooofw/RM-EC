@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-15 外置应用启动安全
+
+`249b29f` 双板首样本丢弃提前使能请求。Host 复现后修复，ARM Debug/Release 4/4，板载负载 Release 实测及回退通过。MC02 DMA 暂停快照 4/4，非停机仍 PARTIAL。 [现场记录](HARDWARE_ACCEPTANCE.md#2026-12-15-首个-adc-样本与提前使能)
+
 ## 2026-12-15 MC02 DMA 复测与探针绑定
 
 `fc9fc11` DMA Release 的整 S0 写后核验通过。连续读取仍有错帧，回退前 `CMD_INFO` 失败，重连后已通过原镜像恢复、完整读回和 16/16 组静默运行检查。双 Horco 同时连接时，整扇区操作要求明确绑定目标板的 USB 序列号。 [现场记录](HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-release-复测)
