@@ -1,8 +1,12 @@
 # RM-EC 执行日志
 
+## 2026-12-15 MC02 DMA 复测
+
+两种采样方式各有一次会话因错帧中断，两份日志各记录两条命令不匹配。完整 S0 与候选一致，运行 PARTIAL。回退前只读连接失败，重连后逆序和正序各完成整扇区核验。原镜像恢复通过，Robot 运行 16/16。双板整扇区读取增加 Horco 序列号检查，防止误选另一块板。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-release-复测)
+
 ## 2026-12-15 PR #224 双板 SPI ID 实板闭环
 
-PR #224 的 `852720b1a15c38947560e96bb26d65d2c2d3cc0e` 已合入 `develop` 的 `860e70228ec36cab40ef15794db4df833d75e69f`，合并 Actions 41/41。Host CTest 195/195，双板 RTOS Debug/Release ARM 4/4。Release 外置 SPI ID 候选在 Board C 与 DM-MC02 均完成写前双读、HEX Verify、32/32 次 `0x0f` 读取、tick 推进和零核心故障检查。两板随后恢复原镜像，完整读回和原 Robot 静默运行检查通过。 [集中验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-pr-224-双板-spi-资源所有权实板验收)
+PR #224 的 `852720b1a15c38947560e96bb26d65d2c2d3cc0e` 已合入 `develop` 的 `860e70228ec36cab40ef15794db4df833d75e69f`，合并 Actions 41/41。Host CTest 195/195，双板 RTOS Debug/Release ARM 4/4。Release 外置 SPI ID 候选在 Board C 与 DM-MC02 均完成写前双读、HEX Verify、32/32 次 `0x0f` 读取、tick 推进和零核心故障检查。两板随后恢复原镜像并通过完整读回。Board C 核心运行且 SysTick 变化，MC02 16 组 Robot 静默检查通过。 [集中验收](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-pr-224-双板-spi-资源所有权实板验收)
 
 ## 2026-12-14 DM-MC02 当前 DMA 候选与回退
 

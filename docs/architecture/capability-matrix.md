@@ -1,6 +1,6 @@
 # 双板能力矩阵
 
-2026-12-15，PR #224 `852720b1a15c38947560e96bb26d65d2c2d3cc0e` 已合入 `develop` `860e70228ec36cab40ef15794db4df833d75e69f`。公共 SPI 资源所有权修复在 Board C 与 DM-MC02 Release 外置 SPI ID 应用上完成实板验证。两板均通过写前双读、候选 Verify、32/32 次 `0x0f` 读取、任务计时推进、零核心故障和原镜像恢复。该项为 **IMPLEMENTED · SOFTWARE VERIFIED · INDEPENDENTLY REVIEWED · INTEGRATED · HARDWARE VERIFIED**，不覆盖动态 BMI088、真实通信对端或外部负载。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-pr-224-双板-spi-资源所有权实板验收)
+2026-12-15，PR #224 `852720b1a15c38947560e96bb26d65d2c2d3cc0e` 已合入 `develop` `860e70228ec36cab40ef15794db4df833d75e69f`。外置应用对公共 SPI 的正常申请和释放在 Board C 与 DM-MC02 Release 外置 SPI ID 应用上完成实板验证。两板均通过写前双读、候选 Verify、32/32 次 `0x0f` 读取、任务计时推进、零核心故障和原镜像恢复。片选准备失败及释放失败由 Host 注入覆盖。合并后独立技术复核通过。该项为 **IMPLEMENTED · SOFTWARE VERIFIED · INDEPENDENTLY REVIEWED · INTEGRATED · HARDWARE VERIFIED**，不覆盖动态 BMI088、真实通信对端或外部负载。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-pr-224-双板-spi-资源所有权实板验收)
 
 2026-12-14，当前 RC 的双板 ADC→Topic→PWM 外置 Release 完成板载负载下七个检查点和原镜像恢复。公共组件、应用状态及安全接口由同一应用源码消费。外部负载安全、ADC 标定与波形保持待验。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-14-rc-fc9fc11-adc-topic-pwm-安全链)
 
