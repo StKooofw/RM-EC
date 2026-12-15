@@ -126,7 +126,7 @@ static void supervise(void *context)
             if (status == RMEC_OK) {
                 ++rmec_sensor_guard_observation.recoveries;
             }
-        } else if (enable && fresh && previous == RMEC_APPLICATION_READY) {
+        } else if (enable && had_sample && fresh && previous == RMEC_APPLICATION_READY) {
             status = rmec_application_runtime_start(&runtime, now);
         }
         rmec_sensor_guard_observation.pwm_status = status;
