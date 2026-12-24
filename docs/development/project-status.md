@@ -1,5 +1,13 @@
 # RM-EC 项目台账
 
+## 2026-12-24 发布候选 dc38525
+
+`release/rmec-rc-dc38525` 固定 `dc38525b911a81cafbfd8ffadeef2487c257d947`，包含 #224、#226–#230。[develop 构建 41/41](https://github.com/StKooofw/RM-EC/actions/runs/51530128823)。`main` 保持 `93ec76f6d7b449d34475d98623d6636725d0ed80`。没有正式 Tag 或 Release。
+
+精确源码 ZIP SHA-256 `5be5651856051b35c2e49c63d3cd510bc99e333b107240f1f94620e3922009a6`，干净目录 Host 195/195，标准及组合 ARM 16/16。16 套 HEX 与 `fc9fc11` 逐字节一致，既有实测仍按原试次范围引用。另复建 23 套受影响配置和实测应用。20 ms 外置应用四套、开启缓存的 DMA 两套、双接收口一套均匹配实测 HEX。SPI 四套匹配 #224 构建，原板测只覆盖 Release。多组件 `adc;gpio;pwm;spi` 四套与旧 RC 有差异，不能套用 `adc;pwm` 组合的实测结论。
+
+外置目录 `out/rc-dc38525/` 的 `payload-comparison.json` 列出每项对照来源。交接包 `RM-EC-L6-dc38525.zip` SHA-256 `ca1e07de58bafb1a1ded7396735a93ab8be940823871b156424cb494dfe7dcac`。真人换手、真实通信、外部负载和方向波形仍待验。
+
 ## 2026-12-24 L6 模拟换手
 
 独立环境搭建，主控完成双板板载安全闭环实测。真人操作回执和通信对端独立待验。[实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-双板外置应用-20-ms)

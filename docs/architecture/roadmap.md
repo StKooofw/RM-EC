@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-24，阶段 5 [候选 dc38525](../development/project-status.md#2026-12-24-发布候选-dc38525) 已复建。阶段 2 的 MC02 双接收口已完成板上资源检查，线侧验收继续按 #14–#16 执行。
+
 2026-12-24，阶段 4 的外置 20 ms 应用已完成双板 Debug/Release 实板运行。阶段 1、4、5 的真人接手条件仍保留。[实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-双板外置应用-20-ms)
 
 2026-12-24，MC02 独立 SPI2 DMA 已覆盖开启 D-Cache 的 Flash Debug/Release。Debug 分段采集，等时判据 PARTIAL。保留实物故障恢复和线侧验证。[原始结果与限制](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-dma-开启缓存)

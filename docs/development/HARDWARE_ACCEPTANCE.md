@@ -1,5 +1,13 @@
 # 集中硬件验收
 
+## 2026-12-24 MC02 UART5 与 P4 接收共存
+
+框架 `ecae2a2458b623489f67244dd2f126898c652717`，外置 `coexist.c` SHA-256 `0b0e2d0f695389eeefab1dc365dd7ecae6aa5429de3c0a9ff613da1323919267`。选择 `uart_async;rs485`，`dmmc02-rtos-release` HEX SHA-256 `e40bcf7c74d6d31a90484a82858977b127865574ba8b3d9d6ebcc3984e64fe40`。Horco 2.1.0、xPack OpenOCD 0.12.0-7、HID 单包、250 kHz、无工作区。现场确认供电稳定、执行器隔离，无外接设备。
+
+先按 DBUS 的 100000 8E2 配置启动 UART5 RX。在同一任务内两次认领、启动、停止并释放 P4 的 USART2 RX，最后停止并释放 UART5。6/6 个观察点核心无故障。UART5 启用期间运行代次保持 1，PD2 为 AF8，CR1 为 `0x1535`、BRR 为 `0x280`，接收应答位 REACK 有效。两次 P4 启动的 START 事件代次分别为 1、2，PD6 为 AF7，USART2 CR1 为 5，REACK 有效。两路 TX 均未启用，DE 各观察点读低。共享 USART28SEL 保持 0，释放后两路时钟门控均关闭。
+
+仅写 S0，写前双读、候选 Verify、独立整读、恢复前核对、恢复 Verify 和整读一致。原 Robot S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，16/16 组静默失能，运行计数 213→918。外置 `out/mc02-rx-20261224/field-sha256.txt` SHA-256 `e869d7b44dc57819bcdee4b324b9e4f0ea6eee4469e6b1b62f1517633cb062a1`。START 是驱动事件。#14、#16 的真实通信、方向波形及故障恢复仍为 NOT TESTED。
+
 ## 2026-12-24 双板外置应用 20 ms
 
 独立 Codex 执行环境从 `04233154b31c2dc22694bb14eee3b204b3dc9f27` 的源码包开始，内包 SHA-256 `2a75f12d068eb7df75b913e1a585df87c9df033597ebb652b719f9ace029c228`。复制 `robots/starter/sensor_guard.c` 至仓库外，仅将周期 25 ms 改为 20 ms，保留 125 ms 时效，应用 SHA-256 `8c22db251e53461b5111198e3976b0c7d41482bc3222894c7072f2daf1c33764`。选 `adc;pwm`，使用 xPack GCC 13.3.1，首套构建 130.45 秒，四套共 162 秒，均通过链接前后门禁。真人队员换手仍 NOT TESTED。
