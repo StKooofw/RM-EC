@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+MC02 SPI2 DMA `6d82e83` 的 Flash Debug/Release 分别完成 16/16 组不停机取样与原镜像恢复。D-Cache 关闭。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-不停机快照)
+
 双板 L6 外置 ADC→Topic→PWM Release `249b29f` 首样本屏蔽提前使能、超时失能和显式恢复通过。外部负载待验。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-首个-adc-样本与提前使能)
 
 2026-12-15，PR #224 `852720b1a15c38947560e96bb26d65d2c2d3cc0e` 已合入 `develop` `860e70228ec36cab40ef15794db4df833d75e69f`。外置应用对公共 SPI 的正常申请和释放在 Board C 与 DM-MC02 Release 外置 SPI ID 应用上完成实板验证。两板均通过写前双读、候选 Verify、32/32 次 `0x0f` 读取、任务计时推进、零核心故障和原镜像恢复。片选准备失败及释放失败由 Host 注入覆盖。合并后独立技术复核通过。该项为 **IMPLEMENTED · SOFTWARE VERIFIED · INDEPENDENTLY REVIEWED · INTEGRATED · HARDWARE VERIFIED**，不覆盖动态 BMI088、真实通信对端或外部负载。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-pr-224-双板-spi-资源所有权实板验收)

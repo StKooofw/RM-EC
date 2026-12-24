@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-15，MC02 DMA 独立示例 `6d82e83` 已完成板载传感器不停机快照与回退，物理故障和开启 D-Cache 的 Flash 试次另验。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-不停机快照)
+
 2026-12-15，阶段 4 外置应用 `249b29f` 已验证两板首样本前请求清除。独立换手和真实负载保留现场验收。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-首个-adc-样本与提前使能)
 
 2026-12-15，`db0337be9482daf308cce23c6f5f47bccfc66a8e` 精确源码包 SHA-256 `23f7de0330bfd84bb83a84d243e679d3bf30354e99a28e87225a1842b34a98cf`。解包后分步复建 Host 195/195、标准 ARM 10/10、Robot＋BMI088 组合 6/6。双板外置 SPI ID Release 正常启停通过。MC02 DMA Release 复测仍为 PARTIAL，真实通信、负载、独立换手和正式发布待验。 [板端记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-release-复测)

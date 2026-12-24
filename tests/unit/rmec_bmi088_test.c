@@ -6,6 +6,7 @@
 #include <string.h>
 
 /* Run the production task and observe its private diagnostic snapshot. */
+#define RMEC_SPI2_DMA_BENCH
 #include "../../application/bmi088_example/bmi088_example.c"
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
@@ -52,6 +53,14 @@ static void check_runtime_sample(void)
 {
     const bool valid = rmec_bmi088_example_output.valid;
     const uint32_t sequence = rmec_bmi088_example_output.sample.sequence;
+    if (sampling_cycles == 0U) {
+        CHECK(rmec_bmi088_capture.sample.sequence == 0U);
+        rmec_bmi088_capture_request = 1U;
+    } else if (sampling_cycles == 1U || sampling_cycles == 2U) {
+        CHECK(rmec_bmi088_capture_request == 0U && !rmec_bmi088_capture.valid);
+        CHECK(rmec_bmi088_capture.status == RMEC_ERROR_TIMEOUT);
+        CHECK(rmec_bmi088_capture.sample.sequence == 1U);
+    }
     if (sampling_cycles == 0U || sampling_cycles == 2U) {
         CHECK(valid && sequence == (sampling_cycles == 0U ? 1U : 2U));
         CHECK(bus_starts == 1U && bus_stops == 0U);

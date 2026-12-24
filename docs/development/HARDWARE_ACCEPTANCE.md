@@ -1,5 +1,18 @@
 # 集中硬件验收
 
+## 2026-12-15 MC02 DMA 不停机快照
+
+源码 `6d82e83ccaa8661f677fde9fb781eaee51b0d223`，STM32H723，Horco 2.1.0、HID 单包、250 kHz、xPack OpenOCD 0.12.0-7、无工作区，沿用现场确认的稳定 3.29 V 和执行器隔离。两次均只写 S0，写前正反序各读八个 16 KiB 窗口，HEX Verify 和独立完整读回通过。
+
+| DMA 配置 | HEX SHA-256 | 一致双读 | 样本序号 | 加速度模长 m/s² |
+| --- | --- | --- | --- | --- |
+| Debug | `80ee7ff9fa6caaf1151c003170b8dc2ceb1d2cb8725e8468548960495a2fc6fe` | 16/16 | 3821→3989 | 9.70–9.91 |
+| Release | `100633fd0e7ed2d9dd7e689236f362f327d22e699d8e4f1c0fa4937543a28798` | 16/16 | 16233→16405 | 9.76–9.87 |
+
+按配对 ELF 定位符号。单一调试端先确认 `rmec_bmi088_capture_request` 为 0，记下实时 `valid_samples`，向请求字写入 1。采样任务复制下一次发布并清零请求。等确认后将 `rmec_bmi088_capture` 按 32、32、24 字节读取两遍，完成前不发送新请求。故障发布也会被复制，须检查 valid、状态、内部序号和时标。两份 88 字节完全一致，实时序号在请求前小于快照序号、读取后大于快照序号，RTOS tick 推进，核心运行，CFSR/HFSR 为零。D-Cache 关闭。
+
+两次回退均完成原 HEX Verify、完整 S0 比较和 16/16 组静默运行检查。原 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。本次通过范围为 DMA 台架不停机快照与板载采样。旧候选直接双读仍 PARTIAL，Horco 错帧物理来源 UNKNOWN。D-Cache 开启的 Flash 试次和实物故障恢复待验。证据 `out/dma-live-0423315/field-sha256.txt` SHA-256 `d6a173fd55099863c3eba695a59d3f57a3514847dc4ee729c9c4f2f7e1d3fd49`。
+
 ## 2026-12-15 首个 ADC 样本与提前使能
 
 外置 `sensor_guard.c` 源码 `249b29f6f65fe2d8b110e79139d45e9cd5476275`，选择 `adc;pwm`。沿用现场确认的稳定 3.29 V、执行器隔离、无外部对端，Horco 2.1.0、xPack OpenOCD 0.12.0-7、HID、SWD 250 kHz。两板 Release 仅写 S0。写前独立双读、候选 HEX Verify、另一次完整读回及恢复镜像 Verify、完整读回、复位运行均通过。
