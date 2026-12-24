@@ -153,7 +153,12 @@ static void service_tx(uint32_t now)
 static void receive_one(uint32_t now)
 {
     rmec_rs485_rx_event_t event;
-    if (rmec_rs485_async_receive(&port, &event) != RMEC_OK) { return; }
+    const rmec_status_t status = rmec_rs485_async_receive(&port, &event);
+    if (status == RMEC_ERROR_HARDWARE) {
+        rmec_rs485_bench_observation.run_status = status;
+        rmec_rs485_bench_observation.tx_armed = false;
+    }
+    if (status != RMEC_OK) { return; }
     rmec_rs485_bench_observation.rx_generation = event.generation;
     if (event.gap) {
         ++rmec_rs485_bench_observation.rx_gaps;

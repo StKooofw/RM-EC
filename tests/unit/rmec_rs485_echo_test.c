@@ -9,7 +9,9 @@ void dmmc02_rs485_observe_poll(void);
 extern volatile uint32_t rmec_rs485_echo_sent, rmec_rs485_rx_gaps;
 extern volatile rmec_status_t rmec_rs485_start_status, rmec_rs485_echo_tx_status;
 
-static bool tx_enabled, gap;
+extern volatile rmec_status_t rmec_rs485_last_rx_error;
+
+static bool tx_enabled, gap, stopped;
 static const uint8_t *input;
 static size_t remaining;
 static uint8_t reply[4];
@@ -23,6 +25,7 @@ static rmec_status_t start(bool tx)
 
 static rmec_status_t receive(uint8_t *byte)
 {
+    if (stopped) { return RMEC_ERROR_NOT_INITIALIZED; }
     if (gap) {
         gap = false;
         return RMEC_ERROR_HARDWARE;
@@ -75,5 +78,20 @@ int main(void)
     poll(bytes, sizeof bytes);
     CHECK(rmec_rs485_start_status == RMEC_ERROR_NOT_INITIALIZED &&
           rmec_rs485_echo_tx_status == RMEC_ERROR_TIMEOUT && rmec_rs485_echo_sent == 1);
+    dmmc02_rs485_observe_start();
+    send_status = RMEC_ERROR_HARDWARE;
+    poll(bytes, sizeof bytes);
+    CHECK(rmec_rs485_start_status == RMEC_ERROR_NOT_INITIALIZED &&
+          rmec_rs485_echo_tx_status == RMEC_ERROR_HARDWARE && rmec_rs485_echo_sent == 1);
+    dmmc02_rs485_observe_start();
+    gap = true;
+    poll(NULL, 0);
+    stopped = true;
+    poll(NULL, 0);
+    CHECK(rmec_rs485_start_status == RMEC_ERROR_NOT_INITIALIZED &&
+          rmec_rs485_last_rx_error == RMEC_ERROR_HARDWARE);
+    const uint32_t gaps = rmec_rs485_rx_gaps;
+    poll(NULL, 0);
+    CHECK(rmec_rs485_rx_gaps == gaps);
     return 0;
 }

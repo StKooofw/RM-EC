@@ -65,7 +65,11 @@ void dmmc02_rs485_observe_poll(void)
     if (rmec_rs485_start_status == RMEC_OK) {
         const rmec_status_t status = rmec_rs485_rx_poll(&dmmc02_rs485, &sink, 32);
         if (status != RMEC_OK) {
-            rmec_rs485_last_rx_error = status;
+            if (status == RMEC_ERROR_NOT_INITIALIZED) {
+                rmec_rs485_start_status = status;
+            } else {
+                rmec_rs485_last_rx_error = status;
+            }
         }
 #ifdef RMEC_RS485_ECHO_BENCH
         if (reply_pending) {
@@ -74,7 +78,8 @@ void dmmc02_rs485_observe_poll(void)
             rmec_rs485_echo_tx_status = dmmc02_rs485.send(reply, sizeof reply);
             if (rmec_rs485_echo_tx_status == RMEC_OK) {
                 ++rmec_rs485_echo_sent;
-            } else if (rmec_rs485_echo_tx_status == RMEC_ERROR_TIMEOUT) {
+            } else if (rmec_rs485_echo_tx_status == RMEC_ERROR_TIMEOUT ||
+                       rmec_rs485_echo_tx_status == RMEC_ERROR_HARDWARE) {
                 rmec_rs485_start_status = RMEC_ERROR_NOT_INITIALIZED;
             }
         }
