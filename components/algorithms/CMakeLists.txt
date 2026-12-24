@@ -1,2 +1,5 @@
 add_library(rmec_algorithms INTERFACE)
 target_include_directories(rmec_algorithms INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
+if(NOT MSVC)
+    target_link_libraries(rmec_algorithms INTERFACE m)
+endif()

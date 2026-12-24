@@ -1,12 +1,14 @@
 #ifndef RMEC_INERTIAL_TILT_H
 #define RMEC_INERTIAL_TILT_H
 #include <stdbool.h>
+#include <float.h>
 #include <math.h>
 
 typedef struct {
     float up[3];
     float uncorrected_s;
     bool valid;
+    float elapsed_error_s;
 } rmec_tilt_t;
 
 static inline bool rmec_tilt_normalize(float vector[3])
@@ -39,8 +41,18 @@ static inline bool rmec_tilt_step(rmec_tilt_t *tilt, const float accel[3],
     const bool use_accel = magnitude_squared >= 0.85f * 0.85f * g * g &&
                            magnitude_squared <= 1.15f * 1.15f * g * g;
     if (!tilt->valid && !use_accel) { return false; }
-    tilt->uncorrected_s = use_accel ? 0.0f : tilt->uncorrected_s + dt;
-    if (tilt->uncorrected_s >= 0.5f) {
+    if (use_accel) {
+        tilt->uncorrected_s = 0.0f;
+        tilt->elapsed_error_s = 0.0f;
+    } else {
+        /* Compensate rounding so mixed sample periods expire at 500 ms. */
+        const float increment = dt - tilt->elapsed_error_s;
+        const float elapsed = tilt->uncorrected_s + increment;
+        tilt->elapsed_error_s = (elapsed - tilt->uncorrected_s) - increment;
+        tilt->uncorrected_s = elapsed;
+    }
+    /* Allow one relative epsilon for rounding of the input intervals. */
+    if (tilt->uncorrected_s >= 0.5f * (1.0f - FLT_EPSILON)) {
         tilt->valid = false;
         return false;
     }
