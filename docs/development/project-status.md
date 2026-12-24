@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-24 L6 模拟换手
+
+独立环境搭建，主控完成双板板载安全闭环实测。真人操作回执和通信对端独立待验。[实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-双板外置应用-20-ms)
+
 ## 2026-12-24 MC02 SPI2 DMA
 
 #228 的不停机快照已集成。`a55bc1a` 开启缓存后两配置均获得有效样本，Debug 等时判据 14/16。原 Robot 已恢复。[原始结果与限制](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-dma-开启缓存)

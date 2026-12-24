@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-24 外置应用换手演练
+
+源码包 `0423315`，外置源 `8c22db25`，双板四配置实测。[实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-双板外置应用-20-ms)
+
 ## 2026-12-24 MC02 缓存开启实测
 
 #228 合入 `0a69c51`。独立台架 `a55bc1a` 完成两次 S0 写入及恢复。普通 H723 BMI088 Debug HEX 保持不变。[原始结果与限制](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-dma-开启缓存)
