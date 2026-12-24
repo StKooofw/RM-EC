@@ -1,5 +1,36 @@
 # 集中硬件验收
 
+## 2026-12-24 PID 降额与组合应用
+
+候选 `6fc0eb206678e9a3a8d5245e9009bac11bef62c2`。两板现场确认稳定供电、无外接设备、执行器断开。使用 Horco 2.1.0、xPack OpenOCD 0.12.0-7、HID 250 kHz，MC02 单包且禁用工作区。下表均按对应 ELF 核对地址。非停机读取，每组检查未解锁、CAN 静默、失能、四轮目标为零、向量表及核心故障状态。
+
+### #232 标准 Robot 与外置 PI
+
+`74a11f92cdd43de486c66470b686cd90c87d238e` 的[四套标准 Robot 实测及完整摘要](https://github.com/StKooofw/RM-EC/pull/232)与候选重建 HEX 逐字节相同，沿用各 5/5 组安全启动，不能证明带载控制。轮式应用未开启积分。
+
+两板另实测外置 Release，`input.c` SHA-256 `035d53bf4e4fa5c4f70b09b2edeb6a61254f5607912d0d1539572aa643bed439`，组合 dbus、referee 和 algorithms。Board C HEX `393cca42c05f91ddb804d15aadbaf0654ce5ceccbe843b5366102e24b3df64b5`，MC02 HEX `e2ef0c6a71ec945760bf19088a52c1442cd3c43851faaf37dbeb26bfe3628427`。两板各 5/5 组读到 200、20、20、−20、−15。固定输入帧，每轮重建 PI，步长为合成值。仅验证公共组件组合及降额、反向分支。未验 UART 线侧、连续调节或真实电机。原始清单见 out/pi-input-74a11f9/field-sha256.txt，SHA-256 `91b4bc9d5aea015e83bf4cf2fc188e703ac1afb74b788f1f94993a501dd46af7`。
+
+### Robot + BMI088
+
+| 板卡 | 配置 | HEX SHA-256 | Robot 计数 | 有效双读 / 12 | 其中时间与序号均匹配 |
+| --- | --- | --- | --- | --- | --- |
+| Board C | Debug | a79b83745b9d9a5f1564776341005b4b233c79eef5c2a30deb1fc0e1271a576d | 421→1085 | 8 | 6 |
+| Board C | Release | 690e7b90b4ec77ba229a948fd2cf521cb65d4b525a7b2043f78190aa41f34631 | 414→1074 | 7 | 4 |
+| MC02 | Debug | 32d2a4930b088b739acc660b8d0ff38abfb30ca77effd32d0f22f700b043cd08 | 447→1230 | 7 | 4 |
+| MC02 | Release | 110105ef8d49f642731255ff8ad1e8eb201491165122174754d7177768af6305 | 1011→2449 | 4 | 0 |
+
+每套 12 组均通过安全检查。倾角双读一致、有效且随后 BMI 有效才计入有效双读，至少两组且首尾序号、任务计数和时钟均推进。各字段异步读取，最后一列仅统计观察到的相同时间戳与序号，不能推定原子快照或动态姿态精度。MC02 Release 未取得匹配组。
+
+每次写前正反序双读，候选 Verify 和完整读回后复位运行，回退前再次整读。Board C 两套 S0–S2 和 MC02 Debug S0 均完成原镜像回退、整读与运行检查。MC02 Release 回退在 0x08006D40 发生 CMSIS-DAP 错帧，期望 0x05 收到 0xFF。完整 S0 显示此前与原镜像一致、之后全 FF。分段复核前 48 KiB 后仅补写 0x08006D40–0x0800A9FF，未再次擦除。控制器 CR 读回 1，前 36 KiB 一致，随后读回错帧、CMD_INFO 失败。
+
+重连后独立复核通过。四次会话均为停核、CR/SR 为 1/0x10000。32 个 4 KiB 分片拼成完整 S0，与写前双备份逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。尾段补写后未再次执行 verify_image。复位后 16/16 组静默失能、核心无故障，Robot 205→899，RTOS 633→2733。错帧物理来源仍未知。
+
+### 独立 CAN 静默台架
+
+Board C Debug HEX `239f945fafcc972ba8e56510fae18a5462568e42abbea538c4144e7a9f6f50d7`，S0–S1 双读、Verify、整读、回退及恢复运行通过。8/8 组 BTR 为 0x80290002，目标、接收、发送入队及错误计数均为零，RTOS 1218→2279。MC02 独立台架已构建，因本轮回退中断保留已恢复的原镜像，未烧录。两板均未验证真实收发、ACK 或总线故障恢复。
+
+外置证据 `out/rc-6fc0eb2/field-sha256.txt` 共 461 项，SHA-256 `989d6c1c0a88fc483f228a26e1a4b0823b11e09648449e30fca99a5ba3770c15`。保留中断、低速复核失败和重连日志。
+
 ## 2026-12-24 MC02 UART5 与 P4 接收共存
 
 框架 `ecae2a2458b623489f67244dd2f126898c652717`，外置 `coexist.c` SHA-256 `0b0e2d0f695389eeefab1dc365dd7ecae6aa5429de3c0a9ff613da1323919267`。选择 `uart_async;rs485`，`dmmc02-rtos-release` HEX SHA-256 `e40bcf7c74d6d31a90484a82858977b127865574ba8b3d9d6ebcc3984e64fe40`。Horco 2.1.0、xPack OpenOCD 0.12.0-7、HID 单包、250 kHz、无工作区。现场确认供电稳定、执行器隔离，无外接设备。
