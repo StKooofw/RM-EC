@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+阶段 5 [CAN1 内部环回与发送确认](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can1-内部环回与发送确认)补齐控制器内部试次。真实对端、总线故障恢复与负载行为仍按 #15 分别验收。
+
 2026-12-25，阶段 5 [Topic 到期失能](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-topic-到期失能)补齐无新数据唤醒场景。独立队员仍需从包含修复的源码创建应用并实测。
 
 2026-12-24，阶段 5 [P4 失效实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-p4-接收器丢失与双板-uart-故障注入)推动 L3 接收状态与公共异步接口修复。#16 仍需真实对端和方向波形。
