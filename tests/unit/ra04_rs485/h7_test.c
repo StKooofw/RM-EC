@@ -175,6 +175,26 @@ static void v1_binding(void)
     dmmc02_rs485.stop();
     dmmc02_rs485.stop();
 
+    CHECK(dmmc02_rs485.start(false) == RMEC_OK);
+    usart2.CR1 &= ~USART_CR1_RE;
+    usart2.ISR = (usart2.ISR & ~USART_ISR_REACK) | USART_ISR_RXNE_RXFNE;
+    usart2.RDR = 0x41U;
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_HARDWARE && byte == 0x93U);
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    usart2.CR1 &= ~USART_CR1_RE;
+    usart2.ISR &= ~USART_ISR_REACK;
+    CHECK(dmmc02_rs485.send(data, sizeof data) == RMEC_ERROR_HARDWARE && loaded == 0U);
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    RCC->APB1LENR &= ~RCC_APB1LENR_USART2EN;
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_HARDWARE);
+    CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT);
+    uart5_unchanged(OTHER_MUX);
+
+    block_teack = true;
+    CHECK(dmmc02_rs485.start(true) == RMEC_ERROR_HARDWARE);
+    CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
+    block_teack = false;
     for (unsigned int scenario = 0; scenario < 3U; ++scenario) {
         CHECK(dmmc02_rs485.start(true) == RMEC_OK);
         CHECK(mode(4U) == GPIO_MODE_AF_PP && usart2.CR3 == USART_CR3_DEM);

@@ -5,7 +5,7 @@
 稳定供电，执行器隔离，无对端。Horco HID 250 kHz，xPack OpenOCD 0.12.0-7。只装载 SRAM，整段比对后运行，无 Flash 擦写。原始目录 `out/rc-5027052/`，下列每组四次快照记录同一次故障。仅测试驱动状态和隔离，未验证线侧收发或方向波形。
 
 - P4 只接收，外置 p4.c 的 SHA-256 为 `db12a025a39c5a8f5734101dfdb3c87c8fe15711ec124b806e28468908e33438`。在第 1 代 START 后清 USART2 RE，10 ms 后 CR1 5→1，ISR 0x4100c0→0xe0。REACK 消失，RXNE 仍置位。基线 `502705223d19ba8561c8a6be35c522a566e951fe` Release 返回 OK、状态 RUNNING，随后 BUSY，未记录具体字节。
-- `a2a29888a6bf517c4458cf5e4c9ec7bbc83812db` Release 使用同一注入，首次读取返回 HARDWARE，状态 FAULTED，随后收到 GAP_FAULT 0x08。stop 返回 HARDWARE，recover_quiesce 和 deinit 成功，再次启动代次 2、REACK 恢复，最终正常停止释放。采样点 DE 均低。原 Robot 恢复后 16/16，S0 128 KiB 读回与原件一致。在途 TX 仅 Host 覆盖。Debug 首次 SRAM 装载中 Horco 断链，未启动候选。
+- `a2a29888a6bf517c4458cf5e4c9ec7bbc83812db` Release 使用同一注入，首次读取返回 HARDWARE，状态 FAULTED，随后收到 GAP_FAULT 0x08。stop 返回 HARDWARE，recover_quiesce 和 deinit 成功，再次启动代次 2、REACK 恢复，最终正常停止释放。采样点 DE 均低。原 Robot 恢复后 16/16，S0 128 KiB 读回与原件一致。在途 TX 仅 Host 覆盖。MC02 连续试次沿用上一试次结束的完整 S0 作前值。随后 Debug 首次 SRAM 装载中 Horco 断链，未启动候选。最后确认 PC 0x0800060c、停核，复位连接在 CMD_INFO 失败，Release 恢复记录不证明此后状态。失败日志另见 p4-debug-incomplete-sha256.txt。
 - 同一基线在 Board C USART3、MC02 UART5 分别关外设时钟并软件挂起 IRQ。均禁用对应中断并交付一个硬件 GAP，unknown_loss 为真。F407 隔离引脚并复位外设后允许重新认领，H7 在时钟恢复前拒绝释放和重初始化。两板均重新启动到代次 2，最终释放。H7 恢复后有一项未解码事件，不认定为有效输入。Board C 原程序 3 次 SysTick 推进，MC02 原 Robot 16/16。两板完整 S0 对照一致。
 - MC02 CAN Debug 静默台架 8 组 CCCR 0x1060，前九个诊断字均零，RTOS tick 1486→2561，原 Robot 16/16，S0 匹配。无 ACK、总线收发或 bus-off 恢复结论。
 

@@ -19,6 +19,7 @@ void stm32h7_rs485_v1_stop(void);
 rmec_status_t stm32h7_rs485_usart2_claim(void);
 void stm32h7_rs485_usart2_release(void);
 rmec_status_t stm32h7_rs485_usart2_preflight(uint32_t *brr);
+bool stm32h7_rs485_wait_ack(uint32_t expected);
 void stm32h7_rs485_usart2_clock_start(void);
 void stm32h7_rs485_usart2_clock_stop(void);
 
