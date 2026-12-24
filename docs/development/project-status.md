@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+## 2026-12-24 MC02 SPI2 DMA
+
+#228 的不停机快照已集成。`a55bc1a` 开启缓存后两配置均获得有效样本，Debug 等时判据 14/16。原 Robot 已恢复。[原始结果与限制](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-dma-开启缓存)
+
 ## 2026-12-15 MC02 DMA 不停机采样
 
 `6d82e83` 的独立 DMA 示例按请求保存一次发布。Debug 和 Release 各 16/16 组不停机快照一致，均恢复原镜像。普通双板 BMI088 Debug HEX 与 `0423315` 前的 `db0337be` 基线相同。 [现场记录](HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-不停机快照)

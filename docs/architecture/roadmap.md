@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-24，MC02 独立 SPI2 DMA 已覆盖开启 D-Cache 的 Flash Debug/Release。Debug 分段采集，等时判据 PARTIAL。保留实物故障恢复和线侧验证。[原始结果与限制](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-dma-开启缓存)
+
 2026-12-15，MC02 DMA 独立示例 `6d82e83` 已完成板载传感器不停机快照与回退，物理故障和开启 D-Cache 的 Flash 试次另验。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-不停机快照)
 
 2026-12-15，阶段 4 外置应用 `249b29f` 已验证两板首样本前请求清除。独立换手和真实负载保留现场验收。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-首个-adc-样本与提前使能)
