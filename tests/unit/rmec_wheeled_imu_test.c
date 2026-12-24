@@ -50,6 +50,9 @@ static void check_tilt(void)
     for (unsigned int i = 0; i < 4U; ++i) { CHECK(rmec_tilt_step(&tilt, high_g, turn, 0.1f)); }
     CHECK(!rmec_tilt_step(&tilt, high_g, turn, 0.1f));
     CHECK(rmec_tilt_step(&tilt, still, no_gyro, 0.0f));
+    for (unsigned int i = 0; i < 55U; ++i) { CHECK(rmec_tilt_step(&tilt, high_g, turn, 0.009f)); }
+    CHECK(!rmec_tilt_step(&tilt, high_g, turn, 0.005f));
+    CHECK(rmec_tilt_step(&tilt, still, no_gyro, 0.0f));
 }
 
 int main(void)
@@ -113,5 +116,24 @@ int main(void)
     publish(&sample, RMEC_ERROR_HARDWARE, NULL, NULL);
     rmec_wheeled_imu_observe(&clock_source);
     CHECK(!rmec_wheeled_tilt.valid && !locked && writes == 11U);
+
+    /* Four 20 ms intervals followed by twenty 21 ms intervals total 500 ms. */
+    const float high_g[3] = {40, 0, 0};
+    for (unsigned int window = 499U; window <= 500U; ++window) {
+        ticks += 20U;
+        publish(&sample, RMEC_OK, up_z, still);
+        rmec_wheeled_imu_observe(&clock_source);
+        CHECK(rmec_wheeled_tilt.valid);
+        for (unsigned int i = 0; i < 24U; ++i) {
+            ticks += i < 4U ? 20U : (i == 23U ? window - 479U : 21U);
+            publish(&sample, RMEC_OK, high_g, still);
+            rmec_wheeled_imu_observe(&clock_source);
+            CHECK(rmec_wheeled_tilt.valid == (i < 23U || window < 500U));
+        }
+    }
+    ticks += 20U;
+    publish(&sample, RMEC_OK, up_x, still);
+    rmec_wheeled_imu_observe(&clock_source);
+    CHECK(rmec_wheeled_tilt.valid && rmec_wheeled_tilt.up[0] > 0.999f);
     return 0;
 }
