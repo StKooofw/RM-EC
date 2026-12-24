@@ -1,5 +1,15 @@
 # RM-EC 项目台账
 
+## 2026-12-24 发布候选 5027052
+
+`release/rmec-rc-5027052` 固定 `502705223d19ba8561c8a6be35c522a566e951fe`。#234 独立复核通过。[主线 CI](https://github.com/StKooofw/RM-EC/actions/runs/51580203957) 首次下载 HAL 失败，原提交补跑后共 41/41。源码包 Host 195/195、ARM 16/16，另核两板 PI 与倾角外置应用 Release。相对 6fc0eb2 仅六个组合构建的 HEX 改变，均与分支对应载荷一致。使用 rmec_tilt_t 必须重新编译。
+
+交接目录 `out/rc-5027052/`。源码、L6 独立换手及通信现场包如下。通信包按 TRIALS.csv 使用，11 项已逐字节比对 HEX 并核对扇区。Board C UART 诊断镜像涉及 S0、S1，禁止换用标准 Robot。#14–#16、外部负载、仪器波形、真人换手未完成，不发布。
+
+- `RM-EC-develop-5027052.zip` SHA-256 `ab64fbd027380b4f335e22f641b07efc07840890ae082693adabbcb2831c8a3e`
+- `RM-EC-L6-5027052.zip` SHA-256 `03e1f39fa551ca3666f91417305e77f1b94ae3998509584b78da8fdbf641a29a`
+- `RM-EC-wire-5027052.zip` SHA-256 `8c465b7bede4fb05d0048c768db0c81eee2b4e16b1abb3a22deb2bb0ff33336e`
+
 ## 2026-12-24 发布候选 6fc0eb2
 
 `release/rmec-rc-6fc0eb2` 固定 `6fc0eb206678e9a3a8d5245e9009bac11bef62c2`，含 #232 PID 降额修复。[develop 41/41](https://github.com/StKooofw/RM-EC/actions/runs/51534188291)。源码 ZIP SHA-256 `1858416e9af65b360ad1cdd2bfff13bd25f9392642b12046d7bae7bfa8e6408a`，干净目录 Host 195/195、ARM 16/16。相对 dc38525，四套标准 Robot、两套 CAN 台架和六套 Robot + BMI088 构建的 HEX 改变，带符号 Release 与对应普通版相同。
