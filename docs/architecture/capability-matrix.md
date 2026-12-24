@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+5027052 的 L4 BMI088 → Topic → L5 倾角 → L6 Robot 已验证 Board C Flash 和 MC02 SRAM Debug/Release。MC02 新版 Flash 与真实动态精度待测。[实测范围](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-双板倾角失效修复实测)
+
 [6fc0eb2 实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-pid-降额与组合应用)覆盖 L4 BMI088、L5 姿态与 L6 Robot 的双板静默运行及外置 PI 固定输入。MC02 Release 严格同时间戳、同序号 0/12，未证实同代快照。仅 Board C 完成本候选独立 CAN 台架静默检查。
 
 MC02 UART5 与 P4 USART2 双接收口同时启用，P4 释放再启动期间 UART5 代次不变。未接入真实数据源。[共存实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-uart5-与-p4-接收共存)

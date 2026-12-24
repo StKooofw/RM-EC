@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-24 #234 双板组合应用
+
+Board C 两套停核窗口各通过 7 项，独立算法应用验证 499/500 ms 边界。MC02 两套通过 AXI SRAM 运行及原镜像恢复，三次 S0 全区匹配。[实测范围](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-双板倾角失效修复实测)
+
 ## 2026-12-24 双板组合应用
 
 #232 集成后从 6fc0eb2 源码包复建。双板 Robot + BMI088 Debug/Release 各观察 12 组。MC02 Release 回退中断后补写缺失尾段，完整读回再复位，16/16 组恢复运行。[范围与异常记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-pid-降额与组合应用)
