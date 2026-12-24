@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-25，[CAN1 内部环回与发送确认](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can1-内部环回与发送确认)后核查 L6，发现收割迟到结果会掩盖每组 20 ms 超时。96f9b36 在刷新前核对确认时限，安全帧分组重新确认。Host 定向 32/32、双板 Robot Debug/Release 4/4。
+
 2026-12-25，9a0ca19 修复 [Topic 到期失能](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-topic-到期失能)。Host 复现第 99 tick 空通知重新等待 100 tick，修复后仅等 1 tick，已超期直接检查。双板外置 Debug/Release 构建通过。
 
 2026-12-24，[P4 失效实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-p4-接收器丢失与双板-uart-故障注入)发现 REACK 消失后仍交付数据。a2a2988 在消费 RX 及装载 TX 前隔离故障，保留票据和最后可信发送前缀，Release SRAM 复测通过。

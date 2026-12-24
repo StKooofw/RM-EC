@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+[CAN1 内部环回与发送确认](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can1-内部环回与发送确认)覆盖双板 FIFO 溢出恢复、过滤和撤销竞态。参考应用迟到确认失能已由 Host 验证，线侧仍待验。
+
 [Topic 到期失能](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-topic-到期失能)通过双板 Release SRAM 通知注入，覆盖 L6 示例与 Topic、Daemon、安全运行时联动。
 
 [P4 失效实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-p4-接收器丢失与双板-uart-故障注入)覆盖 MC02 异步 RS485 接收失效、隔离及重启，双板 UART 失钟后恢复，MC02 CAN 静默启动。#14–#16 对端未测。
