@@ -11,6 +11,15 @@
 
 未写 Flash。复位回原程序，Board C SysTick 推进，MC02 16/16 静默失能。两板 S0 均与实测前逐字节一致。归档 `out/rc-f0e458f/` 下的 `inject.c`（SHA-256 `6d75e3a0573c416d3ec39972be1520cd96e9f4aad74cb387fd51c548aeb959d4`）、`ram-inject-{f407,dmmc02}/observe.log`、`original.log` 及前后读回。仅验证软件许可，未测外部负载或任意抢占下的最坏时延。
 
+### 20 ms ADC 与 PWM
+
+追加修复 `bdfec9877ada603e43bf08ed6a5c3320b595a2f0`。Host 在样本年龄 120 ms 时复现等待 25 ms，修复后只等 5 ms。外置 sensor_guard.c 周期改为 20 ms，双板 Debug/Release 通过。实板沿用上述条件，Release 增加失能前后年龄记录，`measure.c` SHA-256 为 `32b04d2e8cc3b8780aa1acf002c9e769031dc817a9e076a5094e32681f4f6a03`。
+
+两板分别在 READY 和 RUNNING 暂停 ADC 发布，均于年龄 125 tick 判定过期并完成失能。暂停期间的请求被丢弃，恢复到 READY 后保持关闭，显式使能后定时器及通道开启，再次超时后 TIM5 CH1 / TIM12 CH2 关闭，PH10 / PB15 输入读回低。原程序均已恢复，S0 逐字节一致。未采示波器波形。记录位于同目录 `ram-measure-{f407,dmmc02}/`。
+
+- Board C SRAM BIN `ab090a12bad0eac2bef1e8681b0ebe7f3bae11b1cc1d398c7bde9a66995dc018`
+- MC02 SRAM BIN `a1bfddbfbd04a0752a1d799c622b259fd62ff17ec540c043b946887f4057e9e8`
+
 ## 2026-12-25 P4 接收失效复测
 
 `1c0dced661c7c0d72f4a4e20b5e2cbf4634f198d` 合并了 V1 与异步启动的应答等待逻辑。沿用下文的 MC02、Horco、无外设条件及同一只接收 p4.c，Debug 和 Release 各注入一次。两个 SRAM 载荷均整段读回匹配，每次四个快照确认 REACK 消失且 RXNE 置位时拒收，进入 FAULTED，交付 GAP_FAULT。确认隔离后启动到代次 2，最终停止及释放成功。每次复位后原 Robot 静默失能 16/16，独立分段读回完整 S0 均为 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。未擦写 Flash。证据见 `out/rc-5027052/p4-final-sha256.txt`。
