@@ -1,5 +1,24 @@
 # 集中硬件验收
 
+## 2026-12-24 双板外置应用 20 ms
+
+独立 Codex 执行环境从 `04233154b31c2dc22694bb14eee3b204b3dc9f27` 的源码包开始，内包 SHA-256 `2a75f12d068eb7df75b913e1a585df87c9df033597ebb652b719f9ace029c228`。复制 `robots/starter/sensor_guard.c` 至仓库外，仅将周期 25 ms 改为 20 ms，保留 125 ms 时效，应用 SHA-256 `8c22db251e53461b5111198e3976b0c7d41482bc3222894c7072f2daf1c33764`。选 `adc;pwm`，使用 xPack GCC 13.3.1，首套构建 130.45 秒，四套共 162 秒，均通过链接前后门禁。真人队员换手仍 NOT TESTED。
+
+主控用 Horco 2.1.0、HID、SWD 250 kHz、xPack OpenOCD 0.12.0-7 串行执行。两板现场确认供电稳定、执行器及外接负载断开，仅使用板载 ADC、蓝灯或蜂鸣器。每套用自身 ELF 定位观察量及两个 RAM 控制字。写前双读对账，写入后 Verify、独立读回、复位运行。
+
+| 板卡 | 配置 | HEX SHA-256 | 涉及扇区 | 观察窗口 tick / 新增样本 |
+| --- | --- | --- | --- | --- |
+| Board C | Debug | `9ce4262657ed0a9bf6eda65932b679e9c12447af6e1129c1f5cc3b03a84953f5` | S0、S1 | 1040 / 52 |
+| Board C | Release | `e81812e8d04b59d07b190ad9fa8aeb8f963535a3c4dcdd260d8df46027d52e15` | S0 | 1038 / 52 |
+| MC02 | Debug | `a50356d65ae1b1a034852c0c3b5f2b0d58b764191212b55e2935a54a57c7ad84` | S0 | 1057 / 53 |
+| MC02 | Release | `2a734d7ec70cd38200a86af192be54a3621eeee9fd76646c2268067395b80f0c` | S0 | 1049 / 52 |
+
+四套各 7/7。确认 READY、正常采样、暂停后 SAFE_STOP、过期请求被清除、恢复到 READY 保持失能、新请求后 RUNNING、再次暂停后 SAFE_STOP。输出许可与定时器通道使能一致，失能时 GPIO 输入读低，核心故障寄存器为零。只证明板载路径与窗口平均周期。逐周期抖动、精确失能延时、PWM 波形、外部负载和通信对端待验。
+
+每次恢复前重新核对候选，恢复后 Verify 和完整涉写扇区读回与各自写前备份逐字节一致。Board C 两次均确认 3 次 SysTick 变化，MC02 两次各 16/16 组 Robot 计数推进、CAN 静默、输出失能。原 Board C S0、S1 SHA-256 分别为 `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239`、`e982c7a52921af9e87bc7676e43b4c6cc9869ffe787fa35c8c325390ec2aa4fb`。MC02 S0 为 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。
+
+构建回执和摘要见外置 `out/h24/receipt.md`、`sha.csv`。Release 的 `out/l6-20ms-20261224/field-sha256.txt` 摘要为 `d84dd8b8e31e081a2b57b3d1511c2790af471162f98eb14654342f17c9990e9b`，Debug 的 `out/l6-20ms-debug-20261224/field-sha256.txt` 摘要为 `e1d254b3db926b744c705d0aafcb453df85c1bc6bf28e7a04a7634ed823f18db`。
+
 ## 2026-12-24 MC02 DMA 开启缓存
 
 源码 `a55bc1a86aeba4545309f4b0773c2a532c274130`。STM32H723 独立 BMI088 SPI2 DMA 台架，现场确认供电稳定、执行器断开、无外设，沿用上次 3.29 V 记录，未重新测量。Horco 2.1.0、xPack OpenOCD 0.12.0-7、HID 单包、250 kHz、无工作区。两个配置分别完成 S0 写前正反双读、写入、HEX Verify、完整独立读回和复位。每次只涉及 S0。
