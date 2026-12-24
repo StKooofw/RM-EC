@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-24 双板组合应用
+
+#232 集成后从 6fc0eb2 源码包复建。双板 Robot + BMI088 Debug/Release 各观察 12 组。MC02 Release 回退中断后补写缺失尾段，完整读回再复位，16/16 组恢复运行。[范围与异常记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-pid-降额与组合应用)
+
 ## 2026-12-24 MC02 双接收口
 
 外置应用 `0b0e2d0f` 完成 6 个观察点及原镜像回退。候选 `dc38525` 干净复建相同 HEX。[共存实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-uart5-与-p4-接收共存)

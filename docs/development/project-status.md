@@ -1,5 +1,11 @@
 # RM-EC 项目台账
 
+## 2026-12-24 发布候选 6fc0eb2
+
+`release/rmec-rc-6fc0eb2` 固定 `6fc0eb206678e9a3a8d5245e9009bac11bef62c2`，含 #232 PID 降额修复。[develop 41/41](https://github.com/StKooofw/RM-EC/actions/runs/51534188291)。源码 ZIP SHA-256 `1858416e9af65b360ad1cdd2bfff13bd25f9392642b12046d7bae7bfa8e6408a`，干净目录 Host 195/195、ARM 16/16。相对 dc38525，四套标准 Robot、两套 CAN 台架和六套 Robot + BMI088 构建的 HEX 改变，带符号 Release 与对应普通版相同。
+
+四套标准 Robot、两套外置 PI 及四套 20 ms 应用逐字节匹配此前实测镜像。组合应用四套及 Board C 静默台架[本轮实测](HARDWARE_ACCEPTANCE.md#2026-12-24-pid-降额与组合应用)并恢复。交接包 `out/rc-6fc0eb2/RM-EC-L6-6fc0eb2.zip` SHA-256 `0eaf142340d0927f25d0a1fbb6d24427caaa04fe98c3e15a36ee3878c897cdbd`。真人换手、#14–#16 对端、外部负载及波形待验，未发布。
+
 ## 2026-12-24 发布候选 dc38525
 
 `release/rmec-rc-dc38525` 固定 `dc38525b911a81cafbfd8ffadeef2487c257d947`，包含 #224、#226–#230。[develop 构建 41/41](https://github.com/StKooofw/RM-EC/actions/runs/51530128823)。`main` 保持 `93ec76f6d7b449d34475d98623d6636725d0ed80`。没有正式 Tag 或 Release。
