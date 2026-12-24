@@ -1,11 +1,22 @@
 # 集中硬件验收
 
+## 2026-12-25 P4 接收失效复测
+
+`1c0dced661c7c0d72f4a4e20b5e2cbf4634f198d` 合并了 V1 与异步启动的应答等待逻辑。沿用下文的 MC02、Horco、无外设条件及同一只接收 p4.c，Debug 和 Release 各注入一次。两个 SRAM 载荷均整段读回匹配，每次四个快照确认 REACK 消失且 RXNE 置位时拒收，进入 FAULTED，交付 GAP_FAULT。确认隔离后启动到代次 2，最终停止及释放成功。每次复位后原 Robot 静默失能 16/16，独立分段读回完整 S0 均为 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。未擦写 Flash。证据见 `out/rc-5027052/p4-final-sha256.txt`。
+
+| 配置 | SRAM BIN SHA-256 | 目录 |
+| --- | --- | --- |
+| Debug | `7e5f13351fadb4101606a7784f92f214657d73b485ba43424c654e898a411a16` | ram-trial-debug |
+| Release | `d8c825e7a56c39b6d01d28d850d666df6f3e7bc18c52389eed53ca669233ade9` | ram-trial-release |
+
+V1 接收、发送及在途异步发送失效仅 Host 覆盖。四套异步现场台架和两套 V1 回显均已构建，未作线侧验收。通信包 `RM-EC-wire-p4-1c0dced.zip` SHA-256 `360e19b063293bf84fe7a4be79832e9ebaf1e23e96006d96c6e11701e00ccf81`。只按 TRIALS.csv 选择 P4-1c0dced.zip 中的 P4 固件。旧 P4 镜像停用。
+
 ## 2026-12-24 P4 接收器丢失与双板 UART 故障注入
 
 稳定供电，执行器隔离，无对端。Horco HID 250 kHz，xPack OpenOCD 0.12.0-7。只装载 SRAM，整段比对后运行，无 Flash 擦写。原始目录 `out/rc-5027052/`，下列每组四次快照记录同一次故障。仅测试驱动状态和隔离，未验证线侧收发或方向波形。
 
 - P4 只接收，外置 p4.c 的 SHA-256 为 `db12a025a39c5a8f5734101dfdb3c87c8fe15711ec124b806e28468908e33438`。在第 1 代 START 后清 USART2 RE，10 ms 后 CR1 5→1，ISR 0x4100c0→0xe0。REACK 消失，RXNE 仍置位。基线 `502705223d19ba8561c8a6be35c522a566e951fe` Release 返回 OK、状态 RUNNING，随后 BUSY，未记录具体字节。
-- `a2a29888a6bf517c4458cf5e4c9ec7bbc83812db` Release 使用同一注入，首次读取返回 HARDWARE，状态 FAULTED，随后收到 GAP_FAULT 0x08。stop 返回 HARDWARE，recover_quiesce 和 deinit 成功，再次启动代次 2、REACK 恢复，最终正常停止释放。采样点 DE 均低。原 Robot 恢复后 16/16，S0 128 KiB 读回与原件一致。在途 TX 仅 Host 覆盖。MC02 连续试次沿用上一试次结束的完整 S0 作前值。随后 Debug 首次 SRAM 装载中 Horco 断链，未启动候选。最后确认 PC 0x0800060c、停核，复位连接在 CMD_INFO 失败，Release 恢复记录不证明此后状态。失败日志另见 p4-debug-incomplete-sha256.txt。
+- `a2a29888a6bf517c4458cf5e4c9ec7bbc83812db` Release 使用同一注入，首次读取返回 HARDWARE，状态 FAULTED，随后收到 GAP_FAULT 0x08。stop 返回 HARDWARE，recover_quiesce 和 deinit 成功，再次启动代次 2、REACK 恢复，最终正常停止释放。采样点 DE 均低。原 Robot 恢复后 16/16，S0 128 KiB 读回与原件一致。在途 TX 仅 Host 覆盖。MC02 连续试次沿用上一试次结束的完整 S0 作前值。随后 Debug 首次 SRAM 装载中 Horco 断链，未启动候选。最后确认 PC 0x0800060c、停核，复位连接在 CMD_INFO 失败，Release 恢复记录不证明此后状态。失败日志另见 p4-debug-incomplete-sha256.txt。12 月 25 日 Horco 重新枚举，身份核对后读到 DHCSR 0x00030003、VTOR 0x08000000。复位回原 Robot，16/16 组静默失能，周期 207→898，完整 S0 一致，见 p4-debug-recovery-sha256.txt。
 - 同一基线在 Board C USART3、MC02 UART5 分别关外设时钟并软件挂起 IRQ。均禁用对应中断并交付一个硬件 GAP，unknown_loss 为真。F407 隔离引脚并复位外设后允许重新认领，H7 在时钟恢复前拒绝释放和重初始化。两板均重新启动到代次 2，最终释放。H7 恢复后有一项未解码事件，不认定为有效输入。Board C 原程序 3 次 SysTick 推进，MC02 原 Robot 16/16。两板完整 S0 对照一致。
 - MC02 CAN Debug 静默台架 8 组 CCCR 0x1060，前九个诊断字均零，RTOS tick 1486→2561，原 Robot 16/16，S0 匹配。无 ACK、总线收发或 bus-off 恢复结论。
 
