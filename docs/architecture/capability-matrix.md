@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+MC02 UART5 与 P4 USART2 双接收口同时启用，P4 释放再启动期间 UART5 代次不变。未接入真实数据源。[共存实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-uart5-与-p4-接收共存)
+
 L6 外置应用经 ADC、Topic、应用安全状态和板载 PWM 完成暂停、恢复及显式重新使能，双板 Debug/Release 各 7/7。[实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-双板外置应用-20-ms)
 
 MC02 独立 DMA 台架 `a55bc1a` 开启 D-Cache，双配置各 16/16 组快照一致。Debug 两组发布晚于采样 1 ms。[原始结果与限制](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-dma-开启缓存)

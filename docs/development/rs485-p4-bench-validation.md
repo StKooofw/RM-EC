@@ -13,7 +13,7 @@ Issue #16 由本台架验收承接。PR #11 以 PR #6 的实现 `d9f7efca5ff9bb2
 | 调试通道 | 与 UART 台架错开调试会话。按双板验收流程核验 Horco、目标身份、实际写入范围及恢复镜像。命令与快照通道需验证可在 CPU 运行时访问 RAM，并计入对轮询的扰动。 |
 | 业务设备 | 实际设备型号、固件、协议、拓扑和接收窗口为 **UNKNOWN**。工装只使用下表固定字节。 |
 
-参考快照的 `例程/CtrBoard-H7_RS485/Core/Src/usart.c` 第 87–112、206–239 行给出 USART2 高有效 DE、零插入位时与 AF7。共享 `USART234578SEL` 即 H723 CMSIS 的 `USART28SEL`。现有 P4 后端只读取该字段，诊断记录启动前、命令前后和发送终态的快照。Host 以 UART5 和 PD2 已配置的寄存器模型核对共享 mux、时钟门控、复位及 UART5 控制状态。P4 与真实 UART5 联合运行待装配验收。 [参考索引](../../reference/README.md) · [H7 寄存器测试](../../tests/unit/ra04_rs485/h7_test.c)
+参考快照的 `例程/CtrBoard-H7_RS485/Core/Src/usart.c` 第 87–112、206–239 行给出 USART2 高有效 DE、零插入位时与 AF7。共享 `USART234578SEL` 即 H723 CMSIS 的 `USART28SEL`。现有 P4 后端只读取该字段，诊断记录启动前、命令前后和发送终态的快照。Host 以 UART5 和 PD2 已配置的寄存器模型核对共享 mux、时钟门控、复位及 UART5 控制状态。P4 与 UART5 已通过[板上双接收口共存检查](HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-uart5-与-p4-接收共存)，外部数据流和线侧周转仍待验。 [参考索引](../../reference/README.md) · [H7 寄存器测试](../../tests/unit/ra04_rs485/h7_test.c)
 
 2026-11-30 被动复核了 Windows 在场设备。`COM5` 仍为 Horco CMSIS-DAP 的 `VID_EF1A&PID_74E5` 复合设备 `MI_01` 接口，同时枚举到 `STM32 STLink`（`0483:3748`）。历史接管记录将该 ST-LINK 路径用于 Board C。该历史记录只确认 USB 枚举，当时尚未确认 MC02 实物身份、供电及目标侧线束。筛选未识别独立 RS485 对端、USB 示波器、USBTMC 或逻辑分析仪。独立或网络接入的仪器仍为 **UNKNOWN**。 [Issue #18 关闭记录](https://github.com/StKooofw/RM-EC/issues/18)
 
