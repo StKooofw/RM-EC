@@ -73,8 +73,12 @@ static rmec_status_t start(const void *hardware, bool enable_tx, bool *rolled_ba
 static rmec_rs485_sample_t sample(const void *hardware)
 {
     const stm32h7_rs485_pins_t *pins = hardware;
+    if (!(RCC->APB1LENR & RCC_APB1LENR_USART2EN)) {
+        return (rmec_rs485_sample_t){.hardware_fault = true};
+    }
     const uint32_t isr = USART2->ISR;
     return (rmec_rs485_sample_t){
+        .hardware_fault = !(isr & USART_ISR_REACK),
         .link = {
             .de = pins->sample_de(),
             .usart_rx_enabled = (isr & USART_ISR_REACK) != 0U,
@@ -108,7 +112,9 @@ static uint32_t write_byte(const void *hardware, uint8_t byte, bool flush_rx)
 static rmec_status_t receive(const void *hardware, rmec_rs485_rx_event_t *event)
 {
     (void)hardware;
+    if (!(RCC->APB1LENR & RCC_APB1LENR_USART2EN)) { return RMEC_ERROR_HARDWARE; }
     const uint32_t isr = USART2->ISR;
+    if (!(isr & USART_ISR_REACK)) { return RMEC_ERROR_HARDWARE; }
     if (isr & RX_ERRORS) {
         event->gap = clear_rx_errors(isr);
         return RMEC_OK;

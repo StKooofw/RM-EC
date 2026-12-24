@@ -321,6 +321,43 @@ static void claims_mux_and_rollback(void)
     uart5_unchanged(OTHER_MUX);
 }
 
+static void receiver_loss(void)
+{
+    setup();
+    rmec_rs485_async_t port = {0};
+    rmec_rs485_rx_event_t event = {.byte = 0x55U};
+    for (unsigned i = 0; i < 3U; ++i) {
+        CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+        CHECK(rmec_rs485_async_start(&port, i != 0U) == RMEC_OK);
+        gap(&port, RMEC_RS485_GAP_START);
+        CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_ERROR_BUSY);
+        rmec_rs485_ticket_t ticket = {0};
+        const uint8_t byte = 0x73U;
+        if (i) { CHECK(rmec_rs485_async_submit(&port, &byte, 1U, 0U, 10U, &ticket) == RMEC_OK); }
+        usart2.CR1 &= ~USART_CR1_RE;
+        usart2.ISR = (usart2.ISR & ~USART_ISR_REACK) | USART_ISR_RXNE_RXFNE;
+        if (i == 2U) {
+            RCC->APB1LENR &= ~RCC_APB1LENR_USART2EN;
+            CHECK(rmec_rs485_async_service(&port, 1U) == RMEC_ERROR_HARDWARE);
+        } else {
+            CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_ERROR_HARDWARE);
+            CHECK(event.byte == 0x55U);
+        }
+        CHECK(port.state == RMEC_RS485_FAULTED && loaded == 0U);
+        if (i) {
+            rmec_rs485_tx_result_t result;
+            CHECK(rmec_rs485_async_take_result(&port, &result) == RMEC_OK);
+            CHECK(result.outcome == RMEC_RS485_TX_FAULT && result.loaded == 0U);
+            CHECK(result.ticket.request == ticket.request && result.isolation_confirmed);
+        }
+        gap(&port, RMEC_RS485_GAP_FAULT);
+        CHECK(rmec_rs485_async_deinit(&port) == RMEC_ERROR_HARDWARE);
+        CHECK(rmec_rs485_async_recover_quiesce(&port) == RMEC_OK);
+        CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+        uart5_unchanged(OTHER_MUX);
+    }
+}
+
 static void direction_and_fault(void)
 {
     setup();
@@ -629,6 +666,14 @@ static void bench_validation(void)
     CHECK(!rmec_rs485_bench_observation.tx_armed && !hold_auto_de);
     CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT);
 #endif
+    usart2.CR1 &= ~USART_CR1_RE;
+    usart2.ISR &= ~USART_ISR_REACK;
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_observation.run_status == RMEC_ERROR_HARDWARE);
+    CHECK(!rmec_rs485_bench_observation.tx_armed);
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_observation.gap_flags == RMEC_RS485_GAP_FAULT);
+    bench_command(RMEC_RS485_BENCH_RESTART_RX, RMEC_OK);
     CHECK(!rmec_rs485_bench_observation.rcc_mux_changed && rmec_rs485_bench_observation.rcc_mux_last == 0U);
     uart5_unchanged(OTHER_MUX);
 }
@@ -654,6 +699,7 @@ int main(int argc, char *argv[])
         return EXIT_SUCCESS;
     }
     claims_mux_and_rollback();
+    receiver_loss();
     direction_and_fault();
     return EXIT_SUCCESS;
 }

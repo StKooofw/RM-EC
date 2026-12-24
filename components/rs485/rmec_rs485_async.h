@@ -119,7 +119,9 @@ rmec_status_t rmec_rs485_async_service(rmec_rs485_async_t *port, uint32_t now_ms
 rmec_status_t rmec_rs485_async_cancel(rmec_rs485_async_t *port, rmec_rs485_ticket_t ticket,
                                     uint32_t now_ms);
 rmec_status_t rmec_rs485_async_take_result(rmec_rs485_async_t *port, rmec_rs485_tx_result_t *result);
-/* A latched lifecycle/direction GAP precedes the next delivered byte. */
+/* A latched lifecycle/direction GAP precedes the next delivered byte.
+ * Receiver loss returns HARDWARE without data, faults any pending ticket
+ * and latches GAP_FAULT. Confirm isolation with recover_quiesce before deinit. */
 rmec_status_t rmec_rs485_async_receive(rmec_rs485_async_t *port, rmec_rs485_rx_event_t *event);
 
 #endif

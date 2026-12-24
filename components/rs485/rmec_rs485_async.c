@@ -113,6 +113,20 @@ static void enter_fault(rmec_rs485_async_t *port)
     port->gap |= RMEC_RS485_GAP_FAULT;
 }
 
+static rmec_status_t isolate_fault(rmec_rs485_async_t *port)
+{
+    rmec_rs485_link_t link = {0};
+    const bool isolated = isolate(port, &link) == RMEC_OK;
+    port->quiesced = false; /* Recovery must independently confirm isolation. */
+    enter_fault(port);
+    if (port->pending) {
+        port->result.link = link;
+        port->result.isolation_confirmed = isolated;
+        publish(port, RMEC_RS485_TX_FAULT);
+    }
+    return RMEC_ERROR_HARDWARE;
+}
+
 static rmec_status_t stop_if_drained(rmec_rs485_async_t *port)
 {
     if (port->state != RMEC_RS485_STOPPING) { return RMEC_OK; }
@@ -135,6 +149,7 @@ static rmec_status_t progress(rmec_rs485_async_t *port, uint32_t now_ms,
     const rmec_rs485_binding_t *binding = port->binding;
     rmec_rs485_tx_result_t *tx = &port->result;
     const rmec_rs485_sample_t sample = binding->ops->sample(binding->hardware);
+    if (sample.hardware_fault) { return isolate_fault(port); }
     tx->link = sample.link;
     if (sample.tc && tx->loaded > 0U) { tx->tc_prefix = tx->loaded; }
     const bool rx_ready = sample.link.de == RMEC_RS485_DE_LOW && sample.link.usart_rx_enabled;
@@ -159,11 +174,7 @@ static rmec_status_t progress(rmec_rs485_async_t *port, uint32_t now_ms,
         if (tx->loaded == 0U || tx->rx_turnaround_observed) {
             publish(port, RMEC_RS485_TX_INTERRUPTED);
         } else if (now_ms - port->abort_from_ms >= binding->abort_window_ms) {
-            tx->isolation_confirmed = isolate(port, &tx->link) == RMEC_OK;
-            port->quiesced = false; /* The owner must confirm isolation during recovery. */
-            enter_fault(port);
-            publish(port, RMEC_RS485_TX_FAULT);
-            return RMEC_ERROR_HARDWARE;
+            return isolate_fault(port);
         }
     } else if (tx->loaded < tx->size && sample.tx_ready) {
         const bool first = tx->loaded == 0U;
@@ -263,6 +274,7 @@ rmec_status_t rmec_rs485_async_receive(rmec_rs485_async_t *port, rmec_rs485_rx_e
     rmec_rs485_rx_event_t received = {.generation = port->generation};
     const rmec_rs485_binding_t *binding = port->binding;
     const rmec_status_t read = binding->ops->receive(binding->hardware, &received);
+    if (read == RMEC_ERROR_HARDWARE) { return isolate_fault(port); }
     if (read == RMEC_OK) { *event = received; }
     return read;
 }
