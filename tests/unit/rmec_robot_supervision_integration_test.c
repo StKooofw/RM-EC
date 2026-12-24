@@ -39,7 +39,7 @@ static bool observation_only;
 static bool fail_task_create;
 static unsigned int task_create_calls;
 static bool recover_can_start, recover_can_runtime, fault_during_tx;
-static bool unconfirmed_zero, restart_timeout;
+static bool unconfirmed_zero, restart_timeout, late_ack;
 static bool inject_cancel_overrun, inject_service_overrun, cancel_overrun_seen;
 static enum { NO_INPUT_TIMEOUT, REMOTE_TIMEOUT, REFEREE_STATE_TIMEOUT, REFEREE_POWER_TIMEOUT } late_input;
 static unsigned int isolation_calls;
@@ -278,6 +278,10 @@ static uint32_t now(void) {
   }
   ++clock_reads;
   uint32_t stamp = offset + (recover_can_runtime ? runtime_ms[cycle] : cycle_ms[cycle]);
+  if (late_ack && cycle >= 4U) {
+    /* Last group confirmation was at 105. RX processing crosses the deadline. */
+    return offset + (cycle == 4U ? (clock_reads == 1U ? 124U : 125U) : 127U);
+  }
   if (fault_during_tx && ((cycle == 6U && clock_reads >= 4U) ||
                           cycle == 10U || cycle == 13U)) {
     ++stamp;
@@ -372,6 +376,14 @@ static void delay(uint32_t ms) {
     clock_reads = 0;
     rx_cursor = 0;
     return;
+  }
+  if (late_ack && cycle >= 4U) {
+    CHECK(rmec_robot_arm == 0U && !zero_frame(&sent[3]));
+    CHECK(sent_count == cycle + 1U && zero_frame(&sent[cycle]));
+    CHECK(rmec_robot_can_tx_fault.record.code == RMEC_ERROR_TIMEOUT);
+    CHECK(rmec_robot_can_tx_fault.active == (cycle == 4U));
+    if (cycle == 5U) { longjmp(finished, 1); }
+    rmec_robot_arm = 1U; /* A request before safe-frame confirmation must be cleared. */
   }
   check_deadline();
   if (overrun_case == FINISH_OVERRUN && cycle == boundary) {
@@ -703,7 +715,9 @@ int main(int argc, char **argv) {
   if (recover_can_start) {
     offset = UINT32_MAX - 150U;
   }
-  config = silent || strcmp(argv[1], "standard") == 0
+  late_ack = strcmp(argv[1], "late-ack") == 0;
+  if (late_ack) { offset = UINT32_MAX - 115U; }
+  config = silent || late_ack || strcmp(argv[1], "standard") == 0
                ? &rmec_robot_bench_config
                : &rmec_robot_fixture_config;
   const rmec_can_backend_t backend = {
@@ -736,6 +750,7 @@ int main(int argc, char **argv) {
   if (terminal_start != RMEC_OK) {
     return 0;
   }
+  if (late_ack) { CHECK(cycle == 5U); return 0; }
   CHECK(cycle == CYCLE_COUNT);
   CHECK(input_starts == 1U);
   if (recover_can_runtime) {

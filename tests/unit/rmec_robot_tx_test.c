@@ -105,13 +105,63 @@ int main(void) {
     CHECK(rmec_can_instance_service(&can, now) == RMEC_OK);
     CHECK(rmec_robot_tx_collect(&tx, &can, now) == RMEC_OK);
   }
-  CHECK(!tx.faulted && !rmec_robot_tx_expired(&tx, start_ms + 45U));
+  CHECK(!tx.faulted && !rmec_robot_tx_expired(&tx, start_ms + 44U));
+  CHECK(rmec_robot_tx_expired(&tx, start_ms + 45U));
   CHECK(rmec_robot_tx_expired(&tx, start_ms + 46U));
   CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + 27U) == RMEC_OK);
   CHECK(same_frame(&command[1]));
   rmec_robot_tx_trip(&tx);
   CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + 28U) == RMEC_OK);
   CHECK(rmec_robot_tx_collect(&tx, &can, start_ms + 28U) == RMEC_OK);
+  CHECK(tx.faulted && tx.pending_zero == 3U);
+
+  /* A late ACK must not move the confirmation deadline past a missed interval. */
+  for (unsigned int groups = 1U; groups <= 3U; ++groups) {
+    for (uint32_t age = 19U; age <= 21U; ++age) {
+      tx = (rmec_robot_tx_t){.groups = groups, .last_confirmed = {start_ms, start_ms}};
+      const unsigned int group = groups == 2U ? 1U : 0U;
+      tx.last_confirmed[group ^ 1U] = start_ms + 10U;
+      CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + 15U) == RMEC_OK);
+      terminal = RMEC_CAN_HW_SENT;
+      CHECK(rmec_can_instance_service(&can, start_ms + age) == RMEC_OK);
+      const rmec_status_t status = rmec_robot_tx_collect(&tx, &can, start_ms + age);
+      CHECK(!tx.pending);
+      if (age < 20U) {
+        CHECK(status == RMEC_OK && !tx.faulted && tx.last_confirmed[group] == start_ms + age);
+      } else {
+        CHECK(status == RMEC_ERROR_TIMEOUT && tx.faulted && tx.pending_zero == groups);
+        CHECK(tx.last_confirmed[group] == start_ms);
+        CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + age) == RMEC_OK);
+        CHECK(tx.pending_safe && same_frame(&safe_frames[tx.pending_group]));
+        terminal = RMEC_CAN_HW_SENT;
+        CHECK(rmec_can_instance_service(&can, start_ms + age) == RMEC_OK);
+        CHECK(rmec_robot_tx_collect(&tx, &can, start_ms + age) == RMEC_OK);
+        CHECK(tx.faulted == (groups == 3U));
+      }
+    }
+  }
+
+  /* Recovery needs two fresh confirmations, not just two completions. */
+  tx = (rmec_robot_tx_t){.groups = 3};
+  rmec_robot_tx_trip(&tx);
+  const uint32_t offsets[] = {0U, 20U, 21U};
+  const unsigned int pending[] = {2U, 1U, 0U};
+  for (unsigned int i = 0; i < 3U; ++i) {
+    const uint32_t now = start_ms + offsets[i];
+    CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, now) == RMEC_OK);
+    CHECK(same_frame(&safe_frames[i % 2U]));
+    terminal = RMEC_CAN_HW_SENT;
+    CHECK(rmec_can_instance_service(&can, now) == RMEC_OK);
+    CHECK(rmec_robot_tx_collect(&tx, &can, now) == RMEC_OK);
+    CHECK(tx.pending_zero == pending[i] && tx.faulted == (pending[i] != 0U));
+  }
+  CHECK(tx.last_confirmed[0] == start_ms + 21U && tx.last_confirmed[1] == start_ms + 20U);
+
+  rmec_robot_tx_trip(&tx);
+  CHECK(rmec_robot_tx_send(&tx, &can, command, safe_frames, start_ms + 22U) == RMEC_OK);
+  terminal = RMEC_CAN_HW_SENT;
+  CHECK(rmec_can_instance_service(&can, start_ms + 42U) == RMEC_OK);
+  CHECK(rmec_robot_tx_collect(&tx, &can, start_ms + 42U) == RMEC_ERROR_TIMEOUT);
   CHECK(tx.faulted && tx.pending_zero == 3U);
   return 0;
 }

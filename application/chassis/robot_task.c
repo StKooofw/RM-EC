@@ -201,18 +201,18 @@ static void run(void *argument) {
         }
       }
     }
+    const uint32_t rx_decision_ms = rmec_time_now_ms(io->time);
     if (!can_down && !silent && tx.pending) {
       const bool recovering = tx.faulted;
-      const rmec_status_t status = rmec_robot_tx_collect(&tx, &can, now);
+      const rmec_status_t status = rmec_robot_tx_collect(&tx, &can, rx_decision_ms);
       if (status == RMEC_OK && recovering && !tx.faulted) {
         rmec_robot_arm = 0;
-        record_recovery(&rmec_robot_can_tx_fault, now);
+        record_recovery(&rmec_robot_can_tx_fault, rx_decision_ms);
       } else if (status != RMEC_OK && status != RMEC_ERROR_BUSY) {
         rmec_robot_arm = 0;
-        record_fault(&rmec_robot_can_tx_fault, 2, status, now);
+        record_fault(&rmec_robot_can_tx_fault, 2, status, rx_decision_ms);
       }
     }
-    const uint32_t rx_decision_ms = rmec_time_now_ms(io->time);
     if (rx_decision_ms - now > contract.budget_ms) {
       rmec_robot_poll_inputs(&robot, rx_decision_ms, true);
       robot.inhibit = true;

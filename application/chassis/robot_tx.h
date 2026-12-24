@@ -6,7 +6,7 @@
 enum { RMEC_ROBOT_TX_TIMEOUT_MS = 20 };
 
 typedef struct {
-  uint32_t last_confirmed[2];
+  uint32_t last_confirmed[2], pending_since;
   rmec_can_ticket_t ticket;
   unsigned int groups, pending_zero, next, pending_group;
   bool faulted, pending, pending_safe;
@@ -57,13 +57,19 @@ static inline rmec_status_t rmec_robot_tx_collect(rmec_robot_tx_t *tx,
   if (matched && result.outcome == RMEC_CAN_TX_SENT &&
       result.controller_terminal && result.link_ack &&
       result.stop_reason == RMEC_CAN_TX_NO_STOP_REQUEST) {
+    /* A deferred terminal result cannot erase an expired confirmation window. */
+    if (now - tx->pending_since >= RMEC_ROBOT_TX_TIMEOUT_MS || rmec_robot_tx_expired(tx, now)) {
+      rmec_robot_tx_trip(tx);
+      return RMEC_ERROR_TIMEOUT;
+    }
     tx->last_confirmed[tx->pending_group] = now;
     if (tx->pending_safe) {
       tx->pending_zero &= ~(1U << tx->pending_group);
-      if (tx->pending_zero == 0U) {
-        tx->faulted = false;
-        tx->last_confirmed[0] = tx->last_confirmed[1] = now;
+      const unsigned int peer = tx->pending_group ^ 1U;
+      if (now - tx->last_confirmed[peer] >= RMEC_ROBOT_TX_TIMEOUT_MS) {
+        tx->pending_zero |= tx->groups & (1U << peer);
       }
+      tx->faulted = tx->pending_zero != 0U;
     }
     return RMEC_OK;
   }
@@ -101,6 +107,7 @@ static inline rmec_status_t rmec_robot_tx_send(
       return status;
     }
     tx->pending = true;
+    tx->pending_since = now;
     tx->pending_group = group;
     tx->pending_safe = tx->faulted;
   }
