@@ -97,7 +97,14 @@ static void supervise(void *context)
     rmec_sensor_guard_observation.state = runtime.state;
 
     while (status == RMEC_OK) {
-        (void)rmec_topic_wait(pdMS_TO_TICKS(PERIOD_MS));
+        /* The sample can expire between two periodic checks. */
+        uint32_t wait_ms = PERIOD_MS;
+        if (fresh) {
+            const uint32_t age = now_ms() - last_sampled_ms;
+            const uint32_t remaining = age < FRESH_MS ? FRESH_MS - age : 0U;
+            if (remaining < wait_ms) { wait_ms = remaining; }
+        }
+        (void)rmec_topic_wait(pdMS_TO_TICKS(wait_ms));
         uint32_t now;
         adc_sample_t value;
         const bool had_sample = cursor.seen;

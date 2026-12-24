@@ -57,6 +57,7 @@ TickType_t xTaskGetTickCount(void)
 UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task)
 {
     CHECK(!task);
+    if (step == 11U) { tick += 101U; } /* Subscriber preempted before waiting. */
     return 128U;
 }
 
@@ -134,14 +135,15 @@ static void check_observation(void)
 
 BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, TickType_t wait)
 {
-    static const TickType_t offsets[] = {0U, 0U, 99U, 100U, 200U, 400U, 500U, 600U, 601U, 700U, 750U, 850U};
-    CHECK(!locked && !entry && exit_bits == UINT32_MAX && !value && wait == 100U);
+    static const TickType_t offsets[] = {0U, 0U, 99U, 100U, 200U, 400U, 500U, 600U, 601U, 700U, 750U, 851U};
+    CHECK(!locked && !entry && exit_bits == UINT32_MAX && !value);
+    const TickType_t expected = step == 3U ? 1U : (step == 11U ? 0U : 100U);
+    CHECK(wait == expected);
     check_observation();
     switch (step) {
     case 0: tick = first_sample - 1U; break;
     case 1: publish_once(first_sample); break;
     case 2:
-    case 3:
     case 4: notification = true; break; /* Wakes do not refresh a Topic value. */
     case 5: publish_once(first_sample + 300U); break; /* Already stale when read. */
     case 6: publish_once(first_sample + 500U); break;

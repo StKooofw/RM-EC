@@ -102,7 +102,13 @@ static void receive(void *context)
     rmec_subscription_t cursor = {0};
     rmec_daemon_t daemon = {0};
     for (;;) {
-        (void)rmec_topic_wait(pdMS_TO_TICKS(FRESH_MS));
+        /* A wake without a publication must not renew the sample's lifetime. */
+        TickType_t wait = pdMS_TO_TICKS(FRESH_MS);
+        if (daemon.state == RMEC_LINK_ONLINE) {
+            const TickType_t age = xTaskGetTickCount() - daemon.last_ms;
+            wait = age < wait ? wait - age : 0U;
+        }
+        (void)rmec_topic_wait(wait);
         begin_work(SUBSCRIBER);
         uint32_t now, sample;
         rmec_link_t previous = daemon.state;
