@@ -53,5 +53,42 @@ int main(void)
     rmec_pid_t pid = {.kp = 2, .integral = 1, .running = true};
     CHECK(rmec_pid_step(&pid, 1, INFINITY, 100, true) == 0 && !pid.running && pid.integral == 0);
     CHECK(rmec_pid_step(&pid, INFINITY, .001f, 100, true) == 0 && !pid.running);
+
+    /* A lower power budget must also constrain the stored integral. */
+    const rmec_pid_t pi = {.kp = 1, .ki = 100};
+    for (int sign = -1; sign <= 1; sign += 2) {
+        rmec_motor_t motor;
+        CHECK(rmec_motor_init(&motor, rmec_motor_dji_capabilities(false, RMEC_DJI_C620), pi, 50, 2) == RMEC_OK);
+        CHECK(rmec_motor_feedback(&motor, 0, 0, 0) == RMEC_OK);
+        CHECK(rmec_motor_enable(&motor, true) == RMEC_OK);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, sign * 80, .01f, 200, &out) == RMEC_OK);
+        CHECK(out == sign * 160);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, sign * 80, .01f, 20, &out) == RMEC_OK);
+        CHECK(out == sign * 20);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, 0, .01f, 200, &out) == RMEC_OK);
+        CHECK(out == sign * 20);
+
+        /* An opposing error can unwind the old integral into the new range. */
+        const rmec_pid_t reverse = {.kp = 1, .ki = 200};
+        CHECK(rmec_motor_init(&motor, rmec_motor_dji_capabilities(false, RMEC_DJI_C620), reverse, 50, 2) == RMEC_OK);
+        CHECK(rmec_motor_feedback(&motor, 0, 0, 0) == RMEC_OK);
+        CHECK(rmec_motor_enable(&motor, true) == RMEC_OK);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, sign * 12.5f, .01f, 200, &out) == RMEC_OK);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, -sign * 15, .01f, 20, &out) == RMEC_OK);
+        CHECK(out == -sign * 20);
+
+        /* A rejected reversal must not keep driving in the old direction. */
+        CHECK(rmec_motor_enable(&motor, false) == RMEC_OK);
+        CHECK(rmec_motor_enable(&motor, true) == RMEC_OK);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, sign * 10, .01f, 200, &out) == RMEC_OK);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, -sign * 15, .01f, 20, &out) == RMEC_OK);
+        CHECK(out == -sign * 15 && motor.speed_pid.integral == 0);
+
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, sign * 10, .01f, 200, &out) == RMEC_OK);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, -sign * 30, .001f, 10, &out) == RMEC_OK);
+        CHECK(motor.speed_pid.integral == sign * 10);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, -sign * 15, .001f, 10, &out) == RMEC_OK);
+        CHECK(motor.speed_pid.integral == sign * 7);
+    }
     return 0;
 }
