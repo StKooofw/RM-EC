@@ -358,6 +358,35 @@ static void receiver_loss(void)
     }
 }
 
+static void receiver_loss_in_flight(void)
+{
+    setup();
+    rmec_rs485_async_t port = {0};
+    rmec_rs485_ticket_t ticket;
+    rmec_rs485_tx_result_t result;
+    const uint8_t bytes[] = {0x55U, 0x2cU};
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_start(&port, true) == RMEC_OK);
+    gap(&port, RMEC_RS485_GAP_START);
+    CHECK(rmec_rs485_async_submit(&port, bytes, sizeof bytes, 0U, 10U, &ticket) == RMEC_OK);
+    CHECK(rmec_rs485_async_service(&port, 0U) == RMEC_OK);
+    (void)mock_usart2();
+    CHECK(loaded == 1U && transmitted[0] == bytes[0]);
+    usart2.CR1 &= ~USART_CR1_RE;
+    usart2.ISR = (usart2.ISR & ~USART_ISR_REACK) | USART_ISR_TC | USART_ISR_TXE_TXFNF;
+    hold_auto_de = false;
+    CHECK(rmec_rs485_async_service(&port, 1U) == RMEC_ERROR_HARDWARE);
+    CHECK(loaded == 1U && port.state == RMEC_RS485_FAULTED);
+    CHECK(rmec_rs485_async_take_result(&port, &result) == RMEC_OK);
+    CHECK(result.ticket.request == ticket.request && result.ticket.generation == ticket.generation);
+    CHECK(result.outcome == RMEC_RS485_TX_FAULT && result.isolation_confirmed);
+    CHECK(result.loaded == 1U && result.tc_prefix == 0U && !result.rx_turnaround_observed);
+    CHECK(rmec_rs485_async_take_result(&port, &result) == RMEC_ERROR_BUSY);
+    gap(&port, RMEC_RS485_GAP_TX | RMEC_RS485_GAP_FAULT);
+    CHECK(rmec_rs485_async_recover_quiesce(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+}
+
 static void direction_and_fault(void)
 {
     setup();
@@ -700,6 +729,7 @@ int main(int argc, char *argv[])
     }
     claims_mux_and_rollback();
     receiver_loss();
+    receiver_loss_in_flight();
     direction_and_fault();
     return EXIT_SUCCESS;
 }
