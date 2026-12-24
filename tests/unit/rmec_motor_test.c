@@ -53,5 +53,20 @@ int main(void)
     rmec_pid_t pid = {.kp = 2, .integral = 1, .running = true};
     CHECK(rmec_pid_step(&pid, 1, INFINITY, 100, true) == 0 && !pid.running && pid.integral == 0);
     CHECK(rmec_pid_step(&pid, INFINITY, .001f, 100, true) == 0 && !pid.running);
+
+    /* A lower power budget must also constrain the stored integral. */
+    const rmec_pid_t pi = {.kp = 1, .ki = 100};
+    for (int sign = -1; sign <= 1; sign += 2) {
+        rmec_motor_t motor;
+        CHECK(rmec_motor_init(&motor, rmec_motor_dji_capabilities(false, RMEC_DJI_C620), pi, 50, 2) == RMEC_OK);
+        CHECK(rmec_motor_feedback(&motor, 0, 0, 0) == RMEC_OK);
+        CHECK(rmec_motor_enable(&motor, true) == RMEC_OK);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, sign * 80, .01f, 200, &out) == RMEC_OK);
+        CHECK(out == sign * 160);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, sign * 80, .01f, 20, &out) == RMEC_OK);
+        CHECK(out == sign * 20);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, 0, .01f, 200, &out) == RMEC_OK);
+        CHECK(out == sign * 20);
+    }
     return 0;
 }

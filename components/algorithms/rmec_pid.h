@@ -34,6 +34,8 @@ static inline float rmec_pid_step(rmec_pid_t *pid, float error, float dt, float 
     const float rate = pid->running && pid->kd != 0.0f ? (error - pid->previous_error) / dt : 0.0f;
     pid->previous_error = error;
     pid->running = true;
+    /* A saturated step can reject the update. Bound the retained effort too. */
+    pid->integral = rmec_pid_clamp(pid->integral, limit);
     const float next = rmec_pid_clamp(pid->integral + pid->ki * error * dt, limit);
     const float candidate = pid->kp * error + next + pid->kd * rate;
     if (!isfinite(candidate)) {
