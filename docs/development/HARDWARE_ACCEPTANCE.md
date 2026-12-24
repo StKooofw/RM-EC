@@ -25,6 +25,17 @@
 
 重连后独立复核通过。四次会话均为停核、CR/SR 为 1/0x10000。32 个 4 KiB 分片拼成完整 S0，与写前双备份逐字节一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。尾段补写后未再次执行 verify_image。复位后 16/16 组静默失能、核心无故障，Robot 205→899，RTOS 633→2733。错帧物理来源仍未知。
 
+### Board C 同会话停核观测
+
+另按[组合观测流程](#轮式-robot-与-bmi088-组合观测)使用同一候选。每个配置在同一 GDB 会话停核两次，各次按 V3 核对目标身份、ELF 和实际 Flash 载荷。Release 使用带符号 ELF，其 HEX 与普通版逐字节一致。两套均重新完成 S0–S2 写前双读、Verify、整读、回退前后整读及恢复运行。
+
+| 配置 | 运行窗 ms | Robot 周期增量 | BMI 计数与姿态序号 | 新超预算 | 最大执行 / 预算 ms | 栈余量 / 总量（字） | 末次姿态年龄 ms |
+| --- | ---: | ---: | --- | ---: | --- | --- | ---: |
+| Debug | 11016 | 3672 | 174→699 | 0 | 1 / 2 | 346 / 512 | 9 |
+| Release | 11017 | 3672 | 168→693 | 0 | 1 / 2 | 356 / 512 | 9 |
+
+两套各通过 7/7 项，末次向上向量模长在 0.99–1.01 内。停核只核对采样计数与姿态序号，未对比两个源时间戳。外置 `out/rc-6fc0eb2/halt-sha256.txt` 共 104 项，SHA-256 `e5a5f4599303072e2bb3ae640e1c44887d7e5b1b59798c640c5f09786d29d315`。
+
 ### 独立 CAN 静默台架
 
 Board C Debug HEX `239f945fafcc972ba8e56510fae18a5462568e42abbea538c4144e7a9f6f50d7`，S0–S1 双读、Verify、整读、回退及恢复运行通过。8/8 组 BTR 为 0x80290002，目标、接收、发送入队及错误计数均为零，RTOS 1218→2279。MC02 独立台架已构建，因本轮回退中断保留已恢复的原镜像，未烧录。两板均未验证真实收发、ACK 或总线故障恢复。
@@ -781,11 +792,11 @@ CAN 现场仍 **HARDWARE VERIFICATION PENDING**。需使用隔离且无执行器
 
 ## 轮式 Robot 与 BMI088 组合观测
 
-两板 **HARDWARE VERIFICATION PENDING**。使用同一组合版本的 ELF、HEX 和哈希清单。启用 `RMEC_BMI088_EXAMPLE=ON` 的 Release 现场候选编译时保留优化和 NDEBUG，另加 `-g` 供 GDB 读取成员类型。若从既有 Release 补建带类型的 ELF，必须逐字节比对 HEX，再将新的 ELF 哈希与原装载载荷登记为同一候选。GDB 使用该 ELF 加载符号。Board C 继续保全 Sector 1，MC02 Flash 写入按 Issue #18 保持 **BLOCKED**。
+Board C [停核观测](#board-c-同会话停核观测)已完成，MC02 当前候选停核观测待测。使用同一组合版本的 ELF、HEX 和哈希清单。启用 `RMEC_BMI088_EXAMPLE=ON` 的 Release 现场候选编译时保留优化和 NDEBUG，另加 `-g` 供 GDB 读取成员类型。若从既有 Release 补建带类型的 ELF，必须逐字节比对 HEX，再将新的 ELF 哈希与原装载载荷登记为同一候选。GDB 使用该 ELF 加载符号。两板按[双板验收流程](dual-board-validation.md)保全所有涉写扇区。
 
 在确认板卡、供电、探针、接线、执行器隔离、当前镜像和写前恢复预期后，按双板规程准备。用 GDB 连接获准的现场候选。在任务完成至少一次周期后暂停目标，把以下命令输出保存在同一 UTF-8 原始日志。启用 GDB 输出日志时保留完整内容。
 
-使用支持 Python 的 `arm-none-eabi-gdb-py3.exe` 并保持 all-stop 模式。保留本次会话开始和结束的完整日志。示例为 Board C，DM-MC02 只有在 #18 准入后才使用 `dmmc02` 和对应 HEX。
+使用支持 Python 的 `arm-none-eabi-gdb-py3.exe` 并保持 all-stop 模式。保留本次会话开始和结束的完整日志。示例为 Board C，DM-MC02 使用 `dmmc02` 和对应 HEX。
 
 ```gdb
 set trust-readonly-sections off
