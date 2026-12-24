@@ -7,6 +7,7 @@ typedef struct {
     rmec_rs485_link_t link;
     bool tx_ready;
     bool tc;
+    bool hardware_fault; /* The link cannot safely accept another byte. */
 } rmec_rs485_sample_t;
 
 typedef struct {

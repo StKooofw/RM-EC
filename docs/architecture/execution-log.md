@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-24，[P4 失效实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-p4-接收器丢失与双板-uart-故障注入)发现 REACK 消失后仍交付数据。a2a2988 在消费 RX 及装载 TX 前隔离故障，保留票据和最后可信发送前缀，Release SRAM 复测通过。
+
 ## 2026-12-24 #234 双板组合应用
 
 Board C 两套停核窗口各通过 7 项，独立算法应用验证 499/500 ms 边界。MC02 两套通过 AXI SRAM 运行及原镜像恢复，三次 S0 全区匹配。[实测范围](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-双板倾角失效修复实测)

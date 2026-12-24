@@ -4,7 +4,7 @@ Board C 固定参考 `59d12b1adcd321dbf1f9e9166aef5eb95ab657bf` 的 `7.ADC_24V_p
 
 DM-MC02 固定参考 `0ad8a919495c6da38f36b9352ca1118e490ef4c2` 的 `CtrBoard-H7_ADC` 确认 ADC1_IN4／PC4 与 ADC1_IN19／PA5。候选依此顺序提供 12 位原始计数。 转换超时后限次等待 ADC1 停止，确认后返回 `TIMEOUT`。未能确认则返回 `HARDWARE`，停转换仍在进行时后续读取返回 `BUSY`，保持原通道配置。停止完成后，下一次读取可开始新转换。实际输入网名、分压和参考精度尚未取得充分证据，接口以通道命名。2026-12-13，`de08c07` 单 ADC 候选实板首次启动成功。完成 32 轮后末帧两路状态为 OK，原始计数为 1312 和 942。外部电压响应及启动故障恢复尚待验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-13-dm-mc02-adc1-双通道转换)
 
-同快照 `CtrBoard-H7_RS485/Core/Src/usart.c` 确认 USART2 的 PD4 DE、PD5 TX、PD6 RX 均为 AF7，DE 高有效。独立 `dmmc02_rs485` 采用 115200 8N1 字节接口，候选默认接收并保持 DE 低。调用者显式选择发送，事务超时将释放端口。协议、对端、终端与实际线速待现场验证。USART3 参考另占 PB14 DE、PD8 TX、PD9 RX，本阶段交付 USART2。
+同快照 `CtrBoard-H7_RS485/Core/Src/usart.c` 确认 USART2 的 PD4 DE、PD5 TX、PD6 RX 均为 AF7，DE 高有效。独立 `dmmc02_rs485` 采用 115200 8N1 字节接口，候选默认接收并保持 DE 低。调用者显式选择发送。V1 在启动时等待接收应答，启用发送时同时等待发送应答。事务超时、USART2 失钟或接收应答丢失会停止并释放 V1 端口，排障后须重新启动。异步接口在检测到接收器失效后锁定 FAULTED，先取回可能存在的发送结果，再调用 recover_quiesce、deinit 并重新初始化。协议、对端、终端与实际线速待现场验证。USART3 参考另占 PB14 DE、PD8 TX、PD9 RX，本阶段交付 USART2。
 
 TIM 所有权继续沿用现有入口。Board C TIM7 为 RTOS HAL Tick，SysTick 为调度时基。H723 TIM23 为 RTOS HAL Tick，TIM5 属于 UART V1，TIM12 CH2 属于蜂鸣器 PWM。P11 TIM2 CH1 的先前波形证据限于对应独立诊断。定时调用复用 System Core 时间与延时接口。 [计时器审计](../architecture/timer-resource-audit.md)
 
