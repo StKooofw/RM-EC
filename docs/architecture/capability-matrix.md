@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+MC02 独立 DMA 台架 `a55bc1a` 开启 D-Cache，双配置各 16/16 组快照一致。Debug 两组发布晚于采样 1 ms。[原始结果与限制](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-dma-开启缓存)
+
 MC02 SPI2 DMA `6d82e83` 的 Flash Debug/Release 分别完成 16/16 组不停机取样与原镜像恢复。D-Cache 关闭。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-不停机快照)
 
 双板 L6 外置 ADC→Topic→PWM Release `249b29f` 首样本屏蔽提前使能、超时失能和显式恢复通过。外部负载待验。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-首个-adc-样本与提前使能)

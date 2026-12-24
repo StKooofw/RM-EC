@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+## 2026-12-24 MC02 缓存开启实测
+
+#228 合入 `0a69c51`。独立台架 `a55bc1a` 完成两次 S0 写入及恢复。普通 H723 BMI088 Debug HEX 保持不变。[原始结果与限制](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-mc02-dma-开启缓存)
+
 ## 2026-12-15 DMA 发布快照
 
 MC02 原实时结构跨周期读取会混入不同代次。`6d82e83` 在 DMA 示例中按请求保存一次发布，实时采样继续。Debug/Release 共 32 组一致，原镜像已恢复。 [实板记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-15-mc02-dma-不停机快照)
