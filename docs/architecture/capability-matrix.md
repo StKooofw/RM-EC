@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+[Topic 到期失能](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-topic-到期失能)通过双板 Release SRAM 通知注入，覆盖 L6 示例与 Topic、Daemon、安全运行时联动。
+
 [P4 失效实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-p4-接收器丢失与双板-uart-故障注入)覆盖 MC02 异步 RS485 接收失效、隔离及重启，双板 UART 失钟后恢复，MC02 CAN 静默启动。#14–#16 对端未测。
 
 5027052 的 L4 BMI088 → Topic → L5 倾角 → L6 Robot 已验证 Board C Flash 和 MC02 SRAM Debug/Release。MC02 新版 Flash 与真实动态精度待测。[实测范围](../development/HARDWARE_ACCEPTANCE.md#2026-12-24-双板倾角失效修复实测)
