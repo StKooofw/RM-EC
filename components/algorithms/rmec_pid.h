@@ -34,8 +34,6 @@ static inline float rmec_pid_step(rmec_pid_t *pid, float error, float dt, float 
     const float rate = pid->running && pid->kd != 0.0f ? (error - pid->previous_error) / dt : 0.0f;
     pid->previous_error = error;
     pid->running = true;
-    /* A saturated step can reject the update. Bound the retained effort too. */
-    pid->integral = rmec_pid_clamp(pid->integral, limit);
     const float next = rmec_pid_clamp(pid->integral + pid->ki * error * dt, limit);
     const float candidate = pid->kp * error + next + pid->kd * rate;
     if (!isfinite(candidate)) {
@@ -48,6 +46,12 @@ static inline float rmec_pid_step(rmec_pid_t *pid, float error, float dt, float 
     if (candidate == rmec_pid_clamp(candidate, limit) || (candidate > limit && error < 0.0f) ||
         (candidate < -limit && error > 0.0f)) {
         pid->integral = next;
+    } else if ((pid->integral > 0.0f && next < 0.0f) || (pid->integral < 0.0f && next > 0.0f)) {
+        /* Unwind to zero without accumulating into the opposite saturation. */
+        pid->integral = 0.0f;
+    } else {
+        /* Keep only decreases in magnitude, including a reduced effort limit. */
+        pid->integral = rmec_pid_clamp(next, fabsf(pid->integral));
     }
     pid->unclamped_output = pid->kp * error + pid->integral + pid->kd * rate;
     return rmec_pid_clamp(pid->unclamped_output, limit);
