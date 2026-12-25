@@ -95,6 +95,8 @@ static unsigned int observe(rmec_can_instance_t *instance)
     }
     if ((events & RMEC_CAN_HW_BUS_OFF) != 0U) {
         fail_running(instance, RMEC_CAN_BUS_OFF, RMEC_CAN_TX_BUS_OFF);
+    } else if ((events & RMEC_CAN_HW_INIT) != 0U) {
+        fail_running(instance, RMEC_CAN_UNEXPECTED_INIT, RMEC_CAN_TX_CONTROLLER_STOPPED);
     }
     return events;
 }

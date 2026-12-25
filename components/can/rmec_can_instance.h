@@ -46,6 +46,7 @@ typedef enum {
     RMEC_CAN_TX_TIMEOUT,
     RMEC_CAN_TX_STOP,
     RMEC_CAN_TX_BUS_OFF,
+    RMEC_CAN_TX_CONTROLLER_STOPPED,
 } rmec_can_tx_stop_t;
 
 typedef struct {
@@ -66,6 +67,7 @@ typedef enum {
     RMEC_CAN_ABORT_EXPIRED,
     RMEC_CAN_QUIESCE_FAILED,
     RMEC_CAN_TX_BACKEND_ERROR,
+    RMEC_CAN_UNEXPECTED_INIT,
 } rmec_can_fault_t;
 
 typedef struct {

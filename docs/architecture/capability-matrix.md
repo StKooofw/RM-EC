@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+[CAN 意外初始化](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can-意外进入初始化模式)双板 L3 已识别运行中 INIT 并进入故障隔离。Host 覆盖未入控制器的票据撤销。
+
 [CAN1 内部环回与发送确认](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can1-内部环回与发送确认)覆盖双板 FIFO 溢出恢复、过滤和撤销竞态。参考应用迟到确认失能已由 Host 验证，线侧仍待验。
 
 [Topic 到期失能](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-topic-到期失能)通过双板 Release SRAM 通知注入，覆盖 L6 示例与 Topic、Daemon、安全运行时联动。

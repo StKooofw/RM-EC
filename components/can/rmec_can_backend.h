@@ -20,6 +20,7 @@ typedef enum {
 enum {
     RMEC_CAN_HW_BUS_OFF = 1U,
     RMEC_CAN_HW_RX_OVERRUN = 2U,
+    RMEC_CAN_HW_INIT = 4U,
 };
 
 typedef struct {

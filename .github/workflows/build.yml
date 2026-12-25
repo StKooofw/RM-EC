@@ -101,9 +101,25 @@ jobs:
           cmake --build $build --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ctest --test-dir $build --no-tests=error --output-on-failure
+  dmmc02-sdk:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Fetch and verify pinned MC02 SDK once per workflow
+        run: cmake -P tools/setup/dmmc02-deps.cmake
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dmmc02-sdk
+          path: out/deps/dmmc02/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
   arm:
+    needs: dmmc02-sdk
+    if: ${{ !cancelled() }}
     runs-on: windows-2022
     strategy:
+      fail-fast: false
       matrix:
         include:
           - preset: f407-rtos-debug
@@ -213,6 +229,11 @@ jobs:
           if ((Get-FileHash -Algorithm SHA256 $archive).Hash -ne '49cda1bf01215f3df0613972d21f9fec3eb79dca82506365e7da2ff74b921733') { throw 'Unexpected ARM GCC SHA-256' }
           Expand-Archive -LiteralPath $archive -DestinationPath $env:RUNNER_TEMP
           "ARM_GNU_TOOLCHAIN_BIN=$(Join-Path $env:RUNNER_TEMP "$tool/bin")" >> $env:GITHUB_ENV
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: ${{ matrix.deps == 'dmmc02-deps' }}
+        with:
+          name: dmmc02-sdk
+          path: out/deps/dmmc02/
       - name: Prepare dependencies and build
         shell: pwsh
         run: |

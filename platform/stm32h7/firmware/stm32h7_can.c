@@ -175,6 +175,7 @@ static unsigned int instance_events(void *context)
         WRITE_REG(FDCAN1->IR, FDCAN_IR_RF0L);
         events |= RMEC_CAN_HW_RX_OVERRUN;
     }
+    if ((FDCAN1->CCCR & FDCAN_CCCR_INIT) != 0U) { events |= RMEC_CAN_HW_INIT; }
     return events;
 }
 

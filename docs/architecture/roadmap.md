@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+阶段 5 [CAN 意外初始化](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can-意外进入初始化模式)双板静默故障注入已通过。#15 仍需独立总线对端。
+
 阶段 5 [CAN1 内部环回与发送确认](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can1-内部环回与发送确认)补齐控制器内部试次。真实对端、总线故障恢复与负载行为仍按 #15 分别验收。
 
 2026-12-25，阶段 5 [Topic 到期失能](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-topic-到期失能)补齐无新数据唤醒场景。独立队员仍需从包含修复的源码创建应用并实测。
