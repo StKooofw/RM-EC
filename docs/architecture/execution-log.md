@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-25，6346e14 修复[CAN 意外初始化](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can-意外进入初始化模式)误报运行中。双板各 3/3，Host 定向 44/44，双板 Robot Debug/Release 构建 4/4。
+
 2026-12-25，[CAN1 内部环回与发送确认](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can1-内部环回与发送确认)后核查 L6，发现收割迟到结果会掩盖每组 20 ms 超时。96f9b36 在刷新前核对确认时限，安全帧分组重新确认。Host 定向 32/32、双板 Robot Debug/Release 4/4。
 
 2026-12-25，9a0ca19 修复 [Topic 到期失能](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-topic-到期失能)。Host 复现第 99 tick 空通知重新等待 100 tick，修复后仅等 1 tick，已超期直接检查。双板外置 Debug/Release 构建通过。

@@ -1,5 +1,18 @@
 # 集中硬件验收
 
+## 2026-12-25 CAN 意外进入初始化模式
+
+基线 d62522f405a8cd8ed1da2a55cf77695e8c460569，修复 6346e1410cb3936e4aceb26cfd34940b689a7828。两板执行器隔离、无对端，Horco 2.1.0 HID 250 kHz，OpenOCD 0.12.0-7，GCC 13.3.1，外置 CAN Release 应用只在 SRAM 运行，未写 Flash。
+
+每轮独占 CAN1 静默启动，确认空 FIFO，Board C 请求 INRQ 并检查 INAK，MC02 设置并检查 CCCR.INIT，5 ms 后依次调用 receive、service 和 diagnostics，再 stop、deinit。两板基线均完成三次注入，末轮返回 BUSY、OK、RUNNING，三轮均未满足故障判据。修复后两板各 3/3 次返回 HARDWARE、HARDWARE、FAULTED 且接收代次改变，末轮故障为 UNEXPECTED_INIT。均完成三次停止释放，六组心跳递增，CFSR/HFSR 为零。待发软件票据撤销和 Bus-Off 优先级由 Host 验证。无真实总线 ACK、Bus-Off 或时钟门控试验。
+
+| 板卡 | 基线 SRAM SHA-256 | 修复 SRAM SHA-256 | 复位回原程序后 S0 SHA-256，与试前一致 |
+|---|---|---|---|
+| Board C | f04611362c235b04df19396c25c316651581ce9b879769110e8a174d17a33cca | 4401df22cbbd6ee7bd6a0a765486d65406459f622e2794cd8c1895563486e0a2 | cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239 |
+| DM-MC02 | 663c3c7aad0e1814bb2ca43d08263ee3786fc0f3398bcf07daded2760ef63d68 | eed4fe49f380ea34b523e049bfc74e01f59cf1a0def991318638a5136b97b969 | 4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a |
+
+Board C 修复版首次预读 S0 在 0x080033b0 错帧，未装载。单包模式分段读回通过，物理原因未知。外置证据 rc-d62522f 下 init.c、ram-{baseline,fixed}-{f407,dmmc02}，清单 CAN-INIT.sha256 摘要 e9c665a357027c47b0ba231054d044ff371be605a196c3e2aef1437746eb96b0。
+
 ## 2026-12-25 CAN1 内部环回与发送确认
 
 开发基线 `74be4b27c9658ca798d58027a911b82dd80a83ee`。两板均隔离执行器、无外设，Horco 2.1.0 HID 250 kHz，OpenOCD 0.12.0-7，外置 Release SRAM 应用。每次启动前完整比对 SRAM，复位回原程序后复核运行及 S0，Flash 未写入。
@@ -1047,7 +1060,7 @@ Board C 的这两份 Robot 候选涉及 Sector 0、1、2。部署前在两个独
 
 ### Robot CAN 运行期恢复
 
-双板为 **HARDWARE VERIFICATION PENDING**。选用与候选完整 SHA 和产物哈希匹配的轮式 Robot 静默镜像及双组主动台架镜像。主动台架断开实际电机和其他执行器，由隔离的 1 Mbit/s 总线对端回放反馈并独立抓取总线和错误事件。供电、端接、探针、备份及恢复按双板验收流程与 [CAN 工装判据](../architecture/ra04-can-bench-validation.md)执行。MC02 候选写入受 Issue #18 门禁约束。
+双板为 **HARDWARE VERIFICATION PENDING**。选用与候选完整 SHA 和产物哈希匹配的轮式 Robot 静默镜像及双组主动台架镜像。主动台架断开实际电机和其他执行器，由隔离的 1 Mbit/s 总线对端回放反馈并独立抓取总线和错误事件。供电、端接、探针、备份及恢复按双板验收流程与 [CAN 工装判据](../architecture/ra04-can-bench-validation.md)执行。Issue #18 已关闭。MC02 适用常规写前备份、范围核对与恢复流程。
 
 1. 静默镜像回放有效反馈，记录任务计数和 CAN 代次。通过判据为监督更新且 Robot 发送帧为零条。
 2. 主动台架提供有效 DBUS、裁判及四路具名反馈。显式使能，记录两组命令和 ACK，再按 CAN 工装判据由隔离台架复现控制器 Bus-Off。保全原始总线及错误帧记录，同时采集 `rmec_robot_can_last_fault`、`rmec_robot_can_generation`、`rmec_robot_can_status`、`rmec_robot_arm` 和故障槽。
