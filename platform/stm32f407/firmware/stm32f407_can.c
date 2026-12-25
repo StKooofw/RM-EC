@@ -168,6 +168,7 @@ static unsigned int instance_events(void *context)
         WRITE_REG(CAN1->RF0R, CAN_RF0R_FOVR0);
         events |= RMEC_CAN_HW_RX_OVERRUN;
     }
+    if ((CAN1->MSR & CAN_MSR_INAK) != 0U) { events |= RMEC_CAN_HW_INIT; }
     return events;
 }
 

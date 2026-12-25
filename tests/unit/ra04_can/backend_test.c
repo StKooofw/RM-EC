@@ -334,6 +334,9 @@ int main(void)
     CHECK(rmec_can_instance_submit(&dev, &frame, 10, 50, &ticket) == RMEC_OK);
     CHECK(rmec_can_instance_service(&dev, 11) == RMEC_OK && posts == 4U);
     mark_bus_off();
+#ifndef CAN_TEST_BXCAN
+    FDCAN1->CCCR |= FDCAN_CCCR_INIT;
+#endif
     CHECK(rmec_can_instance_service(&dev, 12) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_can_instance_diagnostics(&dev, &diag) == RMEC_OK && diag.last_fault == RMEC_CAN_BUS_OFF);
     CHECK(diag.state == RMEC_CAN_FAULTED && mock_gpio.value == 0U);
@@ -360,6 +363,22 @@ int main(void)
     CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_OK && tx.outcome == RMEC_CAN_TX_SENT && !tx.link_ack);
     CHECK(tx.ticket.generation == ticket.generation && tx.ticket.request == ticket.request);
     CHECK(rmec_can_instance_deinit(&dev) == RMEC_OK);
+    CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
+    CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK);
+    CHECK(rmec_can_instance_submit(&dev, &frame, 20, 50, &ticket) == RMEC_OK);
+#ifdef CAN_TEST_BXCAN
+    CAN1->MSR |= CAN_MSR_INAK;
+#else
+    FDCAN1->CCCR |= FDCAN_CCCR_INIT;
+#endif
+    CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_can_instance_service(&dev, 21) == RMEC_ERROR_HARDWARE && posts == 5U);
+    CHECK(rmec_can_instance_diagnostics(&dev, &diag) == RMEC_OK && diag.state == RMEC_CAN_FAULTED);
+    CHECK(mock_gpio.value == 0U && rmec_can_instance_deinit(&dev) == RMEC_ERROR_BUSY);
+    CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_OK && tx.outcome == RMEC_CAN_TX_CANCELLED);
+    CHECK(diag.last_fault == RMEC_CAN_UNEXPECTED_INIT && tx.stop_reason == RMEC_CAN_TX_CONTROLLER_STOPPED);
+    CHECK(!tx.controller_enqueued && !tx.link_ack);
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
 #ifndef CAN_TEST_BXCAN
     const unsigned int initial_configs = config_count;
     const unsigned int initial_reads = hal_tick_reads;
