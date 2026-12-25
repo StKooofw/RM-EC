@@ -1,5 +1,13 @@
 # 集中硬件验收
 
+## 2026-12-25 ADC 短暂停与使能
+
+9b127f3d911afae0acc7629de2bbde90091d3c36，外置原样 sensor_guard.c，Board C 蓝灯，执行器及外部负载隔离。Horco 2.1.0 HID 单包 250 kHz，xPack OpenOCD 0.12.0-7，GCC 13.3.1 Release，SRAM SHA-256 ef55303f507549585c6d1abf3f7dcc8fc37a73aa5e65169afb79ce51696abdd4。先暂停 ADC 发布，再置使能请求。暂停标记后 48 tick 观察请求已清零，随后 READY、超时计数 0、TIM5 CH1 关闭、PH10 低。继续暂停进入 SAFE_STOP，恢复采样后 READY 仍关闭，新请求后 RUNNING，第二次超时再次关闭。未写 Flash。复位后 SysTick 变化且无核心故障，S0 前后均为 cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239。未测外部波形。
+
+Board C 外置 rc-36a5353/guard.sha256 摘要 9b6c40d4b81bf464e7e790949a4e6a7118f78ffd4b38e00c2867744bac5def6d。
+
+MC02 同一修复及工具链，执行器隔离，使用板载蜂鸣器。首次 1 KiB 预读在 0x0800d0ec 计数错帧，未装载。改用 256 字节 MEM-AP 分段读取并逐段比较。Release SRAM SHA-256 7a3d36b75fad3b7880b07915550fc246da4f415e3bbae349119913575afa2f1e，装载后正序、倒序回读均匹配。暂停后 65 tick 观察请求清零，READY 下超时计数 0、TIM12 CH2 关闭、PB15 低。随后 SAFE_STOP、陈旧请求清除、恢复至 READY、新请求后 RUNNING、再次超时关闭均符合预期。复位回原程序后 16/16 组静默失能，未写 Flash，S0 前后均为 4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a。外置 rc-36a5353/guard-h7.sha256 摘要 edeb1df31f760fd3c51de1bd20fd696a803c758dbc3a2d5446ec7e471ecbea56。两板时间均为读取时刻，不代表精确动作延时。短于采样间隔且未观察到暂停标志的请求不在保证范围。
+
 ## 2026-12-25 CAN 意外进入初始化模式
 
 基线 d62522f405a8cd8ed1da2a55cf77695e8c460569，修复 6346e1410cb3936e4aceb26cfd34940b689a7828。两板执行器隔离、无对端，Horco 2.1.0 HID 250 kHz，OpenOCD 0.12.0-7，GCC 13.3.1，外置 CAN Release 应用只在 SRAM 运行，未写 Flash。
@@ -16,6 +24,8 @@ Board C 修复版首次预读 S0 在 0x080033b0 错帧，未装载。单包模�
 同一修复 6346e14 另测标准 Robot Release 静默 SRAM。每板第 3、7、11 组采样后通过 Horco 保留其余位并置 CAN1 初始化请求，250 ms 后再进入常规采样间隔。两板 CAN 代次均依次为 1、2、3、4，保留故障 8（UNEXPECTED_INIT），无需人工重启。各 16 组观测均为零目标、arm=0、inhibit=1、输出关闭、无核心故障。Board C 任务计数 258→1234，MC02 为 269→1275。仅证明采样点与自动恢复，未量测连续输出或精确退避时长。两板复位后 S0 与上表相同。
 
 Robot SRAM SHA-256 为 Board C d251324296a5dad46f713e21e6e117db978f800ed7b845f825c7ea7d812958ca、MC02 7651463f3096457b33c0a7ecbd159c0a5abd2fcbbb6f1823a711492016bcd838。外置 rc-d62522f/CAN-ROBOT-INIT.sha256 摘要 f87d7931520512198786cfdce5cd9fdd6dcbd49e595b91a3125323741b7cfc57。
+
+补测 #240 修复 6346e14 的控制器入队前撤销。外置 queued.c 使用内部环回核对新帧，然后提交第二帧，在 service 前请求 INIT。Board C SRAM 9e5a6307fe02d5edfd28510b119de3fca8b3704fa1b7ea85860df27c7b6927f5、MC02 SRAM b5b9fa7c12262f8b55e9a70becae8ba8e913bf35451aeac65cbe93a2b77fb92a 各 3/3 验证软件撤销、终态仅一次和资源释放。Board C 于 #240 分支实测，MC02 使用同一载荷于合并后补测。MC02 两次预启动异常后未执行异常载荷。靠近并重连 Horco 后 250 kHz 单包模式五段已知内容匹配，SRAM 512 字节分段双向回读一致才执行。恢复后 16/16 静默失能，常规 S0 读取再错帧，独立 MEM-AP 读取完整 S0 与上表一致。物理根因未确认。外置 rc-d62522f/CAN-QUEUED.sha256 和 CAN-QUEUED-RECOVERED.sha256，后者摘要 9c923b9daa4a847ed7b764e5c288d98ff805121990b715e57c4d497337ccbd92。未验证硬件在途帧撤销。
 
 ## 2026-12-25 CAN1 内部环回与发送确认
 

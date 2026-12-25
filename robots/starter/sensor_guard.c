@@ -120,7 +120,7 @@ static void supervise(void *context)
             ++rmec_sensor_guard_observation.samples;
         }
 
-        const bool enable = rmec_sensor_guard_enable != 0U;
+        const bool enable = rmec_sensor_guard_enable != 0U && rmec_sensor_guard_pause == 0U;
         rmec_sensor_guard_enable = 0U;
         const rmec_application_state_t previous = runtime.state;
         if ((!fresh || missed_deadline) &&
