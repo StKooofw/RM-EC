@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+双板 Robot 静默模式[使能请求清除](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-静默模式清除使能请求)已验证，实际使能和带载停车待测。
+
 [双板 Topic 运行恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-topic-运行恢复)在 0952059 的四套 SRAM 配置均通过。应用许可撤销和失能回调已实测，外部执行器未接入。
 
 [双板 Robot 静默启动](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-robot-静默启动)在 fcfa670 的 SRAM Debug 和 Release 各 16 组通过。#14–#16 真实通信与负载保护另验。
