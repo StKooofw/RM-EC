@@ -1,5 +1,11 @@
 # 集中硬件验收
 
+## 2026-12-25 ADC 短暂停与使能
+
+9b127f3d911afae0acc7629de2bbde90091d3c36，外置原样 sensor_guard.c，Board C 蓝灯，执行器及外部负载隔离。Horco 2.1.0 HID 单包 250 kHz，xPack OpenOCD 0.12.0-7，GCC 13.3.1 Release，SRAM SHA-256 ef55303f507549585c6d1abf3f7dcc8fc37a73aa5e65169afb79ce51696abdd4。先暂停 ADC 发布，再置使能请求。暂停标记后 48 tick 观察请求已清零，随后 READY、超时计数 0、TIM5 CH1 关闭、PH10 低。继续暂停进入 SAFE_STOP，恢复采样后 READY 仍关闭，新请求后 RUNNING，第二次超时再次关闭。未写 Flash。复位后 SysTick 变化且无核心故障，S0 前后均为 cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239。未测外部波形。
+
+MC02 新试次 NOT TESTED。此前 CAN 待发撤销补测的只读对照在重连后仍发生命令错帧，未暂停 CPU 或装载。外置 rc-36a5353/guard.sha256 摘要 9b6c40d4b81bf464e7e790949a4e6a7118f78ffd4b38e00c2867744bac5def6d。
+
 ## 2026-12-25 CAN 意外进入初始化模式
 
 基线 d62522f405a8cd8ed1da2a55cf77695e8c460569，修复 6346e1410cb3936e4aceb26cfd34940b689a7828。两板执行器隔离、无对端，Horco 2.1.0 HID 250 kHz，OpenOCD 0.12.0-7，GCC 13.3.1，外置 CAN Release 应用只在 SRAM 运行，未写 Flash。
