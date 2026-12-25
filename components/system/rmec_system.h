@@ -39,6 +39,8 @@ rmec_status_t rmec_system_init(rmec_system_t *system, const rmec_system_config_t
 /* Invoke one statically composed application task creator while the system is READY. */
 rmec_status_t rmec_system_create_application_task(
     rmec_system_t *system, const rmec_system_application_t *application);
+/* The runtime starts after task creation returns. Starting inside the creator
+ * returns BUSY without publishing RUNNING. Images without a creator may start directly. */
 rmec_status_t rmec_system_start(rmec_system_t *system);
 rmec_system_state_t rmec_system_get_state(const rmec_system_t *system);
 bool rmec_system_is_ready(const rmec_system_t *system);

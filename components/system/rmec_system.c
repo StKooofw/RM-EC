@@ -73,6 +73,10 @@ rmec_status_t rmec_system_create_application_task(
         return rmec_system_fail(system, status, RMEC_MODULE_SYSTEM, system->time);
     }
 
+    /* A nested creation attempt already latched a fatal startup error. */
+    if (system->state == RMEC_SYSTEM_ERROR) {
+        return RMEC_ERROR_BUSY;
+    }
     system->application_task_created = true;
     return RMEC_OK;
 }
@@ -87,6 +91,9 @@ rmec_status_t rmec_system_start(rmec_system_t *system)
     }
     if (system->state != RMEC_SYSTEM_READY) {
         return RMEC_ERROR_NOT_INITIALIZED;
+    }
+    if (system->application_task_creation_attempted && !system->application_task_created) {
+        return RMEC_ERROR_BUSY;
     }
     system->state = RMEC_SYSTEM_RUNNING;
     return RMEC_OK;

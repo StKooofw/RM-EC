@@ -166,6 +166,7 @@ static int test_application_startup(void)
     application_substitute_t *boards[] = {&board_c, &dmmc02};
     for (unsigned int i = 0; i < sizeof(boards) / sizeof(boards[0]); ++i) {
         rmec_system_t system = {0};
+        active_system = &system;
         boards[i]->system = &system;
         boards[i]->create_result = RMEC_OK;
         const rmec_system_application_t application = {
@@ -185,10 +186,33 @@ static int test_application_startup(void)
     return 0;
 }
 
+static rmec_status_t start_during_creation(void *context)
+{
+    return rmec_system_start(context);
+}
+
+static rmec_status_t ignore_nested_failure(void *context)
+{
+    (void)rmec_system_create_application_task(context, NULL);
+    return RMEC_OK;
+}
+
 static int test_application_startup_failure(void)
 {
+    rmec_status_t (*const callbacks[])(void *) = {start_during_creation, ignore_nested_failure};
+    for (size_t i = 0; i < sizeof callbacks / sizeof callbacks[0]; ++i) {
+        rmec_system_t system = {0};
+        active_system = &system;
+        const rmec_system_application_t app = {.create_task = callbacks[i], .context = &system};
+        CHECK(rmec_system_init(&system, &config) == RMEC_OK);
+        CHECK(rmec_system_create_application_task(&system, &app) == RMEC_ERROR_BUSY);
+        CHECK(system.state == RMEC_SYSTEM_ERROR && !system.application_task_created);
+        CHECK(rmec_system_start(&system) == RMEC_ERROR_NOT_INITIALIZED);
+    }
+
     rmec_error_record_t record;
     rmec_system_t missing = {0};
+    active_system = &missing;
     CHECK(rmec_system_init(&missing, &config) == RMEC_OK);
     CHECK(rmec_system_create_application_task(&missing, NULL) == RMEC_ERROR_NOT_INITIALIZED);
     CHECK(rmec_system_get_state(&missing) == RMEC_SYSTEM_ERROR);
@@ -207,6 +231,7 @@ static int test_application_startup_failure(void)
         .create_task = create_application_task,
         .context = &substitute,
     };
+    active_system = &duplicate;
     CHECK(rmec_system_init(&duplicate, &config) == RMEC_OK);
     CHECK(rmec_system_create_application_task(&duplicate, &application) == RMEC_OK);
     CHECK(rmec_system_create_application_task(&duplicate, &application) == RMEC_ERROR_BUSY);
@@ -221,6 +246,7 @@ static int test_application_startup_failure(void)
     substitute.create_calls = 0U;
     substitute.task_created = false;
     substitute.create_result = RMEC_ERROR_HARDWARE;
+    active_system = &failed;
     CHECK(rmec_system_init(&failed, &config) == RMEC_OK);
     CHECK(rmec_system_create_application_task(&failed, &application) == RMEC_ERROR_HARDWARE);
     CHECK(substitute.create_calls == 1U && !substitute.task_created);
