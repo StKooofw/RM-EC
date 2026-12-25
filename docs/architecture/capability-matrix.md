@@ -1,8 +1,8 @@
 # 双板能力矩阵
 
-[ADC 短暂停](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-adc-短暂停与使能)期间 L6 示例拒绝新的 PWM 使能，Board C 实测通过，MC02 此项待测。
+[ADC 短暂停](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-adc-短暂停与使能)期间 L6 示例拒绝新的 PWM 使能，双板在外部负载隔离条件下实测通过。
 
-[CAN 意外初始化](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can-意外进入初始化模式)双板 L3 已识别运行中 INIT 并进入故障隔离。Host 覆盖未入控制器的票据撤销。
+[CAN 意外初始化](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can-意外进入初始化模式)双板 L3 已识别运行中 INIT 并进入故障隔离。Host 和双板内部环回覆盖未入控制器的票据撤销。
 
 [CAN1 内部环回与发送确认](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can1-内部环回与发送确认)覆盖双板 FIFO 溢出恢复、过滤和撤销竞态。参考应用迟到确认失能已由 Host 验证，线侧仍待验。
 
