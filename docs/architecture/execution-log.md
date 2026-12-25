@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-25，c19f480 新增[电机反馈示例](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-公共输入与电机反馈)。Host 3/3 覆盖正常退出、未完成发送的终态领取和隔离失败保留所有权。双板 ARM Debug/Release 4/4。
+
 2026-12-25，9b127f3 修复[ADC 短暂停](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-adc-短暂停与使能)仍接受启动请求。Host 先失败后 2/2，外置应用双板 Debug/Release 4/4。
 
 2026-12-25，6346e14 修复[CAN 意外初始化](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-can-意外进入初始化模式)误报运行中。双板各 3/3，Host 定向 44/44，双板 Robot Debug/Release 构建 4/4。

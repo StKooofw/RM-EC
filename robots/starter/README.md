@@ -91,6 +91,24 @@ cmake --build out/build/f407-can-example
 
 DM-MC02 使用 `dmmc02-rtos-debug` 和独立构建目录。真实 CAN 收发按[线侧验收](../../docs/development/dual-board-validation.md#classic-can)执行。
 
+### CAN 内环回与电机反馈超时
+
+[`can_motor_loopback.c`](can_motor_loopback.c) 将 CAN1 或 FDCAN1、DJI 解码和通用电机服务装配到一个静态任务中。使用板内环回，断开外部总线和执行器。只提交合成反馈帧，计算值留在 RAM。不要把此例改成主动总线模式。实际控制任务应每个周期按当前时间检查反馈，这里的 55 ms 延时用于模拟反馈中断。
+
+```powershell
+foreach ($board in 'f407','dmmc02') {
+    $build = "out/build/$board-can-motor"
+    cmake --preset "$board-rtos-release" -B $build `
+        "-DRMEC_APPLICATION_SOURCE=robots/starter/can_motor_loopback.c" `
+        "-DRMEC_APPLICATION_COMPONENTS=can;motor;dji_motor"
+    if ($LASTEXITCODE) { throw 'configure failed' }
+    cmake --build $build
+    if ($LASTEXITCODE) { throw 'build failed' }
+}
+```
+
+观察 `rmec_motor_example`。`done` 仅表示试次结束。四项状态均须为 `RMEC_OK`，反馈、使能前拒绝和超时各 3 次，`effort` 应为 36、34、32，三次 `age_ms` 均至少 50。每次收到新反馈后先验证未使能命令返回零，再显式使能。任务退出试次时先失能电机，停止 CAN，取走可能残留的发送结果，再释放实例。停止失败时保留所有权，禁止另一个任务接管。该例不覆盖真实电机或线侧 ACK。
+
 选择 `uart_async` 时，[`uart_rx_lifecycle.c`](uart_rx_lifecycle.c) 通过公共异步 UART API 使用裁判接收口。Board C 使用 USART6，DM-MC02 使用 USART1，均为 115200 8N1。板卡绑定提供中断分发，应用任务持有接收口。示例有界读取一段 RX 事件后停止并释放。初始化报告硬件错误时，或停止失败时，仍调用释放接口确认隔离。分别检查 `init_status`、`stop_status` 和 `deinit_status`，释放失败时驱动继续持有该端口。观察 `rmec_starter_uart_rx_observation` 的状态、接收字节和断流计数。当前接口支持 RX，现场的有效收发和异常恢复另行验收。
 
 ```powershell

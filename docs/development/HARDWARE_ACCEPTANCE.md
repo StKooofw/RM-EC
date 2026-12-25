@@ -1,5 +1,17 @@
 # 集中硬件验收
 
+## 2026-12-25 公共输入与电机反馈
+
+MC02 外置 input_components.c 使用 a4821e3833a1ed0590a78ec76a635d7fc237766b，SRAM Release SHA-256 `bfe10135dc611eb5a57ada5bb29f3f81f8d26bf93715b9e64acdd2b32f278cf9`。6/6 组任务轮次由 8 到 21，DBUS 有效、裁判状态更新、80 W 限额、PID 80.0。固定帧，不经过 UART。恢复 Robot 后 16/16 静默失能，S0 前后一致。记录在 H 盘 out/rc-a4821e3/ram-input-dmmc02-release。
+
+[电机示例](../../robots/starter/can_motor_loopback.c) 源码 c19f4804b5911b143eff1910997a917625604e3a。两项均用 GNU Arm 13.3.1、Horco 2.1.0 HID、250 kHz、xPack OpenOCD 0.12.0-7。沿用现场稳定供电确认，执行器与外部总线断开。标准 Flash 工程另做构建，实测重链接 SRAM，装载后读回一致才启动，无 Flash 写入。
+
+Board C 0x100f6413，SRAM SHA-256 `ca00270cfb93ce80c1e43a01b22b648f358f5d016857408a0b56448ef0e6351b`。四组快照均为反馈、使能前拒绝、超时各 3 次，内存计算值 36、34、32，三次在 55 tick 检查到失能。四项状态均为 OK，任务结束标记置位，内核无故障。复位后原程序三组 SysTick 变化，S0 前后均为 `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239`。
+
+MC02 0x10016483，SRAM SHA-256 `957e72bd03c4c895639ffe91a75abf466e63a1178cec0e39b2bf7807752daae1`，四组观察与 Board C 相同。复位后 Robot 16/16 静默失能，运行计数 189 到 886。S0 后读第 12 段报 CMSIS-DAP Expected 0x5 received 0xff，物理原因未知。弃用失败段，以 128 B 分块从 0x08016000 非停核补读 40 KiB，连同已确认的前 88 KiB，完整比对与试前一致，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。
+
+双板电机示例证据在 H 盘 out/motor-handoff-a4821e3/ram-motor-{f407,dmmc02}-release，含 observe、original、after-11 失败及 supplement-11 至 15 补读日志。55 tick 是检查时刻。合成反馈在控制器内部环回，控制量留在 RAM。未测试真实总线 ACK、Bus-Off、实际电机或外部波形。停止失败和发送未结束的清理仅 Host 注入。
+
 ## 2026-12-25 ADC 短暂停与使能
 
 9b127f3d911afae0acc7629de2bbde90091d3c36，外置原样 sensor_guard.c，Board C 蓝灯，执行器及外部负载隔离。Horco 2.1.0 HID 单包 250 kHz，xPack OpenOCD 0.12.0-7，GCC 13.3.1 Release，SRAM SHA-256 ef55303f507549585c6d1abf3f7dcc8fc37a73aa5e65169afb79ce51696abdd4。先暂停 ADC 发布，再置使能请求。暂停标记后 48 tick 观察请求已清零，随后 READY、超时计数 0、TIM5 CH1 关闭、PH10 低。继续暂停进入 SAFE_STOP，恢复采样后 READY 仍关闭，新请求后 RUNNING，第二次超时再次关闭。未写 Flash。复位后 SysTick 变化且无核心故障，S0 前后均为 cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239。未测外部波形。
