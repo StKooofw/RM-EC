@@ -169,6 +169,14 @@ int main(void)
     CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_OK && byte == 0xffU);
     CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_OK && mock_usart1.TDR == byte);
     CHECK(rmec_uart_deinit(&uart) == RMEC_ERROR_BUSY);
+    CHECK(rmec_uart_configure(&uart, &config) == RMEC_ERROR_BUSY);
+    mock_usart1.CR1 &= ~USART_CR1_UE;
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK && !mock_uart_enabled && !mock_timer_enabled);
+    mock_usart1.ISR = USART_ISR_TEACK | USART_ISR_REACK;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
+    mock_usart1.CR1 &= ~USART_CR1_UE;
+    CHECK(rmec_uart_configure(&uart, &config) == RMEC_OK);
+    CHECK((mock_usart1.CR1 & USART_CR1_UE) != 0U);
     mock_usart1.ISR = USART_ISR_TC | USART_ISR_TEACK | USART_ISR_REACK;
     config.data_bits = 8U;
     config.parity = RMEC_UART_PARITY_ODD;

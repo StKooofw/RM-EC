@@ -41,13 +41,22 @@ static rmec_status_t uart_context(bool transfer)
         ? RMEC_OK : RMEC_ERROR_NOT_SUPPORTED;
 }
 
+static bool uart_tx_enabled(void)
+{
+    const uint32_t required = USART_CR1_UE | USART_CR1_TE;
+    return (RCC->APB2ENR & RCC_APB2ENR_USART6EN) && (USART6->CR1 & required) == required;
+}
+
 static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_t *config, bool reconfigure)
 {
     if (!config->tx_enabled || config->rx_enabled || config->baud_rate != 115200U ||
         config->data_bits != 8U || config->stop_bits != 1U || config->parity != RMEC_UART_PARITY_NONE) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
-    if (reconfigure) { return (USART6->SR & USART_SR_TC) ? RMEC_OK : RMEC_ERROR_BUSY; }
+    if (reconfigure) {
+        if (!uart_tx_enabled()) { return RMEC_ERROR_HARDWARE; }
+        return (USART6->SR & USART_SR_TC) ? RMEC_OK : RMEC_ERROR_BUSY;
+    }
     if (RCC->APB2ENR & RCC_APB2ENR_USART6EN) { return RMEC_ERROR_BUSY; }
     __HAL_RCC_GPIOG_CLK_ENABLE();
     __HAL_RCC_USART6_CLK_ENABLE();
@@ -61,9 +70,9 @@ static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_
 
 static rmec_status_t uart_stop(const void *binding, bool faulted)
 {
-    if (!faulted && !(USART6->SR & USART_SR_TC)) { return RMEC_ERROR_BUSY; }
+    if (!faulted && uart_tx_enabled() && !(USART6->SR & USART_SR_TC)) { return RMEC_ERROR_BUSY; }
     pin_mode(binding, GPIO_MODE_INPUT, GPIO_NOPULL, 0);
-    USART6->CR1 = 0;
+    if (RCC->APB2ENR & RCC_APB2ENR_USART6EN) { USART6->CR1 = 0; }
     __HAL_RCC_USART6_CLK_DISABLE();
     return RMEC_OK;
 }
@@ -81,10 +90,7 @@ static void uart_wait(void) { __NOP(); }
 static rmec_status_t uart_write(const void *binding, uint8_t byte)
 {
     (void)binding;
-    const uint32_t required = USART_CR1_UE | USART_CR1_TE;
-    if (!(RCC->APB2ENR & RCC_APB2ENR_USART6EN) || (USART6->CR1 & required) != required) {
-        return RMEC_ERROR_HARDWARE;
-    }
+    if (!uart_tx_enabled()) { return RMEC_ERROR_HARDWARE; }
     if (!(USART6->SR & USART_SR_TXE)) { return RMEC_ERROR_BUSY; }
     USART6->DR = byte;
     return RMEC_OK;
