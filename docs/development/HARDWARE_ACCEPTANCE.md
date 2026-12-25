@@ -1,12 +1,22 @@
 # 集中硬件验收
 
+## 2026-12-26 MC02 异步 UART 时间基准
+
+源码 5a29dcffd1ec86839ffbd257b4cdf0601d0288fe，STM32H723 0x10016483，供电稳定，执行器及外设断开。GNU Arm 13.3.1，Horco HID 2.1.0，250 kHz，xPack OpenOCD 0.12.0-7。H 盘 out/tick-28aa611/uart.c SHA-256 777ad2a9b42e401ee4bacd9e347757d93dbf65ac5a927d5275d3148a64284adf。RTOS SRAM Release 17428 字节，field/forward.bin 与 reverse.bin 均逐字节匹配，SHA-256 d7cf8c6f9a99d593470f27db9043ac0e0ae06c55ceea8f97902d734ae104e795。
+
+UART5 100000 8E2，清 TIM23 UIE 后软件挂起 UART5 IRQ，确认 NVIC 已屏蔽，再恢复 UIE。field/observe.log 四次快照均见 FAULTED、一次硬件 GAP 和未知丢失。停止释放后重新启动至运行代次 2，REACK 和中断恢复，唯一事件为 20 ms 的 IDLE，事件与当前 RX 代次同为 3。最终释放成功，心跳递增，内核故障为零。未写 Flash。field/restored.log 原 Robot 16/16 静默失能，运行计数 206 到 893。
+
+本项只覆盖发生 IRQ 时的时间基准配置失效。未验证无 IRQ、计时器配置正常但停走、持续停用或线侧吞吐。应用丢弃旧帧、输出归零和显式重新使能由 Host Robot 回归验证。
+
 ## 2026-12-26 异步 UART 接收器失效
 
 源码 b03bf493204879c713d90582fac3d56be724ef3c。H 盘 out/async-rx-2aacc52/uart.c SHA-256 977905E18785913E34D878922DAA0FBCED22CF6A6374592009670EDC99E2201F。执行器和外设断开，供电稳定，Horco HID 2.1.0，SWD 250 kHz，xPack OpenOCD 0.12.0-7，GNU Arm 13.3.1。仅装载 SRAM Release。
 
 Board C USART3，镜像 SHA-256 376B0646A1DE169FE6DF6C1A9B1D85238A00EDB65BCA9423408A623F208F9EB6。启动后清 RE 并软件挂起 IRQ，20 ms 后 IRQ 禁用，FAULTED，排出一次 HARDWARE GAP，丢失量未知。stop/deinit/init/start 后代次 2，RE 和 IRQ 恢复，队列空，最终释放成功。ram-uart-f407-release/observe-seg.log 四次心跳递增，无内核故障。原程序复位运行，三次 SysTick 变化，S0 前后逐字节一致。残留 RXNE 由 Host 注入，线侧 #14 待验。
 
-MC02 UART5，镜像 SHA-256 03B8D9BD77CAB88DFCD06B478CD9791825F534E8F2256FE3F181E18D9CA76FC6。ram-uart-dmmc02-release/stage.log 在 0x24003400 装载失败，reset.log 报 CMD_INFO 失败。候选未启动，NOT TESTED。未写 Flash。
+MC02 UART5，镜像 SHA-256 03B8D9BD77CAB88DFCD06B478CD9791825F534E8F2256FE3F181E18D9CA76FC6。ram-uart-dmmc02-release/stage.log 在 0x24003400 装载失败，reset.log 报 CMD_INFO 失败。首次候选未启动。重连后原 Robot 16/16 静默失能，未写 Flash。
+
+MC02 补测通过。沿用同一镜像，先只读确认前 13440 字节，再补齐 SRAM 尾段。首轮恢复后读到一个事件，原零事件断言失败，保留 residual/observe.log。再装载前发现 0x24004390 的末字与镜像不符，定点复核后仅修正该 SRAM 字。full3.bin、rev3.bin 正反两次完整读回均与 17,300 字节的原候选一致。清 RE 后挂起 UART5 IRQ，进入 FAULTED，排出一次硬件 GAP。释放并重新启动至代次 2，REACK 和 IRQ 恢复。slot.log 四组均见一次事件，按复位后的队列索引和 dbus_slots[0] 反推为 20 ms 的 IDLE，非数据字节。最终成功释放，复位后原 Robot 16/16 静默失能，计数 193 → 881。post.bin 全部 128 KiB 与原 S0 逐字节相同，SHA-256 4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a。上述日志位于 out/async-rx-2aacc52/residual，未写 Flash。
 
 ## 2026-12-25 同步 UART 方向丢失
 

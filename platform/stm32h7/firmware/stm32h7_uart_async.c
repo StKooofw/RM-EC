@@ -241,7 +241,7 @@ void stm32h7_uart_async_irq(rmec_uart_async_t *instance) {
   const stm32h7_uart_async_hw_t *hw = instance->binding->hardware;
   const uint32_t required = USART_CR1_UE | USART_CR1_RE;
   if ((*hw->clock_enable & hw->clock_mask) == 0U ||
-      (hw->uart->CR1 & required) != required) {
+      !tick_ready() || (hw->uart->CR1 & required) != required) {
     NVIC_DisableIRQ(hw->irq);
     NVIC_ClearPendingIRQ(hw->irq);
     rmec_uart_async_isr_fault(instance, 0U, 0U, true, HAL_GetTick());
