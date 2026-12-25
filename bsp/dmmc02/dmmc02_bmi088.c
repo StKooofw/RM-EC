@@ -1,4 +1,4 @@
-#include "rmec_bmi088_port.h"
+#include "rmec_bmi088_board.h"
 #include "dmmc02_spi.h"
 
 extern const rmec_time_source_t dmmc02_platform_time;

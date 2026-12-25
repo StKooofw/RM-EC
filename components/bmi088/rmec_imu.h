@@ -1,11 +1,10 @@
 #ifndef RMEC_IMU_H
 #define RMEC_IMU_H
+#include "rmec_imu_mount.h"
 #include "rmec_status.h"
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Output axes specify signed input axes: +1 is +X, -2 is -Y. */
-typedef struct { int8_t axis[3]; } rmec_imu_mount_t;
 typedef enum { RMEC_IMU_EMPTY, RMEC_IMU_FRESH, RMEC_IMU_HELD, RMEC_IMU_STALE, RMEC_IMU_ERROR } rmec_imu_state_t;
 typedef struct {
     float accel_m_s2[3], gyro_rad_s[3];

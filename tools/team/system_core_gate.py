@@ -761,6 +761,18 @@ def custom_application_dependencies(args, records):
     return private
 
 
+PORT_COMPONENTS = {"adc", "can", "gpio", "i2c", "pwm", "rs485", "spi", "uart"}
+
+
+def is_device_or_algorithm(path, components):
+    if not path.is_relative_to(components):
+        return False
+    relative = path.relative_to(components)
+    if relative.as_posix() in {"bmi088/rmec_bmi088_board.h", "bmi088/rmec_imu_mount.h"}:
+        return False
+    return relative.parts[0] != "system" and relative.parts[0] not in PORT_COMPONENTS
+
+
 def verify_layer_objects(args, objects, l6_exports, application_files=()):
     core_root = args.source / "components/system"
     bsp_root = args.source / "bsp" / args.board
@@ -776,13 +788,26 @@ def verify_layer_objects(args, objects, l6_exports, application_files=()):
     if not core or not bsp or not l6_exports:
         raise ContractError("Layer check requires built Core, BSP and L6 objects")
 
+    components = args.source / "components"
+    port_roots = {components / name for name in PORT_COMPONENTS}
+    ports = [
+        obj for obj, source in objects.items()
+        if (args.source / source).parent in port_roots
+    ]
+    device_exports = set()
+    for obj, source in objects.items():
+        if is_device_or_algorithm(args.source / source, components):
+            device_exports.update(nm_symbols(args.nm, obj, "defined"))
     core_exports = {"rmec_error_lock_enter", "rmec_error_lock_leave"}
     bsp_exports = set()
     for obj in core:
         core_exports.update(nm_symbols(args.nm, obj, "defined"))
     for obj in bsp:
         bsp_exports.update(nm_symbols(args.nm, obj, "defined"))
-    for obj in core + bsp:
+    adapters = {obj: "BSP" for obj in bsp}
+    adapters.update({obj: "Platform backend" for obj in platform_backends})
+    adapters.update({obj: "Port" for obj in ports})
+    for obj in [*core, *adapters]:
         source = (args.source / objects[obj]).resolve()
         deps = object_dependencies(args, obj, source)
         imports = nm_symbols(args.nm, obj, "undefined")
@@ -802,6 +827,11 @@ def verify_layer_objects(args, objects, l6_exports, application_files=()):
                     f"Core object {objects[obj]} imports non-Core symbols {sorted(imports - core_exports)}"
                 )
         else:
+            caller = f"{adapters[obj]} object {objects[obj]}"
+            upper_headers = [path for path in deps if is_device_or_algorithm(path, components)]
+            if upper_headers:
+                raise ContractError(f"{caller} includes L4/L5 headers {upper_headers}")
+            reject_reverse_symbol_dependencies(caller, "L4/L5", imports, device_exports)
             forbidden = [
                 path
                 for path in deps
@@ -810,21 +840,13 @@ def verify_layer_objects(args, objects, l6_exports, application_files=()):
                 or path in application_files
             ]
             if forbidden:
-                raise ContractError(f"BSP object {objects[obj]} includes L6 headers {forbidden}")
-            if imports & l6_exports:
-                raise ContractError(
-                    f"BSP object {objects[obj]} references L6 exports {sorted(imports & l6_exports)}"
-                )
-    for obj in platform_backends:
-        reject_reverse_symbol_dependencies(
-            f"Platform backend object {objects[obj]}",
-            "BSP",
-            nm_symbols(args.nm, obj, "undefined"),
-            bsp_exports,
-        )
+                raise ContractError(f"{caller} includes L6 headers {forbidden}")
+            reject_reverse_symbol_dependencies(caller, "L6", imports, l6_exports)
+            if obj in platform_backends:
+                reject_reverse_symbol_dependencies(caller, "BSP", imports, bsp_exports)
     print(
         f"PASS application layer dependencies: {len(core)} Core, {len(bsp)} BSP and "
-        f"{len(platform_backends)} Platform backend objects",
+        f"{len(platform_backends)} Platform backend objects, {len(ports)} ports",
         flush=True,
     )
 
@@ -969,7 +991,7 @@ def gate(args):
             if application_record not in l6:
                 l6.append(application_record)
     application_objects = None
-    if effective & {"RMEC_WHEELED_ROBOT", "RMEC_CUSTOM_APPLICATION"}:
+    if effective & {"RMEC_WHEELED_ROBOT", "RMEC_CUSTOM_APPLICATION", "RMEC_CAN_BENCH", "RMEC_BMI088_EXAMPLE"}:
         application_objects = linked_image_objects(args, graph, runtime_sources(db, args.build))
         l6 = [item for item in l6 if get_object(args.build, item) in application_objects]
     imports = nm_symbols(
