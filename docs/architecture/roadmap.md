@@ -1,6 +1,6 @@
 # RM-EC 实施路线
 
-阶段 2，#14 [异步接收失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-异步-uart-接收器失效)已验证 Board C 的中断故障和重新启动，双板真实输入仍需独立验收。
+阶段 2，#14 [异步接收失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-异步-uart-接收器失效)已验证 Board C 与 MC02 的中断故障和重新启动，双板真实输入仍需独立验收。
 
 阶段 2 [同步 UART 方向丢失](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-同步-uart-方向丢失)验证失效时的字节计数和直接重新初始化。异步双板对端仍按 #14 单独验收。
 
