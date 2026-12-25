@@ -377,7 +377,7 @@ static int test_runtime_recovery(void)
     rmec_robot_recover_input(&input, ports, &stats);
     CHECK(stats.dbus_recovery.attempts == 0U && stats.referee_recovery.attempts == 0U);
 
-    for (unsigned int cycle = 0; cycle < 2; ++cycle) {
+    for (unsigned int cycle = 0; cycle < 3U; ++cycle) {
         tick += cycle == 0 ? 1U : 100U;
         if (cycle != 0U) { scheduler_tick += 100U; }
         inject(DBUS, IDLE, 0);
@@ -397,8 +397,16 @@ static int test_runtime_recovery(void)
 #ifdef STM32F407xx
         inject(DBUS, USART_SR_PE | USART_SR_NE, 0);
 #else
-        RCC->APB1LENR &= ~RCC_APB1LENR_UART5EN;
+        if (cycle < 2U) {
+            RCC->APB1LENR &= ~RCC_APB1LENR_UART5EN;
+        } else {
+            TIM23->DIER = 0U;
+        }
         inject(DBUS, DATA, 0);
+        if (cycle == 2U) {
+            TIM23->DIER = TIM_DIER_UIE;
+            uart_dmmc02_acknowledge_configured_rx(true);
+        }
 #endif
         CHECK(rmec_uart_async_get_status(ports->dbus, &current) == RMEC_OK);
         CHECK(current.state == RMEC_UART_ASYNC_FAULTED && current.fault_status == RMEC_ERROR_HARDWARE);
@@ -425,10 +433,14 @@ static int test_runtime_recovery(void)
             uart_board_c_enable_timebase();
         }
 #else
-        CHECK(stats.dbus_recovery.last_result == RMEC_ERROR_HARDWARE && !NVIC_GetEnableIRQ(DBUS_LINE));
-        RCC->APB1LENR |= RCC_APB1LENR_UART5EN;
-        DBUS->ISR = 0; /* Receiver disabled before reclaim. */
-        uart_dmmc02_acknowledge_configured_rx(true);
+        if (cycle < 2U) {
+            CHECK(stats.dbus_recovery.last_result == RMEC_ERROR_HARDWARE && !NVIC_GetEnableIRQ(DBUS_LINE));
+            RCC->APB1LENR |= RCC_APB1LENR_UART5EN;
+            DBUS->ISR = 0; /* Receiver disabled before reclaim. */
+            uart_dmmc02_acknowledge_configured_rx(true);
+        } else {
+            CHECK(stats.dbus_recovery.last_result == RMEC_OK);
+        }
 #endif
         if (stats.dbus_recovery.last_result != RMEC_OK) {
             /* The business clock remains frozen while the owner keeps running. */
