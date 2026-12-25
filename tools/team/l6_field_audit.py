@@ -74,7 +74,7 @@ def reconcile(rows):
                 if ((row[field] - previous[field]) & MASK) >= (1 << 31):
                     raise ValueError(f'{name} counter regressed at sample {index}')
         previous = row
-        link, stamp, samples, timeouts, _, state_reason, actions, _, flags, applied = row
+        link, stamp, samples, timeouts, recoveries, state_reason, actions, _, flags, applied = row
         state, reason = state_reason & 0xff, (state_reason >> 8) & 0xff
         if state == 2:
             # READY is permitted between recovery and an explicit start.
@@ -89,8 +89,10 @@ def reconcile(rows):
             if link & 0xff != 2 or reason != 3 or flags & 0xffff != 0x0101 or applied != 0:
                 raise ValueError(f'unsafe SAFE_STOP sample {index}')
             if running is not None and stamp == running[1] and samples == running[2]:
-                if not progress(running[3], timeouts) or not progress(running[6], actions):
-                    raise ValueError(f'timeout or inhibit action not observed at sample {index}')
+                # With no new sample the daemon can go offline only once.
+                if ((timeouts - running[3]) & MASK != 1 or recoveries != running[4] or
+                        (actions - running[6]) & MASK != 1):
+                    raise ValueError(f'inconsistent stop transition counts at sample {index}')
                 stopped = row
             else:
                 stopped = None
@@ -100,7 +102,9 @@ def reconcile(rows):
             raise ValueError(f'invalid RUNNING or unexpected state at sample {index}')
         if stopped is not None:
             if timeouts == stopped[3]:
-                if not all(progress(stopped[field], row[field]) for field in (1, 2, 4)):
+                if (recoveries - stopped[4]) & MASK != 1:
+                    raise ValueError(f'inconsistent recovery transition counts at sample {index}')
+                if not progress(stopped[1], stamp) or not progress(stopped[2], samples):
                     raise ValueError(f'fresh input or recovery not observed at sample {index}')
                 # The starter reasserts inhibit on recovery, then explicitly enables on start.
                 if ((actions - stopped[6]) & MASK) != 2:

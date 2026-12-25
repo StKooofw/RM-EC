@@ -82,6 +82,19 @@ class FieldAuditTest(unittest.TestCase):
             ):
                 reconcile(captures(log(rows), PROFILE))
 
+    def test_one_stop_and_recovery_cannot_hide_extra_transitions(self):
+        for first, field in ((1, 3), (1, 4), (1, 6), (2, 4)):
+            rows = fixture()
+            # Shift all subsequent counters too, so simple monotonicity still holds.
+            for index in range(first, len(rows)):
+                row = list(rows[index])
+                row[field] += 1
+                rows[index] = tuple(row)
+            with self.subTest(first=first, field=field), self.assertRaisesRegex(
+                ValueError, 'transition counts'
+            ):
+                reconcile(captures(log(rows), PROFILE))
+
     def test_ready_snapshot_can_split_recovery_and_start_actions(self):
         rows = fixture()
         started = rows[2]
