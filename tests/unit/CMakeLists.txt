@@ -284,12 +284,16 @@ target_link_libraries(rmec_starter_periodic_test PRIVATE rmec_middleware rmec_sy
 add_test(NAME rmec_starter_periodic COMMAND rmec_starter_periodic_test)
 set_tests_properties(rmec_starter_periodic PROPERTIES TIMEOUT 5)
 
-add_executable(rmec_starter_topic_lifecycle_test rmec_starter_topic_lifecycle_test.c
+add_executable(rmec_starter_topic_lifecycle_test rmec_starter_topic_lifecycle_test.c rmec_host_error_lock.c
     "${PROJECT_SOURCE_DIR}/robots/starter/topic_daemon.c")
 target_include_directories(rmec_starter_topic_lifecycle_test PRIVATE uart_board_c)
 target_link_libraries(rmec_starter_topic_lifecycle_test PRIVATE rmec_middleware
-    rmec_application_runtime)
+    rmec_application_runtime rmec_system_core Threads::Threads)
 add_test(NAME rmec_starter_topic_lifecycle COMMAND rmec_starter_topic_lifecycle_test)
+foreach(failure IN ITEMS conflict subscriber publisher)
+    add_test(NAME rmec_starter_topic_failure_${failure}
+        COMMAND rmec_starter_topic_lifecycle_test ${failure})
+endforeach()
 set_tests_properties(rmec_starter_topic_lifecycle PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_starter_sensor_guard_test rmec_starter_sensor_guard_test.c

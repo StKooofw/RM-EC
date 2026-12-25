@@ -175,18 +175,29 @@ static rmec_status_t create_tasks(void *context)
     if (status != RMEC_OK) {
         return status;
     }
-    if (!rmec_task_register(&rmec_second_app_tasks, SUBSCRIBER, RMEC_TASK_EVENT, subscriber_contract) ||
-        !rmec_task_register(&rmec_second_app_tasks, PUBLISHER, RMEC_TASK_PERIODIC, publisher_contract)) {
+    if (!rmec_task_register(&rmec_second_app_tasks, SUBSCRIBER, RMEC_TASK_EVENT, subscriber_contract)) {
+        return RMEC_ERROR_INTERNAL;
+    }
+    rmec_task_slot_t *slots = rmec_second_app_tasks.slots;
+    if (!rmec_task_register(&rmec_second_app_tasks, PUBLISHER, RMEC_TASK_PERIODIC, publisher_contract)) {
+        slots[SUBSCRIBER] = (rmec_task_slot_t){0};
         return RMEC_ERROR_INTERNAL;
     }
     subscriber = xTaskCreateStatic(receive, subscriber_contract.name, subscriber_contract.stack_words,
                                    context, subscriber_contract.priority, subscriber_stack, &subscriber_tcb);
     if (subscriber == NULL) {
+        slots[SUBSCRIBER] = (rmec_task_slot_t){0};
+        slots[PUBLISHER] = (rmec_task_slot_t){0};
         return RMEC_ERROR_INTERNAL;
     }
     TaskHandle_t publisher = xTaskCreateStatic(publish, publisher_contract.name, publisher_contract.stack_words,
                                                context, publisher_contract.priority, publisher_stack, &publisher_tcb);
-    return publisher != NULL ? RMEC_OK : RMEC_ERROR_INTERNAL;
+    if (publisher == NULL) {
+        /* The subscriber TCB remains owned until reset. Core will not start the scheduler. */
+        slots[PUBLISHER] = (rmec_task_slot_t){0};
+        return RMEC_ERROR_INTERNAL;
+    }
+    return RMEC_OK;
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_tasks};
