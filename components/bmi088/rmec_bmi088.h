@@ -1,20 +1,7 @@
 #ifndef RMEC_BMI088_H
 #define RMEC_BMI088_H
 
-#include "rmec_time.h"
-#include "rmec_status.h"
-
-#include <stdbool.h>
-#include <stddef.h>
-
-typedef struct {
-    void *context;
-    rmec_status_t (*transfer)(void *context, const uint8_t *tx, uint8_t *rx,
-                              size_t length, uint32_t timeout_ms);
-    void (*select_accel)(bool selected);
-    void (*select_gyro)(bool selected);
-    const rmec_time_source_t *time;
-} rmec_bmi088_binding_t;
+#include "rmec_bmi088_board.h"
 
 typedef struct {
     const rmec_bmi088_binding_t *binding;

@@ -147,15 +147,25 @@ class LayerDependencyTests(unittest.TestCase):
                 "platform/stm32h7/firmware/rtos/stm32h7_clock_config.c"
             ),
             build / "vector.obj": "platform/stm32h7/firmware/stm32h7_vector.s",
+            build / "device.obj": "components/dbus/rmec_dbus.c",
+            build / "port.obj": "components/spi/rmec_spi.c",
         }
         backend_imports = set()
+        port_imports = set()
+        bsp_imports = set()
         extra_dependencies = {}
 
         def symbols(_nm, obj, kind):
             if kind == "defined":
+                if obj.name == "device.obj":
+                    return {"decode_frame"}
                 return {"bsp_binding"} if obj.name == "bsp.obj" else set()
             if obj.name in {"runtime.obj", "entry.obj", "nested_backend.obj", "vector.obj"}:
                 return {"bsp_binding"}
+            if obj.name == "port.obj":
+                return port_imports
+            if obj.name == "bsp.obj":
+                return bsp_imports
             if obj.name == "backend.obj":
                 return backend_imports
             return set()
@@ -194,6 +204,27 @@ class LayerDependencyTests(unittest.TestCase):
                 verify_layer_objects(args, objects, {"robot_application"})
 
         backend_imports.clear()
+        with (
+            patch("system_core_gate.nm_symbols", side_effect=symbols),
+            patch("system_core_gate.subprocess.check_output", side_effect=dependencies),
+            redirect_stdout(io.StringIO()),
+        ):
+            for name, imports in (("bsp.obj", bsp_imports), ("backend.obj", backend_imports),
+                                  ("port.obj", port_imports)):
+                for header in ("dbus/rmec_dbus.h", "algorithms/rmec_pid.h", "bmi088/rmec_bmi088_port.h"):
+                    with self.subTest(obj=name, header=header):
+                        extra_dependencies[name] = f"    {source / 'components' / header}\n"
+                        with self.assertRaisesRegex(ContractError, "includes L4/L5"):
+                            verify_layer_objects(args, objects, {"robot_application"})
+                extra_dependencies[name] = f"    {source / 'components/bmi088/rmec_bmi088_board.h'}\n"
+                verify_layer_objects(args, objects, {"robot_application"})
+                for symbol, layer in (("decode_frame", "L4/L5"), ("robot_application", "L6")):
+                    with self.subTest(obj=name, symbol=symbol):
+                        imports.add(symbol)
+                        with self.assertRaisesRegex(ContractError, f"references {layer} exports"):
+                            verify_layer_objects(args, objects, {"robot_application"})
+                        imports.clear()
+
         for app_root in (source.parent / "external", source / "my_app"):
             app_source = app_root / "src/app.c"
             private_header = app_root / "include/app_config.h"
