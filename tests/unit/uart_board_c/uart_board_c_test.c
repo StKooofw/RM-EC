@@ -322,6 +322,19 @@ static void test_fault(void)
     assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
     assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     assert(rmec_uart_async_start(dbus) == RMEC_OK);
+    inject(USART3, USART_SR_RXNE, 0x11U, 42U);
+    usart3.CR1 &= ~USART_CR1_RE;
+    const unsigned before_loss = dr_reads;
+    inject(USART3, USART_SR_RXNE, 0x22U, 43U);
+    assert(!enabled[39] && dr_reads == before_loss);
+    assert(rmec_uart_async_rx_drain(dbus, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+    assert(count == 1U && event.type == RMEC_UART_ASYNC_GAP &&
+           event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.unknown_loss &&
+           event.known_dropped == 1U);
+    assert(rmec_uart_async_stop(dbus) == RMEC_OK);
+    assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
+    assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
+    assert(rmec_uart_async_start(dbus) == RMEC_OK);
     const unsigned before_dr = dr_reads;
     inject(USART3, USART_SR_PE | USART_SR_NE, 0U, 43U);
     assert(!enabled[39] && dr_reads == before_dr);
@@ -335,6 +348,7 @@ int main(int argc, char **argv)
 {
 #ifdef _MSC_VER
     _set_error_mode(_OUT_TO_STDERR);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
 #endif
     assert(argc == 2);
     if (strcmp(argv[1], "lifecycle") == 0) {

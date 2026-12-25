@@ -1,5 +1,13 @@
 # 集中硬件验收
 
+## 2026-12-26 异步 UART 接收器失效
+
+源码 b03bf493204879c713d90582fac3d56be724ef3c。H 盘 out/async-rx-2aacc52/uart.c SHA-256 977905E18785913E34D878922DAA0FBCED22CF6A6374592009670EDC99E2201F。执行器和外设断开，供电稳定，Horco HID 2.1.0，SWD 250 kHz，xPack OpenOCD 0.12.0-7，GNU Arm 13.3.1。仅装载 SRAM Release。
+
+Board C USART3，镜像 SHA-256 376B0646A1DE169FE6DF6C1A9B1D85238A00EDB65BCA9423408A623F208F9EB6。启动后清 RE 并软件挂起 IRQ，20 ms 后 IRQ 禁用，FAULTED，排出一次 HARDWARE GAP，丢失量未知。stop/deinit/init/start 后代次 2，RE 和 IRQ 恢复，队列空，最终释放成功。ram-uart-f407-release/observe-seg.log 四次心跳递增，无内核故障。原程序复位运行，三次 SysTick 变化，S0 前后逐字节一致。残留 RXNE 由 Host 注入，线侧 #14 待验。
+
+MC02 UART5，镜像 SHA-256 03B8D9BD77CAB88DFCD06B478CD9791825F534E8F2256FE3F181E18D9CA76FC6。ram-uart-dmmc02-release/stage.log 在 0x24003400 装载失败，reset.log 报 CMD_INFO 失败。候选未启动，NOT TESTED。未写 Flash。
+
 ## 2026-12-25 同步 UART 方向丢失
 
 源码 8e42f20d9afbd54dcf535e605a472a3ab48b41fb。外置故障注入应用 H 盘 out/uart-direction-a4821e3/uart.c，SHA-256 `8e037e9904e21043d2dd6919dd4ae591af7e231a5039ee9e22e8752f45d17587`。使用 uart_console，115200 8N1，板端执行器和 UART 对端隔离，供电沿用现场确认。GNU Arm 13.3.1，Horco HID 2.1.0、250 kHz、xPack OpenOCD 0.12.0-7。标准 Debug/Release 仅做构建。实测 SRAM Release，装载后读回一致才启动。无 Flash 写入。

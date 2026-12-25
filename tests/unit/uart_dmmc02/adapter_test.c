@@ -209,6 +209,21 @@ int main(void) {
   mock_usart1.ISR &= ~USART_ISR_REACK;
   CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
 
+  mock_usart1.ISR = USART_ISR_REACK;
+  CHECK(rmec_uart_async_init(referee, &referee_profile) == RMEC_OK);
+  CHECK(rmec_uart_async_start(referee) == RMEC_OK);
+  mock_usart1.ISR = USART_ISR_REACK | USART_ISR_RXNE_RXFNE;
+  dmmc02_uart_async_referee_irq();
+  mock_usart1.CR1 &= ~USART_CR1_RE;
+  mock_usart1.ISR = USART_ISR_RXNE_RXFNE;
+  dmmc02_uart_async_referee_irq();
+  CHECK(NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
+  CHECK(rmec_uart_async_rx_drain(referee, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+  CHECK(count == 1U && event.type == RMEC_UART_ASYNC_GAP && event.unknown_loss &&
+        event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.known_dropped == 1U);
+  CHECK(rmec_uart_async_stop(referee) == RMEC_OK);
+  CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
+
   dbus_profile.directions |= RMEC_UART_ASYNC_TX;
   CHECK(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_ERROR_NOT_SUPPORTED);
 
