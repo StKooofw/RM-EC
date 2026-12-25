@@ -188,9 +188,7 @@ class MixedReleaseTests(unittest.TestCase):
     def test_rejects_release_symbols_that_change_payload(self):
         variants = release.mixed_variants(profiles())
         with patch.object(release, 'run'), patch.object(release, 'verify_arm_artifacts',
-                                                       side_effect=['debug', 'release', 'changed']), patch.object(
-            release, 'mixed_output_hashes', side_effect=[{'hex': 'debug'}, {'hex': 'release'}, {'hex': 'changed'}],
-        ):
+                                                       side_effect=['debug', 'release', 'changed']):
             with self.assertRaisesRegex(ValueError, 'symbols changed the HEX'):
                 release.rebuild_mixed(Path.cwd(), variants)
 
@@ -214,10 +212,36 @@ class MixedReleaseTests(unittest.TestCase):
                 (gate / f"{variant['profile']}-{stage}.json").write_text(
                     json.dumps({**report, 'stage': stage, 'sha256': hashes}), encoding='utf-8',
                 )
-            self.assertEqual(release.mixed_output_hashes(build, variant)['hex'], hashes['.hex'])
-            Path(report['hex']).write_text('modified', encoding='ascii')
-            with self.assertRaisesRegex(ValueError, 'differs from the postlink report'):
-                release.mixed_output_hashes(build, variant)
+            objcopy = build / 'arm-none-eabi-objcopy'
+            objcopy.touch()
+            (build / 'CMakeCache.txt').write_text(f'CMAKE_OBJCOPY:FILEPATH={objcopy}\n', encoding='utf-8')
+
+            def reexport(*args, cwd):
+                Path(args[-1]).write_bytes(b'hex')
+
+            with patch.object(release, 'run', side_effect=reexport):
+                self.assertEqual(release.verify_arm_artifacts(build), hashes['.hex'])
+                for suffix in ('elf', 'map'):
+                    artifact = Path(report[suffix])
+                    artifact.write_bytes(b'wrong build')
+                    with self.subTest(suffix=suffix), self.assertRaisesRegex(ValueError, 'differs from the postlink'):
+                        release.verify_arm_artifacts(build)
+                    artifact.write_bytes(suffix.encode())
+                other_map = build / 'other' / Path(report['map']).name
+                other_map.parent.mkdir()
+                other_map.write_bytes(b'map')
+                postlink = gate / f"{variant['profile']}-postlink.json"
+                original = postlink.read_bytes()
+                postlink.write_text(json.dumps({**json.loads(original), 'map': str(other_map)}), encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'unexpected reported ARM artifact'):
+                    release.verify_arm_artifacts(build)
+                postlink.write_bytes(original)
+                self.assertEqual(release.verify_arm_artifacts(build, variant), hashes['.hex'])
+                with self.assertRaisesRegex(ValueError, 'wrong mixed System Core registration'):
+                    release.verify_arm_artifacts(build, {**variant, 'board': 'other'})
+                Path(report['hex']).write_text('modified', encoding='ascii')
+                with self.assertRaisesRegex(ValueError, 'differs from the ELF re-export'):
+                    release.verify_arm_artifacts(build, variant)
 
     def test_rebuild_checks_standard_arm_artifacts(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -255,7 +279,6 @@ class MixedReleaseTests(unittest.TestCase):
                 Path(target).write_bytes(b'HEX fixture')
 
             with patch.object(release, 'run', side_effect=reexport):
-                self.assertEqual(release.verify_arm_artifacts(build), release.sha(b'HEX fixture'))
                 hex_file.write_bytes(b'modified HEX')
                 with self.assertRaisesRegex(ValueError, 'differs from the ELF re-export'):
                     release.verify_arm_artifacts(build)

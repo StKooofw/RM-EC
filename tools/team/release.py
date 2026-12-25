@@ -50,30 +50,32 @@ def mixed_variants(profiles):
     return variants
 
 
-def mixed_output_hashes(build, variant):
+def verify_system_core_outputs(build, elf, variant):
     with (build / 'system-core-registration.tsv').open(encoding='utf-8', newline='') as stream:
         registrations = list(csv.DictReader(stream, delimiter='\t'))
     if len(registrations) != 1:
         raise ValueError(f'{build}: expected one System Core profile registration')
     registered = registrations[0]
-    if registered.get('mode') != 'isolated' or any(registered.get(key) != variant[key]
-                                                   for key in ('board', 'config', 'target', 'profile')):
+    if registered.get('mode') != 'isolated' or registered.get('target') != elf.stem:
+        raise ValueError(f'{build}: wrong System Core registration')
+    if variant is not None and any(registered.get(key) != variant[key]
+                                   for key in ('board', 'config', 'target', 'profile')):
         raise ValueError(f'{build}: wrong mixed System Core registration')
+    profile = registered.get('profile', '')
+    if not re.fullmatch(r'sc-[0-9a-f]{12}', profile):
+        raise ValueError(f'{build}: invalid System Core profile')
     gate = build / 'system-core-gate'
     for stage in ('prelink', 'postlink'):
-        report = json.loads((gate / f"{variant['profile']}-{stage}.json").read_text(encoding='utf-8'))
-        if report.get('stage') != stage or any(report.get(key) != variant[key] for key in ('target', 'profile')):
-            raise ValueError(f'{build}: wrong mixed System Core {stage} report')
-    hashes = {}
+        report = json.loads((gate / f'{profile}-{stage}.json').read_text(encoding='utf-8'))
+        if report.get('stage') != stage or any(report.get(key) != registered[key] for key in ('target', 'profile')):
+            raise ValueError(f'{build}: wrong System Core {stage} report')
     for suffix in ('elf', 'map', 'hex'):
         artifact = Path(report[suffix]).resolve()
-        if not artifact.is_relative_to(build.resolve()) or artifact.name != f"{variant['target']}.{suffix}":
+        if not artifact.is_relative_to(build.resolve()) or artifact != elf.parent.resolve() / f'{elf.stem}.{suffix}':
             raise ValueError(f'{build}: unexpected reported ARM artifact')
         checksum = sha(artifact.read_bytes())
         if report['sha256'].get(f'.{suffix}') != checksum:
             raise ValueError(f'{build}: {suffix} differs from the postlink report')
-        hashes[suffix] = checksum
-    return hashes
 
 
 def rebuild_mixed(rebuild, variants):
@@ -82,14 +84,12 @@ def rebuild_mixed(rebuild, variants):
         build = rebuild / 'out' / 'build' / variant['output']
         run('cmake', '--preset', variant['preset'], '-B', str(build), *variant['options'], cwd=rebuild)
         run('cmake', '--build', str(build), '--parallel', '2', cwd=rebuild)
-        hashes = mixed_output_hashes(build, variant)
-        if verify_arm_artifacts(build) != hashes['hex']:
-            raise ValueError(f'{build}: rebuilt firmware differs from the System Core report')
+        digest = verify_arm_artifacts(build, variant)
         if variant['config'] == 'Release':
-            plain = release_hex.setdefault(variant['board'], hashes['hex'])
-            if hashes['hex'] != plain:
+            plain = release_hex.setdefault(variant['board'], digest)
+            if digest != plain:
                 raise ValueError(f"{variant['board']}: Release debug symbols changed the HEX payload")
-        print(f"verified {variant['output']} HEX SHA-256 {hashes['hex']}", flush=True)
+        print(f"verified {variant['output']} HEX SHA-256 {digest}", flush=True)
 
 
 def run(*args, cwd=ROOT):
@@ -100,7 +100,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def verify_arm_artifacts(build):
+def verify_arm_artifacts(build, variant=None):
     images = sorted(build.rglob('*.elf'))
     if len(images) != 1:
         raise ValueError(f'{build}: expected exactly one firmware ELF, found {len(images)}')
@@ -120,6 +120,7 @@ def verify_arm_artifacts(build):
         run(objcopy[1], '-O', 'ihex', str(elf), str(exported), cwd=build)
         if exported.read_bytes() != expected:
             raise ValueError(f'{build}: firmware HEX differs from the ELF re-export')
+    verify_system_core_outputs(build, elf, variant)
     return sha(expected)
 
 
