@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+2026-12-26，#248 合入 0952059，组合 Host 202/202。[双板 Topic 运行恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-topic-运行恢复)捕获 40 次完整恢复，249/256 组双读一致，两板均已恢复原程序。
+
+2026-12-26，#245 合入 18fe718，#246 合入 fcfa670，主线构建各 42/42。后者双板 Robot 在 SRAM 中完成四套静默启动，64 组均保持失能。Board C 首轮读回错误与采样字段宽度限制见[实测记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-robot-静默启动)。
+
 2026-12-26，5a29dcf 在 MC02 异步接收中检查时间基准。两个 Robot 配置在旧实现均未进入 FAULTED，修复后含 Board C 对照的相关回归 30/30，MC02 Robot 默认与 921600 Debug/Release 4/4。独立技术复核通过。
 
 2026-12-26，b03bf49 修复残留 RXNE 被接收。两板 Host 定向先失败后通过，双板 RTOS Debug/Release 外置应用构建通过，合入 #243 基线后相关回归 27/27。
