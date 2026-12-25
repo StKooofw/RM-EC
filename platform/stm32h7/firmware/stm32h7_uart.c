@@ -64,10 +64,16 @@ static void release_hardware(const stm32h7_uart_binding_t *binding)
     __HAL_RCC_TIM5_CLK_DISABLE();
 }
 
+static bool tx_busy(void)
+{
+    const uint32_t required = USART_CR1_UE | USART_CR1_TE;
+    return __HAL_RCC_USART1_IS_CLK_ENABLED() && (USART1->CR1 & required) == required &&
+           (USART1->ISR & USART_ISR_TC) == 0U;
+}
+
 static rmec_status_t stop(const void *context, bool faulted)
 {
-    if (!faulted && __HAL_RCC_USART1_IS_CLK_ENABLED() && (USART1->CR1 & USART_CR1_TE) != 0U &&
-        (USART1->ISR & USART_ISR_TC) == 0U) {
+    if (!faulted && tx_busy()) {
         return RMEC_ERROR_BUSY;
     }
     if (!faulted || __HAL_RCC_USART1_IS_CLK_ENABLED()) {
@@ -99,7 +105,7 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     if (brr > UINT16_MAX || error > requested_clock / (1000U / MAX_BAUD_ERROR_PERMILLE)) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
-    if (reconfigure && (USART1->CR1 & USART_CR1_TE) != 0U && (USART1->ISR & USART_ISR_TC) == 0U) {
+    if (reconfigure && tx_busy()) {
         return RMEC_ERROR_BUSY;
     }
 
@@ -173,7 +179,8 @@ static rmec_status_t try_write(const void *context, uint8_t value)
 {
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & USART_CR1_UE) == 0U) {
+    const uint32_t required = USART_CR1_UE | USART_CR1_TE;
+    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     if ((uart->ISR & USART_ISR_TXE_TXFNF) == 0U) {
@@ -187,7 +194,8 @@ static rmec_status_t try_read(const void *context, uint8_t *value, uint32_t *fau
 {
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & USART_CR1_UE) == 0U) {
+    const uint32_t required = USART_CR1_UE | USART_CR1_RE;
+    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;
