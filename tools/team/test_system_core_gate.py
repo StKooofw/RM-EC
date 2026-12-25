@@ -22,6 +22,27 @@ from system_core_gate import (
 
 
 class LayerDependencyTests(unittest.TestCase):
+    def test_shared_board_sdk_junction_keeps_application_headers_private(self):
+        root = Path.cwd()
+        sdk = root.parent / "sdk-cache" / "board_c"
+        can_header = sdk / "14.CAN/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_can.h"
+        app = sdk.parent / "app/main.c"
+        private_header = app.with_name("config.h")
+        args = SimpleNamespace(board="board_c", build=root / "out", source=root,
+                               arm_bin=root / "toolchain/bin", application_sources=[app])
+        record = {"file": str(app), "directory": str(args.build), "output": "app.obj"}
+
+        def resolve(path):
+            binding = root / "reference/board_c"
+            return sdk / path.relative_to(binding) if path.is_relative_to(binding) else path
+
+        with (
+            patch("system_core_gate.POLICY", {"runtime_includes": {"board_c": ["reference/board_c/11.ist8310"]}}),
+            patch("system_core_gate.real", side_effect=lambda path: resolve(Path(path))),
+            patch("system_core_gate.object_dependencies", return_value={can_header, app, private_header}),
+        ):
+            self.assertEqual(custom_application_dependencies(args, [record]), {app, private_header})
+
     def test_custom_runtime_cannot_include_an_external_application_header(self):
         root = Path.cwd().resolve()
         runtime = root / "platform" / "runtime.c"
