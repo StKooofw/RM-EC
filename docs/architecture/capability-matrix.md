@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+异步 UART 在 IRQ 入口检查 UE 和 RE，失效时废弃旧队列并报告硬件断流。无 IRQ 时仍依赖消费者超时保护。双板 Host 通过，Board C 实测通过，MC02 候选未运行。
+
 [同步 UART](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-同步-uart-方向丢失)双板 USART 失效后拒绝字节并可释放重建。MC02 另验证接收关闭时缓冲不变。未确认线侧交付。
 
 [双板电机反馈](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-公共输入与电机反馈)由 L6 静态任务调用 L3 CAN 绑定、L4 DJI 解码与 L5 通用控制。两板内环回均覆盖反馈中断、零输出与显式再使能。真实电机和 #15 线侧验收仍待测。
