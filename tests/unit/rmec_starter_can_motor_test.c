@@ -1,0 +1,103 @@
+#include <setjmp.h>
+#include <stdio.h>
+
+#include "rmec_can_backend.h"
+#include "../../robots/starter/can_motor_loopback.c"
+
+#define CHECK(c) do { if (!(c)) { fprintf(stderr, "failed at %d\n", __LINE__); return 1; } } while (0)
+
+static jmp_buf finished;
+static TickType_t tick;
+static rmec_can_frame_t posted;
+static bool pending, isolation_failed;
+static rmec_can_claim_t claim;
+static unsigned int posts, stops;
+
+static rmec_status_t start(void *ctx, const rmec_can_config_t *cfg)
+{
+    (void)ctx;
+    return cfg->mode == RMEC_CAN_INTERNAL_LOOPBACK ? RMEC_OK : RMEC_ERROR_INVALID_PARAM;
+}
+
+static bool quiet(void *ctx)
+{
+    (void)ctx;
+    ++stops;
+    return !isolation_failed;
+}
+
+static unsigned int events(void *ctx) { (void)ctx; return 0; }
+static void cancel(void *ctx) { (void)ctx; }
+
+static rmec_status_t receive(void *ctx, rmec_can_frame_t *frame)
+{
+    (void)ctx;
+    *frame = posted;
+    return RMEC_OK;
+}
+
+static rmec_status_t post(void *ctx, const rmec_can_frame_t *frame)
+{
+    (void)ctx;
+    posted = *frame;
+    ++posts;
+    return RMEC_OK;
+}
+
+static rmec_can_hw_tx_t tx_state(void *ctx)
+{
+    (void)ctx;
+    return pending ? RMEC_CAN_HW_PENDING : RMEC_CAN_HW_SENT;
+}
+
+static const rmec_can_backend_t backend = {start, quiet, events, receive, post, tx_state, cancel};
+const rmec_can_binding_t rmec_board_c_can1_binding = {.claim = &claim, .backend = &backend};
+
+TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name, configSTACK_DEPTH_TYPE words,
+                              void *arg, UBaseType_t priority, StackType_t *stack, StaticTask_t *storage)
+{
+    (void)name;
+    (void)words;
+    (void)priority;
+    (void)stack;
+    (void)storage;
+    entry(arg);
+    return NULL;
+}
+
+TickType_t xTaskGetTickCount(void) { return tick; }
+void vTaskDelay(TickType_t ticks)
+{
+    if (rmec_motor_example.done) { longjmp(finished, 1); }
+    tick += ticks;
+}
+
+int main(int argc, char **argv)
+{
+    (void)argv;
+    pending = argc > 1;
+    isolation_failed = argc > 2;
+    if (setjmp(finished) == 0) {
+        (void)rmec_application.create_task(NULL);
+        return 1;
+    }
+    CHECK(stops == 1U && !motor.enabled);
+    CHECK(rmec_motor_example.exercise_status == (pending ? RMEC_ERROR_BUSY : RMEC_OK));
+    CHECK(posts == (pending ? 1U : 3U));
+    if (isolation_failed) {
+        CHECK(rmec_motor_example.stop_status == RMEC_ERROR_HARDWARE);
+        CHECK(rmec_motor_example.release_status == RMEC_ERROR_NOT_INITIALIZED);
+        CHECK(rmec_can_claim_owned(&claim, &instance));
+    } else {
+        CHECK(rmec_motor_example.stop_status == RMEC_OK && rmec_motor_example.release_status == RMEC_OK);
+        CHECK(atomic_load(&claim.owner) == NULL);
+    }
+    if (!pending) {
+        CHECK(rmec_motor_example.feedback_count == 3U && rmec_motor_example.blocked_count == 3U);
+        CHECK(rmec_motor_example.timeout_count == 3U);
+        for (int i = 0; i < 3; ++i) {
+            CHECK(rmec_motor_example.effort[i] == 36 - 2 * i && rmec_motor_example.age_ms[i] == 55U);
+        }
+    }
+    return 0;
+}
