@@ -1,6 +1,7 @@
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "rmec_application_runtime.h"
 #include "rmec_common_services.h"
@@ -33,6 +34,7 @@ static TickType_t tick = UINT32_MAX - 150U;
 static void (*entries[2])(void *);
 static TaskHandle_t subscriber;
 static unsigned int created, step;
+static unsigned int fail_at = 2U;
 static bool notification, locked;
 static jmp_buf finished, published;
 
@@ -42,6 +44,9 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
 {
     CHECK(created < 2U && name && !context && words == 256U && stack && storage);
     CHECK(priority == 2U - created);
+    if (created == fail_at) {
+        return NULL;
+    }
     entries[created++] = entry;
     if (created == 1U) {
         subscriber = storage;
@@ -163,8 +168,30 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
     return result;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    if (argc == 2) {
+        rmec_task_slot_t *slots = rmec_second_app_tasks.slots;
+        const bool conflict = strcmp(argv[1], "conflict") == 0;
+        if (conflict) {
+            slots[PUBLISHER].occupied = true;
+            slots[PUBLISHER].stats.runs = 7U;
+        } else {
+            CHECK(strcmp(argv[1], "subscriber") == 0 || strcmp(argv[1], "publisher") == 0);
+            fail_at = strcmp(argv[1], "subscriber") == 0 ? SUBSCRIBER : PUBLISHER;
+        }
+        rmec_system_t system = {.state = RMEC_SYSTEM_READY};
+        CHECK(rmec_system_create_application_task(&system, &rmec_application) == RMEC_ERROR_INTERNAL);
+        CHECK(system.state == RMEC_SYSTEM_ERROR && !system.application_task_created);
+        CHECK(rmec_system_start(&system) == RMEC_ERROR_NOT_INITIALIZED);
+        CHECK(rmec_second_app_observation.outputs_inhibited);
+        CHECK(rmec_second_app_observation.output_permission_revoked);
+        CHECK(created == (conflict ? 0U : fail_at));
+        CHECK(slots[SUBSCRIBER].occupied == (created == 1U));
+        CHECK(slots[PUBLISHER].occupied == conflict);
+        CHECK(slots[PUBLISHER].stats.runs == (conflict ? 7U : 0U));
+        return EXIT_SUCCESS;
+    }
     CHECK(rmec_application.create_task(NULL) == RMEC_OK && created == 2U);
     if (setjmp(finished) == 0) {
         entries[SUBSCRIBER](NULL);
