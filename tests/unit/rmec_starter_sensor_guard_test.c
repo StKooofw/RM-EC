@@ -16,7 +16,7 @@
 } while (0)
 
 extern const rmec_system_application_t rmec_application;
-extern volatile uint32_t rmec_sensor_guard_enable;
+extern volatile uint32_t rmec_sensor_guard_enable, rmec_sensor_guard_pause;
 
 static TickType_t tick;
 static unsigned int step, created;
@@ -83,21 +83,25 @@ BaseType_t xTaskDelayUntil(TickType_t *release, TickType_t interval)
 
 BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, TickType_t wait)
 {
-    static const bool expected[] = {false, false, false, false, false, true, false, false, true, true, false};
-    static const uint32_t offsets[] = {0U, 125U, 126U, 150U, 175U, 300U, 325U, 350U, 470U, 475U};
+    static const bool expected[] = {false, false, false, false, false, true, false, false, true, true,
+                                    false, false, false, false, true};
+    static const uint32_t offsets[] = {0U, 125U, 126U, 150U, 175U, 300U, 325U, 350U, 470U, 475U,
+                                       500U, 525U, 550U, 575U};
     CHECK(!locked && entry == 0U && exit_bits == UINT32_MAX && !value && wait == (step == 9U ? 5U : 25U));
     CHECK(enabled == expected[step]);
     if (step >= 1U) {
         CHECK(rmec_sensor_guard_enable == 0U);
     }
-    if (step == 10U) { longjmp(complete, 1); }
+    if (step == 14U) { longjmp(complete, 1); }
     /* Step 1 replaces an expired value across rollover while READY. Step 2
      * checks that the rejected request cannot enable on the next wake.
      * Step 3 delivers recovery data and a request together. Step 5 replaces
      * an expired value while RUNNING. */
     tick = UINT32_MAX - 49U + offsets[step];
-    /* Queue an early request before the first ADC publication. */
-    rmec_sensor_guard_enable = step == 2U ? 0U : 1U;
+    /* Step 0 requests enable before the first publication. After recovery, a request during a short pause must be discarded
+     * even though the last sample has not yet reached the stale deadline. */
+    rmec_sensor_guard_pause = step == 11U;
+    rmec_sensor_guard_enable = step != 2U && step != 12U;
     ++step;
     if (step == 3U || step == 9U || step == 10U) { return pdFALSE; }
     if (setjmp(producer_yield) == 0) {
