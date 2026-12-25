@@ -750,6 +750,9 @@ def custom_application_dependencies(args, records):
               ("bsp", "platform", "components", "middleware", "reference", "out/deps", "robots/framework")]
     shared.append(args.arm_bin.parent)
     # Compiler depfiles can report the physical path behind a prepared SDK junction.
+    if args.board == "board_c":
+        # The application also uses 14.CAN, outside the runtime's 11.ist8310 tree.
+        shared.append(real(args.source / "reference/board_c"))
     sdk_includes = POLICY["runtime_includes"][args.board]
     shared.extend(real(args.source / name) for name in sdk_includes
                   if name.startswith(("reference/", "out/deps/")))
