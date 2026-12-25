@@ -1,5 +1,9 @@
 # RM-EC PR 依赖与合并顺序
 
+## 2026-12-26 双板静默启动基线
+
+#245 修复 MC02 异步 UART 时基失效，[18fe718 合并验证](https://github.com/StKooofw/RM-EC/actions/runs/51815467635)通过。#246 在该基线上修复 System Core 启动顺序，[fcfa670 合并验证](https://github.com/StKooofw/RM-EC/actions/runs/51817007660)通过。两者均完成独立技术复核。#247 拆分板级 BMI088 契约，#249 在 #247 合入后加强构建产物对账。后续改动不继承 fcfa670 的实板结论。
+
 ## 2026-12-10 当前 develop 精确交付
 
 远端 `main`=`93ec76f6d7b449d34475d98623d6636725d0ed80`，`develop`=`ff268f527799ede79ef214f540b9319da2c0d3b6`，合并后 Actions `48552975043` 成功 41/41。当前 develop 精确源码包 `RM-EC-develop-ff268f5.zip` SHA-256 `b2ea487e78667856aa9117818545fe575bd0228683d4f3d620dfc9d775427abe`，H 盘空目录复建 Host 184/184、标准 ARM 10/10、Robot/BMI088 组合 6/6，16 个 HEX 对账通过，零警告。功能 PR #134 当前 head `9af864628aa73cd90e5228d3ff1aeda682e388d8`、base `ff268f527799ede79ef214f540b9319da2c0d3b6`，同 SHA Push/PR Actions `48556479983` / `48556492841` 均 41/41，PR 保持 Draft 和 OPEN。

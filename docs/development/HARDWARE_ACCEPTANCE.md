@@ -1,5 +1,25 @@
 # 集中硬件验收
 
+## 2026-12-26 双板 Robot 静默启动
+
+**通过范围**　System Core 创建应用任务、进入 RUNNING、周期任务推进和无输入失能。源码树 `457afd39e82c38151ba2f88877e6335e5cec64e3` 对应 [develop fcfa670d7868d21b25b6bc3b02ce034eb0ed5582](https://github.com/StKooofw/RM-EC/commit/fcfa670d7868d21b25b6bc3b02ce034eb0ed5582)。标准构建使用相同树的组合工作区。GNU Arm 13.3.1，Horco HID 2.1.0，SWD 250 kHz，xPack OpenOCD 0.12.0-7。两板供电稳定，执行器及外设断开，未写 Flash。
+
+| 目标 | SRAM 字节 | SRAM BIN SHA-256 | 16 组任务计数首末值 |
+|---|---:|---|---:|
+| Board C Debug | 39488 | `5e66df15f3d6ce961ca2ccadb9266baf8c56e7fd521d47bcda2981027ee524c1` | 262 → 1156 |
+| Board C Release | 34300 | `4c374c9760c51f7dad04bcdae8fd584c9125d2ca96db596217e248fa5f72abc7` | 265 → 1154 |
+| MC02 Debug | 35356 | `47a156dde7012f974dcb7b45eda1c450ca842a5d74dc2af8240520d907b1618e` | 286 → 1247 |
+| MC02 Release | 44264 | `f7abc1b25d543afef30115246a6984e5dedf7022e1f38dbec2f0f885a2e2a049` | 273 → 1251 |
+
+四套均为 Robot 默认静默配置。单独重链接 SRAM，向量表分别位于 0x20000000 和 0x24000000。Board C 的代码区扩大至 48 KiB，数据区从 0x2000C000 开始。装载后完整读回匹配才启动，MC02 正反各读一次。每组均见应用任务已创建，Core 状态 5，DBUS 和裁判端口初始化成功，输入 WAITING，CAN SILENT，inhibit=1，enabled=0，四轮目标转速为零，CFSR/HFSR 为零。调度和 HAL 计数均推进。独立复核发现 `rmec_robot_arm` 为 32 位，四套采样均只验证低 8 位为零，完整值未核验。没有验证 Flash 冷启动、线侧收发、带载运行或故障回调重入。
+
+Board C Release 首轮读回报 CMSIS-DAP 传输计数 60/21，未启动该载荷。改用单包模式和 512 字节分块后完整比对通过，未确定物理根因。每次恢复原程序后 Board C 三组 SysTick 变化，MC02 16 组静默失能。两板试后 S0 分别与既有原镜像逐字节一致。
+
+- Board C 16 KiB SHA-256 `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239`
+- MC02 128 KiB SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`
+
+原始证据在 H 盘工作树 `out/core-start-28aa611/ram-{f407,dmmc02}-robot-{debug,release}/`。Board C 成功日志在 single 子目录。核对 ram.elf、ram.map、ram.bin、forward.bin、observe.log、original.log 和各板 Release 的 post.bin。
+
 ## 2026-12-26 MC02 异步 UART 时间基准
 
 源码 5a29dcffd1ec86839ffbd257b4cdf0601d0288fe，STM32H723 0x10016483，供电稳定，执行器及外设断开。GNU Arm 13.3.1，Horco HID 2.1.0，250 kHz，xPack OpenOCD 0.12.0-7。H 盘 out/tick-28aa611/uart.c SHA-256 777ad2a9b42e401ee4bacd9e347757d93dbf65ac5a927d5275d3148a64284adf。RTOS SRAM Release 17428 字节，field/forward.bin 与 reverse.bin 均逐字节匹配，SHA-256 d7cf8c6f9a99d593470f27db9043ac0e0ae06c55ceea8f97902d734ae104e795。
