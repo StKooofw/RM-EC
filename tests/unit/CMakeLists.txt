@@ -320,6 +320,20 @@ target_link_libraries(rmec_starter_uart_rx_test PRIVATE rmec_uart_async)
 add_test(NAME rmec_starter_uart_rx_release COMMAND rmec_starter_uart_rx_test)
 set_tests_properties(rmec_starter_uart_rx_release PROPERTIES TIMEOUT 5)
 
+add_executable(rmec_starter_can_motor_test rmec_starter_can_motor_test.c
+    "${PROJECT_SOURCE_DIR}/components/can/rmec_can_instance.c")
+target_include_directories(rmec_starter_can_motor_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/bsp/board_c")
+target_compile_definitions(rmec_starter_can_motor_test PRIVATE STM32F407xx)
+target_link_libraries(rmec_starter_can_motor_test PRIVATE rmec_motor rmec_dji_motor)
+if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(rmec_starter_can_motor_test PRIVATE /experimental:c11atomics)
+endif()
+add_test(NAME rmec_starter_can_motor COMMAND rmec_starter_can_motor_test)
+add_test(NAME rmec_starter_can_motor_pending COMMAND rmec_starter_can_motor_test pending)
+add_test(NAME rmec_starter_can_motor_isolation COMMAND rmec_starter_can_motor_test pending failed)
+set_tests_properties(rmec_starter_can_motor rmec_starter_can_motor_pending rmec_starter_can_motor_isolation
+    PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_starter_input_components_test rmec_starter_input_components_test.c
     "${PROJECT_SOURCE_DIR}/robots/starter/input_components.c")
 target_include_directories(rmec_starter_input_components_test PRIVATE uart_board_c)
