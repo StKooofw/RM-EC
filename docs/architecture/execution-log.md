@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-26，fcfa670 的四套 SRAM Robot 完成[32 位请求补测](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-静默模式清除使能请求)，8 次清除，后续 64 组静默失能。两板原程序已恢复。
+
 2026-12-26，#248 合入 0952059，组合 Host 202/202。[双板 Topic 运行恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-topic-运行恢复)捕获 40 次完整恢复，249/256 组双读一致，两板均已恢复原程序。
 
 2026-12-26，#245 合入 18fe718，#246 合入 fcfa670，主线构建各 42/42。后者双板 Robot 在 SRAM 中完成四套静默启动，64 组均保持失能。Board C 首轮读回错误与采样字段宽度限制见[实测记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-robot-静默启动)。

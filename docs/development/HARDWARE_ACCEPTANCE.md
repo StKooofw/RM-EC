@@ -1,5 +1,22 @@
 # 集中硬件验收
 
+## 2026-12-26 静默模式清除使能请求
+
+沿用下方[双板 Robot 静默启动](#2026-12-26-双板-robot-静默启动)的 fcfa670d7868d21b25b6bc3b02ce034eb0ed5582 四份 SRAM BIN、工具版本和隔离条件。每套重新核对 BIN 哈希、MCU、保护位及完整 SRAM 读回，MC02 正反各一次。未写 Flash。
+
+CAN 静默、输入等待、输出失能时，暂停内核，在 ELF 指定的 4 字节 `rmec_robot_arm` 先后单独写入 0x01000000 和 0x00000001。每次立即读回一致后恢复运行，等待 150 ms 再采样。两种请求均全字清零，四轮目标均为零。下表为写入前和恢复采样时任务计数，不能用于推断清除时延。
+
+| SRAM 配置 | 地址 | 高位请求 | 普通请求 | 后续 32 位零值 |
+|---|---|---|---|---|
+| Board C Debug | 0x2000e7d4 | 295 → 363 | 367 → 435 | 16/16 |
+| Board C Release | 0x2000e7d4 | 293 → 361 | 365 → 434 | 16/16 |
+| MC02 Debug | 0x200023cc | 322 → 391 | 402 → 476 | 16/16 |
+| MC02 Release | 0x200023cc | 311 → 380 | 391 → 465 | 16/16 |
+
+后续各组任务推进、静默失能、零目标，CFSR/HFSR 均为零。复位后 Board C 各 3 组 SysTick 变化，MC02 各 16 组原 Robot 静默失能。独立技术复核通过。仅验证静默模式下请求清除，不证明采样间无瞬态、正常模式使能、实际负载或本轮恢复后整扇区一致性。
+
+证据在 `out/core-start-28aa611/ram-*-robot-*/request32/`，含 request.cfg、request.log、observe.cfg、observe.log、original.log 与读回件。索引 `out/core-start-28aa611/request32-results.json` SHA-256 为 `8bdae8043ff0f6147379f8560d2e0a72760338bd93901d6db2a8a9510f3f6b97`。
+
 ## 2026-12-26 双板 Topic 运行恢复
 
 #248 合入 [0952059fc9221bcc5961bd16f646e3ce8df7411b](https://github.com/StKooofw/RM-EC/commit/0952059fc9221bcc5961bd16f646e3ce8df7411b)。构建组合 d4a8c32 与合并结果同树 `b08d15740eae91261e1a5cbf844a5c2259707845`。外置入口 `robots/starter/topic_daemon.c`，GNU Arm 13.3.1，重新链接到 SRAM。Horco HID 2.1.0 单包，250 kHz，xPack OpenOCD 0.12.0-7。供电稳定，执行器和外设断开。未写 Flash。
