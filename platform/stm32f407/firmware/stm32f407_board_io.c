@@ -81,6 +81,10 @@ static void uart_wait(void) { __NOP(); }
 static rmec_status_t uart_write(const void *binding, uint8_t byte)
 {
     (void)binding;
+    const uint32_t required = USART_CR1_UE | USART_CR1_TE;
+    if (!(RCC->APB2ENR & RCC_APB2ENR_USART6EN) || (USART6->CR1 & required) != required) {
+        return RMEC_ERROR_HARDWARE;
+    }
     if (!(USART6->SR & USART_SR_TXE)) { return RMEC_ERROR_BUSY; }
     USART6->DR = byte;
     return RMEC_OK;

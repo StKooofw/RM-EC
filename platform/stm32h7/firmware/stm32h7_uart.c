@@ -173,7 +173,8 @@ static rmec_status_t try_write(const void *context, uint8_t value)
 {
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & USART_CR1_UE) == 0U) {
+    const uint32_t required = USART_CR1_UE | USART_CR1_TE;
+    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     if ((uart->ISR & USART_ISR_TXE_TXFNF) == 0U) {
@@ -187,7 +188,8 @@ static rmec_status_t try_read(const void *context, uint8_t *value, uint32_t *fau
 {
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & USART_CR1_UE) == 0U) {
+    const uint32_t required = USART_CR1_UE | USART_CR1_RE;
+    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;
