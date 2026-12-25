@@ -13,6 +13,10 @@
 
 Board C 修复版首次预读 S0 在 0x080033b0 错帧，未装载。单包模式分段读回通过，物理原因未知。外置证据 rc-d62522f 下 init.c、ram-{baseline,fixed}-{f407,dmmc02}，清单 CAN-INIT.sha256 摘要 e9c665a357027c47b0ba231054d044ff371be605a196c3e2aef1437746eb96b0。
 
+同一修复 6346e14 另测标准 Robot Release 静默 SRAM。每板第 3、7、11 组采样后通过 Horco 保留其余位并置 CAN1 初始化请求，250 ms 后再进入常规采样间隔。两板 CAN 代次均依次为 1、2、3、4，保留故障 8（UNEXPECTED_INIT），无需人工重启。各 16 组观测均为零目标、arm=0、inhibit=1、输出关闭、无核心故障。Board C 任务计数 258→1234，MC02 为 269→1275。仅证明采样点与自动恢复，未量测连续输出或精确退避时长。两板复位后 S0 与上表相同。
+
+Robot SRAM SHA-256 为 Board C d251324296a5dad46f713e21e6e117db978f800ed7b845f825c7ea7d812958ca、MC02 7651463f3096457b33c0a7ecbd159c0a5abd2fcbbb6f1823a711492016bcd838。外置 rc-d62522f/CAN-ROBOT-INIT.sha256 摘要 f87d7931520512198786cfdce5cd9fdd6dcbd49e595b91a3125323741b7cfc57。
+
 ## 2026-12-25 CAN1 内部环回与发送确认
 
 开发基线 `74be4b27c9658ca798d58027a911b82dd80a83ee`。两板均隔离执行器、无外设，Horco 2.1.0 HID 250 kHz，OpenOCD 0.12.0-7，外置 Release SRAM 应用。每次启动前完整比对 SRAM，复位回原程序后复核运行及 S0，Flash 未写入。
