@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+阶段 2 [同步 UART 方向丢失](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-同步-uart-方向丢失)验证失效时的字节计数和直接重新初始化。异步双板对端仍按 #14 单独验收。
+
 阶段 5 将 CAN 内环回、反馈解码和电机超时恢复组合为[双板 L6 示例](../../robots/starter/README.md#can-内环回与电机反馈超时)。#15 的真实 ACK 和 Bus-Off 仍需隔离总线。
 
 阶段 5，L6 [ADC 短暂停](../development/HARDWARE_ACCEPTANCE.md#2026-12-25-adc-短暂停与使能)补齐样本过期前的请求丢弃，运行中的 125 ms 失效判据不变。

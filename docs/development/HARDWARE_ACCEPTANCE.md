@@ -1,5 +1,15 @@
 # 集中硬件验收
 
+## 2026-12-25 同步 UART 方向丢失
+
+源码 8e42f20d9afbd54dcf535e605a472a3ab48b41fb。外置故障注入应用 H 盘 out/uart-direction-a4821e3/uart.c，SHA-256 `8e037e9904e21043d2dd6919dd4ae591af7e231a5039ee9e22e8752f45d17587`。使用 uart_console，115200 8N1，板端执行器和 UART 对端隔离，供电沿用现场确认。GNU Arm 13.3.1，Horco HID 2.1.0、250 kHz、xPack OpenOCD 0.12.0-7。标准 Debug/Release 仅做构建。实测 SRAM Release，装载后读回一致才启动。无 Flash 写入。
+
+Board C USART6，SRAM SHA-256 `5e52d2eeab0a47e3206c1fdf756a524c68d919d0cbae4b323abb869897e49fd4`。三轮分别清 TE、清 UE，零等待写返回 HARDWARE，接受 0 字节。每次直接 deinit/init，恢复后单字节 0x55 写入被外设接受，随后释放成功。4 组快照心跳递增，CFSR/HFSR 为零。复位后原程序 3 组 SysTick 变化，S0 前后均为 `cff1d96b102cba48a6b2b31412eb8e2817f981d7485fce158f2ecca3f68fc239`。
+
+MC02 USART1，SRAM SHA-256 `92991858094aa63766067dd2d41f301884835439e44d1dc55f18401a3c391112`。三轮 TE、UE 注入和恢复均与 Board C 一致，另清 RE，零等待读返回 HARDWARE、收到 0 字节、缓冲保持 0x55。释放再初始化后写入被外设接受。4 组快照心跳递增，CFSR/HFSR 为零。复位后原 Robot 16/16 静默失能，计数推进。试前 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。
+
+证据位于同目录 ram-uart-f407-release 与 ram-uart-dmmc02-release。正常 TX 未完成时的 BUSY、失钟与重配置分支由 Host 覆盖。未验证单独 ACK 位丢失、接收对端、线侧字节或波形。同步接口与 #14 的异步输入分开验收。
+
 ## 2026-12-25 公共输入与电机反馈
 
 MC02 外置 input_components.c 使用 a4821e3833a1ed0590a78ec76a635d7fc237766b，SRAM Release SHA-256 `bfe10135dc611eb5a57ada5bb29f3f81f8d26bf93715b9e64acdd2b32f278cf9`。6/6 组任务轮次由 8 到 21，DBUS 有效、裁判状态更新、80 W 限额、PID 80.0。固定帧，不经过 UART。恢复 Robot 后 16/16 静默失能，S0 前后一致。记录在 H 盘 out/rc-a4821e3/ram-input-dmmc02-release。

@@ -47,6 +47,13 @@ If the peripheral or required time base is unavailable, check the platform and u
 deinit/init to regain a configured instance. The UART driver returns local status for the
 caller to handle or record in the System Core error manager.
 
+If the clock, peripheral enable or requested direction is lost after setup, the F407
+console TX and H723 USART1 byte probes return `RMEC_ERROR_HARDWARE` without counting
+that byte. The owner should deinitialize and initialize again. An enabled transmitter
+with TC clear still blocks teardown. Once the transmitter is disabled, teardown can
+release the hardware but cannot establish delivery of bytes already accepted. Discard
+the interrupted transaction and resynchronize with the peer before continuing.
+
 ## Timing and ownership
 
 Each instance has one foreground or task owner. The owner serializes setup, reconfiguration,
