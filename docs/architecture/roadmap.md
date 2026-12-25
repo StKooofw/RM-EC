@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+阶段 5，[双板 Topic 运行恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-topic-运行恢复)已覆盖 L6 对 L2 任务、Topic 通知及 Daemon 超时的实际使用。独立换手另以参与者自己的应用和回执验收。
+
 阶段 5，fcfa670 的 [双板参考应用](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-robot-静默启动)已验证无输入启动。独立队员仍须从模板组装自己的应用并提交构建、运行及恢复回执。
 
 阶段 2，#14 [异步接收失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-异步-uart-接收器失效)已验证 Board C 与 MC02 的中断故障和重新启动，双板真实输入仍需独立验收。

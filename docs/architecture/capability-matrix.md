@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+[双板 Topic 运行恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-topic-运行恢复)在 0952059 的四套 SRAM 配置均通过。应用许可撤销和失能回调已实测，外部执行器未接入。
+
 [双板 Robot 静默启动](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-robot-静默启动)在 fcfa670 的 SRAM Debug 和 Release 各 16 组通过。#14–#16 真实通信与负载保护另验。
 
 异步 UART 在 IRQ 入口检查 UE 和 RE，失效时废弃旧队列并报告硬件断流。无 IRQ 时仍依赖消费者超时保护。双板 Host 与 [RE 丢失实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-异步-uart-接收器失效)通过。MC02 重启后允许新的 IDLE 事件。[TIM23 更新中断停用](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-mc02-异步-uart-时间基准)期间触发 UART5 IRQ 的故障恢复已实测。

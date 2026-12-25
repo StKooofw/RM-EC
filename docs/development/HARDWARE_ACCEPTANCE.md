@@ -1,5 +1,20 @@
 # 集中硬件验收
 
+## 2026-12-26 双板 Topic 运行恢复
+
+#248 合入 [0952059fc9221bcc5961bd16f646e3ce8df7411b](https://github.com/StKooofw/RM-EC/commit/0952059fc9221bcc5961bd16f646e3ce8df7411b)。构建组合 d4a8c32 与合并结果同树 `b08d15740eae91261e1a5cbf844a5c2259707845`。外置入口 `robots/starter/topic_daemon.c`，GNU Arm 13.3.1，重新链接到 SRAM。Horco HID 2.1.0 单包，250 kHz，xPack OpenOCD 0.12.0-7。供电稳定，执行器和外设断开。未写 Flash。
+
+| 配置 | 字节 | SRAM BIN SHA-256 | 双读一致 | 完整恢复 |
+|---|---:|---|---:|---:|
+| f407 debug | 18168 | `7b9b09679f40e36b61292a4dc6d7353d9e9552250990e26b56c25f30adbe5e3e` | 63/64 | 10 |
+| f407 release | 15020 | `167d0d24dcf4ee205a96dc065c903fa9db33cdd536a755b0026b49a324d71f13` | 62/64 | 10 |
+| dmmc02 debug | 14188 | `3eb4f78fd7c3bb6727625e78d7ebb72b8e505a4ea1b902c3fa6bd64c9717ba93` | 63/64 | 11 |
+| dmmc02 release | 15724 | `3bcb51e8e79a2e546933948c6a90338f28b8bc491f93ea7c4d9d0cb536255645` | 61/64 | 9 |
+
+Board C 每块 512 字节正向读回，MC02 每块 128 字节正反各一次，全部匹配后启动。发布周期 500 ms，有效期 100 ms。运行中连续两读 40 字节观察区，七组变化保留原始记录，未用于计数。稳定样本中可见运行、过期停机并撤销许可、应用值清零、新样本到达后恢复并显式启动。完整恢复仅统计采样捕获的连续转换。独立复核确认相邻不同发布时间相差 500 tick，稳定样本中应用错误和核心故障均为零。复位后 Board C 各三次 SysTick 推进，MC02 各 16 组原 Robot 静默失能。
+
+原始数据位于 `out/layers-topic-fcfa670/ram-{f407,dmmc02}-rtos-{debug,release}/`，Board C 日志在 single 子目录。保留 ram.elf、ram.bin、读回、launch.log、observe.log、result.json 与 original.log。任务创建失败回滚仅 Host 注入，未在板上注入。未覆盖物理负载、通信对端、独立换手或 Flash 冷启动。
+
 ## 2026-12-26 双板 Robot 静默启动
 
 **通过范围**　System Core 创建应用任务、进入 RUNNING、周期任务推进和无输入失能。源码树 `457afd39e82c38151ba2f88877e6335e5cec64e3` 对应 [develop fcfa670d7868d21b25b6bc3b02ce034eb0ed5582](https://github.com/StKooofw/RM-EC/commit/fcfa670d7868d21b25b6bc3b02ce034eb0ed5582)。标准构建使用相同树的组合工作区。GNU Arm 13.3.1，Horco HID 2.1.0，SWD 250 kHz，xPack OpenOCD 0.12.0-7。两板供电稳定，执行器及外设断开，未写 Flash。
