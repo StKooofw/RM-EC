@@ -1,5 +1,9 @@
 # 双板能力矩阵
 
+[双板电机示例内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板电机示例内环回)已验证反馈解码、使能前拒绝、PID 计算与失联失能，控制量仅存于 RAM。
+
+MC02 的[P4 异步发送终态与重启](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-异步发送终态与重启)实测覆盖部分发送、完成优先、确认丢失隔离及旧票据拒绝。对端接收情况未知。
+
 MC02 的[P4 发送失效保护](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-发送失效保护)覆盖 TEACK 或 DEM 丢失时拒绝继续发送及确认完成，真实对端待测。
 
 [Robot CAN 自动恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-can-自动恢复)已覆盖双板 Debug/Release 控制器意外进入初始化模式。Bus-Off 与对端收发待测。

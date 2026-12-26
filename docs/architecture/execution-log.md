@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+2026-12-26，8fb7ba4 完成[双板电机示例内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板电机示例内环回)，Debug 与 Release 合计 12 轮，已恢复两板原程序。
+
+2026-12-26，8fb7ba4 在 MC02 上完成[P4 异步发送终态与重启](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-异步发送终态与重启)，Debug、Release 各 12 个场景，均恢复原 Robot。
+
 2026-12-26，284019d 修复[P4 发送失效保护](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-发送失效保护)。V1 和异步两项 Host 负控复现，修复后 Host 202/202，实板 12/12，原程序恢复。
 
 2026-12-26，0367d62 的[Robot CAN 自动恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-can-自动恢复)通过 12 次注入及 64 组后续采样，已恢复两板原程序。

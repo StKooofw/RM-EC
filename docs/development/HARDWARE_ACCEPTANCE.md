@@ -1,5 +1,42 @@
 # 集中硬件验收
 
+## 2026-12-26 双板电机示例内环回
+
+源 `8fb7ba4091ca876255040a388d7ba5bf1768c008`，外置副本与工作树 [can_motor_loopback.c](../../robots/starter/can_motor_loopback.c) 逐字节一致，与 Git 对象仅 CRLF/LF 不同。使用 can、motor、dji_motor，GNU Arm 13.3.1，xPack OpenOCD 0.12.0-7，Horco 2.1.0 HID 单包 250 kHz。供电稳定，外部总线和执行器断开。四套标准工程构建后重链接至 SRAM，Board C 正向、MC02 正反向分段读回与载荷相同，未写 Flash。两套 Release 均与历史载荷不同，已重新实测。
+
+| 配置 | 字节 | SRAM BIN SHA-256 |
+|---|---:|---|
+| motor-dmmc02-debug | 19284 | `58fd4f8d3c062a35ebd21f32151855438c335664fbda0d753a253b3c16cfb095` |
+| motor-dmmc02-release | 22088 | `359dc1f84adc9600cbab9bf49f394c3a57fa2f75d8e95aae2b698bf3a649f04e` |
+| motor-f407-debug | 22096 | `7a6e0c167c9720f1b1de687fcb977f6dbc57bb4a8d981c6198e47c541877d23d` |
+| motor-f407-release | 18480 | `a85da3261aa825a96c001618747c3492db8dc156cfe6f94a2433208108d81c5d` |
+
+每套 CAN1 或 FDCAN1 内部环回三次合成反馈，DJI 解码后交给通用电机服务。使能前请求均拒绝并返回零，显式使能后 RAM 计算值依次为 36、34、32。每轮在 55 tick 检查时均已离线、失能、PID 停止，后续请求被拒绝且返回零。四套共 12 轮，每套四次快照读取同一批结果，任务结束标志置位、初始化、执行、停止和释放状态均为 OK，系统 tick 前进且核心无故障。复位回原程序后 Board C 各三次 SysTick 变化，MC02 各 16/16 组静默失能。
+
+本次未测真实总线 ACK、Bus-Off、电机、负载及精确失能时延。独立队员新建应用和操作回执仍待验。日志位于 `out/motor-example-8fb7ba4/ram-motor-*/field/`，本地 Motor-8fb7ba4.zip SHA-256 为 `6994f4fa7d2420db379c0ba92ab5f9878a9c348a2f1bcc378b34d3340278ecfd`。
+
+## 2026-12-26 P4 异步发送终态与重启
+
+#16，DM-MC02 H723，源 `8fb7ba4091ca876255040a388d7ba5bf1768c008`，供电稳定，执行器、P4 对端断开。Horco 2.1.0 HID 单包 250 kHz、xPack OpenOCD 0.12.0-7、GNU Arm 13.3.1。外置 p4.c SHA-256 为 `27cc22dcfd7c76cb87f66b8dd313c60f739da624918bcefc04fa3e4017744ee5`。两套均从 0x24000000 正反向分段读回匹配后执行，未写 Flash。
+
+| SRAM 载荷 | 字节 | BIN SHA-256 |
+|---|---:|---|
+| Debug | 14648 | `d88f225b3f170780efa192a3a394a0df2a5b5cb0784df97ec4e7ab27a9bf3b7c` |
+| Release | 17544 | `808d30d42db9eed8dc69b35989a3bf61f5630cf4c38e85f8dde338ce7bf57659` |
+
+每行依次测试 5 ms 到期、3 ms 时取消、3 ms 时停止。后两项请求期限为 100 ms。两套共 24/24 个场景符合预期。
+
+| 结束请求时的 MCU 状态 | 终态 | 已装载 / 已确认字节 | 结束原因 |
+|---|---|---|---|
+| 未装载 | INTERRUPTED | 0 / 0 | 分别保留超时、取消、停止 |
+| 两字节仅装入首字节，TC 已置位 | INTERRUPTED | 1 / 1 | 分别保留超时、取消、停止 |
+| 单字节已完成且采到周转 | COMPLETE | 1 / 1 | 完成优先，NONE |
+| 首字节完成后主动清除 TC | FAULT | 1 / 0 | 分别保留超时、取消、停止 |
+
+最后一行保持 pending，下一次服务时已过 3 ms，超过 2 ms 中止窗口，确认隔离后显式恢复。此项模拟完成标志丢失，不能据此判断线侧是否发出字节或推算精确响应时间。每次终态与原票据匹配，重复领取返回 BUSY。释放后新代次拒绝旧票据取消，新单字节事务完成且确认周转，停机后 USART2 时钟关闭、PD4 低。
+
+每套四次读取同一批结果，心跳前进且 CFSR/HFSR 为零。两次复位后原 Robot 各 16/16 组静默失能。原始日志见 `out/p4-end-8fb7ba4/ram-{debug,release}/faults/`，本地 MC02-P4-end-8fb7ba4.zip SHA-256 为 `e3cfb30be3949546a073add2a5c3e5b72cb54eadf41d5ab2c85782ac2c9104f3`。真实对端、最短周转间隔、方向波形、A/B 释放及业务确认均未验证。
+
 ## 2026-12-26 P4 发送失效保护
 
 #16，DM-MC02 H723，源 284019dba7c5c89c2fac2c2dd5f1c0f0d86ae85f。现场确认供电稳定、执行器和外设断开。Horco 2.1.0 HID 单包 250 kHz，xPack OpenOCD 0.12.0-7，GNU Arm 13.3.1。外置应用 p4.c SHA-256 为 `a6b2ac2eb208f8deb6ac7f752f016c1a156d0ed53b3dbeb5081ffd7b81e28590`。两套均在 0x24000000 装载，正向、逆向独立读回逐字节一致，未写 Flash。
