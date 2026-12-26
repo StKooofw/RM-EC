@@ -125,6 +125,16 @@ int main(void)
     expected_cfg2 = spi.CFG2;
     CHECK((expected_cfg2 & SPI_CFG2_MASTER) != 0U);
 
+    /* Only a lost peripheral clock should trigger the device restart path. */
+    systick.CTRL = 0U;
+    CHECK(stm32h7_spi2_dma_exchange(tx, rx, sizeof tx, 5U) == RMEC_ERROR_NOT_SUPPORTED);
+    systick.CTRL = SysTick_CTRL_ENABLE_Msk | SysTick_CTRL_TICKINT_Msk;
+    spi_clock = false;
+    CHECK(stm32h7_spi2_dma_exchange(tx, rx, sizeof tx, 5U) == RMEC_ERROR_HARDWARE);
+    CHECK(!spi_clock && !irq_enabled[0] && !irq_enabled[1]);
+    CHECK(cleans == 0U && invalidations == 0U && rx[0] == 0xCC && rx[1] == 0xCC);
+    spi_clock = true;
+
     /* No SUSP/EOT arrives after CSTART, so abort must reset SPI2. */
     CHECK(stm32h7_spi2_dma_exchange(tx, rx, sizeof tx, 5U) == RMEC_ERROR_HARDWARE);
     CHECK(resets == 2U && rx[0] == 0xCC && rx[1] == 0xCC);
