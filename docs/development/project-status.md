@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+2026-12-26，#15 的[Robot CAN 自动恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-can-自动恢复)已实测。真实 CAN 节点尚未接入。
+
+2026-12-26，#14 在 #256 后完成[Robot 双串口自动恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-双串口自动恢复)实板验证。DBUS 与裁判对端缺失，线侧验收仍开放。
+
 2026-12-26，#14 已补齐[无中断的端口失效检测](HARDWARE_ACCEPTANCE.md#2026-12-26-无中断时读取接收队列)。调用 drain 才检查，真实对端与时延另验。
 
 2026-12-26，#14 [接收中断使能丢失](HARDWARE_ACCEPTANCE.md#2026-12-26-异步-uart-接收中断丢失)已有双板 IRQ 入口保护及停止重启实测。真实 DBUS 与裁判对端仍待接入。

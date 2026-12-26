@@ -1,5 +1,37 @@
 # 集中硬件验收
 
+## 2026-12-26 Robot CAN 自动恢复
+
+#15，使用下节双串口试验中相同的 0367d62 双板标准 Debug、Release 四套 SRAM 载荷和工具环境，未使用 921600 预设。每套单独装载并核对读回，执行器及外设隔离，未写 Flash。
+
+三次分别在暂停 CPU 后请求 CAN1 进入初始化模式，5 ms 后读回确认再恢复 CPU。Board C 置 MCR.INRQ，MSR.INAK 置位后由 Robot 恢复至 0，BTR.SILM=1。MC02 的 FDCAN1 CCCR 从 0x1060 到 0x1061，再恢复至 0x1060，MON=1。每次恢复执行 400 ms 后检查，成功启动代次均为 1 → 2 → 3 → 4，额外等待 400 ms 仍为 4。状态 OK，最近故障保留为 RMEC_CAN_UNEXPECTED_INIT（8）。12/12 次自动恢复，未测精确时延。
+
+后续 64/64 组任务计数前进，CAN 静默、请求清零、失能且四轮零目标，CFSR/HFSR 为零。复位回原程序，Board C 各三次 SysTick 变化，MC02 各 16/16 组安全运行。未验证总线 ACK、Bus-Off、线侧波形或真实负载。
+
+独立复核原始记录 `out/robot-recover-0367/ram-*-robot-*/can-init/`，本地 Robot-CAN-0367d62.zip SHA-256 为 `8ad6c493025a11b266a7501ef2c776b2314f2c18ced39d13aed9dbcb40f997b7`。
+
+## 2026-12-26 Robot 双串口自动恢复
+
+源 `0367d62f8f8ee3054b9aaa6235b8bc4a87a968a9`，#14、#256。GNU Arm 13.3.1，xPack OpenOCD 0.12.0-7，Horco HID 单包 250 kHz。供电稳定，执行器与外设断开。以下为 Robot 静默应用重新链接的 SRAM 载荷。Board C 正向读回、MC02 正反读回均匹配后启动，未写 Flash。
+
+| 配置 | 字节 | SRAM BIN SHA-256 |
+|---|---:|---|
+| f407-robot-debug | 39644 | `f422678b2e45bc9e9d917198e73a0c559a5e07290fa4237767f15857f562f4a3` |
+| f407-robot-release | 34472 | `418b0ecee45c94efaafdecf9e96b820a2229dca890bcd5ad31706ebe00a16277` |
+| dmmc02-robot-debug | 35476 | `8bb08f24521f31519ec9d13dcfe5bec6340d1205f19d6dc52b98bdde8a59fdeb` |
+| dmmc02-robot-release | 44376 | `f7f596a4af78a8b0f243516526284f67d71e61f08624dee8eced12593f288f0c` |
+| dmmc02-robot-referee-921600-debug | 35476 | `48cfd0e366982f20fc58d7e136716a600c852de758a908b307da0877bd36362d` |
+| dmmc02-robot-referee-921600-release | 44404 | `4436fe61836bad20d16afe3f58823d775b1832cf164eb1541402cbdf233f633b` |
+
+每套依次在暂停时禁用 DBUS、裁判、两路的 NVIC 通道，逐位确认后恢复执行。F407 使用 USART3/USART6（IRQ 39/71），H723 使用 UART5/USART1（IRQ 53/37）。每次恢复运行后等待 300 ms 再检查。Robot 自行恢复接收，两个端口的累计尝试数与成功数均依次为 (0,0) → (1,0) → (1,1) → (2,2)，健康端口未连带重启。故障码 HARDWARE，重启结果 OK，两个 NVIC 通道均重新启用。再等 300 ms 计数不变。六套配置的 18 个有效场景共 24 次端口重启。上述采样不能给出精确恢复时延。
+
+MC02 裁判 921600 预设在启动、三次故障恢复和末次复查时均读到 USART1 BRR=69、PRESC=0、CR1=0x25。未测线侧速率及吞吐。高速 Release 首轮在第一次暂停后出现 CMSIS-DAP 计数错帧 2/54，虽有恢复计数但未完成连续采样，不计通过。复位确认原程序后，同一载荷重新双向读回、启动和完整注入。补测从第一次暂停起关闭注入会话的后台轮询，显式检查暂停位。另开采样和恢复会话。故障物理来源仍未知。
+
+每套随后 16 组任务计数前进，输入 WAITING，CAN SILENT，32 位使能请求为零，输出失能、四轮零目标，CFSR/HFSR 为零。复位回原程序后 Board C 各三次 SysTick 变化，MC02 各 16 组静默失能。未接入真实 DBUS、裁判帧或外部负载，未验证恢复后有效输入重新使能、采样间瞬态或 Flash 冷启动。
+
+原始材料位于 `out/robot-recover-0367/ram-*-robot-*/faults/`。高速预设的 Release 补测在同级 manual-poll。request.log 为故障过程，observe.log 为后续采样，original.log 为原程序恢复。
+本地证据包 Robot-UART-0367d62-all.zip，SHA-256 为 `759b7840a4e0b9da561919a4c60f7922c40f42b9390fef64b279671de3703c6b`。六套配置已独立复核日志，包含高速 Release 失败与完整补测。
+
 ## 2026-12-26 无中断时读取接收队列
 
 #14，3a94b4140b8019c58ca56db480d0529fcd9aae16，GNU Arm 13.3.1，Horco HID 250 kHz 单包，xPack OpenOCD 0.12.0-7。现场稳定供电，执行器与外设断开。外置应用 `out/rxpoll-569190f/uart.c` SHA-256 `e93090fc1a2aaa496fce3458b33e518d1032d323eb738714f8aff22948e97a39`。双板 Debug/Release 已构建，运行仅 SRAM Release，未写 Flash。
