@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+[Robot CAN 自动恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-can-自动恢复)已覆盖双板 Debug/Release 控制器意外进入初始化模式。Bus-Off 与对端收发待测。
+
 Board C、MC02 的[Robot 双串口自动恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-双串口自动恢复)已在 SRAM 实测。单路故障仅重启该路，两路同时失效均恢复。真实帧收发与恢复后重新使能待测。
 
 双板 Robot 静默模式[使能请求清除](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-静默模式清除使能请求)已验证，实际使能和带载停车待测。

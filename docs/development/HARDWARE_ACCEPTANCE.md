@@ -1,5 +1,15 @@
 # 集中硬件验收
 
+## 2026-12-26 Robot CAN 自动恢复
+
+#15，使用下节双串口试验中相同的 0367d62 双板标准 Debug、Release 四套 SRAM 载荷和工具环境，未使用 921600 预设。每套单独装载并核对读回，执行器及外设隔离，未写 Flash。
+
+三次分别在暂停 CPU 后请求 CAN1 进入初始化模式，5 ms 后读回确认再恢复 CPU。Board C 置 MCR.INRQ，MSR.INAK 置位后由 Robot 恢复至 0，BTR.SILM=1。MC02 的 FDCAN1 CCCR 从 0x1060 到 0x1061，再恢复至 0x1060，MON=1。每次恢复执行 400 ms 后检查，成功启动代次均为 1 → 2 → 3 → 4，额外等待 400 ms 仍为 4。状态 OK，最近故障保留为 RMEC_CAN_UNEXPECTED_INIT（8）。12/12 次自动恢复，未测精确时延。
+
+后续 64/64 组任务计数前进，CAN 静默、请求清零、失能且四轮零目标，CFSR/HFSR 为零。复位回原程序，Board C 各三次 SysTick 变化，MC02 各 16/16 组安全运行。未验证总线 ACK、Bus-Off、线侧波形或真实负载。
+
+独立复核原始记录 `out/robot-recover-0367/ram-*-robot-*/can-init/`，本地 Robot-CAN-0367d62.zip SHA-256 为 `8ad6c493025a11b266a7501ef2c776b2314f2c18ced39d13aed9dbcb40f997b7`。
+
 ## 2026-12-26 Robot 双串口自动恢复
 
 源 `0367d62f8f8ee3054b9aaa6235b8bc4a87a968a9`，#14、#256。GNU Arm 13.3.1，xPack OpenOCD 0.12.0-7，Horco HID 单包 250 kHz。供电稳定，执行器与外设断开。以下为 Robot 静默应用重新链接的 SRAM 载荷。Board C 正向读回、MC02 正反读回均匹配后启动，未写 Flash。
