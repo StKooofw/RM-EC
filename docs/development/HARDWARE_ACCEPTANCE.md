@@ -1,5 +1,20 @@
 # 集中硬件验收
 
+## 2026-12-26 双板电机示例内环回
+
+源 `8fb7ba4091ca876255040a388d7ba5bf1768c008`，外置副本与工作树 [can_motor_loopback.c](../../robots/starter/can_motor_loopback.c) 逐字节一致，与 Git 对象仅 CRLF/LF 不同。使用 can、motor、dji_motor，GNU Arm 13.3.1，xPack OpenOCD 0.12.0-7，Horco 2.1.0 HID 单包 250 kHz。供电稳定，外部总线和执行器断开。四套标准工程构建后重链接至 SRAM，Board C 正向、MC02 正反向分段读回与载荷相同，未写 Flash。两套 Release 均与历史载荷不同，已重新实测。
+
+| 配置 | 字节 | SRAM BIN SHA-256 |
+|---|---:|---|
+| motor-dmmc02-debug | 19284 | `58fd4f8d3c062a35ebd21f32151855438c335664fbda0d753a253b3c16cfb095` |
+| motor-dmmc02-release | 22088 | `359dc1f84adc9600cbab9bf49f394c3a57fa2f75d8e95aae2b698bf3a649f04e` |
+| motor-f407-debug | 22096 | `7a6e0c167c9720f1b1de687fcb977f6dbc57bb4a8d981c6198e47c541877d23d` |
+| motor-f407-release | 18480 | `a85da3261aa825a96c001618747c3492db8dc156cfe6f94a2433208108d81c5d` |
+
+每套 CAN1 或 FDCAN1 内部环回三次合成反馈，DJI 解码后交给通用电机服务。使能前请求均拒绝并返回零，显式使能后 RAM 计算值依次为 36、34、32。每轮在 55 tick 检查时均已离线、失能、PID 停止，后续请求被拒绝且返回零。四套共 12 轮，每套四次快照读取同一批结果，任务结束标志置位、初始化、执行、停止和释放状态均为 OK，系统 tick 前进且核心无故障。复位回原程序后 Board C 各三次 SysTick 变化，MC02 各 16/16 组静默失能。
+
+本次未测真实总线 ACK、Bus-Off、电机、负载及精确失能时延。独立队员新建应用和操作回执仍待验。日志位于 `out/motor-example-8fb7ba4/ram-motor-*/field/`，本地 Motor-8fb7ba4.zip SHA-256 为 `6994f4fa7d2420db379c0ba92ab5f9878a9c348a2f1bcc378b34d3340278ecfd`。
+
 ## 2026-12-26 P4 异步发送终态与重启
 
 #16，DM-MC02 H723，源 `8fb7ba4091ca876255040a388d7ba5bf1768c008`，供电稳定，执行器、P4 对端断开。Horco 2.1.0 HID 单包 250 kHz、xPack OpenOCD 0.12.0-7、GNU Arm 13.3.1。外置 p4.c SHA-256 为 `27cc22dcfd7c76cb87f66b8dd313c60f739da624918bcefc04fa3e4017744ee5`。两套均从 0x24000000 正反向分段读回匹配后执行，未写 Flash。

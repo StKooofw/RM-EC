@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-26，#13、#15 的[双板电机示例内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板电机示例内环回)已覆盖四套 SRAM 载荷，真实总线和独立换手仍待验收。
+
 2026-12-26，#16 的[P4 异步发送终态与重启](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-异步发送终态与重启)已覆盖超时、取消、停止和重新提交。线侧交付与方向时序待实测。
 
 2026-12-26，#16 的[P4 发送失效保护](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-发送失效保护)已在 MC02 Debug/Release 实测。对端、周转波形及异常线侧验收仍开放。
