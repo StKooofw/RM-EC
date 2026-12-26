@@ -1,5 +1,18 @@
 # 集中硬件验收
 
+## 2026-12-26 异步 UART 接收中断丢失
+
+#14，源码 77ebace689d75b54538e6bbb30a2e40eed26e7dc。GNU Arm 13.3.1，OpenOCD 0.12.0-7，Horco HID 单包 250 kHz。现场供电稳定，无执行器及外接对端。外置应用 `out/rxirq-c246a52/uart.c` SHA-256 `f717ddbdeb70a3906c388a745b9fd89faa4875f499544572b7584941f982f878`。两板 Debug/Release 构建通过，实测仅 SRAM Release，未写 Flash。
+
+| 板卡 | SRAM BIN SHA-256 | 注入前及重启后 CR1 | 再启动 20 ms 排空结果 |
+|---|---|---|---|
+| F407 USART3 | `738754887fa310e5ada1b151636ccd5af998fdcf943b0f60090cc3aacb37c720` | 0x3534 | 无事件 |
+| H723 UART5 | `b42df953bc6780d1d4bd753669cc23549fc69c2b9d9a9b9aec8c760535e67710` | 0x1535 | 一次 IDLE，无数据 |
+
+每板单次清除 RXNEIE（H7 RXNEIE_RXFNEIE），保留 RE，软件挂起对应 IRQ。四次读取同一报告，心跳推进。两板均屏蔽 NVIC、进入 FAULTED，排出一个硬件 GAP 并标记未知丢失。停止和释放成功，再启动到运行代次 2，接收中断恢复，最终释放成功。Host 另验证已有一字节排队时废弃该字节并拒收待处理字节。无后续 IRQ、实际线侧收发及 DBUS 帧恢复均未由此次注入覆盖。
+
+证据在 `out/rxirq-c246a52/ram-uart-{f407,dmmc02}-release/field/`。Board C 正向、MC02 正反向读回匹配后才启动。见 observe.log 和 original.log。复位后 Board C 三组 SysTick 变化，MC02 原 Robot 16 组静默失能，均无核心故障。
+
 ## 2026-12-26 静默模式清除使能请求
 
 沿用下方[双板 Robot 静默启动](#2026-12-26-双板-robot-静默启动)的 fcfa670d7868d21b25b6bc3b02ce034eb0ed5582 四份 SRAM BIN、工具版本和隔离条件。每套重新核对 BIN 哈希、MCU、保护位及完整 SRAM 读回，MC02 正反各一次。未写 Flash。
