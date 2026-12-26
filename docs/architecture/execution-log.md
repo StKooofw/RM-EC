@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-26，989c277 修复[PWM 输出路径失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-pwm-输出路径失效)误报。Board C Host 负控复现，修复后 Host 202/202，四套 ARM 通过。MC02 和 Board C 各 12/12，Board C 基线错帧后已分段取回结果并确认恢复。
+
 2026-12-26，8fb7ba4 完成[双板电机示例内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板电机示例内环回)，Debug 与 Release 合计 12 轮，已恢复两板原程序。
 
 2026-12-26，8fb7ba4 在 MC02 上完成[P4 异步发送终态与重启](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-异步发送终态与重启)，Debug、Release 各 12 个场景，均恢复原 Robot。

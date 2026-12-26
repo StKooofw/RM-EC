@@ -39,6 +39,8 @@ rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool enabled);
 
 每个 Timer 的 PSC、ARR 与计数器由所有通道共享，后续同一 Timer 多通道只能共同设置频率，每路独立设置占空比。若设备需要独立频率，BSP 应分配不同 Timer。V1 采用静态绑定与单一所有者，禁止与 UART TIM5 或系统时基共享。频率变化禁止在运行时强刷更新事件。暂缓引入通道查询、capabilities、即时占空比写入和多通道原子提交。
 
+重新配置、设置占空比及启用时，后端检查定时器时钟和通道状态。启用后及重复启用时，检查计数器、通道及 GPIO 复用。检测到异常时尝试将该引脚切回低电平，返回 HARDWARE 并锁定故障，调用方须检查 deinit 结果。此检查仅发生在调用时，不能代替连续监测或波形测量。移植自定义后端时需实现内部 healthy 回调，缺失时 init 在申请资源前返回 NOT_SUPPORTED。
+
 ## 频率、量化与边界
 
 调用方指定频率 Hz。Platform 从 HCLK、PCLK1、APB1 分频和 TIMPRE 推导 `f_timer`，边沿对齐上数模式使用 `f_pwm = f_timer / ((PSC + 1) × (ARR + 1))`。接口将 `f_timer` 和总分频作为实际频率的整数比返回。蜂鸣器 BSP 绑定接受 500–5,000 Hz，Platform 用最小可装入的预分频比较相邻计数的频率误差，并在误差超过 1,000 ppm 时返回 `NOT_SUPPORTED`。该数值是寄存器量化限，实际输出还受振荡器误差影响。 [时钟及整数计算](../../platform/stm32h7/firmware/stm32h7_pwm_timing.h)

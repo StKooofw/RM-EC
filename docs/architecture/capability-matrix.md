@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+[PWM 输出路径失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-pwm-输出路径失效)保护已覆盖双板后端。双板 Debug/Release 实测通过，检测限于 API 调用时，外部波形未测。
+
 [双板电机示例内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板电机示例内环回)已验证反馈解码、使能前拒绝、PID 计算与失联失能，控制量仅存于 RAM。
 
 MC02 的[P4 异步发送终态与重启](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-异步发送终态与重启)实测覆盖部分发送、完成优先、确认丢失隔离及旧票据拒绝。对端接收情况未知。

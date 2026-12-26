@@ -10,6 +10,8 @@ typedef struct {
     rmec_status_t (*set_duty)(void *binding, uint16_t duty);
     rmec_status_t (*set_enabled)(void *binding, bool enabled);
     rmec_status_t (*release)(void *binding);
+    /* Read-only check of the timer and expected channel routing. */
+    bool (*healthy)(void *binding, bool enabled);
 } rmec_pwm_backend_t;
 
 typedef enum {

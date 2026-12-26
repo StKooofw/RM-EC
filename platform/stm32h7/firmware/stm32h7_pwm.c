@@ -26,8 +26,10 @@ static bool hold_low(const stm32h7_pwm_binding_t *binding)
     binding->port->BSRR = (uint32_t)binding->pin << 16;
     pin_mode(binding, GPIO_MODE_OUTPUT_PP);
     /* Take GPIO ownership before removing the peripheral drive. */
-    binding->timer->CCER = 0U;
-    binding->timer->CR1 &= ~TIM_CR1_CEN;
+    if (__HAL_RCC_TIM12_IS_CLK_ENABLED()) {
+        binding->timer->CCER = 0U;
+        binding->timer->CR1 &= ~TIM_CR1_CEN;
+    }
     return (binding->port->MODER & PB15_MODE_MASK) == (1UL << PB15_MODE_SHIFT) &&
            ((binding->port->ODR | binding->port->IDR) & binding->pin) == 0U;
 }
@@ -86,6 +88,21 @@ static rmec_status_t set_duty(void *context, uint16_t duty)
     return RMEC_OK;
 }
 
+static bool pin_connected(const stm32h7_pwm_binding_t *binding)
+{
+    return (binding->port->MODER & PB15_MODE_MASK) == (2UL << PB15_MODE_SHIFT) &&
+           (binding->port->AFR[1] >> 28) == binding->alternate;
+}
+
+static bool healthy(void *context, bool enabled)
+{
+    const stm32h7_pwm_binding_t *binding = context;
+    if (!__HAL_RCC_TIM12_IS_CLK_ENABLED()) { return false; }
+    if (!enabled) { return !(binding->timer->CCER & TIM_CCER_CC2E); }
+    return (binding->timer->CR1 & TIM_CR1_CEN) && (binding->timer->CCER & TIM_CCER_CC2E) &&
+           pin_connected(binding);
+}
+
 static rmec_status_t set_enabled(void *context, bool enabled)
 {
     const stm32h7_pwm_binding_t *binding = context;
@@ -99,8 +116,7 @@ static rmec_status_t set_enabled(void *context, bool enabled)
     timer->SR = 0U;
     timer->CCER = TIM_CCER_CC2E;
     pin_mode(binding, GPIO_MODE_AF_PP);
-    if ((binding->port->MODER & PB15_MODE_MASK) != (2UL << PB15_MODE_SHIFT) ||
-        (binding->port->AFR[1] >> 28) != binding->alternate) {
+    if (!pin_connected(binding)) {
         (void)hold_low(binding);
         return RMEC_ERROR_HARDWARE;
     }
@@ -127,4 +143,5 @@ const rmec_pwm_backend_t stm32h7_tim12_ch2_backend = {
     .set_duty = set_duty,
     .set_enabled = set_enabled,
     .release = release,
+    .healthy = healthy,
 };
