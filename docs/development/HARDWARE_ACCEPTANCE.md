@@ -1,5 +1,18 @@
 # 集中硬件验收
 
+## 2026-12-26 运行中 PWM 失效
+
+`982db3aa4fd0bdaf5869a0b45aa696501e531f90` 的 sensor_guard.c 原样外置，选择 adc 和 pwm。两板稳定供电，执行器与外设断开。Horco HID 单包，Board C 100 kHz，MC02 250 kHz，xPack OpenOCD 0.12.0-7。GNU Arm 13.3.1，单独重链接到 SRAM，分段读回一致后启动，未写 Flash。
+
+| 板卡与构建 | SRAM BIN SHA-256 |
+|---|---|
+| f407 debug | `3da33fb5bc21965f294fa61d5e9b7a050d6880c460d1198c7721feef1534d3a6` |
+| f407 release | `c1c406b78ef679b75ecfb5a7f3d9d3c1a97622d708baa16d6b3290f3b85c7f29` |
+| dmmc02 debug | `6e4bf545d7d0db1019d76f62d268c68dd670ae2a090dfd91cb1c91480b5f326f` |
+| dmmc02 release | `68fb019ff2bc75a24943b2dd695d6f1bce76d679fb0d2ba4cca0c421642b69a4` |
+
+四套均从 READY 显式启动，暂停 ADC 发布后 SAFE_STOP，恢复发布后只回 READY，再显式启用。两次 RUNNING 采样间新数据增加。清 TIM5 或 TIM12 的 CEN 后，观测到硬件错误 7、FAULT、许可 0，PH10 或 PB15 的 IDR 和 ODR 均低。再写使能仍保持故障，CFSR/HFSR 为零。驱动已锁存故障，不能将低电平采样解释为 Runtime 禁用回调确认成功或连续波形证明。复位后 Board C 各三次 SysTick 变化，MC02 各 16 组原程序检查。归档 guard-982db3a.zip SHA-256 为 `62fdfb98281a6f20a1f6df8656aa84e687dcdf5b1402467e959abf8873d3d22c`。
+
 ## 2026-12-26 PWM 输出路径失效
 
 基线 `0d28fda4f612eb46d3eeb7ebfa27e5fb935664e4`，修复 `989c277460e56032030da31933f72df899710f08`。外置 pwm.c SHA-256 为 `92e8b640ee0727eeb6acbf7c10716a4fe28631132a48c5575ff80025a1dc5be6`。使用板载输出，供电稳定，外部负载与执行器隔离。GNU Arm 13.3.1、Horco 2.1.0 HID 单包 250 kHz、xPack OpenOCD 0.12.0-7。SRAM 装载，未写 Flash。

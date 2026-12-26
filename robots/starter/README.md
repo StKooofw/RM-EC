@@ -142,6 +142,8 @@ cmake --build out/build/team-adc
 
 监控任务处理首个样本时会丢弃提前写入的使能请求。调试时先确认 `rmec_sensor_guard_observation.samples` 推进且 `state=READY`。将 `rmec_sensor_guard_enable` 置 1 显式启用。将 `rmec_sensor_guard_pause` 置 1 后确认 `SAFE_STOP`、输出许可为 0、板端低电平。监控任务看到暂停标志时会丢弃使能请求，即使最后的样本仍有效。暂停只模拟停止发布，已运行的输出按原来的 125 ms 时限失能。应用就绪后，如果已收到的样本过期，或新样本跨过了完整的超时窗口，也会先进入 `SAFE_STOP`。即使同轮收到使能请求，仍要等下一次新样本恢复到 `READY` 后再发送新请求。解除暂停后确认数据重新推进、状态回到 `READY` 且板端继续保持低电平，再发送下一次显式使能。该步骤模拟采样中断，保留真实 ADC 和 PWM 硬件路径。
 
+运行时，监控任务在每次唤醒且输入仍有效时复核已启用的 PWM。该任务独占通道，其他任务不得通过同一句柄更改使能。若输出检查失败，应用进入 `FAULT`，撤销输出许可并尝试释放通道。此时恢复 ADC 发布或再次写使能请求都不会重启输出。先排除硬件故障，再重新启动应用。
+
 选择 `pwm` 时，外置应用可使用 Board C 的 TIM5 RGB 通道或 DM-MC02 的 TIM12 板载蜂鸣器绑定。[`pwm_lifecycle.c`](pwm_lifecycle.c) 的 Board C 配置使用蓝色 LED，DM-MC02 配置使用板载蜂鸣器。把该文件复制到框架目录之外，使用 `f407-rtos-release` 或 `dmmc02-rtos-release`。示例仅控制板载负载。
 
 ```powershell

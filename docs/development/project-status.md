@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-26，[运行中 PWM 失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-运行中-pwm-失效)已通过双板四套实测，独立开发者换手另验。
+
 2026-12-26，[PWM 输出路径失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-pwm-输出路径失效)保护已完成双板基线与 Debug/Release 实测，24/24 通过，原程序均已恢复。Board C 首次采集错帧独立保留。
 
 2026-12-26，#13、#15 的[双板电机示例内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板电机示例内环回)已覆盖四套 SRAM 载荷，真实总线和独立换手仍待验收。
