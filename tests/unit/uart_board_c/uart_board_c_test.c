@@ -320,19 +320,23 @@ static void test_fault(void)
     assert(!enabled[39]);
     assert(rmec_uart_async_stop(dbus) == RMEC_ERROR_HARDWARE);
     assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
-    assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
-    assert(rmec_uart_async_start(dbus) == RMEC_OK);
-    inject(USART3, USART_SR_RXNE, 0x11U, 42U);
-    usart3.CR1 &= ~USART_CR1_RE;
-    const unsigned before_loss = dr_reads;
-    inject(USART3, USART_SR_RXNE, 0x22U, 43U);
-    assert(!enabled[39] && dr_reads == before_loss);
-    assert(rmec_uart_async_rx_drain(dbus, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
-    assert(count == 1U && event.type == RMEC_UART_ASYNC_GAP &&
-           event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.unknown_loss &&
-           event.known_dropped == 1U);
-    assert(rmec_uart_async_stop(dbus) == RMEC_OK);
-    assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
+    const uint32_t lost[] = {USART_CR1_RE, USART_CR1_RXNEIE};
+    for (unsigned trial = 0; trial < 2U; ++trial) {
+        assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
+        assert(rmec_uart_async_start(dbus) == RMEC_OK);
+        inject(USART3, USART_SR_RXNE, 0x11U, 42U);
+        usart3.CR1 &= ~lost[trial];
+        const unsigned before_loss = dr_reads;
+        inject(USART3, USART_SR_RXNE, 0x22U, 43U);
+        assert(!enabled[39] && dr_reads == before_loss);
+        assert(rmec_uart_async_rx_drain(dbus, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+        assert(count == 1U && event.type == RMEC_UART_ASYNC_GAP &&
+               event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.unknown_loss &&
+               event.known_dropped == 1U);
+        assert(rmec_uart_async_stop(dbus) == RMEC_OK);
+        assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
+    }
+
     assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     assert(rmec_uart_async_start(dbus) == RMEC_OK);
     const unsigned before_dr = dr_reads;

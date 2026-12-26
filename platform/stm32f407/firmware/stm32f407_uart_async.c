@@ -210,7 +210,7 @@ void stm32f407_uart_async_irq(rmec_uart_async_t *uart)
     if (uart->binding->claim->owner != uart || !NVIC_GetEnableIRQ(hw->irqn)) {
         return;
     }
-    const uint32_t required = USART_CR1_UE | USART_CR1_RE;
+    const uint32_t required = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE;
     if (!(*hw->clock_enable_reg & hw->clock_enable) || !timebase_running() ||
         (hw->usart->CR1 & required) != required) {
         NVIC_DisableIRQ(hw->irqn);
