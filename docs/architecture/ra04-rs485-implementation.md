@@ -12,7 +12,9 @@ Issue #18 已于 2026-12-10 关闭，P4 候选可按项目正常 Horco 流程部
 | RM0468 Rev 3 §8.7.20，厂商例程随附 `stm32h723xx.h` 第 14996–15001、15421–15431 行 | 读取 `USART28SEL` 校验 `USART234578SEL = 0`，使用组合层提供的 PCLK1。只切换 USART2 门控和复位。GPIO 只配置 PD4–6，GPIOD 时钟保持启用。V1 与新 API 共享一个 USART2 claim。已有 UART 候选分别绑定 UART5、USART1，正式组合仍由主控审查。 |
 | RM0468 Rev 3 §53.5.20、§53.8，随附 `stm32h723xx.h` 第 21171–21246 行，ES0491 Rev 9 §2.19 | 观察 TC、TEACK 和 REACK，TDR 写入启动新的 TC 观察周期，RQR/ICR 清理 RX 数据和错误。ES0491 的 TC 提前条目适用于 SPI 从机模式，RX 噪声条目仍需电气和协议验收。 |
 
-`dmmc02_rs485_p4_init()` 把调用者的静态实例绑定到真实 P4。成功领取后处于 `STOPPED`，`start(false)` 保持 PD4 输出低、PD5 输入和 PD6 RX。`start(true)` 先钳位 PD4 低，等待 TEACK/REACK，接好 TX/RX，再接自动 DE 并采样 PD4。停机和强制故障退出先切回 PD4 推挽低及 PD5/PD6 输入，再关闭 USART。隔离验证检查 GPIO 模式、电平、USART 控制位、应答位及门控。H723 使用短临界区更新 claim、RCC 门控和 GPIOD 的共享寄存器。V1 台架继续通过 `rmec_rs485_port_t` 运行原同步 RX-only/Echo，两个候选镜像都链接新 API 和实际后端以供审查与后续接入。 [BSP 接口](../../bsp/dmmc02/rmec_rs485.h) · [H7 后端](../../platform/stm32h7/firmware/stm32h7_rs485.async.c)
+`dmmc02_rs485_p4_init()` 把调用者的静态实例绑定到真实 P4。成功领取后处于 `STOPPED`，`start(false)` 保持 PD4 输出低、PD5 输入和 PD6 RX。`start(true)` 先钳位 PD4 低，等待 TEACK/REACK，接好 TX/RX，再接自动 DE 并采样 PD4。停机和强制故障退出先切回 PD4 推挽低及 PD5/PD6 输入，再关闭 USART。隔离验证检查 GPIO 模式、电平、USART 控制位、应答位及门控。H723 使用短临界区更新 claim、RCC 门控和 GPIOD 的共享寄存器。发送期间 V1 在每次等待 TXE 或 TC 时、异步后端在推进待发请求时均检查 TEACK 和自动方向控制 DEM。任一缺失即按硬件故障隔离，V1 停止并释放，异步保留已有装载量及此前确认的前缀，返回 TX_FAULT。此时即使读到 TC 也不追加确认。纯接收无需发送使能。
+
+V1 台架继续通过 `rmec_rs485_port_t` 运行原同步 RX-only/Echo，两个候选镜像都链接新 API 和实际后端以供审查与后续接入。 [BSP 接口](../../bsp/dmmc02/rmec_rs485.h) · [H7 后端](../../platform/stm32h7/firmware/stm32h7_rs485.async.c)
 
 ## 使用与证据边界
 

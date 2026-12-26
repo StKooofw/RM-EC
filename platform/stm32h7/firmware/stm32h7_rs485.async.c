@@ -69,7 +69,7 @@ static rmec_rs485_sample_t sample(const void *hardware)
     }
     const uint32_t isr = USART2->ISR;
     return (rmec_rs485_sample_t){
-        .hardware_fault = !(isr & USART_ISR_REACK),
+        .hardware_fault = !(isr & USART_ISR_REACK) || !stm32h7_rs485_tx_enabled(isr),
         .link = {
             .de = pins->sample_de(),
             .usart_rx_enabled = (isr & USART_ISR_REACK) != 0U,

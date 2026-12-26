@@ -144,11 +144,20 @@ rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte)
     return RMEC_OK;
 }
 
+bool stm32h7_rs485_tx_enabled(uint32_t isr)
+{
+    return (isr & USART_ISR_TEACK) && (USART2->CR3 & USART_CR3_DEM);
+}
+
 static rmec_status_t wait_flag(uint32_t mask, uint32_t begin)
 {
     for (unsigned int i = 0; i < 100000U && HAL_GetTick() - begin < 30U; ++i) {
         uint32_t status;
         if (v1_status(&status) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
+        if (!stm32h7_rs485_tx_enabled(status)) {
+            stm32h7_rs485_v1_stop();
+            return RMEC_ERROR_HARDWARE;
+        }
         if (status & mask) { return RMEC_OK; }
     }
     stm32h7_rs485_v1_stop();
