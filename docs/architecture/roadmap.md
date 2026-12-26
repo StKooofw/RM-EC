@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-26 · L6 sensor_guard [ADC 转换失败保护](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-adc-转换失败保护)（15bef68）双板 Debug/Release Flash 实测通过，12 次恢复均须重新使能，4 次 PWM 故障锁定。原镜像均已恢复，外部波形与负载待测。
+
 阶段 5，[BMI088 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-bmi088-失钟恢复)已完成双板轮询 SPI 的 Flash Debug/Release 验收。物理断线、姿态标定与 DMA 故障另验。
 
 阶段 5，[PWM 输出路径失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-pwm-输出路径失效)保护按双板分开验收，波形和外部负载另测。

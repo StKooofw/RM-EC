@@ -1,5 +1,22 @@
 # 集中硬件验收
 
+## 2026-12-26 ADC 转换失败保护
+
+外置 sensor_guard，源码 `15bef684d886764a48498296c845e7388ba20b3a`。现场确认供电稳定、执行器和外设断开，未重新测压。GNU Arm 13.3.1，Horco 2.1.0 HID 单包，Board C 100 kHz、MC02 250 kHz，xPack OpenOCD 0.12.0-7 禁用工作区。四次均完成写前整扇区双读、Flash 写入、Verify、整区读回、复位启动、观察、回退前读回和原镜像恢复。
+
+| 板卡及范围 | 配置 | 字节 | HEX SHA-256 |
+|---|---|---:|---|
+| Board C S0/S1 | Debug | 20224 | `3f151b8b539b455ba68160e1962ad4f621786f5b36c89dac674af494f94ea954` |
+| Board C S0/S1 | Release | 16696 | `c8ef9d3bc66e88618158687cf0f92a2bf39957721a47010caae4bd4e8427a3f9` |
+| DM-MC02 S0 | Debug | 15724 | `6dc3bcecc6342457356ca87a65daf25ee8f6423a844696e8eee8f3d73a3ee182` |
+| DM-MC02 S0 | Release | 17056 | `d0c887eeec48f2ddda6af4a791820b02fca6326099c3ca31a9f5a777be6236ed` |
+
+每套 18 组观察。先验证显式使能、暂停超时和恢复，再分别在运行、就绪、运行时切断 ADC3 或 ADC12 时钟。12/12 次有效样本数冻结、错误数增加、输出关闭、引脚读低、拒绝使能。恢复时钟后仅回 READY。再使能后清 TIM5 或 TIM12 的 CEN，4/4 次锁定 FAULT，拒绝重启。所有观察的 CFSR/HFSR 为零。通知合并与超时前错误由 Host 回归覆盖。现场未测精确停机延迟、外部波形、负载或标定。
+
+Board C 原 32 KiB SHA-256 `e81a4552e8fa954ffcde8d866f9b498202737a0103041a5de60ac3fb865b2c03`。Debug 回退 Verify 后 restored216 未完成，另起只读会话 rechecked 全部 256 片匹配，未重复写入。两配置回退后各三次 SysTick 变化。MC02 原 128 KiB `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，两次回退均完整匹配，各 16 组 Robot 计数前进、CAN 静默、输出失能。
+
+原始分片、配置、镜像和运行日志经独立复核，保留于本机 out/adc-failure-fff7605/guard-15bef68.zip，SHA-256 `5040cafda3daea386fa83ae4d8eea9e31b57c40ff663517b4dd19c8379a4d5e3`。
+
 ## 2026-12-26 MC02 DMA 失钟恢复
 
 `b12eb97e573efc4457402ff2e97a4f8a75e78ea0` 的 dmmc02-bmi088-dma 独立台架。沿用现场供电稳定、执行器和外设断开的确认，未重新测压。GNU Arm 13.3.1、Horco 2.1.0 HID 单包 250 kHz、xPack OpenOCD 0.12.0-7，工作区关闭。两配置分别完成保护位检查、S0 双读、仅擦写 S0、HEX Verify、128 KiB 独立读回、复位和 Flash 启动。
