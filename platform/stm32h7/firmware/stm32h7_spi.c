@@ -300,8 +300,11 @@ rmec_status_t stm32h7_spi2_dma_exchange(const uint8_t *tx, uint8_t *rx, size_t l
     if (tx == NULL || length == 0U || length > sizeof dma_tx || timeout == 0U) {
         return RMEC_ERROR_INVALID_PARAM;
     }
-    if (context_status(true) != RMEC_OK || !__HAL_RCC_SPI2_IS_CLK_ENABLED()) {
+    if (context_status(true) != RMEC_OK) {
         return RMEC_ERROR_NOT_SUPPORTED;
+    }
+    if (!__HAL_RCC_SPI2_IS_CLK_ENABLED()) {
+        return RMEC_ERROR_HARDWARE;
     }
     __HAL_RCC_DMA1_CLK_ENABLE();
     if (((DMA1_Stream0->CR | DMA1_Stream1->CR) & DMA_SxCR_EN) != 0U ||
