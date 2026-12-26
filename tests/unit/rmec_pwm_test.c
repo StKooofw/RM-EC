@@ -85,6 +85,10 @@ static void lifecycle(void)
     mock_t mock = {.timer = 12U};
     rmec_pwm_t pwm = {.backend = &backend, .binding = &mock};
     rmec_pwm_rate_t rate;
+    rmec_pwm_backend_t legacy = backend;
+    legacy.healthy = NULL;
+    rmec_pwm_t unsupported = {.backend = &legacy, .binding = &mock};
+    CHECK(rmec_pwm_init(&unsupported, &initial, &rate) == RMEC_ERROR_NOT_SUPPORTED && !mock.claimed);
     CHECK(rmec_pwm_set_enabled(&pwm, false) == RMEC_ERROR_NOT_INITIALIZED);
     CHECK(rmec_pwm_set_duty(&pwm, 100U) == RMEC_ERROR_NOT_INITIALIZED);
     CHECK(rmec_pwm_configure(&pwm, &initial, &rate) == RMEC_ERROR_NOT_INITIALIZED);

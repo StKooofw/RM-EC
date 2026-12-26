@@ -61,6 +61,7 @@ rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config,
     if (status != RMEC_OK) {
         return status;
     }
+    if (pwm->backend->healthy == NULL) { return RMEC_ERROR_NOT_SUPPORTED; }
     if (pwm->state == RMEC_PWM_FAULTED) {
         return RMEC_ERROR_HARDWARE;
     }
