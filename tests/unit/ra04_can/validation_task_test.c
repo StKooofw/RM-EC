@@ -121,7 +121,7 @@ static void issue(uint32_t command)
 void vTaskDelay(TickType_t ticks)
 {
     const can_validation_report_t evidence = rmec_can_validation_report;
-    CHECK((evidence.snapshot & 1U) == 0U && tick - INITIAL_TICK < 2000U);
+    CHECK((evidence.snapshot & 1U) == 0U && tick - INITIAL_TICK < PEER_WINDOW_MS + 2000U);
     tick += ticks;
     if (!evidence.running && evidence.command == RECOVER && stage == 9U) {
         CHECK(!rx_pending);
@@ -141,6 +141,14 @@ void vTaskDelay(TickType_t ticks)
         repeated_recovery_rx_sent = true;
     }
     if (evidence.running) {
+        if (evidence.command == ACK_PEER) {
+            CHECK(controller_mode == RMEC_CAN_ACTIVE && submissions == 20U);
+            if (stage == 13U) { events = RMEC_CAN_HW_BUS_OFF; }
+            else if (tick - evidence.started_ms == PEER_WINDOW_MS - 1U) {
+                fifo = probe_frame(0x12345678U);
+                rx_pending = true;
+            }
+        }
         if (ticks == RX_HOLD_MS) {
             CHECK(evidence.command == HOLD_RX && evidence.rx_read_paused_ms == evidence.now_ms);
             events = RMEC_CAN_HW_RX_OVERRUN;
@@ -267,6 +275,19 @@ void vTaskDelay(TickType_t ticks)
         CHECK(evidence.last_tx.ticket.generation != fault_generation && evidence.mode == RMEC_CAN_SILENT);
         CHECK(!evidence.recovery_tracking && evidence.recovery_rx_frames == 0U);
         CHECK(evidence.recovery_generation != evidence.last_tx.ticket.generation);
+        issue(ACK_PEER);
+        break;
+    case 12:
+        CHECK(evidence.finished_ms - evidence.started_ms == PEER_WINDOW_MS);
+        CHECK(evidence.command_status == RMEC_OK && evidence.restore_status == RMEC_OK);
+        CHECK(evidence.mode == RMEC_CAN_SILENT && controller_mode == RMEC_CAN_SILENT);
+        CHECK(evidence.rx_probe == 1U && evidence.rx_last_sequence == 0x12345678U);
+        CHECK(evidence.tx_accepted == 0U && submissions == 20U);
+        issue(ACK_PEER);
+        break;
+    case 13:
+        CHECK(evidence.command_status == RMEC_ERROR_HARDWARE && evidence.bus_off_detected);
+        CHECK(evidence.can.state == RMEC_CAN_FAULTED && submissions == 20U);
         longjmp(done, 1);
     default: CHECK(false);
     }
