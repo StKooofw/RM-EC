@@ -20,7 +20,7 @@ extern volatile uint32_t rmec_sensor_guard_enable, rmec_sensor_guard_pause;
 
 static TickType_t tick;
 static unsigned int step, created;
-static bool enabled, locked;
+static bool enabled, locked, failed, inhibited, released;
 static jmp_buf producer_yield, complete;
 static void (*tasks[2])(void *);
 static TaskHandle_t consumer;
@@ -44,13 +44,23 @@ rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config, rm
 rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool value)
 {
     CHECK(pwm == &dmmc02_buzzer_pwm && !locked);
+    if (value && step == 15U) {
+        CHECK(enabled);
+        failed = true;
+        return RMEC_ERROR_HARDWARE;
+    }
+    if (failed) {
+        CHECK(!value);
+        inhibited = true;
+    }
     enabled = value;
     return RMEC_OK;
 }
 
 rmec_status_t rmec_pwm_deinit(rmec_pwm_t *pwm)
 {
-    CHECK(pwm == &dmmc02_buzzer_pwm);
+    CHECK(pwm == &dmmc02_buzzer_pwm && inhibited && !enabled);
+    released = true;
     return RMEC_OK;
 }
 
@@ -65,7 +75,11 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
 }
 
 TickType_t xTaskGetTickCount(void) { return tick; }
-void vTaskDelay(TickType_t ticks) { (void)ticks; CHECK(false); }
+void vTaskDelay(TickType_t ticks)
+{
+    CHECK(ticks == 1000U && released && !locked);
+    longjmp(complete, 1);
+}
 void taskENTER_CRITICAL(void) { CHECK(!locked); locked = true; }
 void taskEXIT_CRITICAL(void) { CHECK(locked); locked = false; }
 
@@ -86,13 +100,13 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
     static const bool expected[] = {false, false, false, false, false, true, false, false, true, true,
                                     false, false, false, false, true};
     static const uint32_t offsets[] = {0U, 125U, 126U, 150U, 175U, 300U, 325U, 350U, 470U, 475U,
-                                       500U, 525U, 550U, 575U};
+                                       500U, 525U, 550U, 575U, 600U};
     CHECK(!locked && entry == 0U && exit_bits == UINT32_MAX && !value && wait == (step == 9U ? 5U : 25U));
-    CHECK(enabled == expected[step]);
+    CHECK(step < 15U && enabled == expected[step]);
     if (step >= 1U) {
         CHECK(rmec_sensor_guard_enable == 0U);
     }
-    if (step == 14U) { longjmp(complete, 1); }
+    /* At step 14 the output fails while ADC publications continue. */
     /* Step 1 replaces an expired value across rollover while READY. Step 2
      * checks that the rejected request cannot enable on the next wake.
      * Step 3 delivers recovery data and a request together. Step 5 replaces
@@ -101,7 +115,7 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
     /* Step 0 requests enable before the first publication. After recovery, a request during a short pause must be discarded
      * even though the last sample has not yet reached the stale deadline. */
     rmec_sensor_guard_pause = step == 11U;
-    rmec_sensor_guard_enable = step != 2U && step != 12U;
+    rmec_sensor_guard_enable = step != 2U && step != 12U && step != 14U;
     ++step;
     if (step == 3U || step == 9U || step == 10U) { return pdFALSE; }
     if (setjmp(producer_yield) == 0) {
