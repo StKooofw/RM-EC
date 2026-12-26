@@ -20,7 +20,9 @@ _Alignas(portBYTE_ALIGNMENT) static StackType_t consumer_stack[STACK_WORDS];
 static TaskHandle_t consumer;
 typedef struct {
     uint32_t sampled_ms;
+    uint32_t failures;
     uint16_t raw;
+    rmec_status_t status;
 } adc_sample_t;
 
 static adc_sample_t sample_storage;
@@ -33,9 +35,11 @@ volatile uint32_t rmec_sensor_guard_enable;
 volatile struct {
     uint32_t adc_start_status, pwm_status, samples, last_raw;
     uint32_t timeouts, recoveries, state, permitted;
+    uint32_t adc_read_status, adc_failures;
 } rmec_sensor_guard_observation = {
     .adc_start_status = RMEC_ERROR_NOT_INITIALIZED,
     .pwm_status = RMEC_ERROR_NOT_INITIALIZED,
+    .adc_read_status = RMEC_ERROR_NOT_INITIALIZED,
 };
 
 static uint32_t now_ms(void)
@@ -62,11 +66,14 @@ static void publish(void *context)
     const rmec_status_t status = rmec_board_adc.start();
     rmec_sensor_guard_observation.adc_start_status = status;
     TickType_t release = xTaskGetTickCount();
+    static uint32_t failures;
     for (;;) {
-        uint16_t raw;
-        if (status == RMEC_OK && rmec_sensor_guard_pause == 0U &&
-            rmec_board_adc.read(0U, &raw) == RMEC_OK) {
-            const adc_sample_t value = {.sampled_ms = now_ms(), .raw = raw};
+        if (status == RMEC_OK && rmec_sensor_guard_pause == 0U) {
+            adc_sample_t value = {0};
+            value.status = rmec_board_adc.read(0U, &value.raw);
+            if (value.status != RMEC_OK) { ++failures; }
+            value.failures = failures;
+            value.sampled_ms = now_ms();
             rmec_topic_publish_wake(&topic, &value, value.sampled_ms, &consumer, 1U);
         }
         (void)xTaskDelayUntil(&release, pdMS_TO_TICKS(PERIOD_MS));
@@ -83,7 +90,7 @@ static void supervise(void *context)
     const rmec_pwm_config_t config = {.frequency_hz = 2000U, .duty_permyriad = 2000U};
     rmec_application_runtime_t runtime = {0};
     rmec_subscription_t cursor = {0};
-    uint32_t last_sampled_ms = 0U;
+    uint32_t last_sampled_ms = 0U, failures = 0U;
     rmec_pwm_rate_t rate;
     rmec_status_t status = rmec_pwm_init(output, &config, &rate);
     const bool owns_output = status == RMEC_OK || status == RMEC_ERROR_HARDWARE;
@@ -110,25 +117,39 @@ static void supervise(void *context)
         const bool had_sample = cursor.seen;
         const rmec_topic_result_t sample =
             rmec_topic_read_current_locked(&topic, &cursor, &value, now_ms, &now, FRESH_MS);
-        fresh = sample == RMEC_TOPIC_NEW || sample == RMEC_TOPIC_SAME;
+        bool conversion_failed = false;
         bool missed_deadline = false;
         if (sample == RMEC_TOPIC_NEW) {
             /* Coalescing can replace an expired sample before the receiver runs. */
             missed_deadline = had_sample && value.sampled_ms - last_sampled_ms >= FRESH_MS;
             last_sampled_ms = value.sampled_ms;
-            rmec_sensor_guard_observation.last_raw = value.raw;
-            ++rmec_sensor_guard_observation.samples;
+            /* A newer successful publication must not hide a failed conversion. */
+            conversion_failed = value.failures != failures;
+            failures = value.failures;
+            rmec_sensor_guard_observation.adc_read_status = value.status;
+            rmec_sensor_guard_observation.adc_failures = failures;
+            fresh = value.status == RMEC_OK;
+            if (fresh) {
+                rmec_sensor_guard_observation.last_raw = value.raw;
+                ++rmec_sensor_guard_observation.samples;
+            }
+        } else if (sample != RMEC_TOPIC_SAME) {
+            fresh = false;
         }
 
         const bool enable = rmec_sensor_guard_enable != 0U && rmec_sensor_guard_pause == 0U;
         rmec_sensor_guard_enable = 0U;
         const rmec_application_state_t previous = runtime.state;
-        if ((!fresh || missed_deadline) &&
+        if (conversion_failed) {
+            if (previous != RMEC_APPLICATION_SAFE_STOP) {
+                status = rmec_application_runtime_stop(&runtime, RMEC_APPLICATION_SAFETY_DEVICE_FAULT, now);
+            }
+        } else if ((!fresh || missed_deadline) &&
             (previous == RMEC_APPLICATION_RUNNING ||
              (had_sample && previous == RMEC_APPLICATION_READY))) {
             status = rmec_application_runtime_stop(&runtime, RMEC_APPLICATION_SAFETY_INPUT_STALE, now);
             ++rmec_sensor_guard_observation.timeouts;
-        } else if (sample == RMEC_TOPIC_NEW && previous == RMEC_APPLICATION_SAFE_STOP) {
+        } else if (fresh && sample == RMEC_TOPIC_NEW && previous == RMEC_APPLICATION_SAFE_STOP) {
             status = rmec_application_runtime_recover(&runtime, now);
             if (status == RMEC_OK) {
                 ++rmec_sensor_guard_observation.recoveries;

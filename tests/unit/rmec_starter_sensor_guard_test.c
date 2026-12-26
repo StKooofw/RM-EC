@@ -30,6 +30,11 @@ static rmec_status_t adc_start(void) { return RMEC_OK; }
 static rmec_status_t adc_read(unsigned int channel, uint16_t *raw)
 {
     CHECK(channel == 0U);
+    static bool dropped;
+    if (step == 15U || step == 17U || (step == 20U && !dropped)) {
+        dropped = step == 20U;
+        return RMEC_ERROR_TIMEOUT;
+    }
     *raw = 1234U;
     return RMEC_OK;
 }
@@ -44,7 +49,7 @@ rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config, rm
 rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool value)
 {
     CHECK(pwm == &dmmc02_buzzer_pwm && !locked);
-    if (value && step == 15U) {
+    if (value && step == 23U) {
         CHECK(enabled);
         failed = true;
         return RMEC_ERROR_HARDWARE;
@@ -98,15 +103,18 @@ BaseType_t xTaskDelayUntil(TickType_t *release, TickType_t interval)
 BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, TickType_t wait)
 {
     static const bool expected[] = {false, false, false, false, false, true, false, false, true, true,
-                                    false, false, false, false, true};
+                                    false, false, false, false, true, false, false, false, false, true,
+                                    false, false, true};
     static const uint32_t offsets[] = {0U, 125U, 126U, 150U, 175U, 300U, 325U, 350U, 470U, 475U,
-                                       500U, 525U, 550U, 575U, 600U};
+                                       500U, 525U, 550U, 575U, 600U, 625U, 650U, 675U, 700U,
+                                       725U, 750U, 775U, 800U};
     CHECK(!locked && entry == 0U && exit_bits == UINT32_MAX && !value && wait == (step == 9U ? 5U : 25U));
-    CHECK(step < 15U && enabled == expected[step]);
+    CHECK(step < 23U && enabled == expected[step]);
     if (step >= 1U) {
         CHECK(rmec_sensor_guard_enable == 0U);
     }
-    /* At step 14 the output fails while ADC publications continue. */
+    /* Fail a conversion while running (14), while ready with an enable request
+     * (16), and just before a coalesced good publication (19). At 22 fail PWM. */
     /* Step 1 replaces an expired value across rollover while READY. Step 2
      * checks that the rejected request cannot enable on the next wake.
      * Step 3 delivers recovery data and a request together. Step 5 replaces
@@ -115,9 +123,13 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
     /* Step 0 requests enable before the first publication. After recovery, a request during a short pause must be discarded
      * even though the last sample has not yet reached the stale deadline. */
     rmec_sensor_guard_pause = step == 11U;
-    rmec_sensor_guard_enable = step != 2U && step != 12U && step != 14U;
+    rmec_sensor_guard_enable = step != 2U && step != 12U && step != 14U && step != 22U;
     ++step;
     if (step == 3U || step == 9U || step == 10U) { return pdFALSE; }
+    if (step == 20U && setjmp(producer_yield) == 0) {
+        tasks[1](NULL);
+        CHECK(false);
+    }
     if (setjmp(producer_yield) == 0) {
         tasks[1](NULL);
         CHECK(false);
