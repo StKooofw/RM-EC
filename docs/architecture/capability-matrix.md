@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+[MC02 DMA 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-mc02-dma-失钟恢复)覆盖 D-Cache 开启时的独立 BMI088 台架，两套 Flash 各三轮。
+
 轮询 SPI 的[BMI088 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-bmi088-失钟恢复)已在双板 SRAM 各 6/6、双板 Flash 各 6/6 通过。DMA 和物理断线另验。
 
 L6 的 ADC 监督示例可在输入新鲜时识别[运行中 PWM 失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-运行中-pwm-失效)并撤销许可，双板 Debug/Release 已验证。

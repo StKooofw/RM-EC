@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-26，b12eb97 将 DMA 入口的 SPI2 失钟从不支持改为可恢复硬件故障。ClangCL 负控复现，修复后通过。[MC02 DMA 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-mc02-dma-失钟恢复)共 6/6，成对快照 32/32。
+
 2026-12-26，21eaadc 修复 Board C SPI1 失钟仍报告清理成功的问题。Host 负控先失败，修复后 SPI 和 BMI088 相关测试 22/22。[BMI088 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-bmi088-失钟恢复)覆盖真实板载传感器。
 
 2026-12-26，982db3a 修复[运行中 PWM 失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-运行中-pwm-失效)后仍保留许可的问题。Host 定向用例先失败后通过，双板四套 SRAM 实测后已恢复。
