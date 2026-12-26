@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-26，77ebace 的双板异步 UART 中断丢失回归由两例失败转为通过，Host 202/202。双板 SRAM Release 各一次故障注入并恢复原程序，见[实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-异步-uart-接收中断丢失)。
+
 2026-12-26，fcfa670 的四套 SRAM Robot 完成[32 位请求补测](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-静默模式清除使能请求)，8 次清除，后续 64 组静默失能。两板原程序已恢复。
 
 2026-12-26，#248 合入 0952059，组合 Host 202/202。[双板 Topic 运行恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-topic-运行恢复)捕获 40 次完整恢复，249/256 组双读一致，两板均已恢复原程序。
