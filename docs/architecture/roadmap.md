@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+阶段 5，L6 通过公共串口接口使用 L3 故障检测，已完成[Robot 双串口自动恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-双串口自动恢复)。后续用真实对端验证协议输入与安全恢复。
+
 阶段 5，[双板 Topic 运行恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-topic-运行恢复)已覆盖 L6 对 L2 任务、Topic 通知及 Daemon 超时的实际使用。独立换手另以参与者自己的应用和回执验收。
 
 阶段 5，fcfa670 的 [双板参考应用](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-robot-静默启动)已验证无输入启动。独立队员仍须从模板组装自己的应用并提交构建、运行及恢复回执。

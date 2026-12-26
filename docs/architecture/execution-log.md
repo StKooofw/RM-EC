@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-26，0367d62 的[Robot 双串口自动恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-双串口自动恢复)通过 18 个故障场景和 96 组后续采样。MC02 921600 Release 首轮错帧另计失败，完整补测通过，原程序均已恢复。
+
 2026-12-26，3a94b41 在取首个接收事件前检查硬件状态。两板 Host 旧版失败，修复后 202/202。[双板 SRAM 实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-无中断时读取接收队列)确认故障、释放与重启，MC02 首轮错帧单列。
 
 2026-12-26，77ebace 的双板异步 UART 中断丢失回归由两例失败转为通过，Host 202/202。双板 SRAM Release 各一次故障注入并恢复原程序，见[实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-异步-uart-接收中断丢失)。
