@@ -14,7 +14,14 @@
 
 MC02 三套均正反向分段读回一致，每套四次读取同一批结果，心跳前进且核心无故障。修复后均返回 HARDWARE，PB15 为 GPIO 输出，ODR、IDR 均低，故障保持至释放。重新申请后可启动计数器和通道，最终关闭时钟且引脚读低。每次复位后原 Robot 各 16/16 安全运行。未测外部波形或持续高电平时长。原始记录在 `out/pwm-health-0d28fda/`，MC02-PWM-989c277.zip SHA-256 为 `ff7791c72a0cafa2195974d08907bbdd8c064bdeb2d1f82336cfd94054358d9e`。
 
-Board C 基线 SRAM Release `e8ed7449ff5e16a21808cffe2a9e442810e8bb85b74c48c04a45e5dd82dc2d3f` 读回、启动成功，首次读取结果区发生 DAP 错帧，预期 0x05、收到 0xff。随后 CMD_INFO 失败，未取得有效场景记录，原程序恢复未确认。见 ram-before-f407-release/field。修复后的双配置已构建，Board C 实板待补。
+Board C 基线 SRAM Release `e8ed7449ff5e16a21808cffe2a9e442810e8bb85b74c48c04a45e5dd82dc2d3f` 读回、启动成功，首次读取结果区发生 DAP 错帧，预期 0x05、收到 0xff。随后 CMD_INFO 失败，最初的采集与恢复会话均失败，保留原日志。稍后 100 kHz 只读重连确认 VTOR=0x20000000，CPU 运行且核心无故障。按每次五个字分块取回同一次基线试验的结果。六项均误报 OK，PH10 仍为复用模式，其中四项采到高电平。复位后确认原程序运行。详见 ram-before-f407-release/field 下的 health-100、split100、recover100 和 original100 日志。无法单独归因于时钟或读块大小。
+
+| Board C TIM5 CH1 | SRAM BIN SHA-256 | 实测 |
+|---|---|---|
+| 修复 Debug | `da08903f0569012c790c32fd165cda162ac06665ca3ce85f98be294557cea9e8` | 6/6 |
+| 修复 Release | `5564aae441f3c0493ead2c03635bf1d380b5f7683ebbe41d72e63105222f9e08` | 6/6 |
+
+Board C 两套修复版均使用 100 kHz，分别装载并完整正向读回一致。每套四次读取同一批六项结果，均返回 HARDWARE，PH10 切为 GPIO 输出且 ODR、IDR 低，故障保持到释放。重启计数器和通道成功，停机时钟关闭、引脚读低。基线及修复版每次复位后均有三组变化的 SysTick，CFSR/HFSR 为零。BoardC-PWM-989c277.zip SHA-256 为 `779f5092820f2f8514c9e88122bfbc94d80646543b5b8f169c55b6feab45ad0d`。未测外部波形、负载或连续监测时延。
 
 ## 2026-12-26 双板电机示例内环回
 

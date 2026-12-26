@@ -1,6 +1,6 @@
 # 双板能力矩阵
 
-[PWM 输出路径失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-pwm-输出路径失效)保护已覆盖双板后端。MC02 实测通过，Board C 仅 Host 和构建通过。
+[PWM 输出路径失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-pwm-输出路径失效)保护已覆盖双板后端。双板 Debug/Release 实测通过，检测限于 API 调用时，外部波形未测。
 
 [双板电机示例内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板电机示例内环回)已验证反馈解码、使能前拒绝、PID 计算与失联失能，控制量仅存于 RAM。
 
