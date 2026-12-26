@@ -222,6 +222,19 @@ static rmec_status_t release(const void *hardware) {
   return RMEC_OK;
 }
 
+static bool check_rx(const void *hardware, uint32_t *fault_ms) {
+  const stm32h7_uart_async_hw_t *hw = hardware;
+  const uint32_t required = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE_RXFNEIE;
+  if (!NVIC_GetEnableIRQ(hw->irq) || (*hw->clock_enable & hw->clock_mask) == 0U ||
+      !tick_ready() || (hw->uart->CR1 & required) != required) {
+    NVIC_DisableIRQ(hw->irq);
+    NVIC_ClearPendingIRQ(hw->irq);
+    *fault_ms = now_ms(hw);
+    return false;
+  }
+  return true;
+}
+
 const rmec_uart_async_backend_t stm32h7_uart_async_backend = {
     .context_status = context_status,
     .enter_critical = enter_critical,
@@ -230,6 +243,7 @@ const rmec_uart_async_backend_t stm32h7_uart_async_backend = {
     .configure = configure,
     .prepare_rx = prepare_rx,
     .enable_irq = enable_irq,
+    .check_rx = check_rx,
     .stop = stop,
     .release = release,
 };
@@ -239,12 +253,9 @@ void stm32h7_uart_async_irq(rmec_uart_async_t *instance) {
     return;
   }
   const stm32h7_uart_async_hw_t *hw = instance->binding->hardware;
-  const uint32_t required = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE_RXFNEIE;
-  if ((*hw->clock_enable & hw->clock_mask) == 0U ||
-      !tick_ready() || (hw->uart->CR1 & required) != required) {
-    NVIC_DisableIRQ(hw->irq);
-    NVIC_ClearPendingIRQ(hw->irq);
-    rmec_uart_async_isr_fault(instance, 0U, 0U, true, HAL_GetTick());
+  uint32_t fault_ms;
+  if (!check_rx(hw, &fault_ms)) {
+    rmec_uart_async_isr_fault(instance, 0U, 0U, true, fault_ms);
     return;
   }
 

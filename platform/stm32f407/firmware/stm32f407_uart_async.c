@@ -179,6 +179,19 @@ static rmec_status_t release(const void *hardware)
     return RMEC_OK;
 }
 
+static bool check_rx(const void *hardware, uint32_t *fault_ms)
+{
+    const stm32f407_uart_async_hw_t *hw = hardware;
+    const uint32_t required = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE;
+    if (!NVIC_GetEnableIRQ(hw->irqn) || !(*hw->clock_enable_reg & hw->clock_enable) || !timebase_running() ||
+        (hw->usart->CR1 & required) != required) {
+        NVIC_DisableIRQ(hw->irqn);
+        *fault_ms = now_ms(hw);
+        return false;
+    }
+    return true;
+}
+
 const rmec_uart_async_backend_t stm32f407_uart_async_backend = {
     .context_status = context_status,
     .enter_critical = enter_critical,
@@ -187,6 +200,7 @@ const rmec_uart_async_backend_t stm32f407_uart_async_backend = {
     .configure = configure,
     .prepare_rx = prepare_rx,
     .enable_irq = enable_irq,
+    .check_rx = check_rx,
     .stop = stop,
     .release = release,
 };
@@ -210,11 +224,9 @@ void stm32f407_uart_async_irq(rmec_uart_async_t *uart)
     if (uart->binding->claim->owner != uart || !NVIC_GetEnableIRQ(hw->irqn)) {
         return;
     }
-    const uint32_t required = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE;
-    if (!(*hw->clock_enable_reg & hw->clock_enable) || !timebase_running() ||
-        (hw->usart->CR1 & required) != required) {
-        NVIC_DisableIRQ(hw->irqn);
-        rmec_uart_async_isr_fault(uart, 0U, 0U, true, now_ms(hw));
+    uint32_t fault_ms;
+    if (!check_rx(hw, &fault_ms)) {
+        rmec_uart_async_isr_fault(uart, 0U, 0U, true, fault_ms);
         return;
     }
 

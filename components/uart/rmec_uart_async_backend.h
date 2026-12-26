@@ -31,6 +31,9 @@ typedef struct {
      * the requested operation fully completed. Failed release is retryable. */
     rmec_status_t (*stop)(const void *hardware);
     rmec_status_t (*release)(const void *hardware);
+    /* Optional bounded check before the first pop, with IRQs masked. On
+     * failure mask this port, set the fault timestamp and return false. */
+    bool (*check_rx)(const void *hardware, uint32_t *fault_ms);
 } rmec_uart_async_backend_t;
 
 typedef struct {
@@ -50,7 +53,7 @@ typedef struct {
  * dedicated storage. Keep all other fields zero initially and private afterward.
  * Each critical pair is a common IRQ exclusion and compiler ordering boundary
  * for the target core, and restores its prior mask. No backend callback apart
- * from the critical pair runs inside the common layer's critical sections.
+ * from check_rx and the critical pair runs inside the common layer's critical sections.
  * Context rejects ISR, a pre-existing interrupt mask and suspended scheduling.
  * start/drain also require active scheduling in an RTOS image. The BSP validates
  * the clock is ready before start and supplies ISR timestamps in the same epoch
