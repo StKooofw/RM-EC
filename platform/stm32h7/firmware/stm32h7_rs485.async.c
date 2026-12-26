@@ -48,10 +48,12 @@ static rmec_status_t start(const void *hardware, bool enable_tx, bool *rolled_ba
         stm32h7_rs485_usart2_clock_start();
         USART2->BRR = brr;
         USART2->CR3 = enable_tx ? USART_CR3_DEM : 0U;
+        /* Route RX before enabling the receiver. Keep TX and DE isolated until ACK. */
+        pins->pins(true, false);
         USART2->CR1 = USART_CR1_UE | USART_CR1_RE | (enable_tx ? USART_CR1_TE : 0U);
         const uint32_t expected = USART_ISR_REACK | (enable_tx ? USART_ISR_TEACK : 0U);
         if (stm32h7_rs485_wait_ack(expected)) {
-            pins->pins(true, enable_tx);
+            if (enable_tx) { pins->pins(true, true); }
             if (pins->sample_de() == RMEC_RS485_DE_LOW) { return RMEC_OK; }
         }
     }
