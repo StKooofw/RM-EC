@@ -140,6 +140,8 @@ cmake --build out/build/team-adc
 
 [`sensor_guard.c`](sensor_guard.c) 展示两个任务通过 Topic 组合 ADC 和板载 PWM。把示例复制到仓库外，用 `-DRMEC_APPLICATION_COMPONENTS="adc;pwm"` 选择公共组件。生产任务每 25 ms 采 ADC 通道 0，监控任务独占 PWM，125 ms 无新鲜数据时失能。该示例只使用 Board C 蓝灯或 DM-MC02 蜂鸣器。
 
+ADC 转换失败时，生产任务把错误和累计失败次数随 Topic 发布。监控任务看到失败次数变化就进入安全停机，无需等到 125 ms 超时。失败时和恢复当次的使能请求都会丢弃。排除故障后，下一次成功采样只能恢复到 READY，需重新显式使能。若通知合并，最新读数可能已经成功，仍需检查 `rmec_sensor_guard_observation.adc_failures` 的变化。`adc_read_status` 表示最近收到的转换结果，`last_raw` 和 `samples` 只在收到成功样本时更新。
+
 监控任务处理首个样本时会丢弃提前写入的使能请求。调试时先确认 `rmec_sensor_guard_observation.samples` 推进且 `state=READY`。将 `rmec_sensor_guard_enable` 置 1 显式启用。将 `rmec_sensor_guard_pause` 置 1 后确认 `SAFE_STOP`、输出许可为 0、板端低电平。监控任务看到暂停标志时会丢弃使能请求，即使最后的样本仍有效。暂停只模拟停止发布，已运行的输出按原来的 125 ms 时限失能。应用就绪后，如果已收到的样本过期，或新样本跨过了完整的超时窗口，也会先进入 `SAFE_STOP`。即使同轮收到使能请求，仍要等下一次新样本恢复到 `READY` 后再发送新请求。解除暂停后确认数据重新推进、状态回到 `READY` 且板端继续保持低电平，再发送下一次显式使能。该步骤模拟采样中断，保留真实 ADC 和 PWM 硬件路径。
 
 运行时，监控任务在每次唤醒且输入仍有效时复核已启用的 PWM。该任务独占通道，其他任务不得通过同一句柄更改使能。若输出检查失败，应用进入 `FAULT`，撤销输出许可并尝试释放通道。此时恢复 ADC 发布或再次写使能请求都不会重启输出。先排除硬件故障，再重新启动应用。

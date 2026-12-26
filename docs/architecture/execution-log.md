@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-26 · L6 sensor_guard [ADC 转换失败保护](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-adc-转换失败保护)（15bef68）双板 Debug/Release Flash 实测通过，12 次恢复均须重新使能，4 次 PWM 故障锁定。原镜像均已恢复，外部波形与负载待测。
+
 2026-12-26，b12eb97 将 DMA 入口的 SPI2 失钟从不支持改为可恢复硬件故障。ClangCL 负控复现，修复后通过。[MC02 DMA 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-mc02-dma-失钟恢复)共 6/6，成对快照 32/32。
 
 2026-12-26，21eaadc 修复 Board C SPI1 失钟仍报告清理成功的问题。Host 负控先失败，修复后 SPI 和 BMI088 相关测试 22/22。[BMI088 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-bmi088-失钟恢复)覆盖真实板载传感器。

@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-26 · L6 sensor_guard [ADC 转换失败保护](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-adc-转换失败保护)（15bef68）双板 Debug/Release Flash 实测通过，12 次恢复均须重新使能，4 次 PWM 故障锁定。原镜像均已恢复，外部波形与负载待测。
+
 2026-12-26，[MC02 DMA 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-mc02-dma-失钟恢复)完成 Flash Debug/Release 双配置及原程序恢复。
 
 2026-12-26，[BMI088 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-bmi088-失钟恢复)已覆盖双板 SRAM 和正式 Flash，各 12/12。两板均恢复原程序。
