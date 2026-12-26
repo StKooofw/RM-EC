@@ -20,6 +20,8 @@ enum {
     HOLD_RX = 4,
     ACTIVE_FAULT_WINDOW = 5,
     RECOVER = 6,
+    ACK_PEER = 7,
+    PEER_WINDOW_MS = 15000,
     PROBE_ID = 0x6a0,
     PEER_ID = 0x6a1,
     RX_BUDGET = 16,
@@ -252,7 +254,9 @@ static void probe(rmec_can_mode_t mode, uint32_t limit, uint32_t window_ms)
         }
         publish();
         if (report.command_status != RMEC_OK || !in_window) { break; }
-        if (report.tx_terminal == limit && (mode != RMEC_CAN_INTERNAL_LOOPBACK || report.rx_probe >= limit)) { break; }
+        /* A zero TX budget keeps the controller receiving and ACKing for the full window. */
+        if (limit != 0U && report.tx_terminal == limit &&
+            (mode != RMEC_CAN_INTERNAL_LOOPBACK || report.rx_probe >= limit)) { break; }
         vTaskDelay(1U);
     } while (true);
 
@@ -296,6 +300,7 @@ static void run(uint32_t command)
             break;
         case LOOPBACK: probe(RMEC_CAN_INTERNAL_LOOPBACK, LOOPBACK_COUNT, PROBE_WINDOW_MS); break;
         case ACTIVE_ONCE: probe(RMEC_CAN_ACTIVE, 1U, PROBE_WINDOW_MS); break;
+        case ACK_PEER: probe(RMEC_CAN_ACTIVE, 0U, PEER_WINDOW_MS); break;
         case HOLD_RX:
             if (state() != RMEC_CAN_RUNNING || report.mode != RMEC_CAN_SILENT) {
                 report.command_status = RMEC_ERROR_NOT_INITIALIZED;
