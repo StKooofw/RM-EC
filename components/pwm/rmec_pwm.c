@@ -32,6 +32,14 @@ static rmec_status_t ready(const rmec_pwm_t *pwm)
     return pwm->state == RMEC_PWM_FAULTED ? RMEC_ERROR_HARDWARE : RMEC_OK;
 }
 
+static rmec_status_t check_output(rmec_pwm_t *pwm, bool enabled)
+{
+    if (pwm->backend->healthy(pwm->binding, enabled)) { return RMEC_OK; }
+    (void)pwm->backend->set_enabled(pwm->binding, false);
+    pwm->state = RMEC_PWM_FAULTED;
+    return RMEC_ERROR_HARDWARE;
+}
+
 static rmec_status_t apply(rmec_pwm_t *pwm, const rmec_pwm_config_t *config,
                            bool acquire, rmec_pwm_rate_t *achieved)
 {
@@ -85,8 +93,9 @@ rmec_status_t rmec_pwm_configure(rmec_pwm_t *pwm, const rmec_pwm_config_t *confi
     if (status != RMEC_OK) {
         return status;
     }
-    return pwm->state == RMEC_PWM_DISABLED
-        ? apply(pwm, config, false, achieved) : RMEC_ERROR_BUSY;
+    if (pwm->state != RMEC_PWM_DISABLED) { return RMEC_ERROR_BUSY; }
+    status = check_output(pwm, false);
+    return status == RMEC_OK ? apply(pwm, config, false, achieved) : status;
 }
 
 rmec_status_t rmec_pwm_set_duty(rmec_pwm_t *pwm, uint16_t duty_permyriad)
@@ -97,6 +106,9 @@ rmec_status_t rmec_pwm_set_duty(rmec_pwm_t *pwm, uint16_t duty_permyriad)
     const rmec_status_t status = ready(pwm);
     if (status != RMEC_OK) {
         return status;
+    }
+    if (check_output(pwm, pwm->state == RMEC_PWM_ENABLED) != RMEC_OK) {
+        return RMEC_ERROR_HARDWARE;
     }
     const rmec_status_t result = pwm->backend->set_duty(pwm->binding, duty_permyriad);
     if (result == RMEC_ERROR_HARDWARE) {
@@ -112,10 +124,14 @@ rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool enabled)
         return status;
     }
     const rmec_pwm_state_t next = enabled ? RMEC_PWM_ENABLED : RMEC_PWM_DISABLED;
-    if (enabled && pwm->state == RMEC_PWM_ENABLED) {
-        return RMEC_OK;
+    if (enabled) {
+        const rmec_status_t health = check_output(pwm, pwm->state == RMEC_PWM_ENABLED);
+        if (health != RMEC_OK || pwm->state == RMEC_PWM_ENABLED) { return health; }
     }
     const rmec_status_t result = pwm->backend->set_enabled(pwm->binding, enabled);
+    if (enabled && result == RMEC_OK && check_output(pwm, true) != RMEC_OK) {
+        return RMEC_ERROR_HARDWARE;
+    }
     pwm->state = result == RMEC_OK ? next : RMEC_PWM_FAULTED;
     return result;
 }

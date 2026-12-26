@@ -72,7 +72,12 @@ static rmec_status_t release(void *binding)
     return mock->fail_release ? RMEC_ERROR_HARDWARE : RMEC_OK;
 }
 
-static const rmec_pwm_backend_t backend = {foreground, configure, duty, output, release};
+static bool healthy(void *binding, bool enabled)
+{
+    return ((mock_t *)binding)->enabled == enabled;
+}
+
+static const rmec_pwm_backend_t backend = {foreground, configure, duty, output, release, healthy};
 static const rmec_pwm_config_t initial = {5000U, 5000U};
 
 static void lifecycle(void)

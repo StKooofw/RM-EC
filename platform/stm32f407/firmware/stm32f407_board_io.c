@@ -122,6 +122,19 @@ static unsigned int pwm_mode_shift(unsigned int channel)
     return channel == 1U ? 8U : 0U;
 }
 
+static bool pwm_healthy(void *binding, bool enabled)
+{
+    if (!(RCC->APB1ENR & RCC_APB1ENR_TIM5EN)) { return false; }
+    const stm32f407_tim5_pwm_binding_t *channel = binding;
+    const unsigned int index = channel->channel_index;
+    const uint32_t output = TIM_CCER_CC1E << (4U * index);
+    if (!enabled) { return !(TIM5->CCER & output); }
+    const unsigned int pin = 10U + index;
+    return (TIM5->CR1 & TIM_CR1_CEN) && (TIM5->CCER & output) &&
+           ((channel->pin.gpio->MODER >> (2U * pin)) & 3U) == GPIO_MODE_AF_PP &&
+           ((channel->pin.gpio->AFR[1] >> (4U * (pin - 8U))) & 15U) == GPIO_AF2_TIM5;
+}
+
 static rmec_status_t pwm_enable(void *binding, bool enabled)
 {
     const stm32f407_tim5_pwm_binding_t *channel = binding;
@@ -147,9 +160,11 @@ static rmec_status_t pwm_enable(void *binding, bool enabled)
     } else {
         pin->gpio->BSRR = (uint32_t)pin->mask << 16;
         pin_mode(pin, GPIO_MODE_OUTPUT_PP, GPIO_NOPULL, 0);
-        TIM5->CCER &= ~output;
-        if ((TIM5->CCER & (TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E)) == 0U) {
-            TIM5->CR1 &= ~TIM_CR1_CEN;
+        if (RCC->APB1ENR & RCC_APB1ENR_TIM5EN) {
+            TIM5->CCER &= ~output;
+            if ((TIM5->CCER & (TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E)) == 0U) {
+                TIM5->CR1 &= ~TIM_CR1_CEN;
+            }
         }
         /* The RGB channels use PH10, PH11 and PH12 in channel order. */
         const unsigned int shift = 2U * (10U + index);
@@ -182,6 +197,7 @@ static rmec_status_t pwm_configure(void *binding, const rmec_pwm_config_t *confi
         clock % config->frequency_hz != 0U) { return RMEC_ERROR_NOT_SUPPORTED; }
     const uint32_t period = clock / config->frequency_hz;
     const uint32_t peers = tim5_claims & ~claim;
+    if (peers && !(RCC->APB1ENR & RCC_APB1ENR_TIM5EN)) { return RMEC_ERROR_BUSY; }
     if (peers && (TIM5->PSC != 0U || TIM5->ARR != period - 1U)) { return RMEC_ERROR_BUSY; }
 
     if (tim5_claims == 0U) {
@@ -214,13 +230,15 @@ static rmec_status_t pwm_release(void *binding)
     const unsigned int index = channel->channel_index;
     const rmec_status_t status = pwm_enable(binding, false);
     if (status != RMEC_OK) { return status; }
-    *pwm_mode(index) &= ~(0xffU << pwm_mode_shift(index));
-    *pwm_compare(index) = 0U;
+    if (RCC->APB1ENR & RCC_APB1ENR_TIM5EN) {
+        *pwm_mode(index) &= ~(0xffU << pwm_mode_shift(index));
+        *pwm_compare(index) = 0U;
+    }
     tim5_claims &= ~(1U << index);
     if (tim5_claims == 0U) { __HAL_RCC_TIM5_CLK_DISABLE(); }
     return RMEC_OK;
 }
 const rmec_pwm_backend_t stm32f407_tim5_pwm_backend = {
     .foreground = foreground, .configure = pwm_configure, .set_duty = pwm_duty,
-    .set_enabled = pwm_enable, .release = pwm_release,
+    .set_enabled = pwm_enable, .release = pwm_release, .healthy = pwm_healthy,
 };

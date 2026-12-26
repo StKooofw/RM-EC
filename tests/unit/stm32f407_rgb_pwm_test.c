@@ -255,11 +255,54 @@ static void failed_isolation_retains_ownership(void)
     CHECK(rmec_pwm_deinit(&alias) == RMEC_OK);
 }
 
+static void lost_output_path(void)
+{
+    rmec_pwm_t *pwm = &board_c_blue_led_pwm;
+    rmec_pwm_rate_t rate;
+    for (unsigned int i = 0; i < 6U; ++i) {
+        CHECK(rmec_pwm_init(pwm, &blue, &rate) == RMEC_OK);
+        if (i != 0U) { CHECK(rmec_pwm_set_enabled(pwm, true) == RMEC_OK); }
+        if (i < 3U) {
+            RCC->APB1ENR &= ~RCC_APB1ENR_TIM5EN;
+        } else if (i == 3U) {
+            TIM5->CR1 &= ~TIM_CR1_CEN;
+        } else if (i == 4U) {
+            TIM5->CCER &= ~TIM_CCER_CC1E;
+        } else {
+            GPIOH->AFR[1] &= ~(15U << 8U);
+        }
+        const rmec_status_t status = i == 2U || i == 4U
+            ? rmec_pwm_set_duty(pwm, 3000U) : rmec_pwm_set_enabled(pwm, true);
+        CHECK(status == RMEC_ERROR_HARDWARE && pin_mode(10U) == GPIO_MODE_OUTPUT_PP);
+        CHECK(rmec_pwm_set_enabled(pwm, true) == RMEC_ERROR_HARDWARE);
+        CHECK(rmec_pwm_deinit(pwm) == RMEC_OK);
+        CHECK(!(RCC->APB1ENR & RCC_APB1ENR_TIM5EN));
+    }
+}
+
+static void lost_channel_preserves_peer(void)
+{
+    rmec_pwm_rate_t rate;
+    CHECK(rmec_pwm_init(&board_c_red_led_pwm, &red, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_init(&board_c_blue_led_pwm, &blue, &rate) == RMEC_OK);
+    CHECK(rmec_pwm_set_enabled(&board_c_red_led_pwm, true) == RMEC_OK);
+    CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, true) == RMEC_OK);
+    TIM5->EGR = 0U;
+    TIM5->CCER &= ~TIM_CCER_CC1E;
+    CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, true) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_pwm_deinit(&board_c_blue_led_pwm) == RMEC_OK);
+    CHECK(TIM5->CCER == TIM_CCER_CC3E && (TIM5->CR1 & TIM_CR1_CEN));
+    CHECK(TIM5->CCR3 == 63000U && TIM5->EGR == 0U && pin_mode(12U) == GPIO_MODE_AF_PP);
+    CHECK(rmec_pwm_deinit(&board_c_red_led_pwm) == RMEC_OK);
+}
+
 int main(void)
 {
     foreign_tim5();
     rgb();
     observer();
     failed_isolation_retains_ownership();
+    lost_output_path();
+    lost_channel_preserves_peer();
     return EXIT_SUCCESS;
 }
