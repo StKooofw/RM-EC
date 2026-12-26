@@ -1,5 +1,18 @@
 # 集中硬件验收
 
+## 2026-12-26 P4 发送失效保护
+
+#16，DM-MC02 H723，源 284019dba7c5c89c2fac2c2dd5f1c0f0d86ae85f。现场确认供电稳定、执行器和外设断开。Horco 2.1.0 HID 单包 250 kHz，xPack OpenOCD 0.12.0-7，GNU Arm 13.3.1。外置应用 p4.c SHA-256 为 `a6b2ac2eb208f8deb6ac7f752f016c1a156d0ed53b3dbeb5081ffd7b81e28590`。两套均在 0x24000000 装载，正向、逆向独立读回逐字节一致，未写 Flash。
+
+| SRAM 载荷 | 字节 | BIN SHA-256 |
+|---|---:|---|
+| Debug | 14984 | `87a039c3b20db438ac821e1a4914b691d3cb33e492ec26a3285aa765e938fa78` |
+| Release | 18304 | `a11cd774b06d5b033a33cdb37cee31f9b9747d4405e9319a39eb71826083f374` |
+
+每套分别清 TE 或停 USART 后清 DEM 再恢复 CR1。V1 在发送前注入，异步在两字节或单字节事务装入首字节 3 ms 后注入，再等 5 ms 调用服务。读到 REACK、TC 均已置位，TEACK、DEM 中指定的一项丢失。12/12 次返回 HARDWARE，USART2 时钟关闭，PD4 读低。异步 8/8 次进入 FAULTED，取得 TX_FAULT、loaded=1、tc_prefix=0、隔离确认，恢复并释放成功。每个场景重新启动 V1 单字节本地发送成功，停机后再次确认门控与 PD4 低。
+
+每套四次读取上述同一组结果，心跳前进，CFSR/HFSR 为零。复位回原 Robot 后各 16/16 组静默失能。未测位传输中途失效、引脚波形、A/B 高阻和对端交付。原始日志在 `out/p4-tx-af07d8f/ram-{debug,release}/faults/`，本地 MC02-P4-284019d.zip SHA-256 为 `d3d7c5ef1938370649da581d56b22aedbc26febc0d58fd927eb7af065ffb0901`。
+
 ## 2026-12-26 Robot CAN 自动恢复
 
 #15，使用下节双串口试验中相同的 0367d62 双板标准 Debug、Release 四套 SRAM 载荷和工具环境，未使用 921600 预设。每套单独装载并核对读回，执行器及外设隔离，未写 Flash。

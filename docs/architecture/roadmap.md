@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+阶段 5，L3 的[P4 发送失效保护](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-发送失效保护)已覆盖同步与异步发送。真实对端通信及方向时序仍按 #16 验收。
+
 阶段 5，L6 通过公共串口接口使用 L3 故障检测，已完成[Robot 双串口自动恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-双串口自动恢复)。后续用真实对端验证协议输入与安全恢复。
 
 阶段 5，[双板 Topic 运行恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板-topic-运行恢复)已覆盖 L6 对 L2 任务、Topic 通知及 Daemon 超时的实际使用。独立换手另以参与者自己的应用和回执验收。
