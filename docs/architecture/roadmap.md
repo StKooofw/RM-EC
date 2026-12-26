@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-26 · 阶段 5 [标准 Robot 静默 Flash 故障恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-静默-flash-故障恢复)覆盖双板 Debug/Release，双串口 12 个注入场景、CAN 12 次初始化恢复。#14、#15 线侧验收仍缺对端。
+
 2026-12-26 · 阶段 4 L6 [公共电机服务与 CAN 内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-电机内环回从-flash-启动)在 9845c07 双板 Flash Debug/Release 完成 12 轮反馈及超时失能。#15 真实对端独立验收。
 
 2026-12-26 · 阶段 4 L6 双任务外置应用已完成[双板 Debug/Release Flash 启动](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-topic-与-daemon-从-flash-启动)，34 次完整超时恢复，原镜像已恢复。独立换手仍待本人操作。

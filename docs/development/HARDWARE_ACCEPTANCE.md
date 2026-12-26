@@ -1,5 +1,22 @@
 # 集中硬件验收
 
+## 2026-12-26 Robot 静默 Flash 故障恢复
+
+源 `9845c07d6d13e41bdcc4606794aab8d9970612d3` 标准 robot 预设。GNU Arm 13.3.1、Horco 2.1.0 HID 单包、xPack OpenOCD 0.12.0-7 工作区关闭。Board C 100 kHz S0–S2，MC02 250 kHz S0。现场确认稳定供电，执行器及外设断开，未重新测压。写前全区双读匹配。每套 HEX 有一处 3 字节空隙，按擦除态 0xFF 展开后与 ELF 一致。写入、Verify、独立整区读回、复位从 Flash 启动，VTOR 0x08000000。
+
+| 配置 | HEX 有效字节 | HEX SHA-256 |
+|---|---:|---|
+| Board C Debug | 39641 | `ad934f7dde2eb0e38f538f73deaba201efb2543adf29ee9b1585e64e32e78fa7` |
+| Board C Release | 34469 | `fe4109536fff28b5520aaac097f879bd7c263f259c70122057ef5588ec12b387` |
+| MC02 Debug | 35473 | `0aeb49d6a6efd0761bc6f0c2645d27e47a9bbd38035a388f8fbfd534cef30a10` |
+| MC02 Release | 44373 | `5bb8eba68c767d63e1ddd3c3e3aac9c17d1b35d31dc3ce8fbb27bdc5c415eb43` |
+
+每套先后屏蔽 DBUS、裁判、两路同时的接收中断，每次恢复运行 300 ms 后核查。各端口均累计两次重启成功，末次故障 7。另三次令 CAN1 或 FDCAN1 进入初始化模式，确认后恢复 CPU，400 ms 后检查。启动代次 1 → 2 → 3 → 4，额外观察仍为 4，末次故障 8，静默位保持。未测精确恢复延迟。
+
+每套注入前后各 16 组，共 128 组任务计数前进、系统状态 5、输入等待、CAN 静默、32 位 arm 为零、失能、四轮零目标、CFSR/HFSR 为零。回退前核对候选，回退后逐字节匹配原镜像。Board C 原 48 KiB SHA-256 `523f6a65fb7238b43aba0ac49294c8533de9158555da77f905c0b56b0b65dc99`，各三次 SysTick 变化。MC02 原 128 KiB `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，各 16 组 Robot 静默失能。
+
+本轮未测 921600 预设、物理断线、真实输入、总线 ACK、Bus-Off、P4 或带载输出。原始记录 out/robot-flash-9845c07/robot-9845c07.zip SHA-256 `9a8e714f9dec37fdc6307c29e13bca57031e2ca0789138cdd19462be4035cd2c`。
+
 ## 2026-12-26 电机内环回从 Flash 启动
 
 `9845c07d6d13e41bdcc4606794aab8d9970612d3` 的外置 can_motor_loopback.c，公共 can、motor、dji_motor。供电稳定，执行器及外部总线断开，未重新测压。GNU Arm 13.3.1，xPack OpenOCD 0.12.0-7，Horco 2.1.0 HID 单包，工作区关闭。Board C 100 kHz S0/S1，MC02 250 kHz S0。写前整区双读、Flash 写入和 Verify、写后读回、复位运行、回退前后读回均完成。Board C Debug 首份备份在 145 片后中断，未进入写入，保留部分分片后重新完整双读。MC02 分会话确认暂停和擦写。
