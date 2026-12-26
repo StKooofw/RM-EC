@@ -89,6 +89,9 @@ static rmec_status_t begin(void *binding, size_t len)
 {
     (void)binding;
     (void)len;
+    if ((RCC->APB2ENR & RCC_APB2ENR_SPI1EN) == 0U) {
+        return RMEC_ERROR_HARDWARE;
+    }
     uint32_t sr = SPI1->SR;
     if ((sr & (SPI_SR_MODF | SPI_SR_OVR | SPI_SR_CRCERR | SPI_SR_RXNE)) != 0U) {
         return RMEC_ERROR_HARDWARE;
@@ -99,6 +102,9 @@ static rmec_status_t begin(void *binding, size_t len)
 static rmec_status_t poll(void *binding, rmec_spi_step_t step, uint8_t *byte)
 {
     (void)binding;
+    if ((RCC->APB2ENR & RCC_APB2ENR_SPI1EN) == 0U) {
+        return RMEC_ERROR_HARDWARE;
+    }
     uint32_t sr = SPI1->SR;
     if ((sr & (SPI_SR_MODF | SPI_SR_OVR | SPI_SR_CRCERR)) != 0U) {
         return RMEC_ERROR_HARDWARE;
@@ -117,6 +123,9 @@ static rmec_status_t poll(void *binding, rmec_spi_step_t step, uint8_t *byte)
 static rmec_status_t abort_transfer(void *binding)
 {
     (void)binding;
+    if ((RCC->APB2ENR & RCC_APB2ENR_SPI1EN) == 0U) {
+        return RMEC_ERROR_HARDWARE;
+    }
     uint32_t cr1 = SPI1->CR1;
     reset_spi1();
     SPI1->CR1 = cr1 | SPI_CR1_MSTR | SPI_CR1_SPE;

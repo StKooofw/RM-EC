@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-26，21eaadc 修复 Board C SPI1 失钟仍报告清理成功的问题。Host 负控先失败，修复后 SPI 和 BMI088 相关测试 22/22。[BMI088 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-bmi088-失钟恢复)覆盖真实板载传感器。
+
 2026-12-26，982db3a 修复[运行中 PWM 失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-运行中-pwm-失效)后仍保留许可的问题。Host 定向用例先失败后通过，双板四套 SRAM 实测后已恢复。
 
 2026-12-26，989c277 修复[PWM 输出路径失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-pwm-输出路径失效)误报。Board C Host 负控复现，修复后 Host 202/202，四套 ARM 通过。MC02 和 Board C 各 12/12，Board C 基线错帧后已分段取回结果并确认恢复。

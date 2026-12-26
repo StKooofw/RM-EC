@@ -23,6 +23,8 @@ Use a single foreground or task owner for the bus, its CS pins and any shared cl
 
 An uninitialized instance returns `RMEC_ERROR_NOT_INITIALIZED` for transfer and deinit. A duplicate init returns `RMEC_ERROR_BUSY`. A failed initial setup releases the SPI resources it acquired. A failed transfer attempts to stop the SPI and clear flags. If cleanup succeeds the instance remains ready. On cleanup failure it enters a faulted state. Recover with a successful deinit followed by init. Device code must deassert CS when ending the transaction and reestablish protocol state before retry.
 
+If the Board C SPI1 or DM-MC02 SPI2 peripheral clock is off during a polled transfer and remains off at abort, the driver returns `RMEC_ERROR_HARDWARE` and latches the fault. Restoring the clock alone does not unlock the bus. For BMI088, distinguish the sensor suspend result from bus release. The device can release the bus even if the suspend command could not be sent. Only a new successful start and fresh sample establish recovery.
+
 ## DM-MC02 candidate
 
 Enable `RMEC_DMMC02_SPI_DIAGNOSTIC=ON` to build an isolated SPI2 candidate. The Platform configures RCC, SYSCFG and SPI registers. The BSP binds PB13 SCK, PC1 MOSI, PC2_C MISO, PC0 accelerometer CS and PC3_C gyroscope CS. The GPIO signal profile is AF5, low drive speed and no internal pull for bus lines. The active-low device selects are push-pull and initialized high by separate BSP functions. Ordinary SPI API calls never operate either CS.
