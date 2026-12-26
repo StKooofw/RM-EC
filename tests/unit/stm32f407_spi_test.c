@@ -61,5 +61,17 @@ int main(void)
     CHECK(GPIOA->BSRR == (1U << 4U) && GPIOB->BSRR == 1U);
     CHECK(RCC->APB1ENR == ((1U << 23U) | (1U << 5U)));
     CHECK(rmec_spi_init(&board_c_spi1, &mode3) == RMEC_OK);
+
+    RCC->APB2ENR &= ~RCC_APB2ENR_SPI1EN;
+    CHECK(ops->abort(binding) == RMEC_ERROR_HARDWARE);
+    CHECK(ops->poll(binding, RMEC_SPI_TX, &byte) == RMEC_ERROR_HARDWARE);
+    size_t completed = 1U;
+    CHECK(rmec_spi_transfer(&board_c_spi1, &byte, NULL, 1U, 5U, &completed) == RMEC_ERROR_HARDWARE);
+    CHECK(completed == 0U && board_c_spi1.state == RMEC_SPI_FAULTED);
+    RCC->APB2ENR |= RCC_APB2ENR_SPI1EN;
+    CHECK(rmec_spi_transfer(&board_c_spi1, &byte, NULL, 1U, 5U, &completed) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_spi_deinit(&board_c_spi1) == RMEC_OK);
+    CHECK(rmec_spi_init(&board_c_spi1, &mode3) == RMEC_OK);
+    CHECK(ops->begin(binding, 1U) == RMEC_OK);
     return 0;
 }
