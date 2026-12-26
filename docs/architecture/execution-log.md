@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-26 · 阶段 5 [MC02 P4 发送终态 Flash 验证](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-发送终态-flash-验证)完成 24 个场景和重启。#16 对端和方向波形待测。
+
 2026-12-26 · 阶段 5 [标准 Robot 静默 Flash 故障恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-robot-静默-flash-故障恢复)覆盖双板 Debug/Release，双串口 12 个注入场景、CAN 12 次初始化恢复。#14、#15 线侧验收仍缺对端。
 
 2026-12-26 · 阶段 4 L6 [公共电机服务与 CAN 内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-电机内环回从-flash-启动)在 9845c07 双板 Flash Debug/Release 完成 12 轮反馈及超时失能。#15 真实对端独立验收。

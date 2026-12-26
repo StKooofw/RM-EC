@@ -1,5 +1,16 @@
 # 集中硬件验收
 
+## 2026-12-26 P4 发送终态 Flash 验证
+
+沿用[发送终态试验](#2026-12-26-p4-异步发送终态与重启)的 `8fb7ba4091ca876255040a388d7ba5bf1768c008` 和相同 p4.c，改用原标准 Flash 构建。MC02 稳定供电，P4 和执行器断开。GNU Arm 13.3.1、xPack OpenOCD 0.12.0-7、Horco 2.1.0 HID 单包 250 kHz，禁用工作区。S0 双读、写入和 Verify、完整读回、复位启动、回退前后读回均完成。
+
+| 配置 | 字节 | HEX SHA-256 |
+|---|---:|---|
+| Debug | 14648 | `f6736fd30e731754ca5c3103bb83f13e2f3d28e77fefffc077e0d540751d6a5a` |
+| Release | 17544 | `354c573d53fa76580db33347eef6ab8605e42c76d0bc58f5a7739dee1ff73001` |
+
+四种装载或完成状态各测到期、取消、停止，双配置 24/24。每套四次读取 12 行结果一致，清 TC 后隔离并显式恢复，新代次拒绝旧票据取消，新事务完成，停机后 USART2 时钟关闭、PD4 低。两次恢复原 S0 后各 16 组 Robot 静默失能。没有外部接收、DE 波形或真实周转时间证据。记录 out/p4-flash-8fb7ba4/p4-8fb7ba4.zip SHA-256 `e515180ce06aa22eecfbccaec4b7b03e2a2311aa8fd21887ece0233fee40f1dd`。
+
 ## 2026-12-26 Robot 静默 Flash 故障恢复
 
 源 `9845c07d6d13e41bdcc4606794aab8d9970612d3` 标准 robot 预设。GNU Arm 13.3.1、Horco 2.1.0 HID 单包、xPack OpenOCD 0.12.0-7 工作区关闭。Board C 100 kHz S0–S2，MC02 250 kHz S0。现场确认稳定供电，执行器及外设断开，未重新测压。写前全区双读匹配。每套 HEX 有一处 3 字节空隙，按擦除态 0xFF 展开后与 ELF 一致。写入、Verify、独立整区读回、复位从 Flash 启动，VTOR 0x08000000。
