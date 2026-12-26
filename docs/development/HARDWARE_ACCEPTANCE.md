@@ -4,7 +4,14 @@
 
 外置 bmi088_app.c 和 bmi088_example.c，轮询 SPI，稳定供电，执行器与外设断开。GNU Arm 13.3.1、Horco 2.1.0 HID 单包、xPack OpenOCD 0.12.0-7，Board C 100 kHz，MC02 250 kHz。读到新鲜样本后清除 SPI1 或 SPI2 外设时钟使能位，连续三轮。核对 valid 清零、硬件错误 7、样本完成时间清零、has_sample=false，随后检查时钟恢复、启动次数递增、新鲜样本序号前进和核心故障为零。停机时无法发送休眠命令，last_release_status 保留 7。总线已释放并可重新申请，不认定传感器休眠成功。分次读取可能跨样本，不用于证明同代快照、精确恢复时延或线侧波形。
 
-Board C 基线 86472fa 的 Debug SRAM 首轮出现超时 4，原始断言未通过。Host 复现 SPI1 失钟时 abort 误报成功。修复 `21eaadc143f3f6f1704d97accf8a32caa5bd2f89` 的 Debug/Release SRAM 各通过 3/3，恢复后各三次 SysTick 变化。正式 Flash Debug 写前反向读取在 0x08003500 失败，随后 CMD_INFO 失败，该次未写入。保留 board-debug/before-b.log。
+Board C 基线 86472fa 的 Debug SRAM 首轮出现超时 4，原始断言未通过。Host 复现 SPI1 失钟时 abort 误报成功。修复 `21eaadc143f3f6f1704d97accf8a32caa5bd2f89` 的 Debug/Release SRAM 各通过 3/3，恢复后各三次 SysTick 变化。正式 Flash Debug 写前反向读取在 0x08003500 失败，随后 CMD_INFO 失败，该次未写入。保留 board-debug/before-b.log。重连后第二次反读在 0x08000200 再次中断，仍未写入。探针靠近并重连后使用 128 字节读块、150 ms 间隔和每会话最多 24 块的方式从头完成两配置。无法据此单独归因于距离或分块。
+
+| Board C Flash | HEX SHA-256 | 涉写整扇区合并 SHA-256 | 恢复试次 |
+|---|---|---|---|
+| Debug S0/S1 | `a5d89e511d387b2f4eeb1e48b292d50b0900d634555bafc20085b442d5cf597e` | `b172f713c5cd1cc006a68db558373abd9690c0a8b0375c07e393edd4ee99321a` | 3/3 |
+| Release S0 | `aba788a4e2e8c3b6ccaf9eb3e915872cb09bcbc097d37fd6c02eab4e0ccd8aaa` | `906c6f3ede3fba2afb810e1a2813e28c1d6d9d579177515afdf5ca615ba85e46` | 3/3 |
+
+两配置独立写前双读、HEX Verify、涉写整扇区比对、复位运行、回退前反读、恢复 Verify 和整扇区复查均通过。各三次 SysTick 变化且无核心故障。外置 imu-recover-86472fa/board-c-21eaadc.zip SHA-256 `e54b43169b7a66c9f84f12d940b43ed9a8290485454b22f0cd0f97a93f04758b`。
 
 MC02 源码 `86472faa043571e2bcd1208f03a700a1c8c2ae46`。Debug SRAM 首轮反向读取错帧，预期 0x05 收到 0xff。未启动该次候选，恢复原程序后拆分读回会话。Debug/Release 均正反读回一致，各 3/3，物理根因未知。另行执行下列正式 Flash 验收。
 

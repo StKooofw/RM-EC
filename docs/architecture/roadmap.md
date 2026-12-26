@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+阶段 5，[BMI088 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-bmi088-失钟恢复)已完成双板轮询 SPI 的 Flash Debug/Release 验收。物理断线、姿态标定与 DMA 故障另验。
+
 阶段 5，[PWM 输出路径失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-pwm-输出路径失效)保护按双板分开验收，波形和外部负载另测。
 
 阶段 4 的 L6 公共组件装配已通过[双板电机示例内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板电机示例内环回)实测。独立开发者换手需另交本人操作记录。

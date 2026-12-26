@@ -1,6 +1,6 @@
 # RM-EC 项目台账
 
-2026-12-26，[BMI088 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-bmi088-失钟恢复)已覆盖双板 SRAM 和 MC02 正式 Flash。Board C Flash 另验。
+2026-12-26，[BMI088 失钟恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-bmi088-失钟恢复)已覆盖双板 SRAM 和正式 Flash，各 12/12。两板均恢复原程序。
 
 2026-12-26，[运行中 PWM 失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-运行中-pwm-失效)已通过双板四套实测，独立开发者换手另验。
 
