@@ -1,5 +1,21 @@
 # 集中硬件验收
 
+## 2026-12-26 PWM 输出路径失效
+
+基线 `0d28fda4f612eb46d3eeb7ebfa27e5fb935664e4`，修复 `989c277460e56032030da31933f72df899710f08`。外置 pwm.c SHA-256 为 `92e8b640ee0727eeb6acbf7c10716a4fe28631132a48c5575ff80025a1dc5be6`。使用板载输出，供电稳定，外部负载与执行器隔离。GNU Arm 13.3.1、Horco 2.1.0 HID 单包 250 kHz、xPack OpenOCD 0.12.0-7。SRAM 装载，未写 Flash。
+
+六种注入依次为首次启用前关闭时钟、重复启用或更新占空比前关闭时钟、清计数器使能后重复启用、清通道使能后更新占空比、清引脚复用号后重复启用。前三项在解除初始化前由夹具恢复时钟。每次检查返回码和 GPIO 模式、电平，随后释放、重新申请、启停并再次释放。
+
+| MC02 TIM12 CH2 | SRAM BIN SHA-256 | 实测 |
+|---|---|---|
+| 基线 Release | `46b88a42cdc28bec307bf663d03078b6275950f6633ed6636ecea560425991af` | 六项均误报 OK，PB15 仍为复用模式，其中三项采到高电平 |
+| 修复 Debug | `a58f6d9e380f77c0a220e6f5e71c097b9333b238c803f63bf155a154bf68771b` | 6/6 |
+| 修复 Release | `729b3b7a88d5294ae77120141d0bc624e4b85ec1016fb2a88c99755e43bf5a13` | 6/6 |
+
+MC02 三套均正反向分段读回一致，每套四次读取同一批结果，心跳前进且核心无故障。修复后均返回 HARDWARE，PB15 为 GPIO 输出，ODR、IDR 均低，故障保持至释放。重新申请后可启动计数器和通道，最终关闭时钟且引脚读低。每次复位后原 Robot 各 16/16 安全运行。未测外部波形或持续高电平时长。原始记录在 `out/pwm-health-0d28fda/`，MC02-PWM-989c277.zip SHA-256 为 `ff7791c72a0cafa2195974d08907bbdd8c064bdeb2d1f82336cfd94054358d9e`。
+
+Board C 基线 SRAM Release `e8ed7449ff5e16a21808cffe2a9e442810e8bb85b74c48c04a45e5dd82dc2d3f` 读回、启动成功，首次读取结果区发生 DAP 错帧，预期 0x05、收到 0xff。随后 CMD_INFO 失败，未取得有效场景记录，原程序恢复未确认。见 ram-before-f407-release/field。修复后的双配置已构建，Board C 实板待补。
+
 ## 2026-12-26 双板电机示例内环回
 
 源 `8fb7ba4091ca876255040a388d7ba5bf1768c008`，外置副本与工作树 [can_motor_loopback.c](../../robots/starter/can_motor_loopback.c) 逐字节一致，与 Git 对象仅 CRLF/LF 不同。使用 can、motor、dji_motor，GNU Arm 13.3.1，xPack OpenOCD 0.12.0-7，Horco 2.1.0 HID 单包 250 kHz。供电稳定，外部总线和执行器断开。四套标准工程构建后重链接至 SRAM，Board C 正向、MC02 正反向分段读回与载荷相同，未写 Flash。两套 Release 均与历史载荷不同，已重新实测。

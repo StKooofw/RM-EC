@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+阶段 5，[PWM 输出路径失效](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-pwm-输出路径失效)保护按双板分开验收，波形和外部负载另测。
+
 阶段 4 的 L6 公共组件装配已通过[双板电机示例内环回](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-双板电机示例内环回)实测。独立开发者换手需另交本人操作记录。
 
 阶段 5，#16 已实测[P4 异步发送终态与重启](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-异步发送终态与重启)，后续按线侧验收要求核对对端记录和实际收发时序。
