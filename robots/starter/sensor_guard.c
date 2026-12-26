@@ -135,6 +135,13 @@ static void supervise(void *context)
             }
         } else if (enable && had_sample && fresh && previous == RMEC_APPLICATION_READY) {
             status = rmec_application_runtime_start(&runtime, now);
+        } else if (previous == RMEC_APPLICATION_RUNNING) {
+            /* The sole owner rechecks the enabled channel without restarting it. */
+            status = rmec_pwm_set_enabled(output, true);
+            if (status != RMEC_OK) {
+                (void)rmec_application_runtime_fault(
+                    &runtime, RMEC_APPLICATION_SAFETY_OUTPUT_ACTION_FAILED, now);
+            }
         }
         rmec_sensor_guard_observation.pwm_status = status;
         rmec_sensor_guard_observation.state = runtime.state;
