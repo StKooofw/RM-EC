@@ -1,5 +1,20 @@
 # 集中硬件验收
 
+## 2026-12-26 BMI088 失钟恢复
+
+外置 bmi088_app.c 和 bmi088_example.c，轮询 SPI，稳定供电，执行器与外设断开。GNU Arm 13.3.1、Horco 2.1.0 HID 单包、xPack OpenOCD 0.12.0-7，Board C 100 kHz，MC02 250 kHz。读到新鲜样本后清除 SPI1 或 SPI2 外设时钟使能位，连续三轮。核对 valid 清零、硬件错误 7、样本完成时间清零、has_sample=false，随后检查时钟恢复、启动次数递增、新鲜样本序号前进和核心故障为零。停机时无法发送休眠命令，last_release_status 保留 7。总线已释放并可重新申请，不认定传感器休眠成功。分次读取可能跨样本，不用于证明同代快照、精确恢复时延或线侧波形。
+
+Board C 基线 86472fa 的 Debug SRAM 首轮出现超时 4，原始断言未通过。Host 复现 SPI1 失钟时 abort 误报成功。修复 `21eaadc143f3f6f1704d97accf8a32caa5bd2f89` 的 Debug/Release SRAM 各通过 3/3，恢复后各三次 SysTick 变化。正式 Flash Debug 写前反向读取在 0x08003500 失败，随后 CMD_INFO 失败，该次未写入。保留 board-debug/before-b.log。
+
+MC02 源码 `86472faa043571e2bcd1208f03a700a1c8c2ae46`。Debug SRAM 首轮反向读取错帧，预期 0x05 收到 0xff。未启动该次候选，恢复原程序后拆分读回会话。Debug/Release 均正反读回一致，各 3/3，物理根因未知。另行执行下列正式 Flash 验收。
+
+| MC02 Flash | HEX SHA-256 | 写入后 S0 SHA-256 | 恢复试次 |
+|---|---|---|---|
+| Debug | `df8840d8b9f7de67cc24e74ce0990a5a4adb2abe07c6273fc7aeb17b1ae8594c` | `9f7f6e4da17138df9cd05cb6c789d79efa8ec6f3de0df9b4e468f64a5cc8cc1c` | 3/3 |
+| Release | `3bb9554690066247389d0f1add1af6de50ddc44a640bdf9e83354c4490d5b9a0` | `e06c8422b0f6a8ebd7910a295f73a30149415b3426a14f226f342582b8052777` | 3/3 |
+
+两配置分别核验身份与保护位、全 S0 双读、单扇区擦写、HEX Verify、全 S0 比对、复位和运行。回退前复读候选，恢复后 Verify、完整 S0 比对及原程序各 16/16 通过。原 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。外置 imu-recover-86472fa/mc02-86472fa.zip SHA-256 `9886f51f69188e3d9806190cceb8d8fca84642620e97daff16488092213cb916`。
+
 ## 2026-12-26 运行中 PWM 失效
 
 `982db3aa4fd0bdaf5869a0b45aa696501e531f90` 的 sensor_guard.c 原样外置，选择 adc 和 pwm。两板稳定供电，执行器与外设断开。Horco HID 单包，Board C 100 kHz，MC02 250 kHz，xPack OpenOCD 0.12.0-7。GNU Arm 13.3.1，单独重链接到 SRAM，分段读回一致后启动，未写 Flash。
