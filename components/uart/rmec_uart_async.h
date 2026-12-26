@@ -110,6 +110,8 @@ rmec_status_t rmec_uart_async_deinit(rmec_uart_async_t *uart);
  * Other line errors arrive as ordinary GAPs. STOPPED and UNINITIALIZED return
  * RMEC_ERROR_NOT_INITIALIZED.
  *
+ * Board C and DM-MC02 check RX service before the first pop, even when no
+ * IRQ has arrived. A status query alone does not perform this check.
  * If a GAP arrives between slots, a prefix can span multiple generations. Clear
  * parser and input validity on GAP. Check state and rx_generation again before
  * publishing input derived from the drained events. Only DATA carries a byte. */

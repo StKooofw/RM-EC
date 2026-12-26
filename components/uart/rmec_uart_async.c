@@ -310,6 +310,14 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
     do {
         rmec_uart_async_event_t event = {0};
         const uintptr_t mask = lock_uart(uart);
+        const rmec_uart_async_backend_t *backend = uart->binding->backend;
+        if (*count == 0U && uart->status.state == RMEC_UART_ASYNC_RUNNING &&
+            backend->check_rx != NULL) {
+            uint32_t fault_ms;
+            if (!backend->check_rx(uart->binding->hardware, &fault_ms)) {
+                fault_running_rx(uart, RMEC_ERROR_HARDWARE, 0U, 0U, true, fault_ms);
+            }
+        }
         const rmec_uart_async_state_t state = uart->status.state;
         const bool popped = capacity != 0U && pop_rx(uart, &event);
         const bool gap_pending = uart->gap_pending;

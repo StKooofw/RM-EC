@@ -210,17 +210,24 @@ int main(void) {
   CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
 
   const uint32_t lost[] = {USART_CR1_RE, USART_CR1_RXNEIE_RXFNEIE};
-  for (unsigned trial = 0; trial < 2U; ++trial) {
+  for (unsigned trial = 0; trial < 5U; ++trial) {
     mock_usart1.ISR = USART_ISR_REACK;
     CHECK(rmec_uart_async_init(referee, &referee_profile) == RMEC_OK);
     CHECK(rmec_uart_async_start(referee) == RMEC_OK);
     mock_usart1.ISR = USART_ISR_REACK | USART_ISR_RXNE_RXFNE;
     dmmc02_uart_async_referee_irq();
-    mock_usart1.CR1 &= ~lost[trial];
-    mock_usart1.ISR = USART_ISR_REACK | USART_ISR_RXNE_RXFNE;
-    dmmc02_uart_async_referee_irq();
-    CHECK(NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
+    if (trial == 4U) {
+      NVIC_DisableIRQ(USART1_IRQn);
+    } else {
+      mock_usart1.CR1 &= ~lost[trial % 2U];
+    }
+    if (trial < 2U) {
+      mock_usart1.ISR = USART_ISR_REACK | USART_ISR_RXNE_RXFNE;
+      dmmc02_uart_async_referee_irq();
+      CHECK(NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
+    }
     CHECK(rmec_uart_async_rx_drain(referee, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+    CHECK(NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
     CHECK(count == 1U && event.type == RMEC_UART_ASYNC_GAP && event.unknown_loss &&
           event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.known_dropped == 1U);
     mock_usart1.ISR = 0U;
