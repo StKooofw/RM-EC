@@ -39,7 +39,11 @@ USART_TypeDef *mock_usart2(void)
     if (freeze_tick) { CHECK(++frozen_usart_accesses <= 200005U); }
     CHECK((RCC->APB1LENR & RCC_APB1LENR_USART2EN) != 0U);
     if (usart2.CR1 & USART_CR1_UE) {
-        if (usart2.CR1 & USART_CR1_RE) { usart2.ISR |= USART_ISR_REACK; }
+        if ((usart2.CR1 & USART_CR1_RE) && !(usart2.ISR & USART_ISR_REACK)) {
+            CHECK(mode(6U) == GPIO_MODE_AF_PP);
+            CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT);
+            usart2.ISR |= USART_ISR_REACK;
+        }
         if ((usart2.CR1 & USART_CR1_TE) && !block_teack) { usart2.ISR |= USART_ISR_TEACK; }
     } else if (!block_ack_off) {
         usart2.ISR &= ~(USART_ISR_REACK | USART_ISR_TEACK);

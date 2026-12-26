@@ -95,13 +95,15 @@ rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enab
     stm32h7_rs485_usart2_clock_start();
     USART2->BRR = brr;
     USART2->CR3 = enable_tx ? USART_CR3_DEM : 0U;
+    /* Route RX before enabling the receiver. Keep TX and DE isolated until ACK. */
+    pins->pins(true, false);
     USART2->CR1 = USART_CR1_UE | USART_CR1_RE | (enable_tx ? USART_CR1_TE : 0U);
     v1_pins = pins;
     if (!stm32h7_rs485_wait_ack(USART_ISR_REACK | (enable_tx ? USART_ISR_TEACK : 0U))) {
         stm32h7_rs485_v1_stop();
         return RMEC_ERROR_HARDWARE;
     }
-    pins->pins(true, enable_tx);
+    if (enable_tx) { pins->pins(true, true); }
     tx_enabled = enable_tx;
     return RMEC_OK;
 }
