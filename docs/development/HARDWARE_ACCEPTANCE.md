@@ -1,5 +1,37 @@
 # 集中硬件验收
 
+## 2026-12-26 电机内环回从 Flash 启动
+
+`9845c07d6d13e41bdcc4606794aab8d9970612d3` 的外置 can_motor_loopback.c，公共 can、motor、dji_motor。供电稳定，执行器及外部总线断开，未重新测压。GNU Arm 13.3.1，xPack OpenOCD 0.12.0-7，Horco 2.1.0 HID 单包，工作区关闭。Board C 100 kHz S0/S1，MC02 250 kHz S0。写前整区双读、Flash 写入和 Verify、写后读回、复位运行、回退前后读回均完成。Board C Debug 首份备份在 145 片后中断，未进入写入，保留部分分片后重新完整双读。MC02 分会话确认暂停和擦写。
+
+| 配置 | 字节 | HEX SHA-256 |
+|---|---:|---|
+| Board C Debug | 22096 | `b3394c6c74ad09615d5e7013d21970061687155d89bdafd9e414ab6ac101f011` |
+| Board C Release | 18480 | `11a86390069e7351cc19f620eec2d1a40d6893ae83878d6f33270d7ab05c5ab2` |
+| MC02 Debug | 19284 | `6ac20bde5b4d3ccbdb51340f870f6119a479a504cd7ed074574a54a095c6ca99` |
+| MC02 Release | 22088 | `82ea8892c81cc182833bfb2308ce96bac0e2df9ea51d593fa3c5e40c2e3bdfc3` |
+
+四套各三轮合成反馈，均在重新使能前拒绝命令，内存计算结果为 36、34、32，50 ms 时效到期后在 55 ms 检查点确认失能、PID 停止和命令清零。每套四次任务结束快照，时基推进，初始化、执行、停止和释放均成功，CFSR/HFSR 为零。未向外部总线发送控制命令。真实 ACK、断线、负载和独立开发者操作未验收。
+
+Board C 原镜像 32 KiB 两次完整匹配，各三次 SysTick 变化。MC02 原 S0 两次完整匹配，各 16 组 Robot 静默失能。原始记录 out/motor-flash-9845c07/motor-9845c07.zip SHA-256 `60577c56be0c0d5c5c32d1c7942705f6da61ae3b36d9226d3930308ebf12c15c`。
+
+## 2026-12-26 Topic 与 Daemon 从 Flash 启动
+
+外置 topic_daemon.c，源码 `99e8fba6cdb8a37035393802715c47cf9964a4ba` 与 #264 合入 `9845c07d6d13e41bdcc4606794aab8d9970612d3` 同树。供电稳定，外设及执行器断开，未重测电压。GNU Arm 13.3.1，xPack OpenOCD 0.12.0-7，Horco 2.1.0 HID 单包、无工作区，Board C 100 kHz，MC02 250 kHz。Board C Debug S0/S1，Release S0，MC02 均为 S0。各自整区双读、写入、Verify、完整读回、复位，VTOR 为 0x08000000。
+
+| 板卡配置 | 字节 | HEX SHA-256 | 稳定双读 | 完整恢复 |
+|---|---:|---|---:|---:|
+| Board C Debug | 18168 | `69019e578d3e81c80ef93896bc09d3ac01ad1b726abcd7f14263e234f6bc69a8` | 58/64 | 5 |
+| Board C Release | 15020 | `d277965d8b9e299cbfdde1d3b1b8a2f1ecbefb2944364b8fcf5cd1a233076a2c` | 59/64 | 7 |
+| MC02 Debug | 14188 | `31653e50df2b9dcc185bcc7a19271e72441daf1cdb59039750a84e2d1c4c1055` | 64/64 | 12 |
+| MC02 Release | 15724 | `135805e64ca92919db370ab6ac3d325f66a24dcf38d02444b677863d911cf986` | 63/64 | 10 |
+
+周期 500 ms，时效 100 ms。244 对一致样本验证在线应用值、超时清零和撤权、新数据触发恢复与显式启动。12 对跨更新的读数排除。全部 256 对核心故障寄存器为零。未测断电重启、外部执行器或独立换手。
+
+MC02 Debug 暂停后、写入窗口前出现 CMSIS-DAP expected 2, got 54，OpenOCD 重新识别后继续。整区独立读回一致，首次单独 Verify 在 CPU 状态检查退出，显式 poll 确认 DHCSR=00030003 后独立 Verify 成功。Release 分会话确认暂停和擦写，未复现。物理原因未定。
+
+回退前后全区匹配。Board C 两次各三组 SysTick 变化，MC02 两次各 16 组 Robot 计数增长且 CAN 静默、输出失能。原始分片及运行独立复核通过。out/topic-flash-99e8fba/topic-99e8fba.zip SHA-256 `0ba98650aec53a4d561f4f7a53c8551880ca72c0d7c519c3c2be5f1b6a227a53`。
+
 ## 2026-12-26 ADC 转换失败保护
 
 外置 sensor_guard，源码 `15bef684d886764a48498296c845e7388ba20b3a`。现场确认供电稳定、执行器和外设断开，未重新测压。GNU Arm 13.3.1，Horco 2.1.0 HID 单包，Board C 100 kHz、MC02 250 kHz，xPack OpenOCD 0.12.0-7 禁用工作区。四次均完成写前整扇区双读、Flash 写入、Verify、整区读回、复位启动、观察、回退前读回和原镜像恢复。
