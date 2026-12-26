@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-26，3a94b41 在取首个接收事件前检查硬件状态。两板 Host 旧版失败，修复后 202/202。[双板 SRAM 实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-无中断时读取接收队列)确认故障、释放与重启，MC02 首轮错帧单列。
+
 2026-12-26，77ebace 的双板异步 UART 中断丢失回归由两例失败转为通过，Host 202/202。双板 SRAM Release 各一次故障注入并恢复原程序，见[实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-异步-uart-接收中断丢失)。
 
 2026-12-26，fcfa670 的四套 SRAM Robot 完成[32 位请求补测](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-静默模式清除使能请求)，8 次清除，后续 64 组静默失能。两板原程序已恢复。

@@ -1,5 +1,18 @@
 # 集中硬件验收
 
+## 2026-12-26 无中断时读取接收队列
+
+#14，3a94b4140b8019c58ca56db480d0529fcd9aae16，GNU Arm 13.3.1，Horco HID 250 kHz 单包，xPack OpenOCD 0.12.0-7。现场稳定供电，执行器与外设断开。外置应用 `out/rxpoll-569190f/uart.c` SHA-256 `e93090fc1a2aaa496fce3458b33e518d1032d323eb738714f8aff22948e97a39`。双板 Debug/Release 已构建，运行仅 SRAM Release，未写 Flash。
+
+| 目标 | SRAM BIN SHA-256 | 读回 | 重启后 20 ms |
+|---|---|---|---|
+| F407 USART3 | `2ea35a8f65f4972d1a60d052c2522e4136b9232f8fde9528634e49fc1355b9e5` | 正向匹配 | 无事件 |
+| H723 UART5 | `b84800487dce74b5863fd80b8fd629514ff5c83065edafe4b77371ea876b201b` | 正反匹配 | 一个 IDLE |
+
+各有效试次只关闭对应 NVIC 通道，不挂起 IRQ。20 ms 后 RE 与接收中断源仍开，NVIC 关闭，状态快照仍为 RUNNING。首次 drain 返回 HARDWARE、一个未知丢失的硬件 GAP，状态变为 FAULTED。停止、释放、重新初始化和启动成功，代次 1 → 2。每份报告读取四次，心跳前进，无核心故障。Host 另验证已有字节被丢弃。无法据此判定无调用时的主动探测、线路断开或真实收发。
+
+原始日志在 `out/rxpoll-569190f/ram-uart-{f407,dmmc02}-release/`。Board C 使用 field，恢复后 3 组 SysTick 变化。MC02 首轮 field 在读取 DHCSR 时出现 CMSIS-DAP 计数 3/44 错帧，未取得有效报告。split 以相同 BIN 分五段读取静态报告，每段 8 字，间隔 80 ms，心跳单独变化。两次均复位回原 Robot，分别 16 组静默失能。分段对照不确定错帧物理来源。
+
 ## 2026-12-26 异步 UART 接收中断丢失
 
 #14，源码 77ebace689d75b54538e6bbb30a2e40eed26e7dc。GNU Arm 13.3.1，OpenOCD 0.12.0-7，Horco HID 单包 250 kHz。现场供电稳定，无执行器及外接对端。外置应用 `out/rxirq-c246a52/uart.c` SHA-256 `f717ddbdeb70a3906c388a745b9fd89faa4875f499544572b7584941f982f878`。两板 Debug/Release 构建通过，实测仅 SRAM Release，未写 Flash。
