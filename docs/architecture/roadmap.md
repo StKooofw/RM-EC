@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-27 · #15 [双板 FIFO](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-fifo) 正常收发和过载恢复已验证。保留独立捕获、静默过载、过滤与物理故障注入验收。
+
 2026-12-27 · #15 [双板 CAN 互联](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-互联)完成双向单发、静默与恢复。下一步分开验收过滤、过载与物理故障恢复。
 
 2026-12-26 · #16 [P4 接收启动顺序](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-接收启动顺序)在异步 Flash 实测中消除了无对端时观察到的 RXNE，24 项终态重启通过。V1 双配置 Flash 另完成 24 次启停及互斥检查，真实对端仍待测。

@@ -1,5 +1,31 @@
 # 集中硬件验收
 
+## 2026-12-27 双板 CAN FIFO
+
+[#270](https://github.com/StKooofw/RM-EC/pull/270) 固件 `6e18ed099d5f87febb7cc60b70e569aa5f80adb6`，合入 `189beb0fc92bd4cbb844409f909ef461332d6fbd` 同树。独立技术复审通过，Host CAN 4/4，push、PR、合入各 42/42。沿用下节两板隔离接线与 Horco 配置。实际板间 CAN1，执行器断开，现场确认供电稳定。Flash 均从 0x08000000 开始，Board C S0–S1，MC02 S0。
+
+| 板卡与配置 | 字节 | HEX SHA-256 |
+|---|---:|---|
+| Board C Debug | 21812 | `cf398f55b42fbbcb7627a148775354e34e7c57211a7888c3c40b86c1f01060ec` |
+| Board C Release | 18284 | `accdd6414bf532f34867e737a204191f34103485e390da7f087857c0ae5b7a4c` |
+| MC02 Debug | 18696 | `6edb8a1a4a180379047e0f75fe323e82cf85573538a732710737f1662eb9f0c4` |
+| MC02 Release | 21940 | `ffe6d8fb9f2c61da84c5c99269779019c746889fff9f070272e5d81d001bad3c` |
+
+MC02 首次写前原始分块在 0x08017F31–0x08017F50 与擦除态尾部相差 32 字节，该试次中止。不同会话 8/32 位定点读取与原件匹配。改用 128 字节分块，正反两次完整 S0 逐字节匹配才进入写入。物理原因 UNKNOWN。原始差异、分块、保护与运行日志保留在 `out/can-overrun-4bb69ed`。
+
+首轮四次烧录均 Verify、整区读回及复位启动成功。命令 7/9 两种构建双向基准均收到 16/16 个连续序号。命令 8/9 四次过载均暂停 250 tick，终态报告各记录一次溢出，Board C 重同步 4 步，MC02 9 步。12 批发送各记录 16 次控制器 ACK。试后两板均已恢复原件并核验。独立复核认可 28 份终态报告。40 行 LIVE 均跨发布，读空时标比同一行当前时间晚 11–28 ms，排除这些活动期读数。首轮 `CAN-270-raw.zip` SHA-256 `6c305e2eb38f5fce55db32167ceb2c4337d6d98d80553e8afc41831f19149dd8`。
+
+相同固件只补测四个过载试次。每次在发送前、积压读空后和新段接收后，均在无发送间隙暂停 CPU，读取完整报告并恢复运行。独立复核 12 份 224 字节快照，前后序号相同、为偶数且与 BIN 一致，DHCSR 确认暂停，恢复后快照推进。Board C 的 halt 状态未知警告仍保留。15,000 tick 不等于连续墙钟时间。
+
+| 接收板 | Debug / Release 试次首序号 | 控制器代次 | RX epoch | 重同步步数 |
+|---|---|---:|---|---:|
+| MC02 | 0x0271d001 / 0x0271e001 | 2 | 3 → 4 | 9 |
+| Board C | 0x0271d002 / 0x0271e002 | 6 | 11 → 12 | 4 |
+
+均暂停 250 tick，新增一次溢出锁存，读空时标晚于恢复取 FIFO 的时标。新段首序号为首批起点加 256，接收计数 1 → 17，末序号符合预期，仅有一次预期的跨段跳号。8 批各 16 次控制器 ACK，最终回静默。**控制器级 FIFO 溢出与同代次恢复 PASS**。不推算精确丢帧数、实际线速或独立 ACK 槽波形。静默命令 4、过滤负例和 Bus-Off 另验。补测 `out/can-stable-6e18ed0/CAN-270-stable.zip` SHA-256 `42567ac8b4204fdb48eeaf81c30d4be548b4cfd54e047d09fb2782a160d0f5d5`。
+
+补测结束后两板再次恢复。Board C S0–S1 与 MC02 S0 的整区摘要和下节原件一致，恢复后各 3 组和 16 组运行正常，未见核心故障。
+
 ## 2026-12-27 双板 CAN 互联
 
 [#268](https://github.com/StKooofw/RM-EC/pull/268) 的 `b9037d26d2590b7bacd5f43441e53ff31f3850b5` 与合入 `4bb69ed3f90838723539c0a835e5b6839cad3cd9` 同树。Host CAN 4/4、独立技术审查通过，push、PR、合入各 42/42。按[命令 7 与 3](../architecture/ra04-can-bench-validation.md#命令-7-双板互作-ack-对端)运行专用实例台架。Board C CAN1 与 MC02 P2 互连，Classic CAN 1 Mbit/s，执行器隔离。现场按说明书确认接线和终端，本轮无电阻或电压实测记录。Horco FW 2.1.0，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，HID quirk，Board C 100 kHz，MC02 250 kHz。

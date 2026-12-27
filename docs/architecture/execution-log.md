@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-27 · [#270 双板 FIFO](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-fifo) 排除首轮跨发布读数，补测 4/4，独立核对 12 份活动期一致快照。
+
 2026-12-27 · [#268 双板 CAN 互联](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-互联)完成 12 试次。原镜像恢复并核对，MC02 无应答终态保留为 UNCONFIRMED。
 
 2026-12-26 · #16 [P4 接收启动顺序](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-接收启动顺序)在异步 Flash 实测中消除了无对端时观察到的 RXNE，24 项终态重启通过。V1 双配置 Flash 另完成 24 次启停及互斥检查，真实对端仍待测。
