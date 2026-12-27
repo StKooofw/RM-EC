@@ -132,7 +132,7 @@ function(rmec_core_resolve_profile image board)
             endforeach()
         endif()
         if(candidate_board STREQUAL board AND candidate_config STREQUAL CMAKE_BUILD_TYPE AND
-           candidate_target STREQUAL image AND expected STREQUAL effective)
+           candidate_target STREQUAL image AND "${expected}" STREQUAL "${effective}")
             math(EXPR matches "${matches} + 1")
             if(candidate_status STREQUAL "reject")
                 string(JSON rejected_match GET "${rmec_core_json}" entries ${index} id)

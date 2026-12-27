@@ -205,6 +205,14 @@ jobs:
             deps: dmmc02-deps
           - preset: f407-debug
             deps: board-c-deps
+          - preset: f407-release
+            deps: board-c-deps
+          - preset: dmmc02-debug
+            deps: dmmc02-deps
+          - preset: dmmc02-release
+            deps: dmmc02-deps
+          - preset: f407-debug
+            deps: board-c-deps
             adc: true
           - preset: dmmc02-debug
             deps: dmmc02-deps
