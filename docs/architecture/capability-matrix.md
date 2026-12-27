@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-27 · L2 Board C 注入诊断任务启动保护已通过 Host 首次派发检查，MC02 的 TIM23 路径未改。L3 MC02 P4 极性检查和 L6 双板串口诊断停滞保护已集成。以上新行为 **HARDWARE VERIFICATION PENDING**。[结果与版本](execution-log.md)
+
 2026-12-27 · [双板 UART 115200 分方向实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-uart-互连) Debug/Release 4/4。L3 同步发送、异步接收及软件队列溢出恢复已实测。未覆盖同时全双工或 L4 协议。
 
 2026-12-27 · [普通模式标准 ID 过滤](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-标准-id-过滤)双板 Debug/Release 实测 4/4。非匹配标准帧获控制器 ACK 但未交付，随后匹配帧正常。#15 线侧独立捕获、其他帧类型和 Bus-Off 待验。

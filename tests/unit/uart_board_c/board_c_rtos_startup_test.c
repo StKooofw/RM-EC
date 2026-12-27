@@ -174,6 +174,15 @@ void vTaskDelay(TickType_t ticks)
     assert(system_state.state == RMEC_SYSTEM_RUNNING && bootstrap_priority_restored);
     ++delays;
     const bool hal_tick_enabled = (TIM7->DIER & TIM_DIER_UIE) != 0U;
+    if (topic) {
+        if (!hal_tick_enabled || ticks != 101U || delays != 1U) {
+            fprintf(stderr, "Diagnostic first Bootstrap yield: TIM7 UIE=%u, RTOS delay=%lu\n",
+                    hal_tick_enabled ? 1U : 0U, (unsigned long)ticks);
+            exit(EXIT_FAILURE);
+        }
+        assert(topic_created && !system_state.application_task_created);
+        longjmp(scheduler_exit, 1);
+    }
     if (can_bench) {
         if (!can_dispatched) {
             if (!hal_tick_enabled || ticks != 101U) {
