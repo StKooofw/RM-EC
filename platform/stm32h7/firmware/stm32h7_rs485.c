@@ -120,11 +120,21 @@ void stm32h7_rs485_v1_stop(void)
     stm32h7_rs485_usart2_release();
 }
 
-static rmec_status_t v1_status(uint32_t *status)
+bool stm32h7_rs485_rx_enabled(uint32_t isr, uint32_t cr1)
+{
+    const uint32_t required = USART_CR1_UE | USART_CR1_RE;
+    return (cr1 & required) == required && (isr & USART_ISR_REACK);
+}
+
+static rmec_status_t v1_status(uint32_t *status, bool sending)
 {
     if (RCC->APB1LENR & RCC_APB1LENR_USART2EN) {
         *status = USART2->ISR;
-        if (*status & USART_ISR_REACK) { return RMEC_OK; }
+        const uint32_t cr1 = USART2->CR1;
+        if (stm32h7_rs485_rx_enabled(*status, cr1) &&
+            (!sending || stm32h7_rs485_tx_enabled(*status, cr1))) {
+            return RMEC_OK;
+        }
     }
     stm32h7_rs485_v1_stop();
     return RMEC_ERROR_HARDWARE;
@@ -135,7 +145,7 @@ rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte)
     if (!byte) { return RMEC_ERROR_INVALID_PARAM; }
     if (!v1_pins) { return RMEC_ERROR_NOT_INITIALIZED; }
     uint32_t status;
-    if (v1_status(&status) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
+    if (v1_status(&status, false) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
     if (status & (USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE | USART_ISR_PE)) {
         (void)USART2->RDR;
         USART2->ICR = USART_ICR_ORECF | USART_ICR_FECF | USART_ICR_NECF | USART_ICR_PECF;
@@ -146,20 +156,17 @@ rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte)
     return RMEC_OK;
 }
 
-bool stm32h7_rs485_tx_enabled(uint32_t isr)
+bool stm32h7_rs485_tx_enabled(uint32_t isr, uint32_t cr1)
 {
-    return (isr & USART_ISR_TEACK) && (USART2->CR3 & USART_CR3_DEM);
+    const uint32_t required = USART_CR1_UE | USART_CR1_TE;
+    return (cr1 & required) == required && (isr & USART_ISR_TEACK) && (USART2->CR3 & USART_CR3_DEM);
 }
 
 static rmec_status_t wait_flag(uint32_t mask, uint32_t begin)
 {
     for (unsigned int i = 0; i < 100000U && HAL_GetTick() - begin < 30U; ++i) {
         uint32_t status;
-        if (v1_status(&status) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
-        if (!stm32h7_rs485_tx_enabled(status)) {
-            stm32h7_rs485_v1_stop();
-            return RMEC_ERROR_HARDWARE;
-        }
+        if (v1_status(&status, true) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
         if (status & mask) { return RMEC_OK; }
     }
     stm32h7_rs485_v1_stop();
