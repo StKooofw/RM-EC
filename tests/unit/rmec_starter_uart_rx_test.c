@@ -9,10 +9,11 @@
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 
 static rmec_uart_async_claim_t claim;
-static rmec_uart_async_rx_slot_t ring[16];
+static rmec_uart_async_rx_slot_t ring[511];
 static rmec_status_t configure_result, stop_result, release_result;
 static unsigned int stops, releases;
-static bool inject_fault;
+static bool inject_fault, stream, late_wakeup;
+static unsigned int intervals;
 static jmp_buf done;
 static void (*entry)(void *);
 static void *task_context;
@@ -49,7 +50,7 @@ static const rmec_uart_async_binding_t binding = {
     .backend = &backend, .hardware = &claim, .claim = &claim,
     .capabilities = {.directions = RMEC_UART_ASYNC_RX},
 };
-static rmec_uart_async_t uart = {.binding = &binding, .rx_slots = ring, .rx_capacity = 16U};
+static rmec_uart_async_t uart = {.binding = &binding, .rx_slots = ring, .rx_capacity = sizeof ring / sizeof ring[0]};
 
 rmec_uart_async_t *dmmc02_uart_async_referee(void) { return &uart; }
 
@@ -67,6 +68,15 @@ void vTaskDelay(TickType_t ticks)
 {
     if (ticks == 1000U) { longjmp(done, 1); }
     CHECK(ticks == 10U);
+    if (stream) {
+        /* 115200 8N1 delivers 576 bytes every five 10 ms intervals. */
+        ++intervals;
+        unsigned int bytes = intervals % 5U == 0U ? 116U : 115U;
+        if (late_wakeup && intervals == 50U) { bytes += 115U; }
+        for (unsigned int i = 0; i < bytes; ++i) {
+            rmec_uart_async_isr_data(&uart, (uint8_t)i, intervals * 10U);
+        }
+    }
     if (inject_fault) {
         rmec_uart_async_isr_fault(&uart, 0U, 0U, true, 10U);
         inject_fault = false;
@@ -105,7 +115,17 @@ int main(void)
     CHECK(rmec_application.create_task(NULL) == RMEC_OK);
     exercise(RMEC_ERROR_NOT_SUPPORTED, RMEC_OK, RMEC_OK, false);
     exercise(RMEC_ERROR_HARDWARE, RMEC_OK, RMEC_OK, false);
+    stream = true;
     exercise(RMEC_OK, RMEC_OK, RMEC_OK, false);
+    CHECK(intervals == 50U && rmec_starter_uart_rx_observation.bytes == 5760U);
+    CHECK(rmec_starter_uart_rx_observation.gaps == 0U);
+    late_wakeup = true;
+    intervals = 0U;
+    const uint32_t previous_bytes = rmec_starter_uart_rx_observation.bytes;
+    exercise(RMEC_OK, RMEC_OK, RMEC_OK, false);
+    CHECK(intervals == 50U && rmec_starter_uart_rx_observation.bytes - previous_bytes == 5875U);
+    CHECK(rmec_starter_uart_rx_observation.gaps == 0U);
+    stream = false;
     exercise(RMEC_OK, RMEC_ERROR_HARDWARE, RMEC_OK, false);
     exercise(RMEC_OK, RMEC_ERROR_HARDWARE, RMEC_ERROR_HARDWARE, true);
     return 0;

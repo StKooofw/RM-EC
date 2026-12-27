@@ -12,7 +12,9 @@
 #error "Provide an application UART binding for this board"
 #endif
 
-enum { STACK_WORDS = 320U, READS = 50U, EVENT_CAPACITY = 16U };
+/* 115200 8N1 produces up to 116 bytes per 10 ms. Allow one late wakeup
+ * without growing the task stack or draining indefinitely under load. */
+enum { STACK_WORDS = 320U, READS = 50U, EVENT_CAPACITY = 16U, MAX_BATCHES = 16U };
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
 
@@ -41,15 +43,16 @@ static void observe(rmec_uart_async_t *port)
         rmec_uart_async_event_t events[EVENT_CAPACITY];
         size_t count;
         vTaskDelay(pdMS_TO_TICKS(10U));
-        const rmec_status_t drained =
-            rmec_uart_async_rx_drain(port, events, EVENT_CAPACITY, &count);
-        rmec_starter_uart_rx_observation.drain_status = drained;
-        for (size_t index = 0; index < count; ++index) {
-            rmec_starter_uart_rx_observation.bytes += events[index].type == RMEC_UART_ASYNC_DATA;
-            rmec_starter_uart_rx_observation.gaps += events[index].type == RMEC_UART_ASYNC_GAP;
-        }
-        if (drained != RMEC_OK) {
-            break;
+        for (unsigned int batch = 0; batch < MAX_BATCHES; ++batch) {
+            const rmec_status_t drained =
+                rmec_uart_async_rx_drain(port, events, EVENT_CAPACITY, &count);
+            rmec_starter_uart_rx_observation.drain_status = drained;
+            for (size_t index = 0; index < count; ++index) {
+                rmec_starter_uart_rx_observation.bytes += events[index].type == RMEC_UART_ASYNC_DATA;
+                rmec_starter_uart_rx_observation.gaps += events[index].type == RMEC_UART_ASYNC_GAP;
+            }
+            if (drained != RMEC_OK) { return; }
+            if (count < EVENT_CAPACITY) { break; }
         }
     }
 }
