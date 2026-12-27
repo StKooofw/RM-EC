@@ -52,7 +52,7 @@ static rmec_status_t start(const void *hardware, bool enable_tx, bool *rolled_ba
         pins->pins(true, false);
         USART2->CR1 = USART_CR1_UE | USART_CR1_RE | (enable_tx ? USART_CR1_TE : 0U);
         const uint32_t expected = USART_ISR_REACK | (enable_tx ? USART_ISR_TEACK : 0U);
-        if (stm32h7_rs485_wait_ack(expected)) {
+        if (stm32h7_rs485_wait_ack(expected) && (!enable_tx || stm32h7_rs485_de_valid())) {
             if (enable_tx) { pins->pins(true, true); }
             if (pins->sample_de() == RMEC_RS485_DE_LOW) { return RMEC_OK; }
         }
@@ -104,12 +104,16 @@ static uint32_t write_byte(const void *hardware, uint8_t byte, bool flush_rx)
     return gap;
 }
 
-static rmec_status_t receive(const void *hardware, rmec_rs485_rx_event_t *event)
+static rmec_status_t receive(const void *hardware, bool tx_enabled, rmec_rs485_rx_event_t *event)
 {
     (void)hardware;
     if (!(RCC->APB1LENR & RCC_APB1LENR_USART2EN)) { return RMEC_ERROR_HARDWARE; }
     const uint32_t isr = USART2->ISR;
-    if (!stm32h7_rs485_rx_enabled(isr, USART2->CR1)) { return RMEC_ERROR_HARDWARE; }
+    const uint32_t cr1 = USART2->CR1;
+    if (!stm32h7_rs485_rx_enabled(isr, cr1) ||
+        (tx_enabled && !stm32h7_rs485_tx_enabled(isr, cr1))) {
+        return RMEC_ERROR_HARDWARE;
+    }
     if (isr & RX_ERRORS) {
         event->gap = clear_rx_errors(isr);
         return RMEC_OK;

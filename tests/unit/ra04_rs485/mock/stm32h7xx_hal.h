@@ -31,6 +31,7 @@ USART_TypeDef *mock_usart2(void);
 #define USART_CR1_RE (1UL << 2U)
 #define USART_CR1_TE (1UL << 3U)
 #define USART_CR3_DEM (1UL << 14U)
+#define USART_CR3_DEP (1UL << 15U)
 #define USART_ISR_PE (1UL << 0U)
 #define USART_ISR_FE (1UL << 1U)
 #define USART_ISR_NE (1UL << 2U)

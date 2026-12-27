@@ -21,6 +21,7 @@ void stm32h7_rs485_usart2_release(void);
 rmec_status_t stm32h7_rs485_usart2_preflight(uint32_t *brr);
 bool stm32h7_rs485_rx_enabled(uint32_t isr, uint32_t cr1);
 bool stm32h7_rs485_tx_enabled(uint32_t isr, uint32_t cr1);
+bool stm32h7_rs485_de_valid(void);
 bool stm32h7_rs485_wait_ack(uint32_t expected);
 void stm32h7_rs485_usart2_clock_start(void);
 void stm32h7_rs485_usart2_clock_stop(void);

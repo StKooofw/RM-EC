@@ -22,7 +22,7 @@ typedef struct {
      * the GAP reasons for any errors found and cleared with the stale byte. */
     uint32_t (*write)(const void *hardware, uint8_t byte, bool flush_rx);
     /* OK yields one byte or one hardware GAP. BUSY denotes no event. */
-    rmec_status_t (*receive)(const void *hardware, rmec_rs485_rx_event_t *event);
+    rmec_status_t (*receive)(const void *hardware, bool tx_enabled, rmec_rs485_rx_event_t *event);
 } rmec_rs485_backend_t;
 
 struct rmec_rs485_binding {
