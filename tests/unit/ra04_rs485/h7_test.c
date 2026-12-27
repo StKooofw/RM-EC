@@ -36,7 +36,7 @@ static uint32_t mode(unsigned int pin)
 
 USART_TypeDef *mock_usart2(void)
 {
-    if (freeze_tick) { CHECK(++frozen_usart_accesses <= 200005U); }
+    if (freeze_tick) { CHECK(++frozen_usart_accesses <= 300005U); }
     CHECK((RCC->APB1LENR & RCC_APB1LENR_USART2EN) != 0U);
     if (usart2.CR1 & USART_CR1_UE) {
         if ((usart2.CR1 & USART_CR1_RE) && !(usart2.ISR & USART_ISR_REACK)) {
@@ -185,6 +185,10 @@ static void v1_binding(void)
     usart2.RDR = 0x41U;
     CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_HARDWARE && byte == 0x93U);
     CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(dmmc02_rs485.start(false) == RMEC_OK);
+    usart2.CR1 &= ~USART_CR1_RE;
+    usart2.ISR |= USART_ISR_RXNE_RXFNE; /* REACK still high. */
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_HARDWARE && byte == 0x93U);
     CHECK(dmmc02_rs485.start(true) == RMEC_OK);
     usart2.CR1 &= ~USART_CR1_RE;
     usart2.ISR &= ~USART_ISR_REACK;
@@ -255,14 +259,14 @@ static void v1_frozen_tick(void)
         const rmec_status_t status = dmmc02_rs485.send(data, cases[i].size);
         freeze_tick = false;
 
-        /* Each poll reads ISR and CR3. Each loaded byte adds a TDR access.
+        /* Each poll reads ISR, CR1 and CR3. Each loaded byte adds a TDR access.
          * Teardown adds one CR1 access. The first tick read sets the start. */
         const uint32_t isr_polls = frozen_tick_reads - 1U;
         CHECK(status == RMEC_ERROR_TIMEOUT && tick == 0x76543210U);
         CHECK(loaded == cases[i].expected_loaded);
         if (loaded) { CHECK(transmitted[0] == data[0]); }
         CHECK(isr_polls == 100000U + loaded);
-        CHECK(frozen_usart_accesses == 2U * isr_polls + loaded + 1U);
+        CHECK(frozen_usart_accesses == 3U * isr_polls + loaded + 1U);
         CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT &&
               mode(6U) == GPIO_MODE_INPUT && HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
         CHECK(usart2.CR1 == 0U && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
@@ -359,7 +363,8 @@ static void receiver_loss(void)
         const uint8_t byte = 0x73U;
         if (i) { CHECK(rmec_rs485_async_submit(&port, &byte, 1U, 0U, 10U, &ticket) == RMEC_OK); }
         usart2.CR1 &= ~USART_CR1_RE;
-        usart2.ISR = (usart2.ISR & ~USART_ISR_REACK) | USART_ISR_RXNE_RXFNE;
+        if (i != 0U) { usart2.ISR &= ~USART_ISR_REACK; }
+        usart2.ISR |= USART_ISR_RXNE_RXFNE;
         if (i == 2U) {
             RCC->APB1LENR &= ~RCC_APB1LENR_USART2EN;
             CHECK(rmec_rs485_async_service(&port, 1U) == RMEC_ERROR_HARDWARE);
@@ -395,10 +400,11 @@ static void lose_tx(bool lose_direction)
 static void v1_tx_loss(void)
 {
     const uint8_t byte = 0x55U;
-    for (unsigned int i = 0; i < 2U; ++i) {
+    for (unsigned int i = 0; i < 3U; ++i) {
         setup();
         CHECK(dmmc02_rs485.start(true) == RMEC_OK);
-        lose_tx(i != 0U);
+        if (i == 2U) { usart2.CR1 &= ~USART_CR1_TE; }
+        else { lose_tx(i != 0U); }
         v1_complete_after = 1U;
         CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_HARDWARE);
         CHECK(loaded == 0U && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
@@ -421,7 +427,9 @@ static void link_loss_in_flight(unsigned int scenario, size_t size)
     CHECK(rmec_rs485_async_service(&port, 0U) == RMEC_OK);
     (void)mock_usart2();
     CHECK(loaded == 1U && transmitted[0] == bytes[0]);
-    if (scenario == 0U) {
+    if (scenario == 3U) {
+        usart2.CR1 &= ~USART_CR1_TE; /* TEACK still high. */
+    } else if (scenario == 0U) {
         usart2.CR1 &= ~USART_CR1_RE;
         usart2.ISR &= ~USART_ISR_REACK;
     } else {
@@ -784,7 +792,7 @@ int main(int argc, char *argv[])
     }
     claims_mux_and_rollback();
     receiver_loss();
-    for (unsigned int i = 0; i < 3U; ++i) {
+    for (unsigned int i = 0; i < 4U; ++i) {
         link_loss_in_flight(i, 2U);
         link_loss_in_flight(i, 1U);
     }
