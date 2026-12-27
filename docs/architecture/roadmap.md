@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-27 · 阶段 5 的独立换手使用 #274 合入后的 `0affd5f`。#15 继续分开验收标准 ID 掩码、[异常 DLC](ra04-can-bench-validation.md#mc02-classic-can-接收边界)与 Bus-Off，已有 FIFO 过载结果仅适用于原试次。
+
 2026-12-27 · #15 [双板 FIFO](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-fifo) 正常收发和过载恢复已验证。保留独立捕获、静默过载、过滤与物理故障注入验收。
 
 2026-12-27 · #15 [双板 CAN 互联](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-互联)完成双向单发、静默与恢复。下一步分开验收过滤、过载与物理故障恢复。

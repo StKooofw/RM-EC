@@ -76,8 +76,16 @@ int HAL_CAN_AbortTxRequest(CAN_HandleTypeDef *can, uint32_t value)
     return HAL_OK;
 }
 #else
+static uint32_t rx_ram[8U * 4U];
+int HAL_FDCAN_ConfigRxFifoOverwrite(FDCAN_HandleTypeDef *can, uint32_t fifo, uint32_t operation)
+{
+    (void)can;
+    CHECK(fifo == FDCAN_RX_FIFO0 && operation == FDCAN_RX_FIFO_BLOCKING);
+    return HAL_OK;
+}
 int HAL_FDCAN_Init(FDCAN_HandleTypeDef *can)
 {
+    can->msgRam.RxFIFO0SA = (uintptr_t)rx_ram;
     mode = can->Init.Mode;
     format = can->Init.FrameFormat == FDCAN_FRAME_CLASSIC;
     return fail_controller_init ? 1 : HAL_OK;
@@ -98,11 +106,16 @@ int HAL_FDCAN_ConfigGlobalFilter(FDCAN_HandleTypeDef *can, uint32_t std, uint32_
     return HAL_OK;
 }
 int HAL_FDCAN_Start(FDCAN_HandleTypeDef *can) { (void)can; ++started; return HAL_OK; }
-void mock_write(volatile uint32_t *reg, uint32_t value) { *reg &= ~value; }
+void mock_write(volatile uint32_t *reg, uint32_t value)
+{
+    if (reg == &mock_regs.RXF0A && value == 7U) { pending = false; }
+    else { *reg &= ~value; }
+}
 uint32_t HAL_FDCAN_GetRxFifoFillLevel(FDCAN_HandleTypeDef *can, uint32_t fifo) { (void)can; (void)fifo; return pending; }
 int HAL_FDCAN_GetRxMessage(FDCAN_HandleTypeDef *can, uint32_t fifo, FDCAN_RxHeaderTypeDef *header, uint8_t *data)
 {
     (void)can; (void)fifo;
+    CHECK(wire.length <= 8U);
     *header = (FDCAN_RxHeaderTypeDef){.Identifier = wire.id, .DataLength = (uint32_t)wire.length << 16};
     memcpy(data, wire.data, 8);
     pending = false;
@@ -126,6 +139,9 @@ static void inject(uint16_t frame_id, uint8_t dlc)
     mock_regs.sFIFOMailBox[0].RDTR = dlc;
     mock_regs.sFIFOMailBox[0].RDLR = 0x00ffff91U;
     mock_regs.sFIFOMailBox[0].RDHR = 0x1d1cff0fU;
+#else
+    mock_regs.RXF0S = 7U << FDCAN_RXF0S_F0GI_Pos;
+    rx_ram[7U * 4U + 1U] = (uint32_t)dlc << 16U;
 #endif
 }
 
@@ -220,6 +236,10 @@ int main(void)
     /* W1C loss before reading, then loss in the mailbox read/release window. */
     const uint16_t matching = (uint16_t)(id | (mask == 0x7f0));
     rmec_can_frame_t raw;
+    inject(matching, 9);
+    CHECK(can->receive(&raw) == RMEC_ERROR_HARDWARE && !pending);
+    inject(matching, 8);
+    CHECK(can->receive(&raw) == RMEC_OK && raw.id == matching && raw.length == 8);
     inject(matching, 8);
 #ifdef RMEC_CAN_BENCH_BOARD_C
     mock_regs.RF0R |= CAN_RF0R_FOVR0;

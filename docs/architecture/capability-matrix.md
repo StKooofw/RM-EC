@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-27 · 双板 L6 CAN 内环回按提交时刻判定反馈时效（#274），软件验证通过，新版实板待测。MC02 [Classic CAN 队首长度检查](ra04-can-bench-validation.md#mc02-classic-can-接收边界)已覆盖两类入口的 Host 负例，线侧异常帧 NOT TESTED。
+
 2026-12-27 · [CAN FIFO](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-fifo) 双板 Debug/Release 控制器级溢出检测、积压隔离和同代次恢复通过。Bus-Off 与滤波负例仍待验。
 
 2026-12-27 · [双板 CAN 互联](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-互联)两种构建均通过 bxCAN ↔ FDCAN Classic 实际收发和对端恢复。ACK 槽及 Bus-Off 仍待验。
