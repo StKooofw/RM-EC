@@ -23,10 +23,13 @@ enum {
     ACK_PEER = 7,
     ACK_HOLD_RX = 8,
     ACTIVE_BURST = 9,
+    ACTIVE_PEER_ID = 10,
+    ACTIVE_REJECT_ID = 11,
     BURST_COUNT = 16,
     PEER_WINDOW_MS = 15000,
     PROBE_ID = 0x6a0,
     PEER_ID = 0x6a1,
+    REJECT_ID = 0x6a2,
     RX_BUDGET = 16,
     LOOPBACK_COUNT = 16,
     TX_WAIT_MS = 20,
@@ -237,7 +240,9 @@ static void probe(rmec_can_mode_t mode, uint32_t limit, uint32_t window_ms)
         const bool in_window = now - begin < window_ms;
         if (in_window && report.tx_accepted < limit && report.tx_accepted == report.tx_terminal) {
             report.tx_last_sequence = report.tx_sequence_base + report.tx_accepted;
-            const rmec_can_frame_t frame = probe_frame(report.tx_last_sequence);
+            rmec_can_frame_t frame = probe_frame(report.tx_last_sequence);
+            if (report.command == ACTIVE_PEER_ID) { frame.id = PEER_ID; }
+            if (report.command == ACTIVE_REJECT_ID) { frame.id = REJECT_ID; }
             const rmec_status_t status = rmec_can_instance_submit(&instance, &frame, now, TX_WAIT_MS,
                                                                  &report.tx_last_ticket);
             if (status == RMEC_OK) { ++report.tx_accepted; }
@@ -311,7 +316,9 @@ static void run(uint32_t command)
             remember_generation();
             break;
         case LOOPBACK: probe(RMEC_CAN_INTERNAL_LOOPBACK, LOOPBACK_COUNT, PROBE_WINDOW_MS); break;
-        case ACTIVE_ONCE: probe(RMEC_CAN_ACTIVE, 1U, PROBE_WINDOW_MS); break;
+        case ACTIVE_ONCE:
+        case ACTIVE_PEER_ID:
+        case ACTIVE_REJECT_ID: probe(RMEC_CAN_ACTIVE, 1U, PROBE_WINDOW_MS); break;
         case ACK_PEER:
         case ACK_HOLD_RX: probe(RMEC_CAN_ACTIVE, 0U, PEER_WINDOW_MS); break;
         case ACTIVE_BURST: probe(RMEC_CAN_ACTIVE, BURST_COUNT, PROBE_WINDOW_MS); break;

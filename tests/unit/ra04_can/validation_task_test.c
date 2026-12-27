@@ -62,7 +62,8 @@ static rmec_status_t read_fifo(void *context, rmec_can_frame_t *frame)
 static rmec_status_t enqueue(void *context, const rmec_can_frame_t *frame)
 {
     (void)context;
-    CHECK(controller_mode != RMEC_CAN_SILENT && frame->id == PROBE_ID && frame->length == 8U);
+    CHECK(controller_mode != RMEC_CAN_SILENT && frame->length == 8U);
+    CHECK(frame->id == (stage == 17U ? 0x6a2U : stage == 18U ? 0x6a1U : 0x6a0U));
     last_tx_frame = *frame;
     ++submissions;
     if (controller_mode == RMEC_CAN_INTERNAL_LOOPBACK) {
@@ -316,6 +317,18 @@ void vTaskDelay(TickType_t ticks)
     case 16:
         CHECK(evidence.tx_accepted == 16U && evidence.tx_terminal == 16U && evidence.tx_ack == 16U);
         CHECK(evidence.tx_last_sequence == 515U && submissions == 36U && evidence.mode == RMEC_CAN_SILENT);
+        rmec_can_validation_sequence = 600U;
+        issue(ACTIVE_REJECT_ID);
+        break;
+    case 17:
+        CHECK(evidence.tx_ack == 1U && submissions == 37U && evidence.mode == RMEC_CAN_SILENT);
+        CHECK(last_tx_frame.id == 0x6a2U && last_tx_frame.data[4] == 0x58U);
+        rmec_can_validation_sequence = 601U;
+        issue(ACTIVE_PEER_ID);
+        break;
+    case 18:
+        CHECK(evidence.tx_ack == 1U && submissions == 38U && evidence.mode == RMEC_CAN_SILENT);
+        CHECK(last_tx_frame.id == 0x6a1U && last_tx_frame.data[4] == 0x59U);
         longjmp(done, 1);
     default: CHECK(false);
     }

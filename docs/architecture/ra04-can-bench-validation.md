@@ -1,6 +1,6 @@
 # 双板 Classic CAN 实例台架验收
 
-本候选使用 [PR #5](https://github.com/StKooofw/RM-EC/pull/5) 的 `7d91ef9732587508ca9e7bb75fc29082472fab1c` 和[冻结合同](ra04-shared-contract.md)。应用层单个静态任务独占板级 CAN1 binding。验收镜像从两板现有 FreeRTOS CAN bench 入口启动，以静默模式上电。候选只使用 `0x6a0` 和 `0x6a1` 标准测试帧。源文件为 [`can_instance_validation.c`](../../application/can_bench/can_instance_validation.c)。
+本候选使用 [PR #5](https://github.com/StKooofw/RM-EC/pull/5) 的 `7d91ef9732587508ca9e7bb75fc29082472fab1c` 和[冻结合同](ra04-shared-contract.md)。应用层单个静态任务独占板级 CAN1 binding。验收镜像从两板现有 FreeRTOS CAN bench 入口启动，以静默模式上电。接收过滤匹配 `0x6a0` 和 `0x6a1`，命令 11 另发 `0x6a2` 标准测试帧。源文件为 [`can_instance_validation.c`](../../application/can_bench/can_instance_validation.c)。
 
 Board C 使用 `59d12b1adcd321dbf1f9e9166aef5eb95ab657bf` 的 `14.CAN/Src/can.c:31–49,75–136` 和该例程固定 HAL。DM-MC02 使用 `0ad8a919495c6da38f36b9352ca1118e490ef4c2` 的 `例程/CtrBoard-H7_CAN/Core/Src/fdcan.c:41–68,191–221`、`CtrBoard-H7_V1.0-240124.pdf` 和 RM-EC 锁定 H7 HAL `b716379524ba3549e4db11804889776ffeb239d1`。两板采用既有 PD0/PD1 AF9、1 Mbit/s Classic 和 FIFO0。bxCAN FIFO 深度 3，MC02 FDCAN 为 8。终端、硬件修订、探针及外部对端在实际台架记录中核实。
 
@@ -41,6 +41,18 @@ set variable rmec_can_validation_command = 2
 1. 接收板先用命令 7 配合发送板命令 9，核对 16 次成功、16 个连续接收序号、无溢出。保存两侧报告。
 2. 接收板改用命令 8，确认已进入普通模式，记录同一代次的 RX epoch、溢出计数。发送板用新序号执行命令 9。核对 16 次 ACK、暂停及恢复时标、溢出计数增加、原代次内 epoch 变化、重同步和读空。先保存活动窗口的数据，返回静默本身也会改变 epoch。
 3. 在读空后且仍在原窗口时，用命令 9 发另一段序号，确认新段完整接收，旧积压未被当作新帧。两端交换角色。独立速率、精确丢帧数和静默命令 4 的第三方 ACK 场景另验。
+
+### 双板标准 ID 过滤
+
+在命令 7 的隔离条件下，接收板开启命令 7。发送板依次执行单发命令 3、11、10，每笔完成并保存报告后才发下一笔。三帧均为标准数据帧，使用不同的序号，命令 3 与 10 的序号连续，命令 11 另用不重叠序号。命令 11 只用于隔离总线上的拒收测试。
+
+| 命令 | ID | 预期累计 rx_probe / rx_peer |
+|---|---|---|
+| 3 | 0x6a0 | 1 / 0 |
+| 11 | 0x6a2 | 1 / 0 |
+| 10 | 0x6a1 | 1 / 1 |
+
+三笔均须确认控制器 ACK。每笔后在发送间隙读取接收端一致快照，确认仍处于同一活动代次，RX epoch 不变，读空时标推进，无错误、重同步、溢出、意外帧或乱序。交换角色复测。只覆盖普通模式标准 ID 掩码，静默、扩展和远程帧及独立 ACK 采集另验。
 
 ### 命令 3 单帧发送、ACK 槽和对端接收对账
 
