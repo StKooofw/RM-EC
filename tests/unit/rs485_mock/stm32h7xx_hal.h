@@ -10,6 +10,7 @@ extern mock_uart_t mock_uart;
 #define RCC_APB1LENR_USART2EN 1U
 #define RCC_D2CCIP2R_USART28SEL 7U
 #define USART_CR3_DEM 1U
+#define USART_CR3_DEP 2U
 #define USART_CR1_UE 1U
 #define USART_CR1_RE 2U
 #define USART_CR1_TE 4U

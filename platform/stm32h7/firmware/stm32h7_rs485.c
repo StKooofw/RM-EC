@@ -73,6 +73,12 @@ void stm32h7_rs485_usart2_clock_stop(void)
     unlock_resources(mask);
 }
 
+bool stm32h7_rs485_de_valid(void)
+{
+    /* P4 drives DE active high. DEM alone also accepts inverted polarity. */
+    return (USART2->CR3 & (USART_CR3_DEM | USART_CR3_DEP)) == USART_CR3_DEM;
+}
+
 bool stm32h7_rs485_wait_ack(uint32_t expected)
 {
     for (unsigned int poll = 0; poll < ACK_POLL_LIMIT; ++poll) {
@@ -99,7 +105,8 @@ rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enab
     pins->pins(true, false);
     USART2->CR1 = USART_CR1_UE | USART_CR1_RE | (enable_tx ? USART_CR1_TE : 0U);
     v1_pins = pins;
-    if (!stm32h7_rs485_wait_ack(USART_ISR_REACK | (enable_tx ? USART_ISR_TEACK : 0U))) {
+    if (!stm32h7_rs485_wait_ack(USART_ISR_REACK | (enable_tx ? USART_ISR_TEACK : 0U)) ||
+        (enable_tx && !stm32h7_rs485_de_valid())) {
         stm32h7_rs485_v1_stop();
         return RMEC_ERROR_HARDWARE;
     }
@@ -145,7 +152,7 @@ rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte)
     if (!byte) { return RMEC_ERROR_INVALID_PARAM; }
     if (!v1_pins) { return RMEC_ERROR_NOT_INITIALIZED; }
     uint32_t status;
-    if (v1_status(&status, false) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
+    if (v1_status(&status, tx_enabled) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
     if (status & (USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE | USART_ISR_PE)) {
         (void)USART2->RDR;
         USART2->ICR = USART_ICR_ORECF | USART_ICR_FECF | USART_ICR_NECF | USART_ICR_PECF;
@@ -159,7 +166,7 @@ rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte)
 bool stm32h7_rs485_tx_enabled(uint32_t isr, uint32_t cr1)
 {
     const uint32_t required = USART_CR1_UE | USART_CR1_TE;
-    return (cr1 & required) == required && (isr & USART_ISR_TEACK) && (USART2->CR3 & USART_CR3_DEM);
+    return (cr1 & required) == required && (isr & USART_ISR_TEACK) && stm32h7_rs485_de_valid();
 }
 
 static rmec_status_t wait_flag(uint32_t mask, uint32_t begin)

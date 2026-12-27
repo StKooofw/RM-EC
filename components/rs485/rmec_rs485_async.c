@@ -273,7 +273,7 @@ rmec_status_t rmec_rs485_async_receive(rmec_rs485_async_t *port, rmec_rs485_rx_e
     if (port->pending && port->result.loaded > 0U) { return RMEC_ERROR_BUSY; }
     rmec_rs485_rx_event_t received = {.generation = port->generation};
     const rmec_rs485_binding_t *binding = port->binding;
-    const rmec_status_t read = binding->ops->receive(binding->hardware, &received);
+    const rmec_status_t read = binding->ops->receive(binding->hardware, port->tx_enabled, &received);
     if (read == RMEC_ERROR_HARDWARE) { return isolate_fault(port); }
     if (read == RMEC_OK) { *event = received; }
     return read;

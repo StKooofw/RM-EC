@@ -68,8 +68,9 @@ static uint32_t write_byte(const void *hardware, uint8_t byte, bool flush_rx)
     return 0U;
 }
 
-static rmec_status_t receive(const void *hardware, rmec_rs485_rx_event_t *event)
+static rmec_status_t receive(const void *hardware, bool tx_enabled, rmec_rs485_rx_event_t *event)
 {
+    (void)tx_enabled;
     fake_t *hw = device(hardware);
     if (!hw->rx_ready) { return RMEC_ERROR_BUSY; }
     event->gap = hw->rx.gap;
