@@ -1,5 +1,26 @@
 # 集中硬件验收
 
+## 2026-12-27 双板 CAN 标准 ID 过滤
+
+普通模式、掩码 `0x7FE` 的控制器与应用交付判定 **PASS 4/4**。现场确认 Board C CAN1 与 DM-MC02 P2 单独互连、稳定供电、执行器断开、未另行烧录。沿用下文互联接线，1 Mbit/s，未重新测量电阻和电压。两只 Horco FW 2.1.0，HID quirk，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，禁用目标工作区。Board C 100 kHz，MC02 250 kHz。
+
+Board C 使用 [#273](https://github.com/StKooofw/RM-EC/pull/273) 的 `544bc457d68ede3fe6357c21b57dd5b15f212b4e`，MC02 使用 [#275](https://github.com/StKooofw/RM-EC/pull/275) 的 `ee96ea67afe778ca401735f4eeafd1a117da7b82`，后者与合入 `fb072091f0d6801833b311cc1d65b8e616f0aaf3` 同树。两板实例台架采用相同命令和载荷。写前分块正反双读与原件匹配。四次 Flash 均完成 Verify、整区逐字节核验、复位和静默启动。起始地址均为 `0x08000000`。
+
+| 接收板 | 配置 | 涉及扇区 | 字节 | 试次首序号 | HEX SHA-256 |
+|---|---|---|---:|---|---|
+| Board C | Debug | S0–S1 | 21848 | 0x273D0020 | `6145473f1a18691b1e32ed3374eeefcfedd7f08603da0659bda002bb8c4845b0` |
+| Board C | Release | S0–S1 | 18312 | 0x273E0020 | `9e2bae4132032bb4f827f43cd30549223b2a2b01f8b3c1cf3c2a49c3536d812a` |
+| MC02 | Debug | S0 | 18704 | 0x273D0010 | `28c8e1bd1cca16e06be76e1acc5cce7182df6679fdbef4535b09309f123e1962` |
+| MC02 | Release | S0 | 21932 | 0x273E0010 | `60f7f623c0f9357d6413e3f942e7e8a67bab397905951ffef57f3f540f9fbee2` |
+
+接收端命令 7，另一板同配置依次执行 3、11、10。对应标准 ID 为 `0x6A0/0x6A2/0x6A1`，序号依次为首序号、首序号加 256、首序号加 1。12 笔均有匹配票据及控制器 ACK。每次试验的两类接收计数均为 `0/0 → 1/0 → 1/0 → 1/1`。中间一次接收序号和时间不变，读空时标前进。接收窗口内 MC02 代次与 RX epoch 为 2/3，Board C 为 8/15，未发生溢出、重同步、乱序或载荷错误。两端均回到静默。
+
+独立复核 36 份 224 字节报告。其中 16 份活动快照在发送间隙暂停接收核，前后版本一致且为偶数，DHCSR 确认暂停，恢复后报告继续推进。保留 OpenOCD 暂停前状态未知警告（Board C 18 条、MC02 5 条）。不推算连续墙钟时延。#15 仍为 PARTIAL，未独立测量 ACK 槽、实际线路尝试次数、静默过滤、扩展及远程帧、异常 DLC 或 Bus-Off。
+
+恢复前两板分别反向读取完整 Release，均与候选匹配。MC02 原件写回 Verify 通过，首次读回在 `0x0800CAC9`、`0x0800CAE9` 得到 EF、BF，预期均为 FF。暂停后续启动，首个定点脚本因缺少 OUTPUT 参数在连接前退出。修正后独立 8 位与 32 位定点读取符合预期，未再擦写。随后反向、正向两次完整 S0 均与写前双读逐字节相同，SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。首次差异原因 UNKNOWN。复位后 16 组运行正常、输出失能、CAN 静默。Board C 恢复后 S0–S1 与原件逐字节相同，SHA-256 `e81a4552e8fa954ffcde8d866f9b498202737a0103041a5de60ac3fb865b2c03`，3 组运行检查通过。两板 CFSR/HFSR 均为零。
+
+原始目录 `out/can-pair-ee96ea6`。日志、配置、产物摘要和 36 份快照归档 `CAN-275-raw.zip`，SHA-256 `13af8b15b268431ae9bf215871b28ec7b07126c8bdfc6b948b9ec08b6933ae98`。整区备份与首次差异原始分块仅保留在本地。
+
 ## 2026-12-27 双板 CAN FIFO
 
 [#270](https://github.com/StKooofw/RM-EC/pull/270) 固件 `6e18ed099d5f87febb7cc60b70e569aa5f80adb6`，合入 `189beb0fc92bd4cbb844409f909ef461332d6fbd` 同树。独立技术复审通过，Host CAN 4/4，push、PR、合入各 42/42。沿用下节两板隔离接线与 Horco 配置。实际板间 CAN1，执行器断开，现场确认供电稳定。Flash 均从 0x08000000 开始，Board C S0–S1，MC02 S0。
