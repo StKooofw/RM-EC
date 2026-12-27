@@ -173,6 +173,12 @@ static rmec_status_t stop(const void *hardware) {
   return RMEC_OK;
 }
 
+static uint32_t rx_interrupts(const stm32h7_uart_async_hw_t *hw) {
+  return USART_CR1_RXNEIE_RXFNEIE |
+         (hw->rx_idle ? USART_CR1_IDLEIE : 0U) |
+         (hw->parity == RMEC_UART_PARITY_EVEN ? USART_CR1_PEIE : 0U);
+}
+
 static rmec_status_t prepare_rx(const void *hardware) {
   const stm32h7_uart_async_hw_t *hw = hardware;
   NVIC_DisableIRQ(hw->irq);
@@ -193,9 +199,7 @@ static rmec_status_t prepare_rx(const void *hardware) {
     return RMEC_ERROR_HARDWARE;
   }
   uart->CR3 = USART_CR3_EIE;
-  uart->CR1 |= USART_CR1_RXNEIE_RXFNEIE |
-               (hw->rx_idle ? USART_CR1_IDLEIE : 0U) |
-               (hw->parity == RMEC_UART_PARITY_EVEN ? USART_CR1_PEIE : 0U);
+  uart->CR1 |= rx_interrupts(hw);
   return RMEC_OK;
 }
 
@@ -224,9 +228,10 @@ static rmec_status_t release(const void *hardware) {
 
 static bool check_rx(const void *hardware, uint32_t *fault_ms) {
   const stm32h7_uart_async_hw_t *hw = hardware;
-  const uint32_t required = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE_RXFNEIE;
+  const uint32_t required = USART_CR1_UE | USART_CR1_RE | rx_interrupts(hw);
   if (!NVIC_GetEnableIRQ(hw->irq) || (*hw->clock_enable & hw->clock_mask) == 0U ||
-      !tick_ready() || (hw->uart->CR1 & required) != required) {
+      !tick_ready() || (hw->uart->CR1 & required) != required ||
+      !(hw->uart->CR3 & USART_CR3_EIE)) {
     NVIC_DisableIRQ(hw->irq);
     NVIC_ClearPendingIRQ(hw->irq);
     *fault_ms = now_ms(hw);
