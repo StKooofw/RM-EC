@@ -235,6 +235,30 @@ int main(void) {
     CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
   }
 
+  for (unsigned trial = 0; trial < 3U; ++trial) {
+    mock_uart5.ISR = USART_ISR_REACK;
+    CHECK(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
+    CHECK(rmec_uart_async_start(dbus) == RMEC_OK);
+    mock_uart5.ISR |= USART_ISR_RXNE_RXFNE;
+    dmmc02_uart_async_dbus_irq();
+    if (trial == 0U) {
+      mock_uart5.CR1 &= ~USART_CR1_IDLEIE;
+    } else if (trial == 1U) {
+      mock_uart5.CR1 &= ~USART_CR1_PEIE;
+      dmmc02_uart_async_dbus_irq();
+      CHECK(!NVIC_GetEnableIRQ(UART5_IRQn));
+    } else {
+      mock_uart5.CR3 &= ~USART_CR3_EIE;
+    }
+    CHECK(rmec_uart_async_rx_drain(dbus, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+    CHECK(!NVIC_GetEnableIRQ(UART5_IRQn));
+    CHECK(count == 1U && event.type == RMEC_UART_ASYNC_GAP && event.unknown_loss &&
+          event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.known_dropped == 1U);
+    mock_uart5.ISR = 0U;
+    CHECK(rmec_uart_async_stop(dbus) == RMEC_OK);
+    CHECK(rmec_uart_async_deinit(dbus) == RMEC_OK);
+  }
+
   dbus_profile.directions |= RMEC_UART_ASYNC_TX;
   CHECK(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_ERROR_NOT_SUPPORTED);
 
