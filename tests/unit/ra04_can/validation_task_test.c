@@ -121,7 +121,7 @@ static void issue(uint32_t command)
 void vTaskDelay(TickType_t ticks)
 {
     const can_validation_report_t evidence = rmec_can_validation_report;
-    CHECK((evidence.snapshot & 1U) == 0U && tick - INITIAL_TICK < PEER_WINDOW_MS + 2000U);
+    CHECK((evidence.snapshot & 1U) == 0U && tick - INITIAL_TICK < 2U * PEER_WINDOW_MS + 2000U);
     tick += ticks;
     if (!evidence.running && evidence.command == RECOVER && stage == 9U) {
         CHECK(!rx_pending);
@@ -149,7 +149,18 @@ void vTaskDelay(TickType_t ticks)
                 rx_pending = true;
             }
         }
-        if (ticks == RX_HOLD_MS) {
+        if (evidence.command == ACK_HOLD_RX) {
+            CHECK(controller_mode == RMEC_CAN_ACTIVE && submissions == 20U);
+            if (ticks == RX_HOLD_MS) {
+                CHECK(evidence.rx_peer == 1U && evidence.rx_read_paused_ms == evidence.now_ms);
+                events = RMEC_CAN_HW_RX_OVERRUN;
+                post_peer(101U);
+            } else if (evidence.rx_peer == 0U) {
+                post_peer(100U);
+            } else if (evidence.rx_peer == 1U && evidence.rx_resync_steps >= 2U) {
+                post_peer(200U);
+            }
+        } else if (ticks == RX_HOLD_MS) {
             CHECK(evidence.command == HOLD_RX && evidence.rx_read_paused_ms == evidence.now_ms);
             events = RMEC_CAN_HW_RX_OVERRUN;
             post_peer(9U);
@@ -288,6 +299,23 @@ void vTaskDelay(TickType_t ticks)
     case 13:
         CHECK(evidence.command_status == RMEC_ERROR_HARDWARE && evidence.bus_off_detected);
         CHECK(evidence.can.state == RMEC_CAN_FAULTED && submissions == 20U);
+        issue(RECOVER);
+        break;
+    case 14:
+        CHECK(evidence.command_status == RMEC_OK);
+        issue(ACK_HOLD_RX);
+        break;
+    case 15:
+        CHECK(evidence.rx_read_resumed_ms - evidence.rx_read_paused_ms == RX_HOLD_MS);
+        CHECK(evidence.can.rx_overrun_events == 2U && evidence.rx_resync_steps >= 2U);
+        CHECK(evidence.rx_peer == 2U && evidence.rx_first_sequence == 100U && evidence.rx_last_sequence == 200U);
+        CHECK(evidence.tx_accepted == 0U && evidence.mode == RMEC_CAN_SILENT);
+        rmec_can_validation_sequence = 500U;
+        issue(ACTIVE_BURST);
+        break;
+    case 16:
+        CHECK(evidence.tx_accepted == 16U && evidence.tx_terminal == 16U && evidence.tx_ack == 16U);
+        CHECK(evidence.tx_last_sequence == 515U && submissions == 36U && evidence.mode == RMEC_CAN_SILENT);
         longjmp(done, 1);
     default: CHECK(false);
     }

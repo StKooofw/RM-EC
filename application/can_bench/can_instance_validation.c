@@ -21,6 +21,9 @@ enum {
     ACTIVE_FAULT_WINDOW = 5,
     RECOVER = 6,
     ACK_PEER = 7,
+    ACK_HOLD_RX = 8,
+    ACTIVE_BURST = 9,
+    BURST_COUNT = 16,
     PEER_WINDOW_MS = 15000,
     PROBE_ID = 0x6a0,
     PEER_ID = 0x6a1,
@@ -228,6 +231,7 @@ static void probe(rmec_can_mode_t mode, uint32_t limit, uint32_t window_ms)
     if (report.command_status != RMEC_OK) { return; }
     remember_generation();
     const uint32_t begin = now_ms();
+    bool hold_pending = report.command == ACK_HOLD_RX;
     do {
         const uint32_t now = now_ms();
         const bool in_window = now - begin < window_ms;
@@ -251,6 +255,14 @@ static void probe(rmec_can_mode_t mode, uint32_t limit, uint32_t window_ms)
             remember_bus_off();
             report.command_status = RMEC_ERROR_HARDWARE;
             return;
+        }
+        if (hold_pending && rx_sequence_initialized && now_ms() - begin < PEER_WINDOW_MS - RX_HOLD_MS) {
+            hold_pending = false;
+            report.rx_read_paused_ms = now_ms();
+            publish();
+            vTaskDelay(RX_HOLD_MS);
+            report.rx_read_resumed_ms = now_ms();
+            continue;
         }
         publish();
         if (report.command_status != RMEC_OK || !in_window) { break; }
@@ -300,7 +312,9 @@ static void run(uint32_t command)
             break;
         case LOOPBACK: probe(RMEC_CAN_INTERNAL_LOOPBACK, LOOPBACK_COUNT, PROBE_WINDOW_MS); break;
         case ACTIVE_ONCE: probe(RMEC_CAN_ACTIVE, 1U, PROBE_WINDOW_MS); break;
-        case ACK_PEER: probe(RMEC_CAN_ACTIVE, 0U, PEER_WINDOW_MS); break;
+        case ACK_PEER:
+        case ACK_HOLD_RX: probe(RMEC_CAN_ACTIVE, 0U, PEER_WINDOW_MS); break;
+        case ACTIVE_BURST: probe(RMEC_CAN_ACTIVE, BURST_COUNT, PROBE_WINDOW_MS); break;
         case HOLD_RX:
             if (state() != RMEC_CAN_RUNNING || report.mode != RMEC_CAN_SILENT) {
                 report.command_status = RMEC_ERROR_NOT_INITIALIZED;
