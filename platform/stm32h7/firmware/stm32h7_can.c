@@ -41,11 +41,9 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
                                     FDCAN_REJECT_REMOTE) != HAL_OK) {
         return RMEC_ERROR_HARDWARE;
     }
-#ifdef RMEC_CAN_INSTANCE_ENABLED
-    if (clocked != NULL && HAL_FDCAN_ConfigRxFifoOverwrite(&controller, FDCAN_RX_FIFO0, FDCAN_RX_FIFO_BLOCKING) != HAL_OK) {
+    if (HAL_FDCAN_ConfigRxFifoOverwrite(&controller, FDCAN_RX_FIFO0, FDCAN_RX_FIFO_BLOCKING) != HAL_OK) {
         return RMEC_ERROR_HARDWARE;
     }
-#endif
     GPIO_InitTypeDef settings = {.Pin = pins, .Mode = GPIO_MODE_AF_PP, .Speed = GPIO_SPEED_FREQ_VERY_HIGH, .Alternate = af};
     HAL_GPIO_Init(gpio, &settings);
     silent_mode = silent;
@@ -68,14 +66,26 @@ static bool rx_fault(void)
     return (FDCAN1->PSR & FDCAN_PSR_BO) != 0U;
 }
 
+static uint32_t fifo0_get_index(void)
+{
+    return (FDCAN1->RXF0S & FDCAN_RXF0S_F0GI) >> FDCAN_RXF0S_F0GI_Pos;
+}
+
 static rmec_status_t read_fifo0(rmec_can_frame_t *frame, bool legacy)
 {
     if (legacy && rx_fault()) { return RMEC_ERROR_HARDWARE; }
     if (HAL_FDCAN_GetRxFifoFillLevel(&controller, FDCAN_RX_FIFO0) == 0U) {
         return legacy && rx_fault() ? RMEC_ERROR_HARDWARE : RMEC_ERROR_BUSY;
     }
+    /* Blocking mode keeps the head stable. HAL would expand DLC 9..15 beyond
+     * this element's two header words and eight data bytes. */
+    const uint32_t index = fifo0_get_index();
+    const volatile uint32_t *fifo = (const volatile uint32_t *)(uintptr_t)controller.msgRam.RxFIFO0SA;
+    if (((fifo[index * 4U + 1U] >> 16U) & 0xfU) > 8U) {
+        WRITE_REG(FDCAN1->RXF0A, index);
+        return RMEC_ERROR_HARDWARE;
+    }
     FDCAN_RxHeaderTypeDef header;
-    /* HAL decodes the hardware DLC before the application checks Classical format. */
     uint8_t data[64];
     if (HAL_FDCAN_GetRxMessage(&controller, FDCAN_RX_FIFO0, &header, data) != HAL_OK || (legacy && rx_fault()) ||
         header.IdType != FDCAN_STANDARD_ID || header.RxFrameType != FDCAN_DATA_FRAME ||
@@ -137,11 +147,6 @@ static rmec_status_t start_instance(void *context, const rmec_can_config_t *conf
     return RMEC_ERROR_TIMEOUT;
 }
 
-static uint32_t fifo0_get_index(void)
-{
-    return (FDCAN1->RXF0S & FDCAN_RXF0S_F0GI) >> FDCAN_RXF0S_F0GI_Pos;
-}
-
 static bool quiesce_instance(void *context)
 {
     const stm32h7_fdcan1_context_t *can = context;
@@ -182,16 +187,6 @@ static unsigned int instance_events(void *context)
 static rmec_status_t instance_receive(void *context, rmec_can_frame_t *frame)
 {
     (void)context;
-    if ((FDCAN1->RXF0S & FDCAN_RXF0S_F0FL) == 0U) { return RMEC_ERROR_BUSY; }
-    /* The blocking FIFO keeps this head until we acknowledge it. Each element
-     * holds two header words and eight data bytes. Reject an oversized DLC
-     * before HAL decodes it to a longer copy. */
-    const uint32_t index = fifo0_get_index();
-    const volatile uint32_t *fifo = (const volatile uint32_t *)(uintptr_t)controller.msgRam.RxFIFO0SA;
-    if (((fifo[index * 4U + 1U] >> 16U) & 0xfU) > 8U) {
-        WRITE_REG(FDCAN1->RXF0A, index);
-        return RMEC_ERROR_HARDWARE;
-    }
     return read_fifo0(frame, false);
 }
 

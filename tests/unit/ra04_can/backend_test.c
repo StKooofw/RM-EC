@@ -390,6 +390,9 @@ int main(void)
 #endif
     CHECK(rmec_bench_can.start(true) == RMEC_OK && rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_ERROR_BUSY);
     CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_NOT_SUPPORTED && posts == 5U);
+    post_rx(15U);
+    CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_BUSY);
     post_rx(8U);
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_OK && rx.frame.id == frame.id);
     return 0;

@@ -4,6 +4,12 @@
 
 Board C 使用 `59d12b1adcd321dbf1f9e9166aef5eb95ab657bf` 的 `14.CAN/Src/can.c:31–49,75–136` 和该例程固定 HAL。DM-MC02 使用 `0ad8a919495c6da38f36b9352ca1118e490ef4c2` 的 `例程/CtrBoard-H7_CAN/Core/Src/fdcan.c:41–68,191–221`、`CtrBoard-H7_V1.0-240124.pdf` 和 RM-EC 锁定 H7 HAL `b716379524ba3549e4db11804889776ffeb239d1`。两板采用既有 PD0/PD1 AF9、1 Mbit/s Classic 和 FIFO0。bxCAN FIFO 深度 3，MC02 FDCAN 为 8。终端、硬件修订、探针及外部对端在实际台架记录中核实。
 
+## MC02 Classic CAN 接收边界
+
+FIFO0 使用阻塞模式，每个元素为两个头字和 8 字节载荷。固定 HAL 的 `HAL_FDCAN_GetRxMessage` 会将 DLC 9–15 映射为 12–64 字节。旧端口和实例端口现在都在调用 HAL 前检查队首 DLC。超长时仅确认当前索引并返回 `RMEC_ERROR_HARDWARE`，不交付载荷。实例端口还须经过原有读空重同步。
+
+实板负例需能保留原始 DLC 的 Classic CAN 对端和独立监听记录。用匹配 ID 发 DLC 9、15 的经典数据帧（线上最多 8 字节），每次等接收端报告错误、读空后再发带新序号的合法 DLC 8 帧。核对坏帧未被交付、后续帧正常、无溢出，分别记录旧端口和实例端口。若对端把 DLC 改为 8 或无法确认线侧 DLC，记录 NOT TESTED。普通标准 ID 掩码试次不覆盖该项。
+
 ## 构建与观测
 
 ```powershell

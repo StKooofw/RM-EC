@@ -4,7 +4,11 @@ typedef struct {
              DataPrescaler, DataSyncJumpWidth, DataTimeSeg1, DataTimeSeg2, StdFiltersNbr, RxFifo0ElmtsNbr,
              RxFifo0ElmtSize, TxFifoQueueElmtsNbr, TxFifoQueueMode, TxElmtSize;
 } FDCAN_InitTypeDef;
-typedef struct { mock_can_regs_t *Instance; FDCAN_InitTypeDef Init; } FDCAN_HandleTypeDef;
+typedef struct {
+    mock_can_regs_t *Instance;
+    FDCAN_InitTypeDef Init;
+    struct { uintptr_t RxFIFO0SA; } msgRam;
+} FDCAN_HandleTypeDef;
 typedef struct { uint32_t IdType, FilterType, FilterConfig, FilterID1, FilterID2; } FDCAN_FilterTypeDef;
 typedef struct { uint32_t Identifier, IdType, RxFrameType, FDFormat, DataLength; } FDCAN_RxHeaderTypeDef;
 typedef struct {
@@ -27,6 +31,10 @@ typedef struct {
 #define FDCAN_IR_RF0L (1U << 3)
 #define FDCAN_IR_BO (1U << 25)
 #define FDCAN_RX_FIFO0 0U
+#define FDCAN_RX_FIFO_BLOCKING 0U
+#define FDCAN_RXF0S_F0GI_Pos 8U
+#define FDCAN_RXF0S_F0GI (0x3fU << FDCAN_RXF0S_F0GI_Pos)
+int HAL_FDCAN_ConfigRxFifoOverwrite(FDCAN_HandleTypeDef *can, uint32_t fifo, uint32_t operation);
 #define FDCAN_DATA_FRAME 0U
 #define FDCAN_CLASSIC_CAN 0U
 #define FDCAN_DLC_BYTES_8 (8U << 16)
