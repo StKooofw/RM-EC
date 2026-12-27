@@ -22,6 +22,7 @@ uint32_t mock_mux = UINT32_MAX;
 int mock_timer_enabled, mock_uart_enabled;
 
 static mock_tim5_t timer;
+static int lose_prescaler;
 static uint32_t ipsr, primask, basepri, faultmask;
 static uint32_t hal_tick;
 static int scheduler = taskSCHEDULER_RUNNING;
@@ -37,6 +38,7 @@ static const stm32h7_uart_binding_t binding = {
 
 mock_tim5_t *mock_timer(void)
 {
+    if (lose_prescaler) { timer.PSC = 0U; }
     if ((timer.CR1 & TIM_CR1_CEN) != 0U && mock_timer_enabled != 0) {
         timer.CNT += 50U;
     }
@@ -186,6 +188,17 @@ int main(void)
           (USART_CR1_M0 | USART_CR1_PCE | USART_CR1_PS));
     CHECK(mock_usart1.CR2 == USART_CR2_STOP_1);
     CHECK(rmec_uart_deinit(&uart) == RMEC_OK && !mock_uart_enabled && !mock_timer_enabled);
+    lose_prescaler = 1;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(port.configured == 0U && !mock_uart_enabled && !mock_timer_enabled);
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK);
+    lose_prescaler = 0;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
+    lose_prescaler = 1;
+    CHECK(rmec_uart_configure(&uart, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(port.configured == 0U && !mock_uart_enabled && !mock_timer_enabled);
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK);
+    lose_prescaler = 0;
     mock_usart1.ISR = 0U;
     CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
     CHECK(port.configured == 0U && !mock_uart_enabled && !mock_timer_enabled);

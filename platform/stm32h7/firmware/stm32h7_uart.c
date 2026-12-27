@@ -112,8 +112,18 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     __HAL_RCC_TIM5_CLK_ENABLE();
     __HAL_RCC_TIM5_FORCE_RESET();
     __HAL_RCC_TIM5_RELEASE_RESET();
+    /* Flush the reset release before the first APB timer write. */
+    (void)RCC->APB1LRSTR;
     TIM5->PSC = timer_div - 1U;
     TIM5->ARR = UINT32_MAX;
+    if (TIM5->PSC != timer_div - 1U) {
+        if (reconfigure) {
+            release_hardware(binding);
+            return RMEC_ERROR_HARDWARE;
+        }
+        __HAL_RCC_TIM5_CLK_DISABLE();
+        return RMEC_ERROR_HARDWARE;
+    }
     TIM5->EGR = TIM_EGR_UG;
     TIM5->SR = 0;
     TIM5->CR1 = TIM_CR1_CEN;

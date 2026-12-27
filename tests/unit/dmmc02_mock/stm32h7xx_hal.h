@@ -8,6 +8,7 @@ typedef struct {
 } mock_systick_t;
 typedef struct {
     uint32_t D2CFGR;
+    uint32_t APB1LRSTR;
     uint32_t CFGR;
 } mock_rcc_t;
 typedef struct {
