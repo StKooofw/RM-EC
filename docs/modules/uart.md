@@ -94,7 +94,10 @@ ctest --preset host-debug --output-on-failure
 USART1 uses PA9 TX and PA10 RX, both AF7, with D2PCLK2. TIM5 is reserved for the diagnostic
 instance and requires APB1 `/1`. The firmware owner also reserves both GPIO pins and the
 USART kernel clock configuration for the duration of the binding. USART1 and TIM5 are reset
-and clocked by the platform adapter. On the verified REV V1.0 board, with the yellow XT30
+and clocked by the platform adapter. Initial setup returns `RMEC_ERROR_BUSY` if either
+peripheral clock is already enabled. A failed hardware setup releases its resources
+before returning. Deinitializing that faulted instance only clears its software state.
+On the verified REV V1.0 board, with the yellow XT30
 below P10 as in the reference photo, the three positions from top to bottom are GND,
 PA10 RX, and PA9 TX. The REV V1.0 silkscreen and schematic agree. The V1.1 manual table
 lists a conflicting order.
