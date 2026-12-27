@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-27 · [CAN FIFO](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-fifo) 双板 Debug/Release 控制器级溢出检测、积压隔离和同代次恢复通过。Bus-Off 与滤波负例仍待验。
+
 2026-12-27 · [双板 CAN 互联](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-互联)两种构建均通过 bxCAN ↔ FDCAN Classic 实际收发和对端恢复。ACK 槽及 Bus-Off 仍待验。
 
 2026-12-26 · #16 [P4 接收启动顺序](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-接收启动顺序)在异步 Flash 实测中消除了无对端时观察到的 RXNE，24 项终态重启通过。V1 双配置 Flash 另完成 24 次启停及互斥检查，真实对端仍待测。
