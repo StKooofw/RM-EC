@@ -68,6 +68,7 @@ typedef enum {
     RMEC_CAN_QUIESCE_FAILED,
     RMEC_CAN_TX_BACKEND_ERROR,
     RMEC_CAN_UNEXPECTED_INIT,
+    RMEC_CAN_CLOCK_LOST,
 } rmec_can_fault_t;
 
 typedef struct {
