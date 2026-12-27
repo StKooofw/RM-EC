@@ -89,7 +89,7 @@ bool stm32h7_rs485_wait_ack(uint32_t expected)
 
 rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enable_tx)
 {
-    if (!pins || !pins->pins) { return RMEC_ERROR_INVALID_PARAM; }
+    if (!pins || !pins->pins || !pins->sample_de) { return RMEC_ERROR_INVALID_PARAM; }
     rmec_status_t status = stm32h7_rs485_usart2_claim();
     if (status != RMEC_OK) { return status; }
     uint32_t brr;
@@ -111,6 +111,10 @@ rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enab
         return RMEC_ERROR_HARDWARE;
     }
     if (enable_tx) { pins->pins(true, true); }
+    if (pins->sample_de() != RMEC_RS485_DE_LOW) {
+        stm32h7_rs485_v1_stop();
+        return RMEC_ERROR_HARDWARE;
+    }
     tx_enabled = enable_tx;
     return RMEC_OK;
 }
@@ -174,7 +178,9 @@ static rmec_status_t wait_flag(uint32_t mask, uint32_t begin)
     for (unsigned int i = 0; i < 100000U && HAL_GetTick() - begin < 30U; ++i) {
         uint32_t status;
         if (v1_status(&status, true) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
-        if (status & mask) { return RMEC_OK; }
+        if ((status & mask) && (mask != USART_ISR_TC || v1_pins->sample_de() == RMEC_RS485_DE_LOW)) {
+            return RMEC_OK;
+        }
     }
     stm32h7_rs485_v1_stop();
     return RMEC_ERROR_TIMEOUT;

@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-28 · #16 P4 同步发送增加 DE 释放判据。Host 已覆盖 TC 先到、PD4 延迟回低、持续高和重新启动。真实周转和对端应答待采集。#15 的 [#286](https://github.com/StKooofw/RM-EC/pull/286) 在 `8d422dc` 经独立技术复审，Host 204/204、双板 CAN 台架、外置内环回、Robot 共 12 个镜像通过，push 与 PR CI 各 46/46，合入 `5630df7` 同树。
+
 2026-12-28 · #15 双板 CAN 实例补齐 APB 门控丢失后的 TX 隔离、所有权保留和显式恢复。Host 替身已复现并修复，实板故障注入待验。#285 合入后独立技术复审通过，时间顺序见[执行记录](../architecture/execution-log.md)。换手候选 `release/rmec-rc-94f4451` 含 #285，不含本次 CAN 修改。独立换手和 UART 持续吞吐波形待集中安排。
 
 2026-12-27 · #17 正在验证 Board C 注入诊断任务首次派发时的 TIM7 连续性。[执行记录](../architecture/execution-log.md)覆盖 #281–#284。当前换手包固定于 `release/rmec-rc-07c9e45`，不包含之后的诊断停滞、P4 极性和 TIM7 修复。独立换手和新固件实测待集中安排。
