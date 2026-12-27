@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-27 · [双板 UART 115200 分方向实测](HARDWARE_ACCEPTANCE.md#2026-12-27-双板-uart-互连) Debug/Release 4/4。两板原程序已恢复。#277、#278、#279 均独立技术复审并合入，合入 CI 各 42/42。#14 仍为 PARTIAL。
+
 2026-12-27 · #15 [普通模式标准 ID 过滤](HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-标准-id-过滤)双板 4/4，#275 已合入。保留独立监听及故障注入验收。#274 换手包仍绑定 `0affd5f`，其 MC02 镜像不含 #275，不作为后续版本的运行证据。
 
 2026-12-27 · [#274](https://github.com/StKooofw/RM-EC/pull/274) 已合入 `0affd5f7cf0e335ecfd71ff2864a2cc5e7a9041b`，候选换手改用同提交的 `release/rmec-rc-0affd5f`。原 155e211 包保留供对照。独立创建应用、烧录和运行待集中验收。#15 [MC02 超长 DLC](../architecture/ra04-can-bench-validation.md#mc02-classic-can-接收边界)需保留原始 DLC 的对端。

@@ -1,5 +1,34 @@
 # 集中硬件验收
 
+## 2026-12-27 双板 UART 互连
+
+115200 8N1 分方向 Flash 实测 **PASS 4/4**，#14 **PARTIAL**。Board C 外壳 UART1（三针 USART6 PG14/PG9）对 MC02 P10（USART1 PA9/PA10），TX 与 RX 交叉，共地。现场调整线束后通信恢复，未独立核验针脚通断。Horco HID quirk，Board C 100 kHz、MC02 250 kHz，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，禁用目标工作区。外置 RTOS 任务分开占用同步 TX 和异步 RX，未测同时全双工。
+
+基线 A 为 `d2ebf1611d7f277f3ef47041e2688087bccf1c5c`。B 仅用于 MC02 发送，来自 [#279](https://github.com/StKooofw/RM-EC/pull/279) 的 `53468097a684e9089ad326a05e878488562e108a`，与合入 `d8b0d499acd054fbe1cad8c77fb766a7b2ab0c79` 同树。两版外置应用相同。C 板接收端固定 A。A 的 MC02 接收结果不覆盖后续 #278 中断失效隔离。
+
+| 源码 | 板卡、角色及配置 | 字节 | HEX SHA-256 |
+|---|---|---:|---|
+| A | dmmc02-rx-debug | 15632 | `7df1cb312f90cdbb20b38c7b7f949ce16076c4aed3c984d0af112f23afc650bd` |
+| A | dmmc02-rx-release | 17060 | `3da6d501743ed1e2fb405901a4fb58671829b2c05172c39b1ac179fd7fb90969` |
+| A | dmmc02-tx-debug | 13312 | `b9f2edce80cf4fdfe194a4f211b597b8270822ca5cd749a71bac6f9c6ff57480` |
+| A | dmmc02-tx-release | 15208 | `64ce05310a2e15faedd708d140f88fc138f0cb8bcdb73cd30ea3b0f9c6596e4b` |
+| A | f407-rx-debug | 20268 | `98b4e5efc3c1b259aefb46f17a539fce454550f324930c2a11eb31d489935ddb` |
+| A | f407-rx-release | 16348 | `d2907316b1f9c8822de257321683a0c11b7cd0b1c3fadf9b4a5b8f1fad706554` |
+| A | f407-tx-debug | 17112 | `efa6ea4531c71c59769ae2fbd94815114744f0a53c17896a242dd1d60ffa9642` |
+| A | f407-tx-release | 13868 | `b4d7b01a27c51043c0385ada16c3bfd336594264faf427c02f12a000e2a8a9c4` |
+| B | dmmc02-tx-debug | 13364 | `1c6c5ff75a9a495790a43b9dbb65f418af1cb9e98eb82e71da02cffc7d036fb7` |
+| B | dmmc02-tx-release | 15288 | `f4016ad3bf4f889723add58a367ff8ec98626c7c94c3f329d753bf69a8a530f7` |
+
+每轮发送 128、640、128 字节。中段仅暂停任务消费，保持中断接收。队列高水位 511，首包后一次 OVERFLOW GAP，已知丢弃 512 字节，代次 1→2。首包、中段保留的末 128 字节和恢复包逐字节一致，无未知损失或混代。A 的 C 板发送 Debug/Release 成功记录为 51/81，MC02 发送 Debug 为 65。B 的 MC02 发送 Debug/Release 为 65/97。独立复核了这五轮。
+
+- C 板发送 Debug 初试 49 发 128 收 0。调整接线后 50 起始状态已有帧错误，未发送。复位两板后 51 通过。
+- A 的 MC02 发送 Release 97 超时，仅接受 24/128，C 板 98 补采前缀一致。三次复位 PSC=0，TIM5 约 64000 计数/ms，100 ms 预算约 1.56 ms 用尽。B 在复位释放后读回 RCC 并校验 PSC。原任务、预算和载荷不变，Release 四轮 PSC=63，996.47–1003.27 计数/ms。Debug 顺序采样第二轮 1046.37 超限，原因未定。用前后任务时标包围 TIM5，同一实例加三次复位，四个约 2 秒窗口为 995.87–1004.18 计数/ms，未排除短时异常。
+- MC02 接收 Release 写前出现命令错帧及独立整读两字节差异。8/32 位定点匹配，改为每会话 4 KiB 后重新完整双读一致才写入。错帧物理原因未知。
+
+六轮共十二次候选写入，起址均为 `0x08000000`。C 板 Debug S0–S1、Release S0，MC02 S0。逐次核对写前双读、Verify、整区读回、启动、恢复前读回、原镜像恢复后整区及运行。MC02 S0 SHA-256 为 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。本地 `out/uart-tim5-field/UART-279-raw.zip` 含配置、原始采样、日志及产物索引，SHA-256 为 `ea89e6056342feb8ff78186c0f6c8bb69c53ae667f1c2f09ee7d2639b0975c61`。Flash 原件独立留存。
+
+未覆盖真实 DBUS、裁判协议、921600 持续吞吐、物理断线和错误注入。
+
 ## 2026-12-27 双板 CAN 标准 ID 过滤
 
 普通模式、掩码 `0x7FE` 的控制器与应用交付判定 **PASS 4/4**。现场确认 Board C CAN1 与 DM-MC02 P2 单独互连、稳定供电、执行器断开、未另行烧录。沿用下文互联接线，1 Mbit/s，未重新测量电阻和电压。两只 Horco FW 2.1.0，HID quirk，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，禁用目标工作区。Board C 100 kHz，MC02 250 kHz。
