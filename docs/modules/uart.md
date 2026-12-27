@@ -49,7 +49,10 @@ caller to handle or record in the System Core error manager.
 
 If the clock, peripheral enable or requested direction is lost after setup, the F407
 console TX and H723 USART1 byte probes return `RMEC_ERROR_HARDWARE` without counting
-that byte. The owner should deinitialize and initialize again. An enabled transmitter
+that byte. On H723 the probe also checks TEACK or REACK for the requested direction.
+An asynchronous USART1 or UART5 receiver that loses REACK masks its interrupt and
+reports a hardware gap, including any queued bytes discarded at the fault boundary.
+The owner should deinitialize and initialize again. An enabled transmitter
 with TC clear still blocks teardown. Once the transmitter is disabled, teardown can
 release the hardware but cannot establish delivery of bytes already accepted. Discard
 the interrupted transaction and resynchronize with the peer before continuing.

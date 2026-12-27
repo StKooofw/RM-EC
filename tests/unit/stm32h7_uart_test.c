@@ -164,12 +164,19 @@ int main(void)
 #else
     CHECK(sleeps == 0U);
 #endif
-    mock_usart1.ISR = USART_ISR_ORE | USART_ISR_NE | USART_ISR_RXNE_RXFNE;
+    mock_usart1.ISR = USART_ISR_REACK | USART_ISR_ORE | USART_ISR_NE | USART_ISR_RXNE_RXFNE;
     CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
     CHECK(mock_usart1.ICR == (USART_ICR_ORECF | USART_ICR_NECF));
     CHECK(mock_usart1.RQR == USART_RQR_RXFRQ && byte == 0xaa && done == 0U);
     mock_usart1.ISR = USART_ISR_RXNE_RXFNE | USART_ISR_TXE_TXFNF;
     mock_usart1.TDR = 0x55U;
+    mock_usart1.ISR |= USART_ISR_REACK;
+    CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(done == 0U && mock_usart1.TDR == 0x55U);
+    mock_usart1.ISR = USART_ISR_RXNE_RXFNE | USART_ISR_TXE_TXFNF | USART_ISR_TEACK;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(done == 0U && byte == 0xaaU);
+    mock_usart1.ISR |= USART_ISR_REACK;
     mock_usart1.CR1 &= ~USART_CR1_TE;
     CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
     CHECK(done == 0U && mock_usart1.TDR == 0x55U);

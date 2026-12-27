@@ -194,7 +194,11 @@ static rmec_status_t try_write(const void *context, uint8_t value)
     if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
-    if ((uart->ISR & USART_ISR_TXE_TXFNF) == 0U) {
+    const uint32_t flags = uart->ISR;
+    if ((flags & USART_ISR_TEACK) == 0U) {
+        return RMEC_ERROR_HARDWARE;
+    }
+    if ((flags & USART_ISR_TXE_TXFNF) == 0U) {
         return RMEC_ERROR_BUSY;
     }
     uart->TDR = value;
@@ -210,6 +214,9 @@ static rmec_status_t try_read(const void *context, uint8_t *value, uint32_t *fau
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;
+    if ((flags & USART_ISR_REACK) == 0U) {
+        return RMEC_ERROR_HARDWARE;
+    }
     uint32_t clear = 0;
     if ((flags & USART_ISR_ORE) != 0U) {
         *faults |= RMEC_UART_RX_OVERRUN;

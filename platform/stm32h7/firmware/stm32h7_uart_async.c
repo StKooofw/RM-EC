@@ -226,18 +226,24 @@ static rmec_status_t release(const void *hardware) {
   return RMEC_OK;
 }
 
-static bool check_rx(const void *hardware, uint32_t *fault_ms) {
+static bool sample_rx(const void *hardware, uint32_t *fault_ms, uint32_t *flags) {
   const stm32h7_uart_async_hw_t *hw = hardware;
   const uint32_t required = USART_CR1_UE | USART_CR1_RE | rx_interrupts(hw);
-  if (!NVIC_GetEnableIRQ(hw->irq) || (*hw->clock_enable & hw->clock_mask) == 0U ||
-      !tick_ready() || (hw->uart->CR1 & required) != required ||
-      !(hw->uart->CR3 & USART_CR3_EIE)) {
-    NVIC_DisableIRQ(hw->irq);
-    NVIC_ClearPendingIRQ(hw->irq);
-    *fault_ms = now_ms(hw);
-    return false;
+  if (NVIC_GetEnableIRQ(hw->irq) && (*hw->clock_enable & hw->clock_mask) != 0U &&
+      tick_ready() && (hw->uart->CR1 & required) == required &&
+      (hw->uart->CR3 & USART_CR3_EIE)) {
+    *flags = hw->uart->ISR;
+    if (*flags & USART_ISR_REACK) { return true; }
   }
-  return true;
+  NVIC_DisableIRQ(hw->irq);
+  NVIC_ClearPendingIRQ(hw->irq);
+  *fault_ms = now_ms(hw);
+  return false;
+}
+
+static bool check_rx(const void *hardware, uint32_t *fault_ms) {
+  uint32_t flags;
+  return sample_rx(hardware, fault_ms, &flags);
 }
 
 const rmec_uart_async_backend_t stm32h7_uart_async_backend = {
@@ -259,14 +265,14 @@ void stm32h7_uart_async_irq(rmec_uart_async_t *instance) {
   }
   const stm32h7_uart_async_hw_t *hw = instance->binding->hardware;
   uint32_t fault_ms;
-  if (!check_rx(hw, &fault_ms)) {
+  uint32_t flags;
+  if (!sample_rx(hw, &fault_ms, &flags)) {
     rmec_uart_async_isr_fault(instance, 0U, 0U, true, fault_ms);
     return;
   }
 
   USART_TypeDef *uart = hw->uart;
   /* At most one RDR entry with FIFO disabled. Later arrivals can pend again. */
-  const uint32_t flags = uart->ISR;
   const bool data = (flags & USART_ISR_RXNE_RXFNE) != 0U;
   const bool idle = hw->rx_idle && (flags & USART_ISR_IDLE) != 0U;
   const bool ambiguous = data && idle;
