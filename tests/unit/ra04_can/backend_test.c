@@ -379,6 +379,41 @@ int main(void)
     CHECK(diag.last_fault == RMEC_CAN_UNEXPECTED_INIT && tx.stop_reason == RMEC_CAN_TX_CONTROLLER_STOPPED);
     CHECK(!tx.controller_enqueued && !tx.link_ack);
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+
+    config.mode = RMEC_CAN_ACTIVE;
+    CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
+    CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK);
+    CHECK(rmec_can_instance_submit(&dev, &frame, 22, 50, &ticket) == RMEC_OK);
+    CHECK(rmec_can_instance_service(&dev, 23) == RMEC_OK && posts == 6U);
+    complete(true); /* Stale terminal flags cannot be trusted behind a disabled APB gate. */
+    mock_regs.can_clock = 0U;
+    const mock_can_regs_t frozen = mock_regs;
+    CHECK(rmec_can_instance_service(&dev, 24) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_can_instance_diagnostics(&dev, &diag) == RMEC_OK && diag.state == RMEC_CAN_FAULTED);
+    CHECK(diag.last_fault == RMEC_CAN_CLOCK_LOST);
+    CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+    CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_OK && tx.outcome == RMEC_CAN_TX_FAULT);
+    CHECK(tx.stop_reason == RMEC_CAN_TX_CONTROLLER_STOPPED && tx.controller_enqueued);
+    CHECK(!tx.controller_terminal && !tx.link_ack);
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_can_instance_deinit(&dev) == RMEC_ERROR_BUSY);
+    CHECK(rmec_can_instance_init(&rival, &BOARD_BINDING) == RMEC_ERROR_BUSY);
+    CHECK(memcmp(&frozen, &mock_regs, sizeof(frozen)) == 0);
+    mock_regs.can_clock = 1U;
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+
+    CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
+    CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK);
+    post_rx(8U);
+    mock_regs.can_clock = 0U;
+    rx.frame.id = 0U;
+    CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_HARDWARE && rx.frame.id == 0U);
+    mock_regs.can_clock = 1U;
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+    CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
+    CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK);
+    CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_BUSY);
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
 #ifndef CAN_TEST_BXCAN
     const unsigned int initial_configs = config_count;
     const unsigned int initial_reads = hal_tick_reads;
@@ -389,7 +424,7 @@ int main(void)
     RCC->CR |= RCC_CR_HSERDY;
 #endif
     CHECK(rmec_bench_can.start(true) == RMEC_OK && rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_ERROR_BUSY);
-    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_NOT_SUPPORTED && posts == 5U);
+    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_NOT_SUPPORTED && posts == 6U);
     post_rx(15U);
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_BUSY);

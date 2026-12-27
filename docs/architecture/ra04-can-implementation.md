@@ -1,10 +1,12 @@
 # RA-04c Classic CAN 实例实现
 
-Issue #18 已于 2026-12-10 关闭，取消 MC02 烧录的额外独立探针前置条件。下文较早的 BLOCKED 状态属于历史快照；真实 CAN 线路、ACK 和 Bus-Off 验收仍单独待测。
+Issue #18 已于 2026-12-10 关闭，取消 MC02 烧录的额外独立探针前置条件。下文较早的 BLOCKED 状态属于历史快照；[双板互联、FIFO 与标准 ID 过滤](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-标准-id-过滤)已有控制器级实测。独立 ACK 槽和 Bus-Off 仍待验。
 
 冻结基线为 `bb52238eb13ce37431548afe45b84869cf0d4640`，继承 RA-03 `a0fee6d2b65613a1043d4ea4face1986827d6dde`。CAN 设计输入为 RA-04a `25f8f2c08bea213dbb7c2a5c6807c0c4da0116d2`，接口行为以[共享合同](ra04-shared-contract.md)为准。
 
 ## 入口和使用约定
+
+运行中的 CAN1 / FDCAN1 实例在轮询时发现 RCC 外设门控关闭，会报告 `RMEC_CAN_CLOCK_LOST`，隔离 TX 并保留资源。已入控制器且未确认的请求返回 `RMEC_CAN_TX_FAULT`，不推断 ACK 或已撤销。平台恢复门控后由原所有者显式 `stop`，取走未消费的终态，再 `deinit → init → start`。此检查要求 GPIO 时钟可用，不覆盖 HSE 故障、两次轮询间的短暂失钟或 V1 接口。
 
 - 公共入口为 [`rmec_can_instance.h`](../../components/can/rmec_can_instance.h)。在 C 板包括 [`board_c_can.h`](../../bsp/board_c/board_c_can.h) 并传入 `&rmec_board_c_can1_binding`。在 MC02 包括 [`dmmc02_can.h`](../../bsp/dmmc02/dmmc02_can.h) 并传入 `&rmec_dmmc02_can1_binding`。实例在所属任务中静态分配并以 `{0}` 初始化，生命周期、TX 和 RX 由该任务串行调用。
 - `init` 原子领取物理资源，`start` 使用 11 位 ID/mask、FIFO0 和静默默认值创建新代次。主动发送需明确选 `RMEC_CAN_ACTIVE`。内部环回只连接 RX pad，`link_ack` 为 false。专用 DM listen、C 板内环回和 capture 候选拒绝新接口的主动模式。V1 和新接口共用板级物理 claim。V1 沿用静态生命周期，首次领取后持有到复位。新实例完成停机与释放后，该镜像的 V1 可领取并启动。
@@ -31,4 +33,4 @@ Issue #18 已于 2026-12-10 关闭，取消 MC02 烧录的额外独立探针前�
 | 根 Host | 保留独立 V1 CAN 过滤、DM listen、Robot TX freshness 和控制链等既有回归。 |
 | ARM | 两板 Robot Debug/Release、CAN bench Debug、DM listen Debug、C 板内环回/capture/单电机候选。DM listen 使用 `COMMAND_ID=0x31`、`FEEDBACK_ID=0x19`、位置/速度/力矩量程 `12.5/45/18`、反馈超时 `20 ms` 的既有离线参数。 |
 
-两板新 API 的物理 CAN 线路、真实 ACK、峰值流量、bus-off 和重新同步均为 **NOT TESTED**。固定 HAL 和 CMSIS 已审核，适用硅修订勘误与实际板卡修订仍待核对。第二个控制器需独立核对板级连线、共享时钟、bxCAN 过滤区和 FDCAN Message RAM 分配。候选固件可按项目 Horco 写入流程部署，本阶段现有验证限于 Host、ARM 镜像和 CI。
+初版验证时，两板新 API 的物理 CAN 线路、真实 ACK、峰值流量、bus-off 和重新同步均为 **NOT TESTED**。固定 HAL 和 CMSIS 已审核，适用硅修订勘误与实际板卡修订仍待核对。第二个控制器需独立核对板级连线、共享时钟、bxCAN 过滤区和 FDCAN Message RAM 分配。候选固件可按项目 Horco 写入流程部署，本阶段现有验证限于 Host、ARM 镜像和 CI。

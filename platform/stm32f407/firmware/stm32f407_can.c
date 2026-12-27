@@ -142,11 +142,15 @@ static bool quiesce_instance(void *context)
 {
     const stm32f407_can1_context_t *can = context;
     if (!can->clocked) { return true; }
-    CAN1->IER = 0U;
-    WRITE_REG(CAN1->TSR, TX_ABORT);
-    CAN1->MCR = (CAN1->MCR & ~CAN_MCR_SLEEP) | CAN_MCR_INRQ;
+    const bool enabled = __HAL_RCC_CAN1_IS_CLK_ENABLED();
+    if (enabled) {
+        CAN1->IER = 0U;
+        WRITE_REG(CAN1->TSR, TX_ABORT);
+        CAN1->MCR = (CAN1->MCR & ~CAN_MCR_SLEEP) | CAN_MCR_INRQ;
+    }
     GPIO_InitTypeDef safe_tx = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
     HAL_GPIO_Init(can->gpio, &safe_tx);
+    if (!enabled) { return false; }
     for (uint32_t polls = 0U; polls < 200000U; ++polls) {
         if ((CAN1->MSR & CAN_MSR_INAK) != 0U && (CAN1->TSR & TX_EMPTY) == TX_EMPTY) {
             for (unsigned int i = 0U; i < 3U && (CAN1->RF0R & CAN_RF0R_FMP0) != 0U; ++i) {
@@ -162,6 +166,7 @@ static bool quiesce_instance(void *context)
 
 static unsigned int instance_events(void *context)
 {
+    if (!__HAL_RCC_CAN1_IS_CLK_ENABLED()) { return RMEC_CAN_HW_CLOCK_LOST; }
     (void)context;
     unsigned int events = (CAN1->ESR & CAN_ESR_BOFF) != 0U ? RMEC_CAN_HW_BUS_OFF : 0U;
     if ((CAN1->RF0R & CAN_RF0R_FOVR0) != 0U) {
@@ -194,6 +199,7 @@ static uint32_t mailbox_shift(uint32_t mailbox)
 
 static rmec_can_hw_tx_t instance_tx_state(void *context)
 {
+    if (!__HAL_RCC_CAN1_IS_CLK_ENABLED()) { return RMEC_CAN_HW_PENDING; }
     const stm32f407_can1_context_t *can = context;
     const uint32_t bits = CAN1->TSR >> mailbox_shift(can->tx_mailbox);
     if ((bits & CAN_TSR_RQCP0) == 0U) { return RMEC_CAN_HW_PENDING; }

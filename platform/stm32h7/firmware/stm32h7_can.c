@@ -151,12 +151,16 @@ static bool quiesce_instance(void *context)
 {
     const stm32h7_fdcan1_context_t *can = context;
     if (!can->clocked) { return true; }
-    FDCAN1->IE = 0U;
-    FDCAN1->ILE = 0U;
-    WRITE_REG(FDCAN1->TXBCR, FDCAN_TX_BUFFER0);
-    SET_BIT(FDCAN1->CCCR, FDCAN_CCCR_INIT);
+    const bool enabled = __HAL_RCC_FDCAN_IS_CLK_ENABLED();
+    if (enabled) {
+        FDCAN1->IE = 0U;
+        FDCAN1->ILE = 0U;
+        WRITE_REG(FDCAN1->TXBCR, FDCAN_TX_BUFFER0);
+        SET_BIT(FDCAN1->CCCR, FDCAN_CCCR_INIT);
+    }
     GPIO_InitTypeDef safe_tx = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
     HAL_GPIO_Init(can->gpio, &safe_tx);
+    if (!enabled) { return false; }
     for (uint32_t polls = 0U; polls < 200000U; ++polls) {
         if ((FDCAN1->CCCR & FDCAN_CCCR_INIT) != 0U && (FDCAN1->TXBRP & FDCAN_TX_BUFFER0) == 0U) {
             for (unsigned int i = 0U; i < 8U && (FDCAN1->RXF0S & FDCAN_RXF0S_F0FL) != 0U; ++i) {
@@ -172,6 +176,7 @@ static bool quiesce_instance(void *context)
 
 static unsigned int instance_events(void *context)
 {
+    if (!__HAL_RCC_FDCAN_IS_CLK_ENABLED()) { return RMEC_CAN_HW_CLOCK_LOST; }
     (void)context;
     const uint32_t ir = FDCAN1->IR;
     unsigned int events = ((ir & FDCAN_IR_BO) != 0U || (FDCAN1->PSR & FDCAN_PSR_BO) != 0U)
@@ -198,6 +203,7 @@ static rmec_status_t instance_enqueue(void *context, const rmec_can_frame_t *fra
 
 static rmec_can_hw_tx_t instance_tx_state(void *context)
 {
+    if (!__HAL_RCC_FDCAN_IS_CLK_ENABLED()) { return RMEC_CAN_HW_PENDING; }
     (void)context;
     if ((FDCAN1->TXBRP & FDCAN_TX_BUFFER0) != 0U) { return RMEC_CAN_HW_PENDING; }
     if ((FDCAN1->TXBTO & FDCAN_TX_BUFFER0) != 0U) { return RMEC_CAN_HW_SENT; }
