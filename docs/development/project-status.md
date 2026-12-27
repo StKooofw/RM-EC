@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-27 · #15 [普通模式标准 ID 过滤](HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-标准-id-过滤)双板 4/4，#275 已合入。保留独立监听及故障注入验收。#274 换手包仍绑定 `0affd5f`，其 MC02 镜像不含 #275，不作为后续版本的运行证据。
+
 2026-12-27 · [#274](https://github.com/StKooofw/RM-EC/pull/274) 已合入 `0affd5f7cf0e335ecfd71ff2864a2cc5e7a9041b`，候选换手改用同提交的 `release/rmec-rc-0affd5f`。原 155e211 包保留供对照。独立创建应用、烧录和运行待集中验收。#15 [MC02 超长 DLC](../architecture/ra04-can-bench-validation.md#mc02-classic-can-接收边界)需保留原始 DLC 的对端。
 
 2026-12-27 · #270 [双板 FIFO](HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-fifo) 控制器级恢复通过，#15 仍 PARTIAL。#269 互联记录和 #271 SDK 缓存与固定提交下载修复已合入。换手包确认可打开，独立操作待集中安排。

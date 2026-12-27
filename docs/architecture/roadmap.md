@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-27 · #15 [标准 ID 掩码正反例](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-标准-id-过滤)已覆盖双板普通模式。下一批按可用对端分开验证静默过滤、扩展帧、远程帧、异常 DLC 及受控 Bus-Off。
+
 2026-12-27 · 阶段 5 的独立换手使用 #274 合入后的 `0affd5f`。#15 继续分开验收标准 ID 掩码、[异常 DLC](ra04-can-bench-validation.md#mc02-classic-can-接收边界)与 Bus-Off，已有 FIFO 过载结果仅适用于原试次。
 
 2026-12-27 · #15 [双板 FIFO](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-fifo) 正常收发和过载恢复已验证。保留独立捕获、静默过载、过滤与物理故障注入验收。
