@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-27 · [双板 UART 115200 分方向实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-uart-互连) Debug/Release 4/4。L3 同步发送、异步接收及软件队列溢出恢复已实测。未覆盖同时全双工或 L4 协议。
+
 2026-12-27 · [普通模式标准 ID 过滤](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-标准-id-过滤)双板 Debug/Release 实测 4/4。非匹配标准帧获控制器 ACK 但未交付，随后匹配帧正常。#15 线侧独立捕获、其他帧类型和 Bus-Off 待验。
 
 2026-12-27 · 双板 L6 CAN 内环回按提交时刻判定反馈时效（#274），软件验证通过，新版实板待测。MC02 [Classic CAN 队首长度检查](ra04-can-bench-validation.md#mc02-classic-can-接收边界)已覆盖两类入口的 Host 负例，线侧异常帧 NOT TESTED。

@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-27 · [双板 UART 115200 分方向实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-uart-互连) Debug/Release 4/4。后续按 #14 分别验收真实 DBUS、裁判协议和 MC02 921600 持续吞吐。
+
 2026-12-27 · #15 [标准 ID 掩码正反例](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-标准-id-过滤)已覆盖双板普通模式。下一批按可用对端分开验证静默过滤、扩展帧、远程帧、异常 DLC 及受控 Bus-Off。
 
 2026-12-27 · 阶段 5 的独立换手使用 #274 合入后的 `0affd5f`。#15 继续分开验收标准 ID 掩码、[异常 DLC](ra04-can-bench-validation.md#mc02-classic-can-接收边界)与 Bus-Off，已有 FIFO 过载结果仅适用于原试次。
