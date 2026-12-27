@@ -611,6 +611,20 @@
       ]
     },
     {
+      "id": "sc-1ac0ca0c141b",
+      "board": "dmmc02",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "plain-dmmc02-release"
+      ]
+    },
+    {
       "id": "sc-1c8b25b7784b",
       "board": "board_c",
       "config": "Release",
@@ -1192,6 +1206,20 @@
       "reason": "",
       "aliases": [
         "247-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-3618c7e29a4c",
+      "board": "board_c",
+      "config": "Release",
+      "lane": "bare",
+      "target": "rmec_board_c_readiness",
+      "effective": [],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "plain-f407-release"
       ]
     },
     {
@@ -2496,6 +2524,20 @@
       "reason": "",
       "aliases": [
         "307-dmmc02-debug"
+      ]
+    },
+    {
+      "id": "sc-720d74ce98f4",
+      "board": "board_c",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_board_c_readiness",
+      "effective": [],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "plain-f407-debug"
       ]
     },
     {
@@ -3972,6 +4014,20 @@
       "reason": "",
       "aliases": [
         "170-dmmc02-release"
+      ]
+    },
+    {
+      "id": "sc-aa6367fbc478",
+      "board": "dmmc02",
+      "config": "Debug",
+      "lane": "bare",
+      "target": "rmec_dmmc02_minimal",
+      "effective": [],
+      "mode": "bare-metal",
+      "status": "allow",
+      "reason": "",
+      "aliases": [
+        "plain-dmmc02-debug"
       ]
     },
     {
@@ -6166,5 +6222,5 @@
       ]
     }
   ],
-  "candidate_count": 634
+  "candidate_count": 638
 }
