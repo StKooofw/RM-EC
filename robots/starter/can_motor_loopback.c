@@ -50,7 +50,8 @@ static rmec_status_t feedback_round(unsigned int round)
     rmec_can_tx_result_t tx;
     rmec_can_rx_result_t rx;
     rmec_dji_feedback_t feedback;
-    rmec_status_t status = rmec_can_instance_submit(&instance, &frame, now_ms(), 30U, &ticket);
+    const uint32_t sampled = now_ms();
+    rmec_status_t status = rmec_can_instance_submit(&instance, &frame, sampled, 30U, &ticket);
     if (status != RMEC_OK) { return status; }
     status = rmec_can_instance_service(&instance, now_ms());
     if (status != RMEC_OK) { return status; }
@@ -69,8 +70,9 @@ static rmec_status_t feedback_round(unsigned int round)
         feedback.rpm != (int)(12U + round)) {
         return RMEC_ERROR_INTERNAL;
     }
-    const uint32_t received = now_ms();
-    status = rmec_motor_feedback(&motor, feedback.angle, feedback.rpm, received);
+    /* Loopback owns the sample clock. Dequeue must not renew an old frame. */
+    if (now_ms() - sampled >= motor.timeout_ms) { return RMEC_ERROR_TIMEOUT; }
+    status = rmec_motor_feedback(&motor, feedback.angle, feedback.rpm, sampled);
     if (status != RMEC_OK) { return status; }
     ++rmec_motor_example.feedback_count;
 
@@ -80,6 +82,8 @@ static rmec_status_t feedback_round(unsigned int round)
         return RMEC_ERROR_INTERNAL;
     }
     ++rmec_motor_example.blocked_count;
+    rmec_motor_check_feedback(&motor, now_ms(), false);
+    if (!motor.online) { return RMEC_ERROR_TIMEOUT; }
     status = rmec_motor_enable(&motor, true);
     if (status != RMEC_OK) { return status; }
     status = rmec_motor_command(&motor, RMEC_MOTOR_SPEED, 30, 0.003f, 1000, &effort);
@@ -89,7 +93,7 @@ static rmec_status_t feedback_round(unsigned int round)
     vTaskDelay(pdMS_TO_TICKS(55U));
     const uint32_t check = now_ms();
     rmec_motor_check_feedback(&motor, check, false);
-    rmec_motor_example.age_ms[round] = check - received;
+    rmec_motor_example.age_ms[round] = check - sampled;
     if (motor.online || motor.enabled || motor.speed_pid.running ||
         rmec_motor_command(&motor, RMEC_MOTOR_SPEED, 30, 0.003f, 1000, &effort) !=
             RMEC_ERROR_NOT_INITIALIZED || effort != 0) {

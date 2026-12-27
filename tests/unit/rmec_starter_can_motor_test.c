@@ -9,7 +9,7 @@
 static jmp_buf finished;
 static TickType_t tick;
 static rmec_can_frame_t posted;
-static bool pending, isolation_failed;
+static bool pending, isolation_failed, delayed;
 static rmec_can_claim_t claim;
 static unsigned int posts, stops;
 
@@ -69,21 +69,22 @@ TickType_t xTaskGetTickCount(void) { return tick; }
 void vTaskDelay(TickType_t ticks)
 {
     if (rmec_motor_example.done) { longjmp(finished, 1); }
-    tick += ticks;
+    tick += delayed && ticks == 3U ? 50U : ticks;
 }
 
 int main(int argc, char **argv)
 {
-    (void)argv;
-    pending = argc > 1;
+    delayed = argc > 1 && argv[1][0] == 'd';
+    pending = argc > 1 && !delayed;
     isolation_failed = argc > 2;
     if (setjmp(finished) == 0) {
         (void)rmec_application.create_task(NULL);
         return 1;
     }
     CHECK(stops == 1U && !motor.enabled);
-    CHECK(rmec_motor_example.exercise_status == (pending ? RMEC_ERROR_BUSY : RMEC_OK));
-    CHECK(posts == (pending ? 1U : 3U));
+    CHECK(rmec_motor_example.exercise_status ==
+          (delayed ? RMEC_ERROR_TIMEOUT : pending ? RMEC_ERROR_BUSY : RMEC_OK));
+    CHECK(posts == (pending || delayed ? 1U : 3U));
     if (isolation_failed) {
         CHECK(rmec_motor_example.stop_status == RMEC_ERROR_HARDWARE);
         CHECK(rmec_motor_example.release_status == RMEC_ERROR_NOT_INITIALIZED);
@@ -92,11 +93,14 @@ int main(int argc, char **argv)
         CHECK(rmec_motor_example.stop_status == RMEC_OK && rmec_motor_example.release_status == RMEC_OK);
         CHECK(atomic_load(&claim.owner) == NULL);
     }
-    if (!pending) {
+    if (delayed) {
+        CHECK(!motor.online && rmec_motor_example.feedback_count == 0U);
+        CHECK(rmec_motor_example.effort[0] == 0);
+    } else if (!pending) {
         CHECK(rmec_motor_example.feedback_count == 3U && rmec_motor_example.blocked_count == 3U);
         CHECK(rmec_motor_example.timeout_count == 3U);
         for (int i = 0; i < 3; ++i) {
-            CHECK(rmec_motor_example.effort[i] == 36 - 2 * i && rmec_motor_example.age_ms[i] == 55U);
+            CHECK(rmec_motor_example.effort[i] == 36 - 2 * i && rmec_motor_example.age_ms[i] == 58U);
         }
     }
     return 0;
