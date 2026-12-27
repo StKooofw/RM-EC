@@ -1,5 +1,24 @@
 # 集中硬件验收
 
+## 2026-12-27 双板 CAN 互联
+
+[#268](https://github.com/StKooofw/RM-EC/pull/268) 的 `b9037d26d2590b7bacd5f43441e53ff31f3850b5` 与合入 `4bb69ed3f90838723539c0a835e5b6839cad3cd9` 同树。Host CAN 4/4、独立技术审查通过，push、PR、合入各 42/42。按[命令 7 与 3](../architecture/ra04-can-bench-validation.md#命令-7-双板互作-ack-对端)运行专用实例台架。Board C CAN1 与 MC02 P2 互连，Classic CAN 1 Mbit/s，执行器隔离。现场按说明书确认接线和终端，本轮无电阻或电压实测记录。Horco FW 2.1.0，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，HID quirk，Board C 100 kHz，MC02 250 kHz。
+
+| 板卡与配置 | Flash 字节 | HEX SHA-256 |
+|---|---:|---|
+| Board C Debug | 21712 | `433267d37a132e66adb3fa89bdfb2c8e58352773dfe156c7743446eeb7198895` |
+| Board C Release | 18208 | `521fd0c7a027f4233d8ca59b93f09751e23fd41cc227d146bf2a39e7744318ad` |
+| MC02 Debug | 18596 | `65bf284c6060c7b438b3cf82c56d9400975fa2dfe0a67aeeb393b74ffddac890` |
+| MC02 Release | 21780 | `d7ecf12c921139afb0c80c108750673a2f488cf589bfeae437131b54ab14ccc7` |
+
+四次 Flash Verify、独立整区读回与复位静默启动通过。每种配置六次试验，Debug 序号为 `0x0268d001` 至 `0x0268d006`，Release 为 `0x0268e001` 至 `0x0268e006`。奇数由 Board C 发送，偶数由 MC02 发送。每次发送一帧标准 ID `0x6a0`、DLC 8。前两次及最后两次对端开启 15000 tick 普通模式窗口。8 次发送均记录单次 SENT、link_ack，接收端各收到一帧且首末序号准确，零数据帧提交。第 3、4 次对端保持静默，两种配置均为 Board C FAILED、MC02 UNCONFIRMED，均未报 SENT 或 ACK。恢复窗口内新帧双向成功。每次命令完成后返回静默。
+
+控制器与对端收发及静默后恢复通过。#15 仍 PARTIAL。未采独立 ACK 槽、物理断线、过滤负例、过载、错误计数趋势或 Bus-Off 恢复时延。现场目录 `out/can-pair-155e211`，`CAN-268-raw.zip` 含 40 份快照和试次日志，SHA-256 `cd255f0ef1eaf877d8aabfa98563191c85de97910d9537b58d6a32cf7c9d5e5c`。
+
+两板原件双读一致，切换镜像前以写后读回及反向独立读回核对完整扇区。恢复后 Verify 和独立读回逐字节匹配。Board C S0–S1 SHA-256 `e81a4552e8fa954ffcde8d866f9b498202737a0103041a5de60ac3fb865b2c03`，3 组 SysTick 推进。MC02 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`，16 组静默失能。两板均无 CFSR/HFSR 故障。
+
+独立复核 20 对偶数快照，除快照号和当前时间外一致。Board C 的 20 次报告取样在请求 halt 时出现状态未知警告，保留原日志。四次静默对照均在 1 ms 内结束，停止原因为 `NO_STOP_REQUEST`。仅核对了对端前后静默，未取得零收包计数。未达到[正式 listen-only 判据](../architecture/ra04-can-bench-validation.md#命令-3-单帧发送ack-槽和对端接收对账)要求的等待超时，不计入超时通过。
+
 ## 2026-12-26 P4 接收启动顺序
 
 MC02 异步发送台架与下节使用相同 p4.c、工具和无对端条件。旧版 Debug 每种场景的 USART2 ISR 均为 0x6000F4，Release 为 0x6000F0，包括尚未装载字节的场景。两者均有 RXNE，Debug 还有 NE。原启动路径先启用接收器再接通 PD6。修复 `33606472423a731396e79838360724faa478992c` 先接 RX，TX 和 DE 等到应答后才接入。未增加清空接收数据的操作。V1 和异步顺序断言在原实现上 6 项失败，修复后相关 Host 9/9。

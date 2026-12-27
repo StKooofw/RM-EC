@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-27 · [#268 双板 CAN 互联](HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-互联)合入 `4bb69ed`。#15 已有真实双向收发与恢复证据，仍缺独立波形及故障注入。两板已恢复原程序。
+
 2026-12-26 · #16 [P4 接收启动顺序](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-接收启动顺序)在异步 Flash 实测中消除了无对端时观察到的 RXNE，24 项终态重启通过。V1 双配置 Flash 另完成 24 次启停及互斥检查，真实对端仍待测。
 
 2026-12-26 · 阶段 5 [MC02 P4 发送终态 Flash 验证](../development/HARDWARE_ACCEPTANCE.md#2026-12-26-p4-发送终态-flash-验证)完成 24 个场景和重启。#16 对端和方向波形待测。
