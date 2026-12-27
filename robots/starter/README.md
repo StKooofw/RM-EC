@@ -176,6 +176,8 @@ cmake --build out/build/f407-input-example
 
 将 `uart_diagnostics.c` 复制到应用目录，选用 `RMEC_APPLICATION_COMPONENTS=uart_console`。使用任一双板 RTOS Debug 或 Release preset。以 Board C 为例。
 
+示例每轮最多提交 8 字节。短暂忙时保留未发后缀，从上次有进展起连续 10 ms 未接受新字节则停止本次演示，`stalled=true`、`done=false`，保留已接受字节数。硬件错误立即停止。这个期限只适用于示例任务，不改变公共 UART 的零等待语义。
+
 ```powershell
 cmake --preset f407-rtos-release -B out/build/f407-uart-console `
   "-DRMEC_APPLICATION_SOURCE=robots/starter/uart_diagnostics.c" `

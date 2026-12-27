@@ -16,7 +16,7 @@ static rmec_uart_t *const console = &dmmc02_uart1;
 #error "Provide an application UART console binding for this board"
 #endif
 
-enum { STACK_WORDS = 256U, BYTE_BUDGET = 8U, LOG_SOURCE = 1U, LOG_CODE = 1U };
+enum { STACK_WORDS = 256U, BYTE_BUDGET = 8U, STALL_MS = 10U, LOG_SOURCE = 1U, LOG_CODE = 1U };
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
 static rmec_diag_outbox_t outbox;
@@ -26,6 +26,7 @@ volatile struct {
     rmec_status_t init_status;
     rmec_status_t write_status;
     bool done;
+    bool stalled;
 } rmec_starter_uart_diag_observation = {
     .init_status = RMEC_ERROR_NOT_INITIALIZED,
     .write_status = RMEC_ERROR_NOT_INITIALIZED,
@@ -41,11 +42,19 @@ static bool try_byte(void *context, uint8_t byte)
 
 static bool drain(void)
 {
+    TickType_t progress = xTaskGetTickCount();
     while (outbox.offset != outbox.length) {
-        rmec_starter_uart_diag_observation.bytes_accepted +=
-            rmec_diag_outbox_drain(&outbox, BYTE_BUDGET, try_byte, console);
+        const uint32_t accepted = rmec_diag_outbox_drain(&outbox, BYTE_BUDGET, try_byte, console);
+        rmec_starter_uart_diag_observation.bytes_accepted += accepted;
         const rmec_status_t status = rmec_starter_uart_diag_observation.write_status;
         if (status != RMEC_OK && status != RMEC_ERROR_TIMEOUT) {
+            return false;
+        }
+        const TickType_t now = xTaskGetTickCount();
+        if (accepted != 0U) {
+            progress = now;
+        } else if (now - progress >= pdMS_TO_TICKS(STALL_MS)) {
+            rmec_starter_uart_diag_observation.stalled = true;
             return false;
         }
         vTaskDelay(pdMS_TO_TICKS(1U));
