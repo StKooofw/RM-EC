@@ -24,6 +24,8 @@ static bool freeze_tick;
 static uint32_t frozen_tick_reads, frozen_usart_accesses;
 static unsigned int v1_complete_after;
 static bool v1_supply_second;
+static bool stuck_auto_de;
+static unsigned int delayed_de_reads;
 static unsigned int resets, pin_edits, flushes;
 static bool block_teack, block_ack_off, hold_auto_de, stuck_gpio_de;
 static bool invert_on_enable;
@@ -103,7 +105,11 @@ void HAL_GPIO_WritePin(GPIO_TypeDef *gpio, uint16_t pin, GPIO_PinState level)
 GPIO_PinState HAL_GPIO_ReadPin(GPIO_TypeDef *gpio, uint16_t pin)
 {
     CHECK(gpio == GPIOD && pin == GPIO_PIN_4);
-    const bool high = mode(4U) == GPIO_MODE_AF_PP ? hold_auto_de : stuck_gpio_de;
+    if (delayed_de_reads && mode(4U) == GPIO_MODE_AF_PP && (usart2.ISR & USART_ISR_TC)) {
+        --delayed_de_reads;
+        return GPIO_PIN_SET;
+    }
+    const bool high = mode(4U) == GPIO_MODE_AF_PP ? (hold_auto_de || stuck_auto_de) : stuck_gpio_de;
     return high ? GPIO_PIN_SET : GPIO_PIN_RESET;
 }
 
@@ -232,6 +238,27 @@ static void v1_binding(void)
     CHECK(dmmc02_rs485.send(data, sizeof data) == RMEC_OK);
     CHECK(loaded == 2U && transmitted[0] == data[0] && transmitted[1] == data[1]);
     CHECK(RCC->APB1LENR & RCC_APB1LENR_USART2EN);
+    dmmc02_rs485.stop();
+    uart5_unchanged(OTHER_MUX);
+}
+
+static void v1_de_release(void)
+{
+    setup();
+    const uint8_t byte = 0x45U;
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    v1_complete_after = 1U;
+    stuck_auto_de = true;
+    CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_TIMEOUT);
+    CHECK(loaded == 1U && mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT);
+    CHECK(!(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
+    CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(dmmc02_rs485.start(true) == RMEC_ERROR_HARDWARE);
+    stuck_auto_de = false;
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    loaded = 0U;
+    delayed_de_reads = 2U;
+    CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_OK && loaded == 1U && delayed_de_reads == 0U);
     dmmc02_rs485.stop();
     uart5_unchanged(OTHER_MUX);
 }
@@ -813,6 +840,7 @@ int main(int argc, char *argv[])
     }
     if (argc == 2 && strcmp(argv[1], "v1_binding") == 0) {
         v1_binding();
+        v1_de_release();
         v1_tx_loss();
         return EXIT_SUCCESS;
     }
