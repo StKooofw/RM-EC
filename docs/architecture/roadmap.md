@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-27 · #17 现场核对 Board C 注入诊断任务首次派发和普通 RTOS 暂停对照。#14 双板警告与恢复文本互收、#16 P4 真实对端和方向波形分开验收。独立换手按固定版本记录，后续修复不沿用旧版实板结论。[执行记录](execution-log.md)
+
 2026-12-27 · [双板 UART 115200 分方向实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-uart-互连) Debug/Release 4/4。后续按 #14 分别验收真实 DBUS、裁判协议和 MC02 921600 持续吞吐。
 
 2026-12-27 · #15 [标准 ID 掩码正反例](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-标准-id-过滤)已覆盖双板普通模式。下一批按可用对端分开验证静默过滤、扩展帧、远程帧、异常 DLC 及受控 Bus-Off。

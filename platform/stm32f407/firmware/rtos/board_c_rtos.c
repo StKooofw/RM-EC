@@ -19,6 +19,7 @@ enum { RUNTIME_PRIORITY = 2U };
 
 volatile board_c_rtos_result_t board_c_rtos_result;
 static rmec_system_t *runtime_system;
+static bool diagnostic_task_created;
 static volatile bool probe_isr;
 static StaticTask_t task_storage[2], idle_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t stacks[2][256], idle_stack[configMINIMAL_STACK_SIZE];
@@ -107,9 +108,9 @@ static void runtime_contract(void)
         observed.code == record.code && observed.timestamp_ms == record.timestamp_ms &&
         rmec_error_clear(&runtime_system->errors) == RMEC_OK;
 
-    /* Application tasks may run as soon as Bootstrap lowers its priority. */
+    /* Injected tasks can use HAL deadlines as soon as Bootstrap yields. */
     vTaskPrioritySet(NULL, RUNTIME_PRIORITY);
-    if (runtime_system->application_task_created) {
+    if (runtime_system->application_task_created || diagnostic_task_created) {
         return;
     }
 
@@ -187,7 +188,9 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
         board_c_rtos_fail(7U);
     }
 #ifdef RMEC_SYSTEM_CORE_ISOLATED_INFRA
-    configASSERT(create_diagnostic_task != NULL && create_diagnostic_task());
+    if (create_diagnostic_task == NULL || !create_diagnostic_task()) {
+        board_c_rtos_fail(1U);
+    }
 #elif !defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
 #ifdef RMEC_INFRA_BENCH
     extern bool rmec_infra_create_task(void);
@@ -201,6 +204,7 @@ _Noreturn void board_c_rtos_start(rmec_system_t *system, rmec_status_t status,
     extern bool rmec_can_internal_create(void);
     configASSERT(rmec_can_internal_create());
 #endif
+    diagnostic_task_created = create_diagnostic_task != NULL;
     /* Before scheduler start, the last task created wins an equal-priority tie. */
     if (xTaskCreateStatic(run, "Bootstrap", 256U, NULL, configMAX_PRIORITIES - 1U,
                           stacks[0], &task_storage[0]) == NULL) {

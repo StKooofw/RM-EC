@@ -1,5 +1,9 @@
 # RM-EC 执行日志
 
+2026-12-27 · #17 的 Host 启动替身在 `5da4bda` 复现诊断首次让出时 TIM7 UIE=0、延时 21 tick。注入回调成功后跳过暂停自检，普通 RTOS 保留对照。启动回归 6/6，另用 INFRA、BMI088 隔离宏分别运行回调成功和失败替身。实板启动时序待采集。
+
+2026-12-27 · #281 默认裸机配置与 #282 USART1/TIM5 所有权合至 [07c9e45](https://github.com/StKooofw/RM-EC/commit/07c9e459dde5066e32439b4a3494567222794629)，干净复建 Host 203/203、ARM 16/16，另有裸机和外置应用各 4/4。#283 诊断停滞保护合至 [fffae61](https://github.com/StKooofw/RM-EC/actions/runs/52126039367)，#284 P4 高有效 DE 检查合至 [5da4bda](https://github.com/StKooofw/RM-EC/actions/runs/52128516493)。后两项独立技术复审通过，合入 CI 各 46/46。实板注入未测。
+
 2026-12-27 · [双板 UART 115200 分方向实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-uart-互连) Debug/Release 4/4。MC02 Release 24 字节短写由 #279 修复，保留 Debug 一次计时超限。#277 P4 使能保护、#278 异步中断失效隔离为软件验证。
 
 2026-12-27 · #273、#275 [双板 CAN 标准 ID 实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-标准-id-过滤)完成 4 个 Flash 工况、12 次发送与 36 份报告独立复核。#275 合入 `fb07209`，push、PR、合入各 42/42，异常 DLC 仅有软件证据。
