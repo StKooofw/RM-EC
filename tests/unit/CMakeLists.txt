@@ -334,8 +334,10 @@ if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
 endif()
 add_test(NAME rmec_starter_can_motor COMMAND rmec_starter_can_motor_test)
 add_test(NAME rmec_starter_can_motor_pending COMMAND rmec_starter_can_motor_test pending)
+add_test(NAME rmec_starter_can_motor_delayed COMMAND rmec_starter_can_motor_test delayed)
 add_test(NAME rmec_starter_can_motor_isolation COMMAND rmec_starter_can_motor_test pending failed)
 set_tests_properties(rmec_starter_can_motor rmec_starter_can_motor_pending rmec_starter_can_motor_isolation
+    rmec_starter_can_motor_delayed
     PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_starter_input_components_test rmec_starter_input_components_test.c
