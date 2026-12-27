@@ -129,6 +129,17 @@ int main(void)
     mock_rcc.D2CFGR = 0U;
     scheduler = taskSCHEDULER_NOT_STARTED;
     mock_usart1.ISR = USART_ISR_TEACK | USART_ISR_REACK | USART_ISR_TC;
+    mock_timer_enabled = 1;
+    timer.PSC = 19U;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_BUSY);
+    CHECK(mock_timer_enabled && timer.PSC == 19U && !mock_uart_enabled);
+    mock_timer_enabled = 0;
+    mock_uart_enabled = 1;
+    mock_usart1.BRR = 123U;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_BUSY);
+    CHECK(mock_uart_enabled && mock_usart1.BRR == 123U && !mock_timer_enabled);
+    CHECK(uart.status.state == RMEC_UART_UNINITIALIZED && mock_mux == UINT32_MAX);
+    mock_uart_enabled = 0;
     CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
     CHECK(mock_mux == 0U && timer.PSC == 63U && timer.ARR == UINT32_MAX);
     CHECK(mock_usart1.BRR == 556U && mock_usart1.CR2 == 0U);
@@ -202,6 +213,11 @@ int main(void)
     mock_usart1.ISR = 0U;
     CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
     CHECK(port.configured == 0U && !mock_uart_enabled && !mock_timer_enabled);
+    /* A different owner acquires both peripherals after rollback. */
+    mock_timer_enabled = mock_uart_enabled = 1;
+    port.configured = binding.rx_pin;
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK);
+    CHECK(port.configured == binding.rx_pin && mock_uart_enabled && mock_timer_enabled);
     puts("PASS: STM32H723 UART adapter");
     return EXIT_SUCCESS;
 }

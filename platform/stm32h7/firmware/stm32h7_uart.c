@@ -73,12 +73,10 @@ static bool tx_busy(void)
 
 static rmec_status_t stop(const void *context, bool faulted)
 {
-    if (!faulted && tx_busy()) {
-        return RMEC_ERROR_BUSY;
-    }
-    if (!faulted || __HAL_RCC_USART1_IS_CLK_ENABLED()) {
-        release_hardware(context);
-    }
+    /* All hardware failures in configure() already relinquish the binding. */
+    if (faulted) { return RMEC_OK; }
+    if (tx_busy()) { return RMEC_ERROR_BUSY; }
+    release_hardware(context);
     return RMEC_OK;
 }
 
@@ -104,6 +102,9 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
         requested_clock > uart_clock ? requested_clock - uart_clock : uart_clock - requested_clock;
     if (brr > UINT16_MAX || error > requested_clock / (1000U / MAX_BAUD_ERROR_PERMILLE)) {
         return RMEC_ERROR_NOT_SUPPORTED;
+    }
+    if (!reconfigure && (__HAL_RCC_USART1_IS_CLK_ENABLED() || __HAL_RCC_TIM5_IS_CLK_ENABLED())) {
+        return RMEC_ERROR_BUSY;
     }
     if (reconfigure && tx_busy()) {
         return RMEC_ERROR_BUSY;
