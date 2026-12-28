@@ -756,3 +756,6 @@ CAN 恢复栈按 #69 → #73 → #74 集成。#69 面向 `develop` 并等待团�
 ## 2026-12-03 L6 命令消费者边界
 
 [PR #75](https://github.com/StKooofw/RM-EC/pull/75) 从 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 起步。轮式控制与只读观察者使用同一命令新鲜度检查和各自的 Topic 游标。Host 覆盖断流、回绕、旧权限清除及新消息恢复。双板 Robot Debug/Release 已构建。当前为软件候选，准确 SHA、CI 和复审见 PR，实板 **HARDWARE VERIFICATION PENDING**。设计见[命令边界](../../application/chassis/robot-command-boundary.md)。
+
+
+2026-12-29 · Board-local ADC startup-fault hardware work package completed for PR #293 on both priority boards. Board C and MC02 Debug/Release normal and resource-conflict candidates were written, verified, read back, exercised, and restored. Status is IMPLEMENTED, SOFTWARE VERIFIED, INDEPENDENTLY REVIEWED, INTEGRATED, HARDWARE VERIFIED for the tested board-local state path. Real communication peers, external waveform, load behavior, and independent application handoff remain pending.

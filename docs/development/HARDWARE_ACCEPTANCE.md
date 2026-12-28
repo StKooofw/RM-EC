@@ -1615,3 +1615,13 @@ V3 两次同连接快照通过六项判据。11.267 秒内完成 3,755 个 Robot
 从 `d80e49ef1baec466a60a90f7fe692ae42dc22f2d` 重建 RX 专用诊断镜像。Board C HEX SHA-256 为 `e7be62759456e287e8251a0388136060aa66c7ce57c58f0c766a2f3ad769532b`。Horco COM11、250 kHz。S0/S1 写入、Verify 和完整读回通过，S2 匹配原始数据。无外部输入时，两次稳定快照相隔 2,215 ms，诊断任务推进 738 轮，DBUS 和裁判端口均为 `RUNNING`、运行代次 1，DATA 字节和 GAP 事件均为零。回退后 S0–S2 匹配当次写前数据，CAN bench Release 静默运行。
 
 UART/CAN 现场包 v2 包含五份诊断镜像、合成回放、完整对账工具和操作步骤。ZIP SHA-256 为 `31e0a881b81d099dc381feb4fa39d8d2154f4341c7fc16959df7131c96c1a8b8`。空目录解包通过五个 CLI 入口检查、UART 12/12 和 CAN 20/20。实板原始证据清单 SHA-256 为 `ee819be004c751de877c06e6a2a6af829d08a8178e5ba08613ca2ba0f2be6c87`。现场只有两块板和 Horco，真实 UART/CAN 线侧仍为 **HARDWARE VERIFICATION PENDING**。MC02 新镜像写入保持 **BLOCKED**。
+
+## 2026-12-29 ADC 启动故障双板实测
+
+PR #293 合入 `33606170cac9e779a1f91675a58333c2db8fec54` 后，使用 Horco 完成 Board C STM32F407 与 DM-MC02 STM32H723 的 Debug/Release 正常候选及 ADC 资源冲突候选试次。现场两板稳定供电，执行器和外接负载断开，未采集外部波形，因此本节只覆盖板内状态、Flash 读回、启动和运行状态。
+
+- Board C 恢复镜像 S0/S1 SHA-256 `e81a4552e8fa954ffcde8d866f9b498202737a0103041a5de60ac3fb865b2c03`。Debug、Release、Busy Debug、Busy Release 均完成写前双读、Verify、整区读回、运行采样及恢复整区读回。候选运行均报告 `GUARD_COMPLETE`，CFSR/HFSR 为零，Busy 试次进入 FAULT 且 PWM 保持低电平。
+- DM-MC02 恢复镜像 S0 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。正常 Debug 候选 HEX SHA-256 `9f08cedc458654297fc8e2f54ab9d17ac78f35f244a8dcc755eb061529f39b50`，正常 Release 候选 HEX SHA-256 `f5b3f9e20630b4bdd150b7587eb7e7f9347bcc0eb6ab36fffe1624aaf6470894`。两者均完成 S0 写入、Verify、32 个 4 KiB 块整区读回、状态机运行检查和原镜像恢复，恢复运行采样 16/16。Busy Debug/Release 也完成同样闭环。
+- MC02 曾在 128 字节子读中出现两个只读差异，偏移 `0x0801f839` 和 `0x0801f859`。随后 64 字节正向及反向整区读回均与原镜像逐字节一致，定点读也匹配。物理来源仍为 UNKNOWN，原始差异保留在 `H:/rm27/worktrees/RM-EC/out/adc-start-c58e57d/field-busy-dmmc02-debug/narrow-a-delta.json`，不把它归因于固件。
+
+结论为 Board-local ADC 启动故障和恢复路径 HARDWARE VERIFIED。真实 CAN/UART/RS485 对端、外部波形及负载行为仍 HARDWARE VERIFICATION PENDING。
