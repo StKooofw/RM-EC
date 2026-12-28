@@ -252,6 +252,17 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *in
                              rmec_robot_input_stats_t *stats)
 {
     if (deadline_missed) { reset_after_stall(input, now); }
+    /* A silent clock or IRQ loss after parsing cannot update the cached status.
+     * Probe both receivers without consuming the next cycle's events. */
+    size_t count;
+    if (rmec_uart_async_rx_drain(ports->dbus, NULL, 0U, &count) != RMEC_OK) {
+        input->dbus.reject = true;
+        reset_dbus(input);
+    }
+    if (rmec_uart_async_rx_drain(ports->referee, NULL, 0U, &count) != RMEC_OK) {
+        input->referee.reject = true;
+        reset_referee(input);
+    }
     /* The generation snapshots define this decision's RX boundary. Later IRQs
      * are observed by the next task cycle. */
     observe_inputs(input, ports, stats);

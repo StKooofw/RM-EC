@@ -837,6 +837,60 @@ static int test_referee_constraints_survive_resync(void)
     return 0;
 }
 
+static int test_silent_loss_before_commit(void)
+{
+    CHECK(rmec_wheeled_robot_create_task());
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+#ifndef STM32F407xx
+    uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
+    ++tick;
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.topic.sequence == 1U && robot.remote.state == RMEC_LINK_ONLINE);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_power.state == RMEC_LINK_ONLINE);
+    ++tick;
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    CHECK(input.dbus_ready && input.referee_accepted == (RMEC_REFEREE_STATE | RMEC_REFEREE_POWER));
+
+    /* No IRQ arrives between parsing and publication to report either loss. */
+    NVIC_DisableIRQ(DBUS_LINE);
+    RCC->APB2ENR &= ~REFEREE_GATE;
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(robot.topic.sequence == 1U && robot.remote.state == RMEC_LINK_OFFLINE);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
+    CHECK(input.dbus.state == RMEC_UART_ASYNC_FAULTED && input.referee.state == RMEC_UART_ASYNC_FAULTED);
+    CHECK(stats.stream_gaps == 1U && !check_inhibited());
+    RCC->APB2ENR |= REFEREE_GATE;
+    rmec_robot_recover_input(&input, ports, &stats);
+    CHECK(stats.dbus_recovery.restarts == 1U && stats.referee_recovery.restarts == 1U);
+    consume(false);
+    CHECK(!check_inhibited());
+    ++tick;
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    /* A healthy commit must leave newly arrived input for the next cycle. */
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(robot.topic.sequence == 1U && robot.referee_status.state == RMEC_LINK_OFFLINE);
+    consume(false);
+    CHECK(robot.topic.sequence == 2U && robot.remote.state == RMEC_LINK_ONLINE);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_power.state == RMEC_LINK_ONLINE);
+    rmec_robot_stop_input(ports);
+    return 0;
+}
+
 static int test_permanent_startup_error(void)
 {
     CHECK(rmec_wheeled_robot_create_task());
@@ -866,5 +920,5 @@ int main(void)
     return test_disarm_in_dbus_batch() || test_referee_constraints_survive_resync() ||
            test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
            test_startup_retries(3U, false) || test_startup_retries(0U, true) ||
-           test_permanent_startup_error();
+           test_silent_loss_before_commit() || test_permanent_startup_error();
 }
