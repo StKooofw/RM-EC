@@ -200,6 +200,10 @@ rmec_status_t stm32h7_rs485_v1_send(const uint8_t *data, size_t size)
     for (size_t i = 0; i < size; ++i) {
         const rmec_status_t status = wait_flag(USART_ISR_TXE_TXFNF, begin);
         if (status != RMEC_OK) { return status; }
+        if (i == 0U && v1_pins->sample_de() != RMEC_RS485_DE_LOW) {
+            stm32h7_rs485_v1_stop();
+            return RMEC_ERROR_HARDWARE;
+        }
         USART2->TDR = data[i];
     }
     return wait_flag(USART_ISR_TC, begin);

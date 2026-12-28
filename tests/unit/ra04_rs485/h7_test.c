@@ -105,7 +105,7 @@ void HAL_GPIO_WritePin(GPIO_TypeDef *gpio, uint16_t pin, GPIO_PinState level)
 GPIO_PinState HAL_GPIO_ReadPin(GPIO_TypeDef *gpio, uint16_t pin)
 {
     CHECK(gpio == GPIOD && pin == GPIO_PIN_4);
-    if (delayed_de_reads && mode(4U) == GPIO_MODE_AF_PP && (usart2.ISR & USART_ISR_TC)) {
+    if (loaded && delayed_de_reads && mode(4U) == GPIO_MODE_AF_PP && (usart2.ISR & USART_ISR_TC)) {
         --delayed_de_reads;
         return GPIO_PIN_SET;
     }
@@ -271,7 +271,14 @@ static void v1_de_release(void)
     CHECK(dmmc02_rs485.start(true) == RMEC_OK);
     v1_complete_after = 1U;
     stuck_auto_de = true;
+    CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_HARDWARE);
+    CHECK(loaded == 0U && mode(4U) == GPIO_MODE_OUTPUT_PP);
+    stuck_auto_de = false;
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    delayed_de_reads = 100U;
     CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_TIMEOUT);
+    delayed_de_reads = 0U;
+    stuck_auto_de = true;
     CHECK(loaded == 1U && mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT);
     CHECK(!(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
     CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_NOT_INITIALIZED);
@@ -438,7 +445,7 @@ static void receiver_loss(void)
     }
 }
 
-static void async_receive_direction(bool echo)
+static void async_direction(bool echo, bool service_first)
 {
     setup();
     rmec_rs485_async_t port = {0};
@@ -455,7 +462,11 @@ static void async_receive_direction(bool echo)
     stuck_gpio_de = !echo;
     usart2.ISR |= USART_ISR_RXNE_RXFNE;
     usart2.RDR = 0x41U;
-    CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_ERROR_HARDWARE);
+    if (service_first) {
+        CHECK(rmec_rs485_async_service(&port, 1U) == RMEC_ERROR_HARDWARE);
+    } else {
+        CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_ERROR_HARDWARE);
+    }
     CHECK(event.byte == 0x93U && port.state == RMEC_RS485_FAULTED && loaded == 0U);
     if (echo) {
         rmec_rs485_tx_result_t result;
@@ -915,8 +926,9 @@ int main(int argc, char *argv[])
     }
     claims_mux_and_rollback();
     receiver_loss();
-    async_receive_direction(false);
-    async_receive_direction(true);
+    async_direction(false, false);
+    async_direction(true, false);
+    async_direction(true, true);
     inverted_de(false);
     inverted_de(true);
     for (unsigned int i = 0; i < 5U; ++i) {
