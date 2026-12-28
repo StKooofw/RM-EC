@@ -28,6 +28,7 @@ typedef struct {
 static adc_sample_t sample_storage;
 static rmec_topic_t topic = {.storage = &sample_storage, .size = sizeof sample_storage};
 static bool fresh;
+static bool adc_start_failed;
 
 /* These debugger controls are for the board-local example. */
 volatile uint32_t rmec_sensor_guard_pause;
@@ -65,10 +66,19 @@ static void publish(void *context)
     (void)context;
     const rmec_status_t status = rmec_board_adc.start();
     rmec_sensor_guard_observation.adc_start_status = status;
+    if (status != RMEC_OK) {
+        /* Startup failure is permanent and must not expire like a sample. */
+        taskENTER_CRITICAL();
+        adc_start_failed = true;
+        taskEXIT_CRITICAL();
+        for (;;) {
+            vTaskDelay(pdMS_TO_TICKS(1000U));
+        }
+    }
     TickType_t release = xTaskGetTickCount();
     static uint32_t failures;
     for (;;) {
-        if (status == RMEC_OK && rmec_sensor_guard_pause == 0U) {
+        if (rmec_sensor_guard_pause == 0U) {
             adc_sample_t value = {0};
             value.status = rmec_board_adc.read(0U, &value.raw);
             if (value.status != RMEC_OK) { ++failures; }
@@ -103,7 +113,7 @@ static void supervise(void *context)
     rmec_sensor_guard_observation.pwm_status = status;
     rmec_sensor_guard_observation.state = runtime.state;
 
-    while (status == RMEC_OK) {
+    while (status == RMEC_OK && runtime.state != RMEC_APPLICATION_FAULT) {
         /* The sample can expire between two periodic checks. */
         uint32_t wait_ms = PERIOD_MS;
         if (fresh) {
@@ -140,7 +150,12 @@ static void supervise(void *context)
         const bool enable = rmec_sensor_guard_enable != 0U && rmec_sensor_guard_pause == 0U;
         rmec_sensor_guard_enable = 0U;
         const rmec_application_state_t previous = runtime.state;
-        if (conversion_failed) {
+        taskENTER_CRITICAL();
+        const bool startup_failed = adc_start_failed;
+        taskEXIT_CRITICAL();
+        if (startup_failed) {
+            status = rmec_application_runtime_fault(&runtime, RMEC_APPLICATION_SAFETY_DEVICE_FAULT, now);
+        } else if (conversion_failed) {
             if (previous != RMEC_APPLICATION_SAFE_STOP) {
                 status = rmec_application_runtime_stop(&runtime, RMEC_APPLICATION_SAFETY_DEVICE_FAULT, now);
             }
