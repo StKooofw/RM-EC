@@ -148,3 +148,6 @@ C 板 SWD 恢复后，当前两种 Robot 固件静默启动、BMI088 连续样�
 2026-12-02 更新。远端 `develop` `ec2c37f67d6fac8fa5fb8b8e5f5dee02f3de6d71` 的源码包从新目录复建，Host CTest 155/155、发布 ARM 预设 10/10。30 个 ELF/MAP/HEX 已校验，10 份 HEX 与同一 ELF 的独立重导出逐字节一致。此为软件复建证据。该历史快照中的 Board C/MC02 通信及整车实板项目尚未通过，MC02 Flash 写入当时为 Issue #18 **BLOCKED**。见[当前源码包复建](execution-log.md#2026-12-02-develop-ec2c37f-干净源码包复建)。
 
 2026-12-01 更新。CAN 静默 RX 聚合对账及 MC02 P4 离线事务关联工具已进入 develop。工具不代替 ACK、Bus-Off、差分释放或设备业务验收。两板 Robot/CAN、MC02 RS485 及 BMI088/DMA 新线侧项目仍 **NOT TESTED**。当时 MC02 Flash 写入为 **BLOCKED**。当前软件基线 `5860a01ae68a778dd6cffb2ab535bfc17667de88` 的 #58 合并后 Host 150/150、工程 Python 28/28、P4 测试 10/10。见[集中硬件验收](../development/HARDWARE_ACCEPTANCE.md)和[执行日志](execution-log.md)。
+
+
+2026-12-29 · PR #293 ADC startup fault and PWM release path completed Board C and MC02 board-local Debug/Release and resource-conflict trials. Flash write, Verify, full readback, runtime guard state, and restore evidence are recorded in `docs/development/HARDWARE_ACCEPTANCE.md`. Board-local state path is HARDWARE VERIFIED. External waveform, load, and protocol-peer behavior remain HARDWARE VERIFICATION PENDING.

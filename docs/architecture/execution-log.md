@@ -530,3 +530,6 @@ Host CTest **155/155**。`rmec_can_filter_board_c_dm` 与 `rmec_can_filter_dmmc0
 Host CTest **184/184**。F407/H723 的外置应用 Debug/Release **4/4**，包含 `sc-*` System Core prelink/postlink 门禁。四份 ELF/MAP/HEX 均生成，HEX 与同 ELF 的独立 `arm-none-eabi-objcopy` 重导逐字节一致。固定源码包 SHA-256 `9220abde5a1a5b1260616c8fd8168b0d989cfbff03d7cfa40c4bfc04edbfeb77` 从 H 盘短路径空目录再次复建，Host **184/184**、发布 ARM **10/10**、外置应用 **4/4**；产物摘要与 `60bc168a49a4a5145642c153982fa9630c7da236` 同一工作树构建一致。换手包已加入 L6 参考消费者操作及回执模板；示例副本的 100 ms→150 ms 参数修改在两板 Debug 重新构建通过，外置源文件及 HEX 哈希变化。PR #136 对应该实现 SHA，Push/PR Actions 均 41/41。工作树和现场材料在 H 盘。实板和未参与实现者的换手回执仍 **HARDWARE VERIFICATION PENDING / NOT TESTED**。
 
 后续优先完成该通用 API 的 PR 与 CI 核验，再依据 [Issue #13](https://github.com/StKooofw/RM-EC/issues/13) 继续 L6 新应用换手资料，并保持 UART、CAN、RS485 的现场对端验收独立排队。
+
+
+2026-12-29 · Board C and DM-MC02 completed the ADC startup-fault field package for PR #293. Each tested configuration used Horco, bounded S0/S1 scope, exact restore payloads, full post-write readback, and runtime recovery. MC02 normal Debug/Release and Busy Debug/Release all restored to Robot Release with 16/16 runtime samples. No external load or waveform was attached, so electrical-output acceptance remains pending.
