@@ -27,9 +27,11 @@ volatile struct {
     rmec_status_t write_status;
     bool done;
     bool stalled;
+    rmec_status_t deinit_status;
 } rmec_starter_uart_diag_observation = {
     .init_status = RMEC_ERROR_NOT_INITIALIZED,
     .write_status = RMEC_ERROR_NOT_INITIALIZED,
+    .deinit_status = RMEC_ERROR_NOT_INITIALIZED,
 };
 
 static bool try_byte(void *context, uint8_t byte)
@@ -62,6 +64,20 @@ static bool drain(void)
     return true;
 }
 
+static rmec_status_t release_console(void)
+{
+    const TickType_t begin = xTaskGetTickCount();
+    for (;;) {
+        const rmec_status_t status = rmec_uart_deinit(console);
+        if (status != RMEC_ERROR_BUSY) { return status; }
+        if (xTaskGetTickCount() - begin >= pdMS_TO_TICKS(STALL_MS)) {
+            rmec_starter_uart_diag_observation.stalled = true;
+            return status;
+        }
+        vTaskDelay(pdMS_TO_TICKS(1U));
+    }
+}
+
 static void run(void *context)
 {
     (void)context;
@@ -69,6 +85,7 @@ static void run(void *context)
         .baud_rate = 115200U, .data_bits = 8U, .stop_bits = 1U,
         .parity = RMEC_UART_PARITY_NONE, .tx_enabled = true,
     };
+    bool drained = false;
     rmec_starter_uart_diag_observation.init_status = rmec_uart_init(console, &config);
     if (rmec_starter_uart_diag_observation.init_status == RMEC_OK) {
         rmec_fault_slot_t example = {0};
@@ -78,10 +95,15 @@ static void run(void *context)
         if (rmec_fault_write(&example.record, rmec_diag_outbox_enqueue, &outbox) && drain()) {
             const uint32_t recovered = (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS;
             (void)rmec_fault_recover(&example, recovered);
-            rmec_starter_uart_diag_observation.done =
-                rmec_diag_event_write(RMEC_EVENT_RECOVER, recovered, LOG_SOURCE,
-                                      rmec_diag_outbox_enqueue, &outbox) && drain();
+            drained = rmec_diag_event_write(RMEC_EVENT_RECOVER, recovered, LOG_SOURCE,
+                                            rmec_diag_outbox_enqueue, &outbox) && drain();
         }
+    }
+    if (rmec_starter_uart_diag_observation.init_status == RMEC_OK ||
+        rmec_starter_uart_diag_observation.init_status == RMEC_ERROR_HARDWARE) {
+        rmec_starter_uart_diag_observation.deinit_status = release_console();
+        rmec_starter_uart_diag_observation.done =
+            drained && rmec_starter_uart_diag_observation.deinit_status == RMEC_OK;
     }
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000U));

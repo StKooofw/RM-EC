@@ -1,3 +1,4 @@
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "rmec_uart_backend.h"
@@ -14,11 +15,16 @@
 static TickType_t tick;
 static unsigned delays, sent, busy;
 static rmec_status_t failure;
+static bool lifecycle;
+static jmp_buf idle;
+static unsigned stop_calls, busy_stops;
+static rmec_status_t init_result;
 
 TickType_t xTaskGetTickCount(void) { return tick; }
 
 void vTaskDelay(TickType_t ticks)
 {
+    if (ticks == 1000U) { longjmp(idle, 1); }
     CHECK(++delays <= 100U);
     tick += ticks;
 }
@@ -32,14 +38,14 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name, configST
 
 static rmec_status_t context(bool transfer)
 {
-    CHECK(transfer);
+    CHECK(transfer || lifecycle);
     return RMEC_OK;
 }
 
 static rmec_status_t transmit(const void *binding, uint8_t byte)
 {
     (void)binding;
-    CHECK(byte == 'a' + sent);
+    if (!lifecycle) { CHECK(byte == 'a' + sent); }
     if (sent > 0 && busy > 0) {
         --busy;
         return failure;
@@ -48,10 +54,42 @@ static rmec_status_t transmit(const void *binding, uint8_t byte)
     return RMEC_OK;
 }
 
-static const rmec_uart_backend_t backend = {.context_status = context, .try_write = transmit};
+static rmec_status_t configure(const void *binding, const rmec_uart_config_t *config, bool reconfigure)
+{
+    (void)binding;
+    CHECK(!reconfigure && config->tx_enabled && !config->rx_enabled);
+    return init_result;
+}
+
+static rmec_status_t stop(const void *binding, bool faulted)
+{
+    (void)binding;
+    CHECK(faulted == (init_result == RMEC_ERROR_HARDWARE));
+    return ++stop_calls <= busy_stops ? RMEC_ERROR_BUSY : RMEC_OK;
+}
+
+static const rmec_uart_backend_t backend = {
+    .context_status = context, .try_write = transmit, .configure = configure, .stop = stop,
+};
 rmec_uart_t dmmc02_uart1 = {
     .backend = &backend, .config = {.tx_enabled = true, .data_bits = 8}, .status = {.state = RMEC_UART_READY},
 };
+
+static void exercise(rmec_status_t init, unsigned waits, unsigned write_failures)
+{
+    lifecycle = true;
+    init_result = init;
+    busy_stops = waits;
+    busy = write_failures;
+    stop_calls = sent = delays = 0U;
+    tick = UINT32_MAX - 10U;
+    outbox = (rmec_diag_outbox_t){0};
+    dmmc02_uart1.status = (rmec_uart_status_t){0};
+    rmec_starter_uart_diag_observation.done = false;
+    rmec_starter_uart_diag_observation.stalled = false;
+    if (setjmp(idle) == 0) { run(NULL); CHECK(false); }
+    CHECK(rmec_starter_uart_diag_observation.init_status == init);
+}
 
 int main(void)
 {
@@ -75,5 +113,18 @@ int main(void)
     CHECK(!drain() && sent == 1 && outbox.offset == 1);
     CHECK(delays == 0);
     CHECK(rmec_starter_uart_diag_observation.write_status == RMEC_ERROR_HARDWARE);
+    exercise(RMEC_OK, 2U, 0U);
+    CHECK(stop_calls == 3U && dmmc02_uart1.status.state == RMEC_UART_UNINITIALIZED);
+    CHECK(rmec_starter_uart_diag_observation.done);
+    exercise(RMEC_ERROR_BUSY, 0U, 0U);
+    CHECK(stop_calls == 0U && !rmec_starter_uart_diag_observation.done);
+    exercise(RMEC_ERROR_HARDWARE, 0U, 0U);
+    CHECK(stop_calls == 1U && dmmc02_uart1.status.state == RMEC_UART_UNINITIALIZED);
+    exercise(RMEC_OK, 0U, 1U);
+    CHECK(stop_calls == 1U && !rmec_starter_uart_diag_observation.done);
+    exercise(RMEC_OK, 100U, 0U);
+    CHECK(stop_calls == 11U && dmmc02_uart1.status.state == RMEC_UART_READY);
+    CHECK(rmec_starter_uart_diag_observation.deinit_status == RMEC_ERROR_BUSY);
+    CHECK(!rmec_starter_uart_diag_observation.done && rmec_starter_uart_diag_observation.stalled);
     return 0;
 }
