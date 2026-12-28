@@ -438,6 +438,41 @@ static void receiver_loss(void)
     }
 }
 
+static void async_receive_direction(bool echo)
+{
+    setup();
+    rmec_rs485_async_t port = {0};
+    rmec_rs485_rx_event_t event = {.byte = 0x93U};
+    rmec_rs485_ticket_t ticket = {0};
+    const uint8_t byte = 0x45U;
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_start(&port, echo) == RMEC_OK);
+    gap(&port, RMEC_RS485_GAP_START);
+    if (echo) {
+        CHECK(rmec_rs485_async_submit(&port, &byte, 1U, 0U, 10U, &ticket) == RMEC_OK);
+    }
+    stuck_auto_de = echo;
+    stuck_gpio_de = !echo;
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    usart2.RDR = 0x41U;
+    CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_ERROR_HARDWARE);
+    CHECK(event.byte == 0x93U && port.state == RMEC_RS485_FAULTED && loaded == 0U);
+    if (echo) {
+        rmec_rs485_tx_result_t result;
+        CHECK(rmec_rs485_async_take_result(&port, &result) == RMEC_OK);
+        CHECK(result.outcome == RMEC_RS485_TX_FAULT && result.loaded == 0U);
+        CHECK(result.ticket.request == ticket.request && result.isolation_confirmed);
+    } else {
+        CHECK(rmec_rs485_async_recover_quiesce(&port) == RMEC_ERROR_HARDWARE);
+    }
+    gap(&port, RMEC_RS485_GAP_FAULT);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_ERROR_HARDWARE);
+    stuck_auto_de = stuck_gpio_de = false;
+    CHECK(rmec_rs485_async_recover_quiesce(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    uart5_unchanged(OTHER_MUX);
+}
+
 static void lose_tx(bool lose_direction)
 {
     if (lose_direction) {
@@ -880,6 +915,8 @@ int main(int argc, char *argv[])
     }
     claims_mux_and_rollback();
     receiver_loss();
+    async_receive_direction(false);
+    async_receive_direction(true);
     inverted_de(false);
     inverted_de(true);
     for (unsigned int i = 0; i < 5U; ++i) {

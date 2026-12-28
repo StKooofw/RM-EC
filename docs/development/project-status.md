@@ -1,6 +1,6 @@
 # RM-EC 项目台账
 
-2026-12-29 · #16 MC02 P4 同步接收在 PD4 异常为高时拒绝交付字节。Host 纯接收、回显及重启验证通过。#14 [#290](https://github.com/StKooofw/RM-EC/pull/290) 和 [#291](https://github.com/StKooofw/RM-EC/pull/291) 经独立技术复审，分别合入 `82fb70a` 和 `5a77197`。两项组合 Host 204/204，实板留待集中验收。
+2026-12-29 · #16 MC02 P4 同步和异步接收在 PD4 异常为高时拒绝交付字节。Host 已验证纯接收、回显、待发请求故障终止和隔离恢复。实际方向电平与对端应答待测。#14 [#290](https://github.com/StKooofw/RM-EC/pull/290) 和 [#291](https://github.com/StKooofw/RM-EC/pull/291) 经独立技术复审，分别合入 `82fb70a` 和 `5a77197`。两项组合 Host 204/204，实板留待集中验收。
 
 2026-12-29 · #14 双板参考应用补齐串口读取与发布之间的接收服务检查。基线 `f069459`（#289，合入 CI [成功](https://github.com/StKooofw/RM-EC/actions/runs/52336194622)）的三种 Host 配置均复现，修复后 204/204。实板需按新 Robot 镜像复测，集中验收的 RA03g 只走读取路径。
 
