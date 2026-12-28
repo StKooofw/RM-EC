@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-29 · L6 双板 Robot 输入发布前复查 L3 接收服务。Host 已验证无新 IRQ 时的失效隔离及恢复。真实故障注入与额外检查的周期耗时为 **HARDWARE VERIFICATION PENDING**。
+
 2026-12-27 · L2 Board C 注入诊断任务启动保护已通过 Host 首次派发检查，MC02 的 TIM23 路径未改。L3 MC02 P4 极性检查和 L6 双板串口诊断停滞保护已集成。以上新行为 **HARDWARE VERIFICATION PENDING**。[结果与版本](execution-log.md)
 
 2026-12-27 · [双板 UART 115200 分方向实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-uart-互连) Debug/Release 4/4。L3 同步发送、异步接收及软件队列溢出恢复已实测。未覆盖同时全双工或 L4 协议。
