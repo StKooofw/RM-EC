@@ -242,6 +242,28 @@ static void v1_binding(void)
     uart5_unchanged(OTHER_MUX);
 }
 
+static void v1_receive_direction(bool echo)
+{
+    setup();
+    uint8_t byte = 0x93U;
+    CHECK(dmmc02_rs485.start(echo) == RMEC_OK);
+    stuck_auto_de = echo;
+    stuck_gpio_de = !echo;
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    usart2.RDR = 0x41U;
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_HARDWARE && byte == 0x93U);
+    CHECK(!(RCC->APB1LENR & RCC_APB1LENR_USART2EN) && mode(4U) == GPIO_MODE_OUTPUT_PP);
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_NOT_INITIALIZED);
+    stuck_auto_de = stuck_gpio_de = false;
+    CHECK(dmmc02_rs485.start(echo) == RMEC_OK);
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_BUSY && byte == 0x93U);
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    usart2.RDR = 0x62U;
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_OK && byte == 0x62U);
+    dmmc02_rs485.stop();
+    uart5_unchanged(OTHER_MUX);
+}
+
 static void v1_de_release(void)
 {
     setup();
@@ -840,6 +862,8 @@ int main(int argc, char *argv[])
     }
     if (argc == 2 && strcmp(argv[1], "v1_binding") == 0) {
         v1_binding();
+        v1_receive_direction(false);
+        v1_receive_direction(true);
         v1_de_release();
         v1_tx_loss();
         return EXIT_SUCCESS;

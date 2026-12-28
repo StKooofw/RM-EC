@@ -157,6 +157,11 @@ rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte)
     if (!v1_pins) { return RMEC_ERROR_NOT_INITIALIZED; }
     uint32_t status;
     if (v1_status(&status, tx_enabled) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
+    /* PD4 also drives /RE. RXNE alone cannot establish a receive window. */
+    if (v1_pins->sample_de() != RMEC_RS485_DE_LOW) {
+        stm32h7_rs485_v1_stop();
+        return RMEC_ERROR_HARDWARE;
+    }
     if (status & (USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE | USART_ISR_PE)) {
         (void)USART2->RDR;
         USART2->ICR = USART_ICR_ORECF | USART_ICR_FECF | USART_ICR_NECF | USART_ICR_PECF;
