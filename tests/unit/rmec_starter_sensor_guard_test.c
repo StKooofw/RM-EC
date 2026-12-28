@@ -15,21 +15,20 @@
     } \
 } while (0)
 
-extern const rmec_system_application_t rmec_application;
-extern volatile uint32_t rmec_sensor_guard_enable, rmec_sensor_guard_pause;
+#include "../../robots/starter/sensor_guard.c"
 
 static TickType_t tick;
 static unsigned int step, created;
-static bool enabled, locked, failed, inhibited, released;
+static bool start_failed, release_failed, enabled, locked, failed, inhibited, released;
 static jmp_buf producer_yield, complete;
 static void (*tasks[2])(void *);
-static TaskHandle_t consumer;
+static TaskHandle_t expected_consumer;
 rmec_pwm_t dmmc02_buzzer_pwm;
 
-static rmec_status_t adc_start(void) { return RMEC_OK; }
+static rmec_status_t adc_start(void) { return start_failed ? RMEC_ERROR_HARDWARE : RMEC_OK; }
 static rmec_status_t adc_read(unsigned int channel, uint16_t *raw)
 {
-    CHECK(channel == 0U);
+    CHECK(!start_failed && channel == 0U);
     static bool dropped;
     if (step == 15U || step == 17U || (step == 20U && !dropped)) {
         dropped = step == 20U;
@@ -49,6 +48,10 @@ rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config, rm
 rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool value)
 {
     CHECK(pwm == &dmmc02_buzzer_pwm && !locked);
+    if (start_failed) {
+        CHECK(!value);
+        inhibited = true;
+    }
     if (value && step == 23U) {
         CHECK(enabled);
         failed = true;
@@ -65,8 +68,8 @@ rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool value)
 rmec_status_t rmec_pwm_deinit(rmec_pwm_t *pwm)
 {
     CHECK(pwm == &dmmc02_buzzer_pwm && inhibited && !enabled);
-    released = true;
-    return RMEC_OK;
+    released = !release_failed;
+    return released ? RMEC_OK : RMEC_ERROR_HARDWARE;
 }
 
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
@@ -75,14 +78,19 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
 {
     CHECK(created < 2U && priority == 2U - created && name && words && !context && stack && storage);
     tasks[created++] = entry;
-    if (created == 1U) { consumer = storage; }
+    if (created == 1U) { expected_consumer = storage; }
     return storage;
 }
 
 TickType_t xTaskGetTickCount(void) { return tick; }
 void vTaskDelay(TickType_t ticks)
 {
-    CHECK(ticks == 1000U && released && !locked);
+    CHECK(ticks == 1000U && !locked);
+    if (start_failed && !released && step == 1U) {
+        ++step;
+        longjmp(producer_yield, 1);
+    }
+    CHECK(released || release_failed);
     longjmp(complete, 1);
 }
 void taskENTER_CRITICAL(void) { CHECK(!locked); locked = true; }
@@ -90,7 +98,7 @@ void taskEXIT_CRITICAL(void) { CHECK(locked); locked = false; }
 
 BaseType_t xTaskNotify(TaskHandle_t task, uint32_t value, eNotifyAction action)
 {
-    CHECK(!locked && task == consumer && value == 1U && action == eSetBits);
+    CHECK(!locked && task == expected_consumer && value == 1U && action == eSetBits);
     return pdTRUE;
 }
 
@@ -102,6 +110,18 @@ BaseType_t xTaskDelayUntil(TickType_t *release, TickType_t interval)
 
 BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, TickType_t wait)
 {
+    if (start_failed) {
+        CHECK(step == 0U && !enabled);
+        ++step;
+        rmec_sensor_guard_enable = 1U;
+        rmec_sensor_guard_pause = 1U;
+        if (setjmp(producer_yield) == 0) {
+            tasks[1](NULL);
+            CHECK(false);
+        }
+        tick += 150U;
+        return pdFALSE;
+    }
     static const bool expected[] = {false, false, false, false, false, true, false, false, true, true,
                                     false, false, false, false, true, false, false, false, false, true,
                                     false, false, true};
@@ -137,12 +157,25 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
     return pdTRUE;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    (void)argv;
+    start_failed = argc > 1;
+    release_failed = argc > 2;
     CHECK(rmec_application.create_task(NULL) == RMEC_OK && created == 2U);
     if (setjmp(complete) == 0) {
         tasks[0](NULL);
         return EXIT_FAILURE;
     }
+    if (start_failed) {
+        CHECK(released == !release_failed && !enabled && !rmec_sensor_guard_enable);
+        CHECK(rmec_sensor_guard_observation.pwm_status == RMEC_OK);
+        CHECK(rmec_sensor_guard_observation.state == RMEC_APPLICATION_FAULT);
+        CHECK(!rmec_sensor_guard_observation.permitted && !rmec_sensor_guard_observation.samples);
+        CHECK(rmec_sensor_guard_observation.adc_start_status == RMEC_ERROR_HARDWARE);
+        CHECK(rmec_sensor_guard_observation.adc_read_status == RMEC_ERROR_NOT_INITIALIZED);
+    }
+    CHECK(rmec_sensor_guard_observation.pwm_release_status ==
+          (release_failed ? RMEC_ERROR_HARDWARE : RMEC_OK));
     return EXIT_SUCCESS;
 }
