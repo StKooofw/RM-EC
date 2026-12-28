@@ -24,10 +24,13 @@ volatile struct {
     rmec_uart_async_state_t running_state;
     uint32_t run_generation, bytes, gaps;
     bool done;
+    rmec_status_t final_status_result;
+    uint32_t known_dropped, unknown_loss_events;
 } rmec_starter_uart_rx_observation = {
     .init_status = RMEC_ERROR_NOT_INITIALIZED,
     .start_status = RMEC_ERROR_NOT_INITIALIZED,
     .status_result = RMEC_ERROR_NOT_INITIALIZED,
+    .final_status_result = RMEC_ERROR_NOT_INITIALIZED,
     .drain_status = RMEC_ERROR_NOT_INITIALIZED,
     .stop_status = RMEC_ERROR_NOT_INITIALIZED,
     .deinit_status = RMEC_ERROR_NOT_INITIALIZED,
@@ -80,6 +83,13 @@ static void run(void *context)
         /* A failed configure or stop can leave a faulted claim. Deinit
          * independently verifies isolation before releasing it. */
         rmec_starter_uart_rx_observation.stop_status = rmec_uart_async_stop(port);
+        /* Stop accounts for unread data. Deinit resets these counters. */
+        rmec_uart_async_status_t final_status;
+        rmec_starter_uart_rx_observation.final_status_result = rmec_uart_async_get_status(port, &final_status);
+        if (rmec_starter_uart_rx_observation.final_status_result == RMEC_OK) {
+            rmec_starter_uart_rx_observation.known_dropped = final_status.rx_known_dropped;
+            rmec_starter_uart_rx_observation.unknown_loss_events = final_status.rx_unknown_loss_events;
+        }
         rmec_starter_uart_rx_observation.deinit_status = rmec_uart_async_deinit(port);
     }
     rmec_starter_uart_rx_observation.done = true;

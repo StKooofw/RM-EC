@@ -12,7 +12,8 @@ static rmec_uart_async_claim_t claim;
 static rmec_uart_async_rx_slot_t ring[511];
 static rmec_status_t configure_result, stop_result, release_result;
 static unsigned int stops, releases;
-static bool inject_fault, stream, late_wakeup;
+static bool inject_fault, stream;
+static unsigned int extra_bytes;
 static unsigned int intervals;
 static jmp_buf done;
 static void (*entry)(void *);
@@ -72,7 +73,7 @@ void vTaskDelay(TickType_t ticks)
         /* 115200 8N1 delivers 576 bytes every five 10 ms intervals. */
         ++intervals;
         unsigned int bytes = intervals % 5U == 0U ? 116U : 115U;
-        if (late_wakeup && intervals == 50U) { bytes += 115U; }
+        if (intervals == 50U) { bytes += extra_bytes; }
         for (unsigned int i = 0; i < bytes; ++i) {
             rmec_uart_async_isr_data(&uart, (uint8_t)i, intervals * 10U);
         }
@@ -107,6 +108,7 @@ static void exercise(rmec_status_t configured, rmec_status_t stopped,
     if (rx_fault) {
         CHECK(rmec_starter_uart_rx_observation.drain_status == RMEC_ERROR_HARDWARE);
         CHECK(rmec_starter_uart_rx_observation.gaps == 1U);
+        CHECK(rmec_starter_uart_rx_observation.unknown_loss_events == 1U);
     }
 }
 
@@ -119,12 +121,23 @@ int main(void)
     exercise(RMEC_OK, RMEC_OK, RMEC_OK, false);
     CHECK(intervals == 50U && rmec_starter_uart_rx_observation.bytes == 5760U);
     CHECK(rmec_starter_uart_rx_observation.gaps == 0U);
-    late_wakeup = true;
+    CHECK(rmec_starter_uart_rx_observation.known_dropped == 0U);
+    extra_bytes = 115U;
     intervals = 0U;
     const uint32_t previous_bytes = rmec_starter_uart_rx_observation.bytes;
     exercise(RMEC_OK, RMEC_OK, RMEC_OK, false);
     CHECK(intervals == 50U && rmec_starter_uart_rx_observation.bytes - previous_bytes == 5875U);
     CHECK(rmec_starter_uart_rx_observation.gaps == 0U);
+    CHECK(rmec_starter_uart_rx_observation.known_dropped == 0U);
+    extra_bytes = 230U;
+    intervals = 0U;
+    const uint32_t before_overload = rmec_starter_uart_rx_observation.bytes;
+    exercise(RMEC_OK, RMEC_OK, RMEC_OK, false);
+    CHECK(rmec_starter_uart_rx_observation.final_status_result == RMEC_OK);
+    CHECK(rmec_starter_uart_rx_observation.bytes - before_overload == 5900U);
+    CHECK(rmec_starter_uart_rx_observation.gaps == 0U);
+    CHECK(rmec_starter_uart_rx_observation.known_dropped == 90U);
+    CHECK(rmec_starter_uart_rx_observation.unknown_loss_events == 0U);
     stream = false;
     exercise(RMEC_OK, RMEC_ERROR_HARDWARE, RMEC_OK, false);
     exercise(RMEC_OK, RMEC_ERROR_HARDWARE, RMEC_ERROR_HARDWARE, true);
