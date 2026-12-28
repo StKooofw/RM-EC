@@ -178,7 +178,10 @@ static rmec_status_t progress(rmec_rs485_async_t *port, uint32_t now_ms,
         }
     } else if (tx->loaded < tx->size && sample.tx_ready) {
         const bool first = tx->loaded == 0U;
-        if (first) { port->gap |= RMEC_RS485_GAP_TX; }
+        if (first) {
+            if (sample.link.de != RMEC_RS485_DE_LOW) { return isolate_fault(port); }
+            port->gap |= RMEC_RS485_GAP_TX;
+        }
         port->gap |= binding->ops->write(binding->hardware, port->tx[tx->loaded], first || rx_ready);
         ++tx->loaded;
         tx->rx_turnaround_observed = false;

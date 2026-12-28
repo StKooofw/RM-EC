@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-29 · L3 Board C UART 校验和空闲中断异常隔离已合入 `5a77197`，保留早到校验错误等待 RXNE 的路径。MC02 P4 同步和异步路径均在接收及首字节发送前检查方向电平。两项 **HARDWARE VERIFICATION PENDING**，需分别核对故障恢复及真实对端。
+
 2026-12-29 · L6 双板 Robot 输入发布前复查 L3 接收服务。Host 已验证无新 IRQ 时的失效隔离及恢复。真实故障注入与额外检查的周期耗时为 **HARDWARE VERIFICATION PENDING**。
 
 2026-12-27 · L2 Board C 注入诊断任务启动保护已通过 Host 首次派发检查，MC02 的 TIM23 路径未改。L3 MC02 P4 极性检查和 L6 双板串口诊断停滞保护已集成。以上新行为 **HARDWARE VERIFICATION PENDING**。[结果与版本](execution-log.md)

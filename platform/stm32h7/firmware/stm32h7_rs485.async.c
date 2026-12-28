@@ -106,11 +106,11 @@ static uint32_t write_byte(const void *hardware, uint8_t byte, bool flush_rx)
 
 static rmec_status_t receive(const void *hardware, bool tx_enabled, rmec_rs485_rx_event_t *event)
 {
-    (void)hardware;
+    const stm32h7_rs485_pins_t *pins = hardware;
     if (!(RCC->APB1LENR & RCC_APB1LENR_USART2EN)) { return RMEC_ERROR_HARDWARE; }
     const uint32_t isr = USART2->ISR;
     const uint32_t cr1 = USART2->CR1;
-    if (!stm32h7_rs485_rx_enabled(isr, cr1) ||
+    if (pins->sample_de() != RMEC_RS485_DE_LOW || !stm32h7_rs485_rx_enabled(isr, cr1) ||
         (tx_enabled && !stm32h7_rs485_tx_enabled(isr, cr1))) {
         return RMEC_ERROR_HARDWARE;
     }
