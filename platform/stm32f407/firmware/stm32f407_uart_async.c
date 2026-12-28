@@ -179,12 +179,24 @@ static rmec_status_t release(const void *hardware)
     return RMEC_OK;
 }
 
+static bool rx_interrupts_ready(const stm32f407_uart_async_hw_t *hw)
+{
+    const uint32_t cr1 = hw->usart->CR1;
+    const uint32_t required = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE;
+    if ((cr1 & required) != required || !(hw->usart->CR3 & USART_CR3_EIE)) {
+        return false;
+    }
+    const uint32_t boundary = dbus_interrupts(hw);
+    if ((cr1 & boundary) == boundary) { return true; }
+    /* Only early PE masks both boundary interrupts until the RXNE read clears PE. */
+    return !(cr1 & boundary) && (RMEC_F407_UART_READ_SR(hw->usart) & USART_SR_PE);
+}
+
 static bool check_rx(const void *hardware, uint32_t *fault_ms)
 {
     const stm32f407_uart_async_hw_t *hw = hardware;
-    const uint32_t required = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE;
     if (!NVIC_GetEnableIRQ(hw->irqn) || !(*hw->clock_enable_reg & hw->clock_enable) || !timebase_running() ||
-        (hw->usart->CR1 & required) != required) {
+        !rx_interrupts_ready(hw)) {
         NVIC_DisableIRQ(hw->irqn);
         *fault_ms = now_ms(hw);
         return false;
