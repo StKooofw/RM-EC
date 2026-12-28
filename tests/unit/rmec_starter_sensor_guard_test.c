@@ -19,7 +19,7 @@
 
 static TickType_t tick;
 static unsigned int step, created;
-static bool start_failed, enabled, locked, failed, inhibited, released;
+static bool start_failed, release_failed, enabled, locked, failed, inhibited, released;
 static jmp_buf producer_yield, complete;
 static void (*tasks[2])(void *);
 static TaskHandle_t expected_consumer;
@@ -68,8 +68,8 @@ rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool value)
 rmec_status_t rmec_pwm_deinit(rmec_pwm_t *pwm)
 {
     CHECK(pwm == &dmmc02_buzzer_pwm && inhibited && !enabled);
-    released = true;
-    return RMEC_OK;
+    released = !release_failed;
+    return released ? RMEC_OK : RMEC_ERROR_HARDWARE;
 }
 
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
@@ -90,7 +90,7 @@ void vTaskDelay(TickType_t ticks)
         ++step;
         longjmp(producer_yield, 1);
     }
-    CHECK(released);
+    CHECK(released || release_failed);
     longjmp(complete, 1);
 }
 void taskENTER_CRITICAL(void) { CHECK(!locked); locked = true; }
@@ -161,17 +161,21 @@ int main(int argc, char **argv)
 {
     (void)argv;
     start_failed = argc > 1;
+    release_failed = argc > 2;
     CHECK(rmec_application.create_task(NULL) == RMEC_OK && created == 2U);
     if (setjmp(complete) == 0) {
         tasks[0](NULL);
         return EXIT_FAILURE;
     }
     if (start_failed) {
-        CHECK(released && !enabled && !rmec_sensor_guard_enable);
+        CHECK(released == !release_failed && !enabled && !rmec_sensor_guard_enable);
+        CHECK(rmec_sensor_guard_observation.pwm_status == RMEC_OK);
         CHECK(rmec_sensor_guard_observation.state == RMEC_APPLICATION_FAULT);
         CHECK(!rmec_sensor_guard_observation.permitted && !rmec_sensor_guard_observation.samples);
         CHECK(rmec_sensor_guard_observation.adc_start_status == RMEC_ERROR_HARDWARE);
         CHECK(rmec_sensor_guard_observation.adc_read_status == RMEC_ERROR_NOT_INITIALIZED);
     }
+    CHECK(rmec_sensor_guard_observation.pwm_release_status ==
+          (release_failed ? RMEC_ERROR_HARDWARE : RMEC_OK));
     return EXIT_SUCCESS;
 }

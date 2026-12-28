@@ -36,11 +36,12 @@ volatile uint32_t rmec_sensor_guard_enable;
 volatile struct {
     uint32_t adc_start_status, pwm_status, samples, last_raw;
     uint32_t timeouts, recoveries, state, permitted;
-    uint32_t adc_read_status, adc_failures;
+    uint32_t adc_read_status, adc_failures, pwm_release_status;
 } rmec_sensor_guard_observation = {
     .adc_start_status = RMEC_ERROR_NOT_INITIALIZED,
     .pwm_status = RMEC_ERROR_NOT_INITIALIZED,
     .adc_read_status = RMEC_ERROR_NOT_INITIALIZED,
+    .pwm_release_status = RMEC_ERROR_NOT_INITIALIZED,
 };
 
 static uint32_t now_ms(void)
@@ -184,7 +185,7 @@ static void supervise(void *context)
         rmec_sensor_guard_observation.permitted = rmec_application_runtime_outputs_permitted(&runtime);
     }
     if (owns_output) {
-        (void)rmec_pwm_deinit(output);
+        rmec_sensor_guard_observation.pwm_release_status = rmec_pwm_deinit(output);
     }
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000U));

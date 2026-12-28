@@ -140,7 +140,7 @@ cmake --build out/build/team-adc
 
 [`sensor_guard.c`](sensor_guard.c) 展示两个任务通过 Topic 组合 ADC 和板载 PWM。把示例复制到仓库外，用 `-DRMEC_APPLICATION_COMPONENTS="adc;pwm"` 选择公共组件。生产任务每 25 ms 采 ADC 通道 0，监控任务独占 PWM，125 ms 无新鲜数据时失能。该示例只使用 Board C 蓝灯或 DM-MC02 蜂鸣器。
 
-ADC 启动失败时，查看 `adc_start_status`。生产任务不再读取 ADC，监控任务在下一轮检查时丢弃使能请求、进入 `FAULT` 并尝试释放 PWM。暂停发布或调度延迟不会清除启动故障。排除故障后需重新启动应用。
+ADC 启动失败时，查看 `adc_start_status`。生产任务不再读取 ADC，监控任务在下一轮检查时丢弃使能请求、进入 `FAULT` 并尝试释放 PWM。单独核对 `pwm_release_status`，只有 `RMEC_OK` 表示 PWM 已释放。暂停发布或调度延迟不会清除启动故障。排除故障后需重新启动应用。
 
 ADC 转换失败时，生产任务把错误和累计失败次数随 Topic 发布。监控任务看到失败次数变化就进入安全停机，无需等到 125 ms 超时。失败时和恢复当次的使能请求都会丢弃。排除故障后，下一次成功采样只能恢复到 READY，需重新显式使能。若通知合并，最新读数可能已经成功，仍需检查 `rmec_sensor_guard_observation.adc_failures` 的变化。`adc_read_status` 表示最近收到的转换结果，`last_raw` 和 `samples` 只在收到成功样本时更新。
 
