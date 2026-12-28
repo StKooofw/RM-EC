@@ -109,7 +109,7 @@ foreach ($board in 'f407','dmmc02') {
 
 观察 `rmec_motor_example`。`done` 仅表示试次结束。四项状态均须为 `RMEC_OK`，反馈、使能前拒绝和超时各 3 次，`effort` 应为 36、34、32，三次 `age_ms` 均至少 50。样本年龄从本地提交合成帧时算起，包含排队时间。出队或使能前已满 50 ms 时以 `RMEC_ERROR_TIMEOUT` 结束试次。每次收到新反馈后先验证未使能命令返回零，再显式使能。任务退出试次时先失能电机，停止 CAN，取走可能残留的发送结果，再释放实例。停止失败时保留所有权，禁止另一个任务接管。该例不覆盖真实电机或线侧 ACK。
 
-选择 `uart_async` 时，[`uart_rx_lifecycle.c`](uart_rx_lifecycle.c) 通过公共异步 UART API 使用裁判接收口。Board C 使用 USART6，DM-MC02 使用 USART1，均为 115200 8N1。板卡绑定提供中断分发，应用任务持有接收口。示例有界读取一段 RX 事件后停止并释放。初始化报告硬件错误时，或停止失败时，仍调用释放接口确认隔离。分别检查 `init_status`、`stop_status` 和 `deinit_status`，释放失败时驱动继续持有该端口。观察 `rmec_starter_uart_rx_observation` 的状态、接收字节和断流计数。当前接口支持 RX，现场的有效收发和异常恢复另行验收。
+选择 `uart_async` 时，[`uart_rx_lifecycle.c`](uart_rx_lifecycle.c) 通过公共异步 UART API 使用裁判接收口。Board C 使用 USART6，DM-MC02 使用 USART1，均为 115200 8N1。板卡绑定提供中断分发，应用任务持有接收口。示例等待 10 ms 后分批读取，重复 50 轮。每批 16 个事件，出现短批或达到 16 批即让出，避免持续输入独占任务。115200 8N1 连续输入每 10 ms 约 115 字节，实际调度延迟和线路吞吐需另测。硬件错误时结束读取并执行停机与释放。初始化报告硬件错误时，或停止失败时，仍调用释放接口确认隔离。分别检查 `init_status`、`stop_status` 和 `deinit_status`，释放失败时驱动继续持有该端口。观察 `rmec_starter_uart_rx_observation` 的状态、接收字节和断流计数。仅在 `final_status_result == RMEC_OK` 时读取停机后的 `known_dropped`（含未读尾部字节）及 `unknown_loss_events`。零 GAP 不能单独证明无丢失，仍需对照发送端记录。当前接口支持 RX，现场的有效收发和异常恢复另行验收。
 
 ```powershell
 cmake --preset f407-rtos-debug -B out/build/f407-uart-rx-example `
@@ -187,4 +187,4 @@ cmake --build out/build/f407-uart-console
 
 Board C 使用 USART6/PG14 TX，DM-MC02 使用 USART1/PA9 TX。DM-MC02 的同步 UART 后端在该应用运行期间还持有 TIM5。应用任务独占串口，按 115200 8N1 单向发送，不能与同一串口上的异步裁判输入并用。起动时通过公共诊断接口输出一条聚合警告和一条 `recover`，只有可接受的字节才从发送缓冲移除；每个任务周期最多提交八字节。
 
-在线侧验收时，用 3.3 V TTL 接收器连接板卡 TX 和 GND。按对应板卡资料核对实际连接器标识，执行器保持隔离。先开始串口采集，再复位，保留原始文本和配对的 HEX SHA-256。预期第一行为诊断六列，级别 `00000002`、来源与代码均为 `00000001`、计数 `00000002`。第二行为 `recover <毫秒> 1`。`rmec_starter_uart_diag_observation` 记录启动和写入状态、被外设接受的字节数及任务完成标志。最后按双板验收流程回退并核对。板内 TX 完成位与接收端记录分别验收。
+在线侧验收时，用 3.3 V TTL 接收器连接板卡 TX 和 GND。按对应板卡资料核对实际连接器标识，执行器保持隔离。先开始串口采集，再复位，保留原始文本和配对的 HEX SHA-256。预期第一行为诊断六列，级别 `00000002`、来源与代码均为 `00000001`、计数 `00000002`。第二行为 `recover <毫秒> 1`。`rmec_starter_uart_diag_observation` 记录启动、写入、释放状态和外设接受的字节数。任务在两行均排空且 `deinit_status == RMEC_OK` 时才置 `done`。若末字节未完成，任务在 10 ms 内等待释放。持续 BUSY 时置 `stalled` 并保留所有权，不可交给下一使用者。最后按双板验收流程回退并核对。板内 TX 完成位与接收端记录分别验收。

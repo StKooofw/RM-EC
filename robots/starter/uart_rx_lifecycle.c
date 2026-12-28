@@ -12,7 +12,9 @@
 #error "Provide an application UART binding for this board"
 #endif
 
-enum { STACK_WORDS = 320U, READS = 50U, EVENT_CAPACITY = 16U };
+/* 115200 8N1 produces up to 116 bytes per 10 ms. Allow one late wakeup
+ * without growing the task stack or draining indefinitely under load. */
+enum { STACK_WORDS = 320U, READS = 50U, EVENT_CAPACITY = 16U, MAX_BATCHES = 16U };
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
 
@@ -22,10 +24,13 @@ volatile struct {
     rmec_uart_async_state_t running_state;
     uint32_t run_generation, bytes, gaps;
     bool done;
+    rmec_status_t final_status_result;
+    uint32_t known_dropped, unknown_loss_events;
 } rmec_starter_uart_rx_observation = {
     .init_status = RMEC_ERROR_NOT_INITIALIZED,
     .start_status = RMEC_ERROR_NOT_INITIALIZED,
     .status_result = RMEC_ERROR_NOT_INITIALIZED,
+    .final_status_result = RMEC_ERROR_NOT_INITIALIZED,
     .drain_status = RMEC_ERROR_NOT_INITIALIZED,
     .stop_status = RMEC_ERROR_NOT_INITIALIZED,
     .deinit_status = RMEC_ERROR_NOT_INITIALIZED,
@@ -41,15 +46,16 @@ static void observe(rmec_uart_async_t *port)
         rmec_uart_async_event_t events[EVENT_CAPACITY];
         size_t count;
         vTaskDelay(pdMS_TO_TICKS(10U));
-        const rmec_status_t drained =
-            rmec_uart_async_rx_drain(port, events, EVENT_CAPACITY, &count);
-        rmec_starter_uart_rx_observation.drain_status = drained;
-        for (size_t index = 0; index < count; ++index) {
-            rmec_starter_uart_rx_observation.bytes += events[index].type == RMEC_UART_ASYNC_DATA;
-            rmec_starter_uart_rx_observation.gaps += events[index].type == RMEC_UART_ASYNC_GAP;
-        }
-        if (drained != RMEC_OK) {
-            break;
+        for (unsigned int batch = 0; batch < MAX_BATCHES; ++batch) {
+            const rmec_status_t drained =
+                rmec_uart_async_rx_drain(port, events, EVENT_CAPACITY, &count);
+            rmec_starter_uart_rx_observation.drain_status = drained;
+            for (size_t index = 0; index < count; ++index) {
+                rmec_starter_uart_rx_observation.bytes += events[index].type == RMEC_UART_ASYNC_DATA;
+                rmec_starter_uart_rx_observation.gaps += events[index].type == RMEC_UART_ASYNC_GAP;
+            }
+            if (drained != RMEC_OK) { return; }
+            if (count < EVENT_CAPACITY) { break; }
         }
     }
 }
@@ -77,6 +83,13 @@ static void run(void *context)
         /* A failed configure or stop can leave a faulted claim. Deinit
          * independently verifies isolation before releasing it. */
         rmec_starter_uart_rx_observation.stop_status = rmec_uart_async_stop(port);
+        /* Stop accounts for unread data. Deinit resets these counters. */
+        rmec_uart_async_status_t final_status;
+        rmec_starter_uart_rx_observation.final_status_result = rmec_uart_async_get_status(port, &final_status);
+        if (rmec_starter_uart_rx_observation.final_status_result == RMEC_OK) {
+            rmec_starter_uart_rx_observation.known_dropped = final_status.rx_known_dropped;
+            rmec_starter_uart_rx_observation.unknown_loss_events = final_status.rx_unknown_loss_events;
+        }
         rmec_starter_uart_rx_observation.deinit_status = rmec_uart_async_deinit(port);
     }
     rmec_starter_uart_rx_observation.done = true;
