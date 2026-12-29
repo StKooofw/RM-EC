@@ -17,7 +17,8 @@
 
 #include "../../robots/starter/sensor_guard.c"
 
-static TickType_t tick;
+static TickType_t tick, read_started;
+static bool delayed;
 static unsigned int step, created;
 static bool start_failed, release_failed, enabled, locked, failed, inhibited, released;
 static jmp_buf producer_yield, complete;
@@ -29,12 +30,17 @@ static rmec_status_t adc_start(void) { return start_failed ? RMEC_ERROR_HARDWARE
 static rmec_status_t adc_read(unsigned int channel, uint16_t *raw)
 {
     CHECK(!start_failed && channel == 0U);
+    read_started = tick;
     static bool dropped;
     if (step == 15U || step == 17U || (step == 20U && !dropped)) {
         dropped = step == 20U;
         return RMEC_ERROR_TIMEOUT;
     }
     *raw = 1234U;
+    if (delayed && (step == 1U || step == 5U || step == 6U)) {
+        /* The conversion is complete, but the producer is preempted before return. */
+        tick += 125U;
+    }
     return RMEC_OK;
 }
 const rmec_adc_port_t rmec_board_adc = {adc_start, adc_read, 12U, 1U};
@@ -104,7 +110,7 @@ BaseType_t xTaskNotify(TaskHandle_t task, uint32_t value, eNotifyAction action)
 
 BaseType_t xTaskDelayUntil(TickType_t *release, TickType_t interval)
 {
-    CHECK(!locked && *release == tick && interval == 25U);
+    CHECK(!locked && *release == (delayed ? read_started : tick) && interval == 25U);
     longjmp(producer_yield, 1);
 }
 
@@ -121,6 +127,31 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
         }
         tick += 150U;
         return pdFALSE;
+    }
+    if (delayed) {
+        CHECK(!locked && step <= 8U);
+        CHECK(enabled == (step == 4U || step == 8U));
+        if (step == 2U) {
+            CHECK(rmec_sensor_guard_observation.samples == 0U);
+        }
+        if (step == 5U || step == 6U) {
+            CHECK(rmec_sensor_guard_observation.state == RMEC_APPLICATION_SAFE_STOP);
+            CHECK(rmec_sensor_guard_observation.recoveries == 0U);
+        }
+        if (step == 7U) {
+            CHECK(rmec_sensor_guard_observation.state == RMEC_APPLICATION_READY);
+            CHECK(rmec_sensor_guard_observation.recoveries == 1U);
+        }
+        if (step == 8U) { longjmp(complete, 1); }
+        rmec_sensor_guard_enable = 1U;
+        tick += 25U;
+        ++step;
+        if (step == 2U) { return pdFALSE; }
+        if (setjmp(producer_yield) == 0) {
+            tasks[1](NULL);
+            CHECK(false);
+        }
+        return pdTRUE;
     }
     static const bool expected[] = {false, false, false, false, false, true, false, false, true, true,
                                     false, false, false, false, true, false, false, false, false, true,
@@ -159,14 +190,16 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
 
 int main(int argc, char **argv)
 {
-    (void)argv;
-    start_failed = argc > 1;
+    delayed = argc > 1 && argv[1][0] == 'd';
+    if (delayed) { tick = UINT32_MAX - 50U; }
+    start_failed = argc > 1 && !delayed;
     release_failed = argc > 2;
     CHECK(rmec_application.create_task(NULL) == RMEC_OK && created == 2U);
     if (setjmp(complete) == 0) {
         tasks[0](NULL);
         return EXIT_FAILURE;
     }
+    if (delayed) { CHECK(step == 8U); return EXIT_SUCCESS; }
     if (start_failed) {
         CHECK(released == !release_failed && !enabled && !rmec_sensor_guard_enable);
         CHECK(rmec_sensor_guard_observation.pwm_status == RMEC_OK);
