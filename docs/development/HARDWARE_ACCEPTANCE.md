@@ -4,7 +4,13 @@
 
 COM5 Horco 重新可用后，MC02 只读身份为 STM32H723，CPU halted，CFSR/HFSR 为零。S0 正向和反向各读一遍，共 256 KiB 原始读回。两份 SHA-256 均为 `3390b0b1a0db2c6f9ae57bb12b5ccb38a4d782329f9035c63d6c774f6d060af7`，首个与候选不同的偏移为 `0xB00`，最后一个非 `0xFF` 字节为 `0xAFF`，与候选匹配前缀长度 2816 字节。控制器前后 `CR1=0x32`、`SR1=0x10000`。
 
-恢复配置 SHA-256 为 `ee05f6a1d5d15dc47824c59518664c8cb515874050a87f7da9704a804be77473`，历史 S0 载荷 SHA-256 为 `38306c31165166d7e7a3dd46cb6a199848ae265e293f231b88ca4543f15fbcf8`。恢复命令在首块写入前因 CMSIS-DAP 错帧失败，日志出现 `Expected 0x5 received 0xff`、`CMD_DISCONNECT failed` 和 `error while writing to flash at address 0x08000000`。只读复核 PASS，原程序恢复 NOT COMPLETED，MC02 运行态 NOT TESTED。
+以上双读只代表恢复尝试前的现场。UART TX Debug 候选 HEX SHA-256 为 `4bf649652150122245d2f144f1c5b7bd6b4f99999bd01c9f274c821daf148224`。原程序 S0 的两份写前备份 small-a.bin、small-b.bin 各 131072 字节，SHA-256 均为 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。首块 restore-00000.bin 仅 4096 字节，SHA-256 为 `38306c31165166d7e7a3dd46cb6a199848ae265e293f231b88ca4543f15fbcf8`。
+
+Horco 2.1.0、HID quirk、100 kHz、xPack OpenOCD 0.12.0-7，工作区关闭。恢复模板 restore.cfg SHA-256 为 `ee05f6a1d5d15dc47824c59518664c8cb515874050a87f7da9704a804be77473`。实际执行的 incident-return.cfg SHA-256 为 `fafe565574d0896dbfcbd749c8e0765b1bc1ba19da34167f7a4dae79a893bab9`。第 29 行 S0 擦除命令返回后，第 30 行已进入首块写入，随后出现 `Expected 0x5 received 0xff`，重新锁定 Flash 也报错。后续只读会话在 CMD_INFO 失败。未完成 Verify、写后读回或复位。
+
+**恢复前双读 PASS，恢复 NOT COMPLETED，失败后的 S0 内容、锁定状态及当前 CPU 状态 UNKNOWN，运行态 NOT TESTED。** 不得用恢复前转储判断现状。保持供电和执行器隔离，勿复位。重连后重新核对身份、暂停与保护状态，检查控制器并重新双读整个 S0，再决定恢复范围。
+
+原始目录 `H:/rm27/worktrees/RM-EC/out/uart-live-2501774/field-dmmc02-tx-debug/`。incident-return.log SHA-256 为 `8c613954bb648b6d35ea3146c8dc79903b33b62cd17579fe044e4c1fe83bef48`，后续连接记录在上级目录 return-check-uid.log。
 
 ## 2026-12-29 Board C 反馈过期边界
 
