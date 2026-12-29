@@ -108,7 +108,7 @@ BaseType_t xTaskNotify(TaskHandle_t task, uint32_t value, eNotifyAction action)
     return pdTRUE;
 }
 
-BaseType_t xTaskDelayUntil(TickType_t *release, TickType_t interval)
+TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t interval)
 {
     CHECK(!locked && *release == (delayed ? read_started : tick) && interval == 25U);
     longjmp(producer_yield, 1);

@@ -138,7 +138,7 @@ cmake --build out/build/team-adc
 
 由一个任务独占 ADC。Board C 的通道顺序为 PF10、内部温度及 VREFINT。DM-MC02 为 PC4、PA5。使用配对 ELF 观察 `rmec_starter_adc_observation`，其中每路保存成功次数、失败次数和最后一次成功的原始值。示例不把名义换算当作实测电压。
 
-[`sensor_guard.c`](sensor_guard.c) 展示两个任务通过 Topic 组合 ADC 和板载 PWM。把示例复制到仓库外，用 `-DRMEC_APPLICATION_COMPONENTS="adc;pwm"` 选择公共组件。生产任务每 25 ms 采 ADC 通道 0，监控任务独占 PWM，125 ms 无新鲜数据时失能。该示例只使用 Board C 蓝灯或 DM-MC02 蜂鸣器。
+[`sensor_guard.c`](sensor_guard.c) 展示两个任务通过 Topic 组合 ADC 和板载 PWM。把示例复制到仓库外，用 `-DRMEC_APPLICATION_COMPONENTS="adc;pwm"` 选择公共组件。生产任务每 25 ms 采 ADC 通道 0，从调用 ADC 读取前开始计时。读取或调度耗时达到 125 ms 时，该读数已过期。生产任务跳过错过的周期，等到下一计划时刻再采样。监控任务独占 PWM，125 ms 无新鲜数据时失能。该示例只使用 Board C 蓝灯或 DM-MC02 蜂鸣器。
 
 ADC 启动失败时，查看 `adc_start_status`。生产任务不再读取 ADC，监控任务在下一轮检查时丢弃使能请求、进入 `FAULT` 并尝试释放 PWM。单独核对 `pwm_release_status`，只有 `RMEC_OK` 表示 PWM 已释放。暂停发布或调度延迟不会清除启动故障。排除故障后需重新启动应用。
 

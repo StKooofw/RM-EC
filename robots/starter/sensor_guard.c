@@ -88,7 +88,7 @@ static void publish(void *context)
             value.failures = failures;
             rmec_topic_publish_wake(&topic, &value, value.sampled_ms, &consumer, 1U);
         }
-        (void)xTaskDelayUntil(&release, pdMS_TO_TICKS(PERIOD_MS));
+        (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(PERIOD_MS));
     }
 }
 
