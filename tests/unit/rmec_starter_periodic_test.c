@@ -21,6 +21,7 @@ UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task)
 static void (*starter)(void *);
 static TickType_t tick = UINT32_MAX - 49U;
 static unsigned int cycle;
+static bool locked;
 
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
                               configSTACK_DEPTH_TYPE words, void *context,
@@ -37,6 +38,8 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
     return storage;
 }
 
+void taskENTER_CRITICAL(void) { if (locked) { longjmp(finished, 2); } locked = true; }
+void taskEXIT_CRITICAL(void) { if (!locked) { longjmp(finished, 2); } locked = false; }
 TickType_t xTaskGetTickCount(void)
 {
     return tick;

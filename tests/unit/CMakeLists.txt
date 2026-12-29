@@ -279,7 +279,7 @@ add_test(NAME rmec_middleware_common_services COMMAND rmec_common_services_test)
 
 add_executable(rmec_starter_periodic_test rmec_starter_periodic_test.c
     "${PROJECT_SOURCE_DIR}/robots/starter/application.c")
-target_include_directories(rmec_starter_periodic_test PRIVATE uart_board_c)
+target_include_directories(rmec_starter_periodic_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework")
 target_link_libraries(rmec_starter_periodic_test PRIVATE rmec_middleware rmec_system_core)
 add_test(NAME rmec_starter_periodic COMMAND rmec_starter_periodic_test)
 set_tests_properties(rmec_starter_periodic PROPERTIES TIMEOUT 5)
