@@ -1,5 +1,20 @@
 # RM-EC 项目台账
 
+## 2026-12-29 交接快照（截至 `f4c175641779e22add63ba54c7fa643fceb982a5`）
+
+本节优先于同日较早的现场记录。五阶段路线和六层架构不变。按交付条件分配工作，恢复设备与查明探针异常原因分别跟踪。
+
+| 工作与责任人 | 已确认范围 | 未完成条件与交接决定 |
+| --- | --- | --- |
+| MC02 恢复 · 现场总控 | 重启后观察到核心故障，最后确认已暂停。两次完整读回不一致，变更条件后仅部分读取一致，随后失联。受控记录编号 `reboot-incident-f4c1756`、`rate50-incident-f4c1756` | 原程序恢复未完成，失联后实时状态未知。暂停该板操作，保留备份。由现场负责人明确接管，确认有可区分读回差异的新条件后再决定恢复。#18 保持关闭。 |
+| 探针调查 · 离线调查负责人 | 12 月 26 日独立调查确认历史重复响应，物理来源未知 | 不将本次差异归因于同一原因。没有新增可区分原因的证据时，不重复原实验，不占用现场设备。 |
+| 通信 · 子系统负责人 | #14 已有历史双向互连和后续单向恢复证据。[#307](https://github.com/StKooofw/RM-EC/pull/307) 已合入，[合并检查](https://github.com/StKooofw/RM-EC/actions/runs/52504627284) 通过 | 新修复实板、反向恢复、持续吞吐和真实协议对端仍待验。#15 保留未覆盖的异常与负载场景，#16 缺真实对端和方向波形。分别安排。 |
+| 框架与交付 · 项目总控、独立接手人 | 双板外置应用、板载 ADC 启动故障已有对应版本的实测记录 | #17 对照既有启动与分层要求收口。独立接手人可先完成固定版本的应用创建和构建，板端回执另验。候选版本差异及发布条件由总控核对，尚未正式发布。 |
+
+12 月 29 日恢复中断后，现场恢复与长期探针调查共用了同一条工作队列，重复投入挤占了独立交付项。后续按上述责任分开交接，复测前先说明哪项结论可能因此改变。
+
+## 历史进展
+
 2026-12-29 · #252 已关闭。该分支基于旧快照且与当前 develop 存在大范围反向差异，不进入 Target。保留其提交作为历史审计材料。
 
 2026-12-29 · #304 合入 `5519cdd`，更正 MC02 恢复失败时序。实际擦除已执行，首块写入及重新锁定失败，失败后 Flash 内容保持 UNKNOWN，运行态 NOT TESTED。
@@ -784,7 +799,7 @@ CAN 恢复栈按 #69 → #73 → #74 集成。#69 面向 `develop` 并等待团�
 
 2026-12-29 · Board-local ADC startup-fault hardware work package completed for PR #293 on both priority boards. Board C and MC02 Debug/Release normal and resource-conflict candidates were written, verified, read back, exercised, and restored. Status is IMPLEMENTED, SOFTWARE VERIFIED, INDEPENDENTLY REVIEWED, INTEGRATED, HARDWARE VERIFIED for the tested board-local state path. Real communication peers, external waveform, load behavior, and independent application handoff remain pending.
 
-## 2026-12-29 当前总控状态（develop `1955f24fdad7a4e8dffd7a613748f9f45b64847a`）
+## 2026-12-29 较早总控记录（develop `1955f24fdad7a4e8dffd7a613748f9f45b64847a`）
 
 - PR #305 已合入 `develop`，仅关闭已过时的 #252 分支记录。合并后 Actions `52496243902` 为 46/46 成功。
 - Issue #18 已关闭。其历史门禁决策和原始备份证据继续保留，不能再作为当前开发阻塞条件。
