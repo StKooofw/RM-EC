@@ -26,7 +26,7 @@ typedef struct {
     rmec_uart_async_state_t state;
     uint32_t generation, last_recovery_tick;
     bool observed, discard_before, reject;
-    bool recovery_pending, recovery_attempted;
+    bool recovery_pending, recovery_attempted, started;
 } rmec_robot_rx_stream_t;
 typedef struct {
     rmec_robot_rx_stream_t dbus, referee;

@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-29 · #14 运行中共享时钟源恢复。MC02 两档裁判接口的 Host 回归已验证限频重启、健康端口隔离和新帧重新上线。实板 NOT TESTED。[MC02 补写中断](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-免擦除恢复中断)后尚未确认 S0。
+
 2026-12-29 · MC02 恢复前 S0 双读 PASS，恢复首块写入失败，写后内容及锁定状态 UNKNOWN，运行态 NOT TESTED。
 
 2026-12-29 · #14 MC02 异步 USART1、UART5 在 IRQ 和 drain 入口检查本组内核时钟选择。偏离 APB 时屏蔽中断、丢弃旧队列并报告硬件 GAP。Host 已验证，实板 NOT TESTED。

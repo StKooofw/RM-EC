@@ -1,5 +1,11 @@
 # 集中硬件验收
 
+## 2026-12-29 MC02 免擦除恢复中断
+
+在 `eb7d1df405d3922af4f405c541e13969f780efd8` 上继续恢复原 Robot。现场确认供电、隔离及 UART 接线未变。按 USB VID/PID 和序列号找到两只 Horco，分别核对 UID。Board C 正在运行，MC02 暂停，双方 CFSR/HFSR 为零。xPack OpenOCD 0.12.0-7、Horco 2.1.0、HID quirk、100 kHz。MC02 正反向各 32 个 4 KiB 独立只读会话均通过身份、保护、停核检查，CR1/SR1 为 0x32/0x10000。两份 S0 逐字节相同，SHA-256 `dbb398a753dee9beafbec8da7e7b09c60514a7739dc1fbb20f91098cc04f9960`。前 1120 字节匹配下节原件，其余均 FF。
+
+仅计划补写原件 [0x08000460, 0x0800AA00)，未擦除。四个 512 B 块返回后，第五块起址 0x08000C60 出现命令 0x05/0xff 错帧，重新锁定失败。新只读会话 CMD_INFO 失败。**补写后内容、锁定及 CPU 状态 UNKNOWN，Verify、运行 NOT TESTED。** 不复位，不按块计数续写。恢复通信后核查身份、停核、保护、控制器和两次完整 S0。原始记录与下节同目录，post-return-a/b.bin、eb7-tail.cfg、eb7-tail.log，上级 eb7-postfault-uid.log 及 eb7-incident.json（SHA-256 `da29da9fca9291fad5fcfbf6cec879a560a61e23101d1b1e78bc128465840314`）。
+
 ## 2026-12-29 MC02 中断 Flash 现场只读复核
 
 COM5 Horco 重新可用后，MC02 只读身份为 STM32H723，CPU halted，CFSR/HFSR 为零。S0 正向和反向各读一遍，共 256 KiB 原始读回。两份 SHA-256 均为 `3390b0b1a0db2c6f9ae57bb12b5ccb38a4d782329f9035c63d6c774f6d060af7`，首个与候选不同的偏移为 `0xB00`，最后一个非 `0xFF` 字节为 `0xAFF`，与候选匹配前缀长度 2816 字节。控制器前后 `CR1=0x32`、`SR1=0x10000`。

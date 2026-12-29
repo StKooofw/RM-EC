@@ -30,7 +30,7 @@ static rmec_status_t start_port(rmec_uart_async_t *uart, const rmec_uart_async_p
 {
     const rmec_status_t configured = rmec_uart_async_init(uart, profile);
     if (configured != RMEC_OK) {
-        /* The Board profiles and kernel clock selections are fixed at init. */
+        /* Unsupported profiles at initial startup are permanent errors. */
         *retry = retry_start(configured);
         if (configured == RMEC_ERROR_HARDWARE) { release_port(uart); }
         return configured;
@@ -46,10 +46,12 @@ void rmec_robot_start_input(rmec_robot_input_t *input, const rmec_robot_ports_t 
                             rmec_robot_input_stats_t *stats)
 {
     stats->dbus_start = start_port(ports->dbus, &ports->dbus_profile, &input->dbus.recovery_pending);
+    input->dbus.started = stats->dbus_start == RMEC_OK;
     input->dbus.last_recovery_tick = xTaskGetTickCount();
     input->dbus.recovery_attempted = input->dbus.recovery_pending;
     stats->referee_start = start_port(ports->referee, &ports->referee_profile,
                                      &input->referee.recovery_pending);
+    input->referee.started = stats->referee_start == RMEC_OK;
     input->referee.last_recovery_tick = xTaskGetTickCount();
     input->referee.recovery_attempted = input->referee.recovery_pending;
 }
@@ -315,8 +317,14 @@ static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart
     }
     stats->last_result = start_port(uart, profile, &stream->recovery_pending);
     if (stats->last_result == RMEC_OK) {
+        stream->started = true;
         ++stats->restarts;
         return true;
+    }
+    /* The same fixed profile ran before the fault. Its shared clock source
+     * may still be unavailable when the port is first reclaimed. */
+    if (stream->started && stats->last_result == RMEC_ERROR_NOT_SUPPORTED) {
+        stream->recovery_pending = true;
     }
     return false;
 }
