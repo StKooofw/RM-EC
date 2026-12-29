@@ -1,5 +1,18 @@
 # 集中硬件验收
 
+## 2026-12-29 Board C 电机反馈年龄
+
+#274 的外置 robots/starter/can_motor_loopback.c 在 `61a9df71a77316bd195c6be9ad6a5ab60abd85f9` 构建，组件 can、motor、dji_motor。GNU Arm 13.3.1，Horco 2.1.0 HID quirk，100 kHz，xPack OpenOCD 0.12.0-7，工作区关闭。供电稳定，UART 保持连接，执行器与负载断开。bxCAN 静默内环回只使用合成反馈，控制结果只存 RAM。
+
+| 构建 | HEX SHA-256 | 四次终态快照的 RTOS tick |
+| --- | --- | --- |
+| Debug | `2ab867ae56c735105c3bc037b95013a4bc9d5315bb9bc2692d0ed26eed119d7b` | 1066、1280、1494、1707 |
+| Release | `f3f2899a934179e5d6806644a9b8621ae0d0253e6edc70852f7b1cc515785276` | 1060、1275、1489、1703 |
+
+每版一次 Flash 启动，三轮反馈、使能前拒绝和超时失能各 3 次。三个年龄均为 58 ms，包含提交后等待的 3 tick 和使能后等待的 55 tick。控制计算结果为 36、34、32。超时检查确认离线、失能、PID 停止且命令清零。初始化、执行、停止及释放返回成功，CFSR/HFSR 为零。未测 50 ms 精确临界点、真实电机、物理 ACK 或独立换手。
+
+每版 S0/S1 写前双读、写入 Verify、完整读回、回退前反读、恢复 Verify 和完整读回均匹配。原 32 KiB SHA-256 为 `e81a4552e8fa954ffcde8d866f9b498202737a0103041a5de60ac3fb865b2c03`，恢复后各三次 SysTick 不同，无核心故障。原始文件在 `H:/rm27/worktrees/RM-EC/out/motor-age-61a9df7/field-motor-f407-{debug,release}/`，上级 sha256.json 索引摘要为 `6636f7bfc84b43d84ff6f70c601b207458effb0a760f7b53ccd917b092aadc99`。
+
 ## 2026-12-29 Board C CAN1 静默失钟
 
 #15 局部通过。基线 `37b4d24231a3fc46fb1136989f4972fcc7558884`，外置 `fault.c` SHA-256 为 `b0a349f27d8b058a3f737499a4d034986049e903e1527daa3541e69f810a08b0`。两板供电稳定，UART 仍连接，执行器与负载断开。本项只操作 Board C，未提交发送帧。Horco 2.1.0、HID quirk、100 kHz、xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，工作区关闭。

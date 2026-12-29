@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-29 · 阶段 4–5 的 L6 公共组件组合已补测[Board C 电机反馈年龄](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-电机反馈年龄)。MC02 与独立队员换手另验。
+
 2026-12-29 · 阶段 3–4 的 #15 已完成 Board C CAN1 静默失钟与资源释放[板内实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-can1-静默失钟)。MC02 另验，阶段 5 线侧验收保留。
 
 2026-12-29 · 阶段 4–5 的 L6 ADC → Topic → PWM 验收增加采集返回延迟。Board C 已完成[两种构建的板内试次](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-adc-采集延迟与-pwm-失能)。MC02 与独立波形仍需单独验收。
