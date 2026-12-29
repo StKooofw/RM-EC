@@ -4,7 +4,7 @@
 #include "rmec_time.h"
 #include "rmec_uart_async.h"
 #include "robot_control.h"
-typedef struct {
+typedef struct rmec_robot_ports {
     const rmec_time_source_t *time;
     const rmec_can_binding_t *can;
     rmec_uart_async_t *dbus, *referee;
