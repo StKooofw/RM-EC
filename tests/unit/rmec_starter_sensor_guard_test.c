@@ -91,6 +91,11 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
 }
 
 TickType_t xTaskGetTickCount(void) { return tick; }
+UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task)
+{
+    CHECK(task == NULL && !locked);
+    return 96U;
+}
 void vTaskDelay(TickType_t ticks)
 {
     CHECK(ticks == 1000U && !locked);
@@ -238,7 +243,19 @@ int main(int argc, char **argv)
         tasks[0](NULL);
         return EXIT_FAILURE;
     }
-    if (delayed) { CHECK(step == 8U); return EXIT_SUCCESS; }
+    const rmec_task_slot_t *supervisor = &rmec_sensor_guard_tasks.slots[0];
+    const rmec_task_slot_t *producer = &rmec_sensor_guard_tasks.slots[1];
+    CHECK(!supervisor->running && !producer->running);
+    CHECK(supervisor->stats.runs == (start_failed ? 1U : step));
+    CHECK(supervisor->stats.max_execution_ms == 0U && supervisor->stats.stack_free_words == 96U);
+    CHECK(producer->stats.runs == (start_failed ? 0U : delayed ? 7U : 21U));
+    if (!start_failed) { CHECK(producer->stats.stack_free_words == 96U); }
+    if (delayed) {
+        CHECK(step == 8U);
+        CHECK(producer->stats.max_execution_ms == 125U && producer->stats.overruns == 3U);
+        CHECK(producer->stats.elapsed_execution_ms == 375U);
+        return EXIT_SUCCESS;
+    }
     if (start_failed) {
         CHECK(released == !release_failed && !enabled && !rmec_sensor_guard_enable);
         CHECK(rmec_sensor_guard_observation.pwm_status == RMEC_OK);

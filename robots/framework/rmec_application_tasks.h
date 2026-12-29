@@ -68,4 +68,21 @@ rollback:
     }
     return status;
 }
+/* Task context only. Bracket work, excluding the wait for the next release.
+ * Both board ports use a millisecond tick. Keep the stack scan outside the lock. */
+static inline void rmec_application_task_begin(rmec_task_registry_t *registry, unsigned int slot)
+{
+    taskENTER_CRITICAL();
+    (void)rmec_task_start(registry, slot, xTaskGetTickCount() * portTICK_PERIOD_MS);
+    taskEXIT_CRITICAL();
+}
+
+static inline void rmec_application_task_end(rmec_task_registry_t *registry, unsigned int slot)
+{
+    const uint32_t finished = xTaskGetTickCount() * portTICK_PERIOD_MS;
+    const UBaseType_t stack_words = uxTaskGetStackHighWaterMark(NULL);
+    taskENTER_CRITICAL();
+    (void)rmec_task_finish(registry, slot, finished, stack_words);
+    taskEXIT_CRITICAL();
+}
 #endif

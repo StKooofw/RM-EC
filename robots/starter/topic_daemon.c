@@ -74,22 +74,6 @@ static void record_application_error(rmec_status_t status, uint32_t now)
     update_application_state();
 }
 
-static void begin_work(unsigned int slot)
-{
-    taskENTER_CRITICAL();
-    (void)rmec_task_start(&rmec_second_app_tasks, slot, xTaskGetTickCount());
-    taskEXIT_CRITICAL();
-}
-
-static void finish_work(unsigned int slot)
-{
-    const TickType_t finished = xTaskGetTickCount();
-    const UBaseType_t stack_words = uxTaskGetStackHighWaterMark(NULL);
-    taskENTER_CRITICAL();
-    (void)rmec_task_finish(&rmec_second_app_tasks, slot, finished, stack_words);
-    taskEXIT_CRITICAL();
-}
-
 static void receive(void *context)
 {
     (void)context;
@@ -103,7 +87,7 @@ static void receive(void *context)
             wait = age < wait ? wait - age : 0U;
         }
         (void)rmec_topic_wait(wait);
-        begin_work(SUBSCRIBER);
+        rmec_application_task_begin(&rmec_second_app_tasks, SUBSCRIBER);
         uint32_t now, sample;
         rmec_link_t previous = daemon.state;
         rmec_topic_result_t result =
@@ -140,7 +124,7 @@ static void receive(void *context)
             rmec_application_runtime_outputs_permitted(&application_runtime)) {
             rmec_second_app_observation.applied_sample = sample;
         }
-        finish_work(SUBSCRIBER);
+        rmec_application_task_end(&rmec_second_app_tasks, SUBSCRIBER);
     }
 }
 
@@ -149,10 +133,10 @@ static void publish(void *context)
     (void)context;
     TickType_t release = xTaskGetTickCount();
     for (;;) {
-        begin_work(PUBLISHER);
+        rmec_application_task_begin(&rmec_second_app_tasks, PUBLISHER);
         uint32_t sample = xTaskGetTickCount();
         rmec_topic_publish_wake(&topic, &sample, sample, &subscriber, 1U);
-        finish_work(PUBLISHER);
+        rmec_application_task_end(&rmec_second_app_tasks, PUBLISHER);
         (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(PAUSE_MS));
     }
 }
