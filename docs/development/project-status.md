@@ -783,3 +783,11 @@ CAN 恢复栈按 #69 → #73 → #74 集成。#69 面向 `develop` 并等待团�
 
 
 2026-12-29 · Board-local ADC startup-fault hardware work package completed for PR #293 on both priority boards. Board C and MC02 Debug/Release normal and resource-conflict candidates were written, verified, read back, exercised, and restored. Status is IMPLEMENTED, SOFTWARE VERIFIED, INDEPENDENTLY REVIEWED, INTEGRATED, HARDWARE VERIFIED for the tested board-local state path. Real communication peers, external waveform, load behavior, and independent application handoff remain pending.
+
+## 2026-12-29 当前总控状态（develop `1955f24fdad7a4e8dffd7a613748f9f45b64847a`）
+
+- PR #305 已合入 `develop`，仅关闭已过时的 #252 分支记录。合并后 Actions `52496243902` 为 46/46 成功。
+- Issue #18 已关闭。其历史门禁决策和原始备份证据继续保留，不能再作为当前开发阻塞条件。
+- MC02 最近一次恢复试次在擦除后首个写入块因 CMSIS-DAP 错帧失败，之后没有完成新的整扇区核验，因此当前 Flash 内容、保护状态和 CPU 状态登记为 **UNKNOWN**。在稳定只读核验前，不执行新的 MC02 写入。
+- 本轮 Board C UART 现场重测因 Horco 未在 Windows 枚举而未启动，未执行烧录、复位或 Flash 修改。Board C UART 真实对端、CAN 物理对端和 MC02 P4 RS485 对端继续标记 **HARDWARE VERIFICATION PENDING**。
+- 已完成的软件、板载状态路径和离线证据仍按各自条目保留。软件验证、独立审查、集成和实板验证继续分开记录。
