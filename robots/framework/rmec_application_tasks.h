@@ -1,6 +1,8 @@
 #ifndef RMEC_APPLICATION_TASKS_H
 #define RMEC_APPLICATION_TASKS_H
 
+#include <stdint.h>
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "rmec_status.h"
@@ -40,7 +42,13 @@ static inline rmec_status_t rmec_application_tasks_create(
             goto rollback;
         }
         for (unsigned int i = 0U; i < registered; ++i) {
-            if (tasks[i].storage == task->storage || tasks[i].stack == task->stack ||
+            const uintptr_t a = (uintptr_t)tasks[i].stack;
+            const uintptr_t b = (uintptr_t)task->stack;
+            /* Compare word distances without forming an overflowing end address. */
+            const bool overlap = a <= b
+                ? (b - a) / sizeof(StackType_t) < tasks[i].contract.stack_words
+                : (a - b) / sizeof(StackType_t) < task->contract.stack_words;
+            if (tasks[i].storage == task->storage || overlap ||
                 (task->handle && tasks[i].handle == task->handle)) {
                 goto rollback;
             }

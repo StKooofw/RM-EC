@@ -216,7 +216,15 @@ int main(int argc, char **argv)
         group[1].storage = &producer_tcb;
         group[1].stack = consumer_stack;
         CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
-        group[1].stack = producer_stack;
+        static StackType_t pool[2U * STACK_WORDS];
+        group[0].stack = pool;
+        group[1].stack = pool + STACK_WORDS - 1U;
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
+        group[0].stack = pool + STACK_WORDS - 1U;
+        group[1].stack = pool;
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
+        CHECK(!created && !consumer && !registry.slots[0].occupied && !registry.slots[1].occupied);
+        group[0].stack = pool + STACK_WORDS;
         group[1].handle = &consumer;
         CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
         group[1].handle = NULL;
