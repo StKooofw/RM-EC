@@ -1,5 +1,11 @@
 # 集中硬件验收
 
+## 2026-12-29 MC02 中断 Flash 现场只读复核
+
+COM5 Horco 重新可用后，MC02 只读身份为 STM32H723，CPU halted，CFSR/HFSR 为零。S0 正向和反向各读一遍，共 256 KiB 原始读回。两份 SHA-256 均为 `3390b0b1a0db2c6f9ae57bb12b5ccb38a4d782329f9035c63d6c774f6d060af7`，首个与候选不同的偏移为 `0xB00`，最后一个非 `0xFF` 字节为 `0xAFF`，与候选匹配前缀长度 2816 字节。控制器前后 `CR1=0x32`、`SR1=0x10000`。
+
+恢复配置 SHA-256 为 `ee05f6a1d5d15dc47824c59518664c8cb515874050a87f7da9704a804be77473`，历史 S0 载荷 SHA-256 为 `38306c31165166d7e7a3dd46cb6a199848ae265e293f231b88ca4543f15fbcf8`。恢复命令在首块写入前因 CMSIS-DAP 错帧失败，日志出现 `Expected 0x5 received 0xff`、`CMD_DISCONNECT failed` 和 `error while writing to flash at address 0x08000000`。只读复核 PASS，原程序恢复 NOT COMPLETED，MC02 运行态 NOT TESTED。
+
 ## 2026-12-29 Board C 反馈过期边界
 
 补充 #274、#301。基线 `68279139fa6173e50df95e556e871e5850f61bd7`，外置 motor.c SHA-256 为 `0a74fa86fcd2730552ed6b17773a851bdce32f7934fac5fb21d7f4d2c9fef3d7`。在下述内环回示例的解码后、写入电机反馈前，按提交时刻用 xTaskDelayUntil 分别等到第 49 和 50 tick，记录比较所用年龄、命令返回年龄及最终状态。1 kHz 时基。供电稳定、UART 保持连接、执行器与负载断开。GNU Arm 13.3.1，Horco 2.1.0 HID quirk，100 kHz，xPack OpenOCD 0.12.0-7，工作区关闭。

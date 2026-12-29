@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-29 · MC02 中断 S0 双向只读完成，SHA `3390b0b1…060af7`。恢复首块前因 CMSIS-DAP 错帧失败，原程序恢复和运行态仍 NOT TESTED。
+
 2026-12-29 · #302 已合入 a26a55a，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52486900086)。#14 MC02 运行中 UART 时钟源偏离检查完成软件验证，板端待原程序恢复后再测。
 
 2026-12-29 · #301 合入 6827913，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52482742092)。Board C 已补测 49/50 tick 反馈准入边界并恢复，MC02 仍需先恢复通信及原程序。
