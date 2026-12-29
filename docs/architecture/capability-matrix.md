@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-29 · #15 双板 L3 CAN V1 失钟锁存、HAL 启动失败后的 TX 隔离与重启失败后的 I/O 拒绝已通过 Host 验证。板端电平、待发帧终态及 Bus-Off 恢复仍待分别验证。
+
 2026-12-29 · L3 UART 异步 RX → L4 裁判解析 → L6 采证任务已在 MC02 Debug 实测拒绝坏 CRC、队列溢出与新帧恢复。[#14 板间回放](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-uart-115200-恢复试次)仍为 PARTIAL。
 
 2026-12-29 · L3 Board C UART 校验和空闲中断异常隔离已合入 `5a77197`，保留早到校验错误等待 RXNE 的路径。MC02 P4 同步和异步路径均在接收及首字节发送前检查方向电平。两项 **HARDWARE VERIFICATION PENDING**，需分别核对故障恢复及真实对端。
