@@ -20,6 +20,7 @@
 static TickType_t tick, read_started;
 static bool delayed;
 static unsigned int step, created;
+static unsigned int fail_at = 2U;
 static bool start_failed, release_failed, enabled, locked, failed, inhibited, released;
 static jmp_buf producer_yield, complete;
 static void (*tasks[2])(void *);
@@ -83,6 +84,7 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
                               UBaseType_t priority, StackType_t *stack, StaticTask_t *storage)
 {
     CHECK(created < 2U && priority == 2U - created && name && words && !context && stack && storage);
+    if (created == fail_at) { return NULL; }
     tasks[created++] = entry;
     if (created == 1U) { expected_consumer = storage; }
     return storage;
@@ -190,6 +192,43 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
 
 int main(int argc, char **argv)
 {
+    if (argc == 2 && argv[1][0] == 'g') {
+        rmec_task_registry_t registry = {0};
+        rmec_application_task_t group[2] = {
+            {.entry = supervise, .kind = RMEC_TASK_EVENT,
+             .contract = {.name = "RX", .stack_words = STACK_WORDS, .priority = 2U, .budget_ms = 1U},
+             .stack = consumer_stack, .storage = &consumer_tcb, .handle = &consumer},
+            {.entry = publish, .kind = RMEC_TASK_PERIODIC,
+             .contract = {.name = "TX", .stack_words = STACK_WORDS, .priority = 1U,
+                          .period_ms = PERIOD_MS, .budget_ms = 1U},
+             .stack = producer_stack, .storage = &consumer_tcb},
+        };
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
+        CHECK(!created && !registry.slots[0].occupied && !registry.slots[1].occupied);
+        group[1].storage = &producer_tcb;
+        group[1].stack = consumer_stack;
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
+        group[1].stack = producer_stack;
+        group[1].handle = &consumer;
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
+        group[1].handle = NULL;
+        group[1].contract.priority = configMAX_PRIORITIES;
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
+        group[1].contract.priority = 1U;
+        CHECK(!created && !consumer);
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_OK);
+        CHECK(created == 2U && consumer == &consumer_tcb);
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_BUSY);
+        CHECK(created == 2U && registry.slots[0].occupied && registry.slots[1].occupied);
+        return EXIT_SUCCESS;
+    }
+    if (argc == 2 && argv[1][0] == 'p') {
+        fail_at = 1U;
+        CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_INTERNAL && created == 1U);
+        fail_at = 2U;
+        CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_BUSY && created == 1U);
+        return EXIT_SUCCESS;
+    }
     delayed = argc > 1 && argv[1][0] == 'd';
     if (delayed) { tick = UINT32_MAX - 50U; }
     start_failed = argc > 1 && !delayed;

@@ -1,0 +1,71 @@
+#ifndef RMEC_APPLICATION_TASKS_H
+#define RMEC_APPLICATION_TASKS_H
+
+#include "FreeRTOS.h"
+#include "task.h"
+#include "rmec_status.h"
+#include "rmec_task_registry.h"
+
+typedef struct {
+    void (*entry)(void *);
+    rmec_task_kind_t kind;
+    rmec_task_contract_t contract;
+    StackType_t *stack;
+    StaticTask_t *storage;
+    TaskHandle_t *handle;
+} rmec_application_task_t;
+
+/* Before scheduler startup only. The group owns slots [0, count) in its own
+ * zeroed registry. Supply distinct static buffers of contract.stack_words
+ * each, and zeroed handle destinations where needed. On failure the caller
+ * must propagate the error to System Core and leave the scheduler stopped. */
+static inline rmec_status_t rmec_application_tasks_create(
+    rmec_task_registry_t *registry, const rmec_application_task_t *tasks,
+    unsigned int count, void *context)
+{
+    if (!registry || !tasks || count == 0U || count > RMEC_TASK_CAPACITY) {
+        return RMEC_ERROR_INVALID_PARAM;
+    }
+    unsigned int registered = 0U;
+    unsigned int created = 0U;
+    rmec_status_t status = RMEC_ERROR_INVALID_PARAM;
+    for (; registered < count; ++registered) {
+        const rmec_application_task_t *task = &tasks[registered];
+        if (registry->slots[registered].occupied || (task->handle && *task->handle)) {
+            status = RMEC_ERROR_BUSY;
+            goto rollback;
+        }
+        if (!task->entry || !task->stack || !task->storage ||
+            task->contract.priority >= configMAX_PRIORITIES) {
+            goto rollback;
+        }
+        for (unsigned int i = 0U; i < registered; ++i) {
+            if (tasks[i].storage == task->storage || tasks[i].stack == task->stack ||
+                (task->handle && tasks[i].handle == task->handle)) {
+                goto rollback;
+            }
+        }
+        if (!rmec_task_register(registry, registered, task->kind, task->contract)) {
+            goto rollback;
+        }
+    }
+    for (; created < count; ++created) {
+        const rmec_application_task_t *task = &tasks[created];
+        TaskHandle_t handle = xTaskCreateStatic(task->entry, task->contract.name,
+            task->contract.stack_words, context, task->contract.priority, task->stack, task->storage);
+        if (!handle) {
+            status = RMEC_ERROR_INTERNAL;
+            goto rollback;
+        }
+        if (task->handle) { *task->handle = handle; }
+    }
+    return RMEC_OK;
+
+rollback:
+    /* FreeRTOS owns each successfully created TCB until reset. */
+    while (registered > created) {
+        registry->slots[--registered] = (rmec_task_slot_t){0};
+    }
+    return status;
+}
+#endif

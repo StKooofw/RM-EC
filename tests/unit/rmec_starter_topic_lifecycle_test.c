@@ -181,7 +181,8 @@ int main(int argc, char **argv)
             fail_at = strcmp(argv[1], "subscriber") == 0 ? SUBSCRIBER : PUBLISHER;
         }
         rmec_system_t system = {.state = RMEC_SYSTEM_READY};
-        CHECK(rmec_system_create_application_task(&system, &rmec_application) == RMEC_ERROR_INTERNAL);
+        CHECK(rmec_system_create_application_task(&system, &rmec_application) ==
+              (conflict ? RMEC_ERROR_BUSY : RMEC_ERROR_INTERNAL));
         CHECK(system.state == RMEC_SYSTEM_ERROR && !system.application_task_created);
         CHECK(rmec_system_start(&system) == RMEC_ERROR_NOT_INITIALIZED);
         CHECK(rmec_second_app_observation.outputs_inhibited);
