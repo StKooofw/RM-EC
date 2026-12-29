@@ -1,6 +1,6 @@
 # 双板能力矩阵
 
-2026-12-29 · MC02 中断 Flash 双向只读复核 PASS，恢复 NOT COMPLETED，运行态 NOT TESTED。
+2026-12-29 · MC02 恢复前 S0 双读 PASS，恢复首块写入失败，写后内容及锁定状态 UNKNOWN，运行态 NOT TESTED。
 
 2026-12-29 · #14 MC02 异步 USART1、UART5 在 IRQ 和 drain 入口检查本组内核时钟选择。偏离 APB 时屏蔽中断、丢弃旧队列并报告硬件 GAP。Host 已验证，实板 NOT TESTED。
 
