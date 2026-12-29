@@ -35,7 +35,13 @@ void HAL_GPIO_Init(GPIO_TypeDef *port, const GPIO_InitTypeDef *config)
 
 void HAL_GPIO_DeInit(GPIO_TypeDef *port, uint32_t pins) { port->value &= ~pins; }
 static uint32_t pclk1 = 42000000U;
-uint32_t HAL_RCC_GetPCLK1Freq(void) { return pclk1; }
+static bool drop_pclk1;
+uint32_t HAL_RCC_GetPCLK1Freq(void)
+{
+    uint32_t current = pclk1;
+    if (drop_pclk1) { pclk1 = 21000000U; }
+    return current;
+}
 #ifndef CAN_TEST_BXCAN
 static uint32_t hal_tick = UINT32_MAX - 50U;
 static unsigned int hal_tick_reads;
@@ -423,6 +429,10 @@ int main(void)
 #ifdef CAN_TEST_BXCAN
     pclk1 = 21000000U;
     CHECK(rmec_can_instance_start(&rival, &config) == RMEC_ERROR_HARDWARE);
+    pclk1 = 42000000U;
+    drop_pclk1 = true;
+    CHECK(rmec_can_instance_start(&rival, &config) == RMEC_ERROR_HARDWARE);
+    drop_pclk1 = false;
     pclk1 = 42000000U;
 #else
     RCC->CR &= ~RCC_CR_HSERDY;

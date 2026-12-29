@@ -34,10 +34,11 @@ static bool legacy_clock_ok(void)
 }
 
 static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent, bool loopback,
-                                 uint16_t id, uint16_t mask)
+                                 uint16_t id, uint16_t mask, bool *clocked)
 {
     if (HAL_RCC_GetPCLK1Freq() != 42000000U) { return RMEC_ERROR_HARDWARE; }
     __HAL_RCC_CAN1_CLK_ENABLE();
+    if (clocked != NULL) { *clocked = true; }
     controller.Init = (CAN_InitTypeDef){.Prescaler = 3, .Mode = silent ? CAN_MODE_SILENT : CAN_MODE_NORMAL,
         .SyncJumpWidth = CAN_SJW_1TQ, .TimeSeg1 = CAN_BS1_10TQ, .TimeSeg2 = CAN_BS2_3TQ};
     CAN_FilterTypeDef filter = {.FilterIdHigh = (uint32_t)id << 5, .FilterMaskIdHigh = (uint32_t)mask << 5,
@@ -78,7 +79,7 @@ rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
     const bool loopback = false;
 #endif
     if (legacy_gpio != NULL && !legacy_clock_ok()) { return RMEC_ERROR_HARDWARE; }
-    const rmec_status_t status = start_controller(gpio, pins, af, silent, loopback, id, mask);
+    const rmec_status_t status = start_controller(gpio, pins, af, silent, loopback, id, mask, NULL);
     if (status == RMEC_OK) {
         legacy_gpio = gpio;
         legacy_has_tx = !loopback && (pins & GPIO_PIN_1) != 0U;
@@ -167,12 +168,11 @@ static rmec_status_t start_instance(void *context, const rmec_can_config_t *conf
 #endif
     if (HAL_RCC_GetPCLK1Freq() != 42000000U) { return RMEC_ERROR_HARDWARE; }
     __HAL_RCC_GPIOD_CLK_ENABLE();
-    can->clocked = true;
     can->tx_mailbox = 0U;
     const uint32_t pins = config->mode == RMEC_CAN_ACTIVE ? GPIO_PIN_0 | GPIO_PIN_1 : GPIO_PIN_0;
     const rmec_status_t started = start_controller(can->gpio, pins, can->af, config->mode == RMEC_CAN_SILENT,
                                                    config->mode == RMEC_CAN_INTERNAL_LOOPBACK, config->filter_id,
-                                                   config->filter_mask);
+                                                   config->filter_mask, &can->clocked);
     if (started != RMEC_OK) { return started; }
     for (uint32_t polls = 0U; polls < 200000U; ++polls) {
         if ((CAN1->ESR & CAN_ESR_BOFF) == 0U) { return RMEC_OK; }
