@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-30 · [反向 UART 恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-30-反向-uart-恢复) 已完成并恢复原程序。#319 在故障实例仍占用 PWM 时拒绝重复申请，避免其他调用方释放资源。独立技术复审通过于 `9c3763026e1f14e64a21a0b3a69e96e7230cd611`，未登记 GitHub 正式 Review。[分支](https://github.com/StKooofw/RM-EC/actions/runs/52570632867)、[PR](https://github.com/StKooofw/RM-EC/actions/runs/52570641464)、[合入](https://github.com/StKooofw/RM-EC/actions/runs/52571975911) 各 46/46。
+
 2026-12-29 · #314、#315 完成任务统计及模板接入。复核后更正 MC02 恢复记录的采集次数。最终补写前两遍，写后独立整区读回一遍。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)
 
 2026-12-29 · #308 的 `517ab5b7372d4bf83392f6b58af9399d19a53e41` 经独立技术复审合入 `86ad10aa861b21213b5ef523c565de330771f9c9`，两树相同。三套 Host 夹具分别复现过期前缀拼接、静默时残帧不清理。修复后 Host 208/208，双板 Robot 与 MC02 高速配置 Debug/Release 六套通过，[push](https://github.com/StKooofw/RM-EC/actions/runs/52510048575) 和 [PR](https://github.com/StKooofw/RM-EC/actions/runs/52510060349) 各 46/46。[合并检查](https://github.com/StKooofw/RM-EC/actions/runs/52511749260)单列。无新增实板结论。

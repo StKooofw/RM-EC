@@ -4,9 +4,9 @@
 
 2026-12-29 · 阶段 3–4 的 #14 已集成 #308，阶段 5 仍需真实 DBUS 断流与恢复。#17 软件验收已完成，关闭取决于正式发布和对应 CI。现场恢复、离线调查与独立换手按[交接快照](../development/project-status.md)分别推进。
 
-2026-12-29 · #14 在 #303 的运行时故障隔离之后补齐时钟源恢复路径。下一步先按[中断记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-免擦除恢复中断)恢复 MC02 原程序，再验证板端重启和反向串口收发。真实对端及线侧采集仍待验。
+2026-12-29 · #14 在 #303 的运行时故障隔离之后补齐时钟源恢复路径。[恢复中断](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-免擦除恢复中断)已由后续完整读回和重启采样结案。真实对端及线侧采集仍待验。
 
-2026-12-29 · #304 更正 MC02 Flash 恢复失败时序。写入范围与失败现场已锁定为 UNKNOWN，需重连后只读复核，不能用恢复前镜像代替当前状态。
+2026-12-29 · #304 更正 MC02 Flash 恢复失败时序。中断当时为 UNKNOWN，后续以 12 月 29 日原程序恢复记录为准。
 
 2026-12-29 · #303 的 MC02 UART 运行中 kernel mux 检查已集成，覆盖 USART1/UART5 的 IRQ 与 drain 路径。实板仍待验。
 
@@ -122,10 +122,10 @@
 | 原始阶段 | 对应六项交付 | IMPLEMENTED | SOFTWARE VERIFIED | INDEPENDENTLY REVIEWED | INTEGRATED | HARDWARE VERIFIED | RELEASED | 尚未满足的阶段退出条件 |
 |---|---|---|---|---|---|---|---|---|
 | Phase 1 · 工程基础 | 1、6 | PARTIAL。F407/H723 工程和工作流已建立，G431 板级接入未开始 | PASS for Board C / DM-MC02 Host 与 ARM presets | PASS。CI、构建和提交流程有实际审查 | PASS 到 `develop` | PARTIAL。Board C 有历史调试与恢复证据，当前换手验收未做 | NO | Board C 与 DM-MC02 从同一源码包完成队员换手、调试与回退演练。原阶段另要求选定 G431 板卡后完成干净构建。版本发布按既有门禁选 Tag。 |
-| Phase 2 · 基础设施 | 1、2、4 | PARTIAL。System Core、两板 RTOS、UART/CAN/SPI/I2C/PWM/ADC/RS485 已实现，通用 Timer 和完整日志出口仍有余项 | PASS for registered Host/ARM profiles and dependency gates | PASS。#17 由 PR #60 收敛并合入 | PASS 到 `develop` | PARTIAL。Board C `ba2d995` CAN public-instance internal silent-loopback 16/16 功能通过；物理总线、ACK、peer 和 Bus-Off recovery 仍 NOT TESTED。MC02 `979a11d` Topic/Daemon Debug/Release 启动、通知、STALE 和恢复实测通过，现场条件见验收记录。Board C CAN 候选恢复后的全扇区读回仍 BLOCKED 于 Horco DAP 错误 | NO | 完成两板当前候选的真实通信、外设与故障恢复采证。 |
+| Phase 2 · 基础设施 | 1、2、4 | PARTIAL。System Core、两板 RTOS、UART/CAN/SPI/I2C/PWM/ADC/RS485 已实现，通用 Timer 和完整日志出口仍有余项 | PASS for registered Host/ARM profiles and dependency gates | PASS。#17 由 PR #60 收敛并合入 | PASS 到 `develop` | PARTIAL。Board C `ba2d995` CAN public-instance internal silent-loopback 16/16 功能通过；两板互连、控制器发送完成、标准 ID 过滤和 FIFO 溢出恢复另有分项实测。独立 ACK 波形、真实 Bus-Off 和恢复后首帧仍待验。MC02 `979a11d` Topic/Daemon Debug/Release 启动、通知、STALE 和恢复实测通过，现场条件见验收记录。旧试次的 DAP 异常只计入对应版本 | NO | 完成两板当前候选的真实通信、外设与故障恢复采证。 |
 | Phase 3 · 核心模块 | 3、4 | PARTIAL。当前选定 Motor、算法、IMU、DBUS、裁判、Message Center 与监督服务已实现 | PASS。当前组件和调用链有 Host/ARM 回归 | PASS。主要模块及集成 PR 已审 | PASS 到 `develop`。Robot 使用遥控/裁判、Topic/Daemon、DJI CAN 与反馈监督 | PARTIAL。C620/M3508、BMI088 等有历史证据，当前全链路未完成复测 | NO | 对实际选用设备核验协议、量纲、失联、恢复和状态输出。 |
-| Phase 4 · 机器人应用 | 1、5 | PARTIAL。双板轮式参考应用和外置双任务 Topic/Daemon 示例已实现。队员独立新建、配置和调试应用的换手仍待验 | PASS。当前 `ba2d995` 源码 Host/ARM 与双板外置应用 4/4 | PASS。框架合并 PR 有独立审查记录；现场候选按当前 SHA 验证 | PASS 到 `develop`。双板共用框架入口和公开 Topic/Daemon API | PARTIAL。Board C 双任务 Topic/Daemon Debug/Release PASS WITH CONDITIONS；完整 Robot 输入输出和 DM-MC02 当前应用仍待验 | NO | 完成[应用框架验收](#应用框架验收)。云台、底盘、发射机构、传感器、视觉通信与功率管理公共接口继续按复用能力跟踪，具体车型业务由应用开发者验收。 |
-| Phase 5 · 工程化提升 | 2–6 | PARTIAL。Host/CI、源码清单、台架、诊断和构建门禁已建设 | PASS。`ba2d995` 同 SHA Actions 41/41；固定 ZIP 清洁复建 Host 183/183、标准双板 ARM 10/10、外置应用 4/4 | PASS。System Core 与应用边界变更按实际 PR/head 核验 | PASS 到 `develop` | PARTIAL。Board C Topic/Daemon 参考应用 Debug/Release 为 PASS WITH CONDITIONS；UART/CAN/RS485 与完整 Robot 线侧仍待验 | NO | 完成当前 SHA 源码包归档、现场包外部备份、双板通信/外设现场批次和团队交接，达到正式发布条件后再发布。 |
+| Phase 4 · 机器人应用 | 1、5 | PARTIAL。双板轮式参考应用和外置双任务 Topic/Daemon 示例已实现。队员独立新建、配置和调试应用的换手仍待验 | PASS。`f35f453` 双板外置应用 Debug/Release 4/4，尚无独立接手人回执 | PASS。框架合并 PR 有独立审查记录；现场候选按当前 SHA 验证 | PASS 到 `develop`。双板共用框架入口和公开 Topic/Daemon API | PARTIAL。Board C 双任务 Topic/Daemon Debug/Release PASS WITH CONDITIONS；完整 Robot 输入输出和 DM-MC02 当前应用仍待验 | NO | 完成[应用框架验收](#应用框架验收)。云台、底盘、发射机构、传感器、视觉通信与功率管理公共接口继续按复用能力跟踪，具体车型业务由应用开发者验收。 |
+| Phase 5 · 工程化提升 | 2–6 | PARTIAL。Host/CI、源码清单、台架、诊断和构建门禁已建设 | PASS。`f35f453` 同 SHA Actions 46/46，固定 ZIP 清洁复建 Host 210/210、标准双板 ARM 10/10、混合 6/6、外置应用 4/4 | PASS。System Core 与应用边界变更按实际 PR/head 核验 | PASS 到 `develop` | PARTIAL。Board C Topic/Daemon 参考应用 Debug/Release 为 PASS WITH CONDITIONS；UART/CAN/RS485 与完整 Robot 线侧仍待验 | NO | 完成当前 SHA 源码包归档、现场包外部备份、双板通信/外设现场批次和团队交接，达到正式发布条件后再发布。 |
 
 ### 六项交付状态
 
