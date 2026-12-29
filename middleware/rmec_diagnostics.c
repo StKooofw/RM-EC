@@ -111,6 +111,25 @@ static char *decimal(char *out, uint32_t value)
     return out;
 }
 
+bool rmec_diag_link_write(const rmec_event_log_t *log, unsigned int index,
+                          rmec_diag_sink_t sink, void *context)
+{
+    rmec_event_t event;
+    if (!rmec_log_read(log, index, &event) ||
+        (event.state != RMEC_LINK_ONLINE && event.state != RMEC_LINK_OFFLINE)) {
+        return false;
+    }
+    char line[RMEC_DIAG_LINE_CAPACITY] = "link ";
+    char *out = decimal(line + 5, event.ms);
+    *out++ = ' ';
+    out = decimal(out, event.source);
+    *out++ = ' ';
+    *out++ = event.state == RMEC_LINK_ONLINE ? '1' : '2';
+    *out++ = '\r';
+    *out++ = '\n';
+    return sink(context, line, (uint32_t)(out - line));
+}
+
 bool rmec_diag_event_write(rmec_diag_event_t kind, uint32_t ms, uint32_t value,
                            rmec_diag_sink_t sink, void *context)
 {

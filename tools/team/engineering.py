@@ -55,6 +55,12 @@ def timeline(lines):
             kind, stamp, value = text.split()
             result['events'].append(dict(kind=kind, ms=int(stamp), value=int(value)))
             continue
+        if re.fullmatch(r'link [0-9]{1,10} [0-9]{1,5} [12]', text):
+            stamp, source, state = map(int, text.split()[1:])
+            if stamp <= 0xffffffff and source <= 0xffff:
+                result['events'].append(dict(kind='link', ms=stamp, source=source,
+                                             state='online' if state == 1 else 'offline'))
+                continue
         if re.fullmatch(r'RMEC_ROBOT_LINK_V1 [0-9]{1,10} [0-9]{1,2} [12]', text):
             stamp, source, state = map(int, text.split()[1:])
             if stamp <= 0xffffffff and source <= 10:

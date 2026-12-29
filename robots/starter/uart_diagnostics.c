@@ -20,6 +20,7 @@ enum { STACK_WORDS = 256U, BYTE_BUDGET = 8U, STALL_MS = 10U, LOG_SOURCE = 1U, LO
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
 static rmec_diag_outbox_t outbox;
+static rmec_event_log_t transitions;
 
 volatile struct {
     uint32_t bytes_accepted;
@@ -90,13 +91,23 @@ static void run(void *context)
     if (rmec_starter_uart_diag_observation.init_status == RMEC_OK) {
         rmec_fault_slot_t example = {0};
         const uint32_t now = (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS;
+        rmec_daemon_t daemon = {0};
+        transitions = (rmec_event_log_t){0};
+        rmec_daemon_feed(&daemon, now, LOG_SOURCE, &transitions);
         (void)rmec_fault_report(&example, LOG_SOURCE, LOG_CODE, RMEC_DIAG_WARNING, now, 1000U);
         (void)rmec_fault_report(&example, LOG_SOURCE, LOG_CODE, RMEC_DIAG_WARNING, now, 1000U);
         if (rmec_fault_write(&example.record, rmec_diag_outbox_enqueue, &outbox) && drain()) {
             const uint32_t recovered = (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS;
+            /* Exercise a simulated transport loss and a fresh sample. */
+            rmec_daemon_poll(&daemon, recovered, 1000U, true, LOG_SOURCE, &transitions);
+            rmec_daemon_feed(&daemon, recovered, LOG_SOURCE, &transitions);
             (void)rmec_fault_recover(&example, recovered);
             drained = rmec_diag_event_write(RMEC_EVENT_RECOVER, recovered, LOG_SOURCE,
                                             rmec_diag_outbox_enqueue, &outbox) && drain();
+            for (unsigned int i = 0; drained && i < transitions.count; ++i) {
+                drained = rmec_diag_link_write(&transitions, i, rmec_diag_outbox_enqueue, &outbox) &&
+                          drain();
+            }
         }
     }
     if (rmec_starter_uart_diag_observation.init_status == RMEC_OK ||

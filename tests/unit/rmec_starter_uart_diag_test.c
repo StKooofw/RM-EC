@@ -1,4 +1,5 @@
 #include <setjmp.h>
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "rmec_uart_backend.h"
@@ -14,6 +15,7 @@
 
 static TickType_t tick;
 static unsigned delays, sent, busy;
+static char wire[256];
 static rmec_status_t failure;
 static bool lifecycle;
 static jmp_buf idle;
@@ -50,7 +52,9 @@ static rmec_status_t transmit(const void *binding, uint8_t byte)
         --busy;
         return failure;
     }
-    ++sent;
+    CHECK(sent + 1U < sizeof wire);
+    wire[sent++] = (char)byte;
+    wire[sent] = '\0';
     return RMEC_OK;
 }
 
@@ -116,6 +120,8 @@ int main(void)
     exercise(RMEC_OK, 2U, 0U);
     CHECK(stop_calls == 3U && dmmc02_uart1.status.state == RMEC_UART_UNINITIALIZED);
     CHECK(rmec_starter_uart_diag_observation.done);
+    CHECK(strstr(wire, "\r\nlink 4294967285 1 1\r\n") != NULL);
+    CHECK(strstr(wire, "\r\nlink 4294967292 1 2\r\nlink 4294967292 1 1\r\n") != NULL);
     exercise(RMEC_ERROR_BUSY, 0U, 0U);
     CHECK(stop_calls == 0U && !rmec_starter_uart_diag_observation.done);
     exercise(RMEC_ERROR_HARDWARE, 0U, 0U);
