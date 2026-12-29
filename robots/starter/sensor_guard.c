@@ -14,11 +14,13 @@ static rmec_pwm_t *const output = &dmmc02_buzzer_pwm;
 #error "Provide an application PWM binding for this board"
 #endif
 
+enum { SUPERVISOR, PRODUCER };
 enum { STACK_WORDS = 256U, PERIOD_MS = 25U, FRESH_MS = 125U };
 static StaticTask_t producer_tcb, consumer_tcb;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t producer_stack[STACK_WORDS];
 _Alignas(portBYTE_ALIGNMENT) static StackType_t consumer_stack[STACK_WORDS];
 static TaskHandle_t consumer;
+rmec_task_registry_t rmec_sensor_guard_tasks;
 typedef struct {
     uint32_t sampled_ms;
     uint32_t failures;
@@ -80,6 +82,7 @@ static void publish(void *context)
     TickType_t release = xTaskGetTickCount();
     static uint32_t failures;
     for (;;) {
+        rmec_application_task_begin(&rmec_sensor_guard_tasks, PRODUCER);
         if (rmec_sensor_guard_pause == 0U) {
             adc_sample_t value = {0};
             /* Preemption during conversion must not renew an old reading. */
@@ -89,6 +92,7 @@ static void publish(void *context)
             value.failures = failures;
             rmec_topic_publish_wake(&topic, &value, value.sampled_ms, &consumer, 1U);
         }
+        rmec_application_task_end(&rmec_sensor_guard_tasks, PRODUCER);
         (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(PERIOD_MS));
     }
 }
@@ -125,6 +129,7 @@ static void supervise(void *context)
             if (remaining < wait_ms) { wait_ms = remaining; }
         }
         (void)rmec_topic_wait(pdMS_TO_TICKS(wait_ms));
+        rmec_application_task_begin(&rmec_sensor_guard_tasks, SUPERVISOR);
         uint32_t now;
         adc_sample_t value;
         const bool had_sample = cursor.seen;
@@ -185,6 +190,7 @@ static void supervise(void *context)
         rmec_sensor_guard_observation.pwm_status = status;
         rmec_sensor_guard_observation.state = runtime.state;
         rmec_sensor_guard_observation.permitted = rmec_application_runtime_outputs_permitted(&runtime);
+        rmec_application_task_end(&rmec_sensor_guard_tasks, SUPERVISOR);
     }
     if (owns_output) {
         rmec_sensor_guard_observation.pwm_release_status = rmec_pwm_deinit(output);
@@ -196,7 +202,6 @@ static void supervise(void *context)
 
 static rmec_status_t create_tasks(void *context)
 {
-    static rmec_task_registry_t registry;
     static const rmec_application_task_t tasks[] = {
         {
             .entry = supervise, .kind = RMEC_TASK_EVENT,
@@ -211,7 +216,8 @@ static rmec_status_t create_tasks(void *context)
             .stack = producer_stack, .storage = &producer_tcb,
         },
     };
-    return rmec_application_tasks_create(&registry, tasks, sizeof tasks / sizeof tasks[0], context);
+    return rmec_application_tasks_create(&rmec_sensor_guard_tasks, tasks,
+                                         sizeof tasks / sizeof tasks[0], context);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_tasks};
