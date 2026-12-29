@@ -3,12 +3,21 @@
 #include <stdlib.h>
 
 #include "rmec_system.h"
+#include "rmec_task_registry.h"
 #include "task.h"
 
 extern const rmec_system_application_t rmec_application;
 extern volatile uint32_t rmec_starter_observed_tick;
+extern rmec_task_registry_t rmec_starter_tasks;
 
 static jmp_buf finished;
+static bool reject_create = true;
+static unsigned int creates;
+
+UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task)
+{
+    return task == NULL ? 180U : 0U;
+}
 static void (*starter)(void *);
 static TickType_t tick = UINT32_MAX - 49U;
 static unsigned int cycle;
@@ -22,6 +31,8 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
     if (words != 256U || priority != 1U || stack == NULL || storage == NULL) {
         return NULL;
     }
+    ++creates;
+    if (reject_create) { return NULL; }
     starter = entry;
     return storage;
 }
@@ -44,6 +55,12 @@ TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period)
     if (period != 100U || tick != expected[cycle] || rmec_starter_observed_tick != tick) {
         longjmp(finished, 2);
     }
+    rmec_task_slot_t snapshot;
+    if (!rmec_task_snapshot(&rmec_starter_tasks, 0U, &snapshot) || snapshot.running ||
+        snapshot.stats.runs != cycle + 1U || snapshot.stats.stack_free_words != 180U ||
+        snapshot.stats.max_jitter_ms != (cycle == 3U ? 200U : 0U)) {
+        longjmp(finished, 2);
+    }
     if (cycle == sizeof work / sizeof work[0]) {
         longjmp(finished, 1);
     }
@@ -57,7 +74,12 @@ TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period)
 
 int main(void)
 {
-    if (rmec_application.create_task(NULL) != RMEC_OK || starter == NULL) {
+    if (rmec_application.create_task(NULL) != RMEC_ERROR_INTERNAL || starter != NULL) {
+        return EXIT_FAILURE;
+    }
+    reject_create = false;
+    if (rmec_application.create_task(NULL) != RMEC_OK || starter == NULL ||
+        rmec_application.create_task(NULL) != RMEC_ERROR_BUSY || creates != 2U) {
         return EXIT_FAILURE;
     }
     switch (setjmp(finished)) {
