@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-30 · 当前 RC `22d2f3fe65e53b74e9887f30eb903c68472fd22d` 已在 `develop`，合并 CI 46/46，Host 210/210、ARM 16/16、postlink 16/16。#322 栈区间保护和 #323 CAN 内环回换手任务已软件验证并集成。Board C 标准 Robot Debug/Release 已完成写入、Verify、完整读回、16 组空载运行和原程序恢复，证据仅覆盖启动与安全状态。MC02 原程序恢复已完成并运行 16/16，MC02 新候选运行仍 NOT TESTED。#14/#15/#16 的真实外部对端、独立波形及通信故障恢复仍 HARDWARE VERIFICATION PENDING。正式发布、独立换手和 `main` 合入仍待完成。
+
 2026-12-30 · [反向 UART 恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-30-反向-uart-恢复) · MC02 SRAM 发送、Board C Flash 接收，Debug/Release 坏帧拒收和溢出恢复实测通过。#14 持续吞吐与真实设备待验。#319 PWM 故障期间重复申请返回 BUSY，软件通过，故障注入实板待验。
 
 双板 L6 单任务、Topic 与 ADC 监督示例已接入公共任务统计。跨任务快照沿用统计写入的临界区。实板待验。原 Robot Release 静默恢复仅覆盖原版本。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)
