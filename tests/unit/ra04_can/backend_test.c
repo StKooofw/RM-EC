@@ -430,5 +430,21 @@ int main(void)
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_BUSY);
     post_rx(8U);
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_OK && rx.frame.id == frame.id);
+
+    CHECK(rmec_bench_can.start(false) == RMEC_OK);
+    post_rx(8U);
+    mock_regs.can_clock = 0U;
+    const mock_can_regs_t legacy_frozen = mock_regs;
+    rx.frame.id = 0U;
+    CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_HARDWARE && rx.frame.id == 0U);
+    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_HARDWARE && posts == 6U);
+    rmec_bench_can.cancel_tx();
+    CHECK(memcmp(&legacy_frozen, &mock_regs, sizeof(mock_regs)) == 0);
+    CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+    mock_regs.can_clock = 1U;
+    CHECK(rmec_bench_can.start(false) == RMEC_ERROR_HARDWARE);
+    CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+    CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_HARDWARE && rx.frame.id == 0U);
+    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_HARDWARE && posts == 6U);
     return 0;
 }

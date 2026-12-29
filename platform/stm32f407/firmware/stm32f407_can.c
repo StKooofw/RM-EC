@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "rmec_can.h"
 #include "stm32f4xx_hal.h"
 #include "stm32f4xx_hal_can.h"
@@ -8,6 +9,24 @@
 
 static CAN_HandleTypeDef controller = {.Instance = CAN1};
 static bool silent_mode;
+/* V1 cannot prove cancellation or FIFO isolation after an APB clock loss. */
+static GPIO_TypeDef *legacy_gpio;
+static bool legacy_has_tx;
+static bool legacy_clock_lost;
+
+static bool legacy_clock_ok(void)
+{
+    if (legacy_gpio == NULL || legacy_clock_lost) { return false; }
+    if (!__HAL_RCC_CAN1_IS_CLK_ENABLED()) {
+        legacy_clock_lost = true;
+        if (legacy_has_tx) {
+            GPIO_InitTypeDef safe = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
+            HAL_GPIO_Init(legacy_gpio, &safe);
+        }
+        return false;
+    }
+    return true;
+}
 
 static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent, bool loopback,
                                  uint16_t id, uint16_t mask)
@@ -49,7 +68,13 @@ rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
 #else
     const bool loopback = false;
 #endif
-    return start_controller(gpio, pins, af, silent, loopback, id, mask);
+    if (legacy_gpio != NULL && !legacy_clock_ok()) { return RMEC_ERROR_HARDWARE; }
+    const rmec_status_t status = start_controller(gpio, pins, af, silent, loopback, id, mask);
+    if (status == RMEC_OK) {
+        legacy_gpio = gpio;
+        legacy_has_tx = (pins & GPIO_PIN_1) != 0U;
+    }
+    return status;
 }
 
 static bool rx_fault(uint32_t fifo)
@@ -98,17 +123,20 @@ static rmec_status_t send_frame(const rmec_can_frame_t *frame, uint32_t *mailbox
 
 rmec_status_t stm32f407_can1_receive(rmec_can_frame_t *frame)
 {
+    if (!legacy_clock_ok()) { return RMEC_ERROR_HARDWARE; }
     return read_fifo0(frame, true);
 }
 
 rmec_status_t stm32f407_can1_send(const rmec_can_frame_t *frame)
 {
+    if (!legacy_clock_ok()) { return RMEC_ERROR_HARDWARE; }
     uint32_t mailbox;
     return send_frame(frame, &mailbox);
 }
 
 void stm32f407_can1_cancel(void)
 {
+    if (!legacy_clock_ok()) { return; }
     (void)HAL_CAN_AbortTxRequest(&controller, CAN_TX_MAILBOX0 | CAN_TX_MAILBOX1 | CAN_TX_MAILBOX2);
 }
 

@@ -263,5 +263,15 @@ int main(void)
 #endif
     CHECK(can->receive(&raw) == RMEC_ERROR_BUSY);
     CHECK(global_reject && format);
+    mock_regs.can_clock = 0U;
+#ifdef RMEC_DM_LISTEN
+    CHECK(can->start_listen(0x19) == RMEC_ERROR_HARDWARE);
+    CHECK(mock_gpio.value == GPIO_PIN_0);
+#else
+    CHECK(can->start(true) == RMEC_ERROR_HARDWARE);
+#endif
+    CHECK(mock_regs.can_clock == 0U);
+    mock_regs.can_clock = 1U;
+    CHECK(can->receive(&raw) == RMEC_ERROR_HARDWARE);
     return 0;
 }
