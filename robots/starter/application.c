@@ -3,7 +3,7 @@
 
 #include "rmec_common_services.h"
 #include "rmec_system.h"
-#include "rmec_task_registry.h"
+#include "rmec_application_tasks.h"
 
 enum { STARTER_STACK_WORDS = 256U, STARTER_PERIOD_MS = 100U };
 
@@ -28,29 +28,27 @@ static void run(void *context)
 
     for (;;) {
         const uint32_t tick = xTaskGetTickCount();
-        (void)rmec_task_start(&rmec_starter_tasks, 0U, tick);
+        rmec_application_task_begin(&rmec_starter_tasks, 0U);
         uint32_t observed;
         rmec_topic_publish(&ticks, &tick, tick);
         if (rmec_topic_read(&ticks, &cursor, &observed, tick, 0U) == RMEC_TOPIC_NEW) {
             rmec_starter_observed_tick = observed;
         }
-        const TickType_t finished = xTaskGetTickCount();
-        (void)rmec_task_finish(&rmec_starter_tasks, 0U, finished, uxTaskGetStackHighWaterMark(NULL));
+        rmec_application_task_end(&rmec_starter_tasks, 0U);
         (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(STARTER_PERIOD_MS));
     }
 }
 
 static rmec_status_t create_task(void *context)
 {
-    if (!rmec_task_register(&rmec_starter_tasks, 0U, RMEC_TASK_PERIODIC, contract)) {
-        return RMEC_ERROR_BUSY;
-    }
-    if (xTaskCreateStatic(run, contract.name, contract.stack_words, context, contract.priority,
-                          task_stack, &task_storage) == NULL) {
-        rmec_starter_tasks.slots[0] = (rmec_task_slot_t){0};
-        return RMEC_ERROR_INTERNAL;
-    }
-    return RMEC_OK;
+    const rmec_application_task_t task = {
+        .entry = run,
+        .kind = RMEC_TASK_PERIODIC,
+        .contract = contract,
+        .stack = task_stack,
+        .storage = &task_storage,
+    };
+    return rmec_application_tasks_create(&rmec_starter_tasks, &task, 1U, context);
 }
 
 const rmec_system_application_t rmec_application = { .create_task = create_task };
