@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-29 · #14 MC02 异步 USART1、UART5 在 IRQ 和 drain 入口检查本组内核时钟选择。偏离 APB 时屏蔽中断、丢弃旧队列并报告硬件 GAP。Host 已验证，实板 NOT TESTED。
+
 2026-12-29 · L6 电机内环回的[反馈过期边界](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-反馈过期边界)已通过 Board C 双配置实测。MC02 同项待测。
 
 2026-12-29 · L3 CAN1 静默失钟与启动回滚，Board C Debug/Release [板内实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-can1-静默失钟)通过。MC02 对应 FDCAN 候选仅构建，未覆盖 HSE 超时。主动 TX 和线侧电平待测。

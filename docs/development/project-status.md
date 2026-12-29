@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-29 · #302 已合入 a26a55a，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52486900086)。#14 MC02 运行中 UART 时钟源偏离检查完成软件验证，板端待原程序恢复后再测。
+
 2026-12-29 · #301 合入 6827913，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52482742092)。Board C 已补测 49/50 tick 反馈准入边界并恢复，MC02 仍需先恢复通信及原程序。
 
 2026-12-29 · #300 合入 61a9df7，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52477702471)。#274 已补齐 Board C 双配置内环回，MC02 待恢复原程序后再测。

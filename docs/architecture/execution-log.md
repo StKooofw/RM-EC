@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-29 · #14 基线 a26a55a。Host 保持 REACK 与时钟门控有效，仅切换 D2CCIP2R 的本组选择，修复前 IRQ 仍开启。sample_rx 复用 BSP 掩码，另一组改变仍可收数，不改写共享选择。MC02 Robot 普通与 921600 两种配置 Debug/Release 均通过，未实测。
+
 2026-12-29 · 6827913 外置示例在 Board C 验证[反馈过期边界](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-反馈过期边界)，两版均实测 49 tick 接受、50 tick 拒绝，原程序已恢复。
 
 2026-12-29 · 61a9df7 外置示例完成[Board C 电机反馈年龄](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-电机反馈年龄)实测。两版各三轮均为 58 ms，停止及释放成功，原程序均已恢复。
