@@ -891,6 +891,51 @@ static int test_silent_loss_before_commit(void)
     return 0;
 }
 
+#ifndef STM32F407xx
+static int test_runtime_mux_recovery(void)
+{
+    CHECK(rmec_wheeled_robot_create_task());
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+    uart_dmmc02_acknowledge_configured_rx(true);
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE);
+
+    RCC->D2CCIP2R = 1U << 3;
+    consume(false);
+    CHECK(input.referee.state == RMEC_UART_ASYNC_FAULTED && !check_inhibited());
+    rmec_robot_recover_input(&input, ports, &stats);
+    CHECK(stats.referee_recovery.last_result == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(RCC->D2CCIP2R == (1U << 3) && !NVIC_GetEnableIRQ(REFEREE_LINE));
+    scheduler_tick += 100U;
+    consume(false);
+    rmec_robot_recover_input(&input, ports, &stats);
+    CHECK(stats.referee_recovery.attempts == 2U && !check_inhibited());
+    RCC->D2CCIP2R = 0U;
+    scheduler_tick += 99U;
+    rmec_robot_recover_input(&input, ports, &stats);
+    CHECK(!NVIC_GetEnableIRQ(REFEREE_LINE));
+    ++scheduler_tick;
+    rmec_robot_recover_input(&input, ports, &stats);
+    CHECK(stats.referee_recovery.restarts == 1U && NVIC_GetEnableIRQ(REFEREE_LINE));
+    CHECK(!stats.dbus_recovery.attempts && NVIC_GetEnableIRQ(DBUS_LINE));
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && !check_inhibited());
+    ++tick;
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_power.state == RMEC_LINK_ONLINE);
+    rmec_robot_stop_input(ports);
+    return 0;
+}
+#endif
+
 static int test_permanent_startup_error(void)
 {
     CHECK(rmec_wheeled_robot_create_task());
@@ -917,6 +962,9 @@ int main(void)
     if (test_profiles_and_dbus() || test_referee_gaps() || test_referee_vectors_and_backlog() ||
         test_runtime_recovery() || test_stop_and_restart()) { return 1; }
     rmec_robot_stop_input(ports);
+#ifndef STM32F407xx
+    if (test_runtime_mux_recovery()) { return 1; }
+#endif
     return test_disarm_in_dbus_batch() || test_referee_constraints_survive_resync() ||
            test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
            test_startup_retries(3U, false) || test_startup_retries(0U, true) ||
