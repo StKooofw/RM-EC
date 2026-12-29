@@ -25,6 +25,7 @@ static unsigned int transfer_calls, transfers_before_release_retry;
 static bool task_retries, task_fatal, task_runtime, task_busy, task_idle;
 static bool task_deadline_error;
 static unsigned int sampling_cycles;
+static uint32_t before_restart_ms;
 static unsigned int task_waits;
 static jmp_buf task_finished;
 static void (*task_entry)(void *);
@@ -64,12 +65,20 @@ static void check_runtime_sample(void)
     if (sampling_cycles == 0U || sampling_cycles == 2U) {
         CHECK(valid && sequence == (sampling_cycles == 0U ? 1U : 2U));
         CHECK(bus_starts == 1U && bus_stops == 0U);
+        if (sampling_cycles == 2U) {
+            before_restart_ms = rmec_bmi088_example_output.sample.completed_ms;
+            CHECK(rmec_bmi088_window.max_gap_ms == 40U);
+        }
         failure = RMEC_ERROR_TIMEOUT;
     } else if (sampling_cycles == 1U) {
         CHECK(!valid && sequence == 1U && bus_stops == 0U);
         failure = RMEC_OK;
     } else if (task_waits != 0U) {
         CHECK(task_waits == 2U && bus_stops == 2U && bus_starts == 2U);
+        CHECK(rmec_bmi088_window.success == 3U);
+        CHECK(rmec_bmi088_example_output.sample.completed_ms < before_restart_ms);
+        CHECK(rmec_bmi088_window.max_gap_ms ==
+              rmec_bmi088_example_output.sample.completed_ms - before_restart_ms);
         CHECK(valid && sequence == 3U && rmec_bmi088_example_output.sample.accel_m_s2[0] < 0.0f);
         CHECK(rmec_bmi088_example_output.release_attempts == 2U &&
               rmec_bmi088_example_output.last_release_status == RMEC_OK);
@@ -227,7 +236,7 @@ int main(int argc, char **argv)
     task_runtime = task_busy || strcmp(argv[1], "task-runtime") == 0;
     task_idle = strcmp(argv[1], "task-data-pending") == 0;
     if (task_retries || task_fatal || task_runtime || task_idle) {
-        ticks = UINT32_MAX - 55U;
+        ticks = UINT32_MAX - (task_runtime ? 300U : 55U);
         registers[0][3] = registers[1][0x0a] = 0x80U;
         registers[0][0x12] = 0x10U;
         if (task_fatal) { registers[1][0] = 0xffU; }

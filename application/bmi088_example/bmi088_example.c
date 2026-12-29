@@ -27,7 +27,7 @@ volatile uint32_t rmec_bmi088_capture_request;
 volatile bmi088_output_t rmec_bmi088_capture;
 #endif
 
-#ifdef RMEC_BMI088_TIMING_WINDOW
+#if !defined(RMEC_WHEELED_ROBOT) || defined(RMEC_BMI088_TIMING_WINDOW)
 volatile struct {
     uint32_t elapsed_ms, success, waiting, errors, max_gap_ms, expired, done;
 } rmec_bmi088_window;
@@ -54,8 +54,9 @@ static void sample_task(void *argument)
     rmec_bmi088_example_output.startup_attempts = 1U;
     unsigned int errors = 0U;
     uint32_t first_error_ms = 0U;
-#ifdef RMEC_BMI088_TIMING_WINDOW
+#if !defined(RMEC_WHEELED_ROBOT) || defined(RMEC_BMI088_TIMING_WINDOW)
     const uint32_t start = rmec_time_now_ms(time);
+    uint32_t last_fresh_ms = 0U;
 #endif
     for (;;) {
         const rmec_status_t sampled = startup == RMEC_OK
@@ -84,16 +85,20 @@ static void sample_task(void *argument)
             output = (rmec_imu_sample_t){.sequence = output.sequence};
             rmec_imu_update(&output, port->mount, startup, now, MAX_AGE_MS, NULL, NULL);
         }
-#ifdef RMEC_BMI088_TIMING_WINDOW
+#if !defined(RMEC_WHEELED_ROBOT) || defined(RMEC_BMI088_TIMING_WINDOW)
         if (!rmec_bmi088_window.done) {
             rmec_bmi088_window.elapsed_ms = now - start;
             rmec_bmi088_window.success += output.state == RMEC_IMU_FRESH;
             rmec_bmi088_window.waiting += output.status == RMEC_ERROR_BUSY;
             rmec_bmi088_window.errors += output.state == RMEC_IMU_ERROR;
             rmec_bmi088_window.expired += output.expired;
-            if (output.state == RMEC_IMU_FRESH && rmec_bmi088_window.success > 1U) {
-                const uint32_t gap = now - rmec_bmi088_example_output.sample.completed_ms;
-                if (gap > rmec_bmi088_window.max_gap_ms) { rmec_bmi088_window.max_gap_ms = gap; }
+            if (output.state == RMEC_IMU_FRESH) {
+                /* Recovery clears the public sample, not the window's last success. */
+                if (rmec_bmi088_window.success > 1U) {
+                    const uint32_t gap = output.completed_ms - last_fresh_ms;
+                    if (gap > rmec_bmi088_window.max_gap_ms) { rmec_bmi088_window.max_gap_ms = gap; }
+                }
+                last_fresh_ms = output.completed_ms;
             }
             rmec_bmi088_window.done = rmec_bmi088_window.elapsed_ms >= 10000U;
         }
