@@ -158,7 +158,8 @@ static void drain_dbus(rmec_robot_input_t *input, const rmec_robot_ports_t *port
             } else if (before_cutoff(&input->dbus, event->timestamp_ms, input->cutoff_ms)) {
                 continue;
             } else if (event->type == RMEC_UART_ASYNC_IDLE) {
-                if (input->dbus_aligned && input->dbus_used == sizeof input->dbus_candidate) {
+                if (input->dbus_aligned && input->dbus_used == sizeof input->dbus_candidate &&
+                    input->dbus_byte_ms - input->dbus_first_ms < RMEC_REMOTE_TIMEOUT_MS) {
                     memcpy(input->dbus_frame, input->dbus_candidate, sizeof input->dbus_frame);
                     input->dbus_frame_ms = input->dbus_byte_ms;
                     input->dbus_ready = true;
@@ -174,6 +175,7 @@ static void drain_dbus(rmec_robot_input_t *input, const rmec_robot_ports_t *port
                 input->dbus_used = 0;
             } else if (input->dbus_aligned && input->dbus_used <= sizeof input->dbus_candidate) {
                 if (input->dbus_used < sizeof input->dbus_candidate) {
+                    if (input->dbus_used == 0U) { input->dbus_first_ms = event->timestamp_ms; }
                     input->dbus_candidate[input->dbus_used] = event->byte;
                     input->dbus_byte_ms = event->timestamp_ms;
                 }

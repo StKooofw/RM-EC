@@ -214,6 +214,14 @@ static int test_profiles_and_dbus(void)
     dbus_frame(remote, sizeof remote);
     consume(false);
     CHECK(input.dbus_used == 0U && input.dbus_aligned && robot.topic.sequence == 1U);
+    /* A missing IDLE must not let a fresh suffix revive an expired prefix. */
+    tick = UINT32_MAX - 50U;
+    data(DBUS, remote, 9U);
+    consume(false);
+    tick += RMEC_REMOTE_TIMEOUT_MS;
+    dbus_frame(remote + 9U, sizeof remote - 9U);
+    consume(false);
+    CHECK(robot.topic.sequence == 1U && input.dbus_aligned && input.dbus_used == 0U);
     tick = UINT32_MAX - 20U;
     dbus_frame(remote, sizeof remote);
     ++tick;
@@ -233,7 +241,12 @@ static int test_profiles_and_dbus(void)
     CHECK(!input.dbus_aligned && input.dbus_used == 0U);
     CHECK(rmec_uart_async_get_status(ports->dbus, &snapshot) == RMEC_OK && snapshot.gap_counts.framing == 1U);
     inject(DBUS, IDLE, 0);
-    dbus_frame(remote, sizeof remote);
+    /* A fresh frame split across the tick wrap must still be accepted. */
+    tick = UINT32_MAX;
+    data(DBUS, remote, 9U);
+    consume(false);
+    tick = 2;
+    dbus_frame(remote + 9U, sizeof remote - 9U);
     consume(false);
     CHECK(robot.topic.sequence == 3U && robot.remote.last_ms == 2U);
     return 0;
