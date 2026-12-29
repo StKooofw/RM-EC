@@ -183,6 +183,8 @@ static void recovery(void)
     CHECK(rmec_pwm_set_enabled(&pwm, true) == RMEC_ERROR_HARDWARE && rate.denominator == 9U);
     mock.fail_release = true;
     CHECK(rmec_pwm_deinit(&pwm) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_pwm_init(&pwm, &initial, &rate) == RMEC_ERROR_BUSY);
+    CHECK(mock.claimed && !mock.enabled && rate.denominator == 9U);
     mock.fail_release = false;
     CHECK(rmec_pwm_deinit(&pwm) == RMEC_OK && !mock.claimed);
     mock.fail = false;
