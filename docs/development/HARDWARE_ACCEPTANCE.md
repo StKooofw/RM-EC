@@ -1,5 +1,26 @@
 # 集中硬件验收
 
+## 2026-12-29 ADC 采集延迟与 PWM 失能
+
+Board C 蓝灯，UART 保持互连，供电稳定，执行器与外接负载断开。Horco HID quirk 固件 2.1.0，100 kHz，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，工作区关闭。只涉及 S0/S1。源码为外置 `sensor_guard.c`，真实 ADC 通道 0 读取返回后，在返回给采样任务前通过包装函数延迟 150 ms。切换包装函数的延迟开关，不修改 ADC 数值。计时起点在包装调用前，时效 125 ms。该试次模拟抢占，不代表转换本身需要 150 ms。
+
+首次 Debug 使用 `3ed710bb9ea7267ce243a44ab25cbe7abee3831e`，外置 HEX SHA-256 为 `d949045bd72e4ba9df8bcc4d69d9629c65a94fd9f1f564b7e02c4517e7eb23e4`。延迟读取返回 9 次时计入 0 次，PWM 保持失能。解除延迟后，主机等待 450 ms 再读，计数增至 63，发现错过的周期被集中补采。该轮已恢复原镜像。原始记录位于 `H:/rm27/worktrees/RM-EC/out/guard-age-63956a5/field-delay-f407-debug/`。
+
+修订版 `54c1c8d8f738912f46465aed2d27d9f7df69746b` 使用 xTaskPeriodicDelay 跳过已错过的周期。外置注入源码 `delay.c` SHA-256 为 `9138e134c8875ae69f252db3ee5f0d769e31620e476f66337707e4fa5200a43e`。以下记录仅适用于注入镜像。主机等待窗口含探针访问开销，不能用于证明每个调度间隔或 PWM 波形。
+
+| 板卡与配置 | 注入镜像 HEX SHA-256 | 解除延迟后首次计数 | 板内结果 |
+| --- | --- | --- | --- |
+| Board C Debug | `156810a6e05b62efbf6c86fec732721d01131dbce15f7b2a7c2db30c6c94156f` | 18 | 9/9 PASS |
+| Board C Release | `425ebe10dd39392d68197f906d675b61db42d96f658643f949d07df3baed9b30` | 17 | 9/9 PASS |
+| MC02 Debug | `3292bbd25a8487ad40b88448df16157457b0fa9ce4f48b5365645dba882260d8` | 未测 | NOT TESTED |
+| MC02 Release | `182f69e6cedccb306e1da4a066d41106e1d3fc2de76b0adaebe73d438d1543c5` | 未测 | NOT TESTED |
+
+Board C 两轮均在 7 次延迟返回后记录 0 个有效样本，使能请求消耗且未启动。取消延迟后仅 READY，显式使能后 TIM5 CEN 置位。再次延迟后进入 SAFE_STOP，CEN 清零，PH10 IDR/ODR 均低，再次请求仍失能。恢复新鲜数据后仅 READY，再次显式请求可启动。最终超时 2 次、恢复 1 次，停在 SAFE_STOP，9 个检查点 CFSR/HFSR 均为零。未接外部负载或示波器。
+
+两轮均确认同板 UID、写前独立双读、写后 Verify 和完整读回、回退前反向整区读取、恢复 Verify 和整区复核。恢复后 32 KiB SHA-256 均为 `e81a4552e8fa954ffcde8d866f9b498202737a0103041a5de60ac3fb865b2c03`，各三次 SysTick 变化且内核无故障。
+
+证据根目录 `H:/rm27/worktrees/RM-EC/out/guard-period-54c1c8d/`，包含 delay.c、series.log、各板构建目录和 field-delay-f407-{debug,release}/observe.log。MC02 两份 ELF 转 BIN 与 HEX 展开值一致，载荷分别为 16000 和 17376 字节，均仅涉及 S0。因反向 UART 试次中断须先恢复原镜像，未启动 MC02 延迟试次。
+
 ## 2026-12-29 UART 115200 恢复试次
 
 #14 **PARTIAL**。Board C USART6 PG14 → MC02 P10 USART1 PA10，115200 8N1，交叉共地、无负载、执行器隔离。使用两只 Horco HID quirk，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，工作区关闭。首次方向 Debug 双板写前双读、Verify、整区核对完成。

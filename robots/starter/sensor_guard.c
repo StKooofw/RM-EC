@@ -81,13 +81,14 @@ static void publish(void *context)
     for (;;) {
         if (rmec_sensor_guard_pause == 0U) {
             adc_sample_t value = {0};
+            /* Preemption during conversion must not renew an old reading. */
+            value.sampled_ms = now_ms();
             value.status = rmec_board_adc.read(0U, &value.raw);
             if (value.status != RMEC_OK) { ++failures; }
             value.failures = failures;
-            value.sampled_ms = now_ms();
             rmec_topic_publish_wake(&topic, &value, value.sampled_ms, &consumer, 1U);
         }
-        (void)xTaskDelayUntil(&release, pdMS_TO_TICKS(PERIOD_MS));
+        (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(PERIOD_MS));
     }
 }
 
