@@ -230,7 +230,8 @@ static bool sample_rx(const void *hardware, uint32_t *fault_ms, uint32_t *flags)
   const stm32h7_uart_async_hw_t *hw = hardware;
   const uint32_t required = USART_CR1_UE | USART_CR1_RE | rx_interrupts(hw);
   if (NVIC_GetEnableIRQ(hw->irq) && (*hw->clock_enable & hw->clock_mask) != 0U &&
-      tick_ready() && (hw->uart->CR1 & required) == required &&
+      (RCC->D2CCIP2R & hw->mux_mask) == 0U && tick_ready() &&
+      (hw->uart->CR1 & required) == required &&
       (hw->uart->CR3 & USART_CR3_EIE)) {
     *flags = hw->uart->ISR;
     if (*flags & USART_ISR_REACK) { return true; }

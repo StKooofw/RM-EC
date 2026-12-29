@@ -63,6 +63,7 @@ int main(void) {
   CHECK(referee_hw->uart == USART1 && referee_hw->gpio == GPIOA &&
         referee_hw->pin == GPIO_PIN_10);
   CHECK(referee_hw->alternate == 7U && referee_hw->irq == USART1_IRQn);
+  CHECK(referee_hw->mux_mask == RCC_D2CCIP2R_USART16910SEL);
   CHECK(referee_hw->baud_rate == 115200U &&
         referee_hw->alternate_baud_rate == 921600U);
   CHECK(referee_hw->stop_bits == 1U &&
@@ -261,6 +262,42 @@ int main(void) {
     mock_uart5.ISR = 0U;
     CHECK(rmec_uart_async_stop(dbus) == RMEC_OK);
     CHECK(rmec_uart_async_deinit(dbus) == RMEC_OK);
+  }
+
+  /* Changing one kernel clock must not poison the other UART group. */
+  for (unsigned trial = 0; trial < 4U; ++trial) {
+    const bool use_dbus = (trial & 1U) != 0U;
+    rmec_uart_async_t *port = use_dbus ? dbus : referee;
+    const stm32h7_uart_async_hw_t *hw = port->binding->hardware;
+    void (*irq)(void) =
+        use_dbus ? dmmc02_uart_async_dbus_irq : dmmc02_uart_async_referee_irq;
+    /* Select source 1 in just one of the two three-bit fields. */
+    const uint32_t own = use_dbus ? (1U << 0) : (1U << 3);
+    const uint32_t other = use_dbus ? (1U << 3) : (1U << 0);
+    hw->uart->ISR = USART_ISR_REACK;
+    CHECK(rmec_uart_async_init(port, use_dbus ? &dbus_profile : &referee_profile) == RMEC_OK);
+    CHECK(rmec_uart_async_start(port) == RMEC_OK);
+    mock_rcc.D2CCIP2R = other;
+    hw->uart->ISR |= USART_ISR_RXNE_RXFNE;
+    irq();
+    CHECK(rmec_uart_async_rx_drain(port, &event, 1U, &count) == RMEC_OK);
+    CHECK(count == 1U && event.type == RMEC_UART_ASYNC_DATA);
+    hw->uart->ISR |= USART_ISR_RXNE_RXFNE;
+    irq();
+    mock_rcc.D2CCIP2R = own;
+    if (trial < 2U) {
+      irq();
+      CHECK(!NVIC_GetEnableIRQ(hw->irq));
+    }
+    CHECK(rmec_uart_async_rx_drain(port, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+    CHECK(count == 1U && event.type == RMEC_UART_ASYNC_GAP && event.unknown_loss &&
+          event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.known_dropped == 1U);
+    CHECK(port->status.state == RMEC_UART_ASYNC_FAULTED && !NVIC_GetEnableIRQ(hw->irq));
+    hw->uart->ISR = 0U;
+    CHECK(rmec_uart_async_stop(port) == RMEC_OK);
+    CHECK(rmec_uart_async_deinit(port) == RMEC_OK);
+    CHECK(mock_rcc.D2CCIP2R == own);
+    mock_rcc.D2CCIP2R = 0U;
   }
 
   dbus_profile.directions |= RMEC_UART_ASYNC_TX;
