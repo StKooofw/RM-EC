@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-29 · #15 换用新的 CAN 实例后，Board C 在 APB1 频率不符、MC02 在 HSE 未就绪时均可能沿用上次启动标志，误改 PD1 并拒绝释放。ed17751 两个 Host 后端均复现。c28d580 在每次启动前清标志，开钟后仍执行原隔离流程。Host 207/207，双板 Robot、CAN 台架、外置内环回与 C 板内部测试 Debug/Release 共 14 个构建成功。证据在 H:/rm27/worktrees/RM-EC/out/can-reclaim-ed17751/。未操作实板。
+
 2026-12-29 · #15 在 02f35c9 上注入 HAL_CAN_Start / HAL_FDCAN_Start 失败，两板均在 tx_touched && tx_isolated 断言失败。1706f32 修复并覆盖重启提前失败、再启动和 RX-only 引脚所有权。Host 207/207，双板 Robot、CAN bench、外置电机内环回及 C 板内部测试 Debug/Release 共 14 个构建通过。证据目录 H:/rm27/worktrees/RM-EC/out/can-start-02f35c9/。未作实板故障注入。
 
 2026-12-29 · #14 C 板发送、MC02 接收 Debug 实测 60 ms 消费暂停。56,320 B 中交付 55,808 B，记录丢弃 512 B，后续 22 B 帧有效。两板恢复后换向，MC02 写入首块错帧，另案核对。[原始记录索引](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-uart-115200-恢复试次)

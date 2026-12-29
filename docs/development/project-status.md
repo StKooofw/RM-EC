@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-29 · #15 [#297](https://github.com/StKooofw/RM-EC/pull/297) 已合入 ed17751，合入 CI 46/46。双板 CAN 实例启动失败回滚按本次资源获取情况处理，见[执行日志](../architecture/execution-log.md)。实板启动故障注入待验。
+
 2026-12-29 · #15 [#296](https://github.com/StKooofw/RM-EC/pull/296) 经独立技术复审后合入 02f35c9，cab9478 的 push 和 PR 各 46/46。后续 1706f32 修复启动失败遗留 TX，独立技术复审通过。失钟需 MCU 复位，启动错误可重新初始化。两项均不证明旧帧已取消。
 
 2026-12-29 · #14 [115200 恢复试次](HARDWARE_ACCEPTANCE.md#2026-12-29-uart-115200-恢复试次)已取得 C 板到 MC02 的 Debug 板间 CRC 和溢出恢复证据。反向发送端写入中断，优先核对 MC02 S0，保留独立波形与真实协议对端验收。
