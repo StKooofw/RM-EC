@@ -1,3 +1,4 @@
+#include "rmec_application_tasks.h"
 #include "rmec_adc.h"
 #include "rmec_application_runtime.h"
 #include "rmec_system.h"
@@ -195,14 +196,22 @@ static void supervise(void *context)
 
 static rmec_status_t create_tasks(void *context)
 {
-    consumer = xTaskCreateStatic(supervise, "ADC supervisor", STACK_WORDS, context,
-                                 2U, consumer_stack, &consumer_tcb);
-    if (consumer == NULL) {
-        return RMEC_ERROR_INTERNAL;
-    }
-    return xTaskCreateStatic(publish, "ADC producer", STACK_WORDS, context,
-                             1U, producer_stack, &producer_tcb) != NULL
-               ? RMEC_OK : RMEC_ERROR_INTERNAL;
+    static rmec_task_registry_t registry;
+    static const rmec_application_task_t tasks[] = {
+        {
+            .entry = supervise, .kind = RMEC_TASK_EVENT,
+            .contract = {.name = "ADC supervisor", .stack_words = STACK_WORDS,
+                         .priority = 2U, .budget_ms = PERIOD_MS},
+            .stack = consumer_stack, .storage = &consumer_tcb, .handle = &consumer,
+        },
+        {
+            .entry = publish, .kind = RMEC_TASK_PERIODIC,
+            .contract = {.name = "ADC producer", .stack_words = STACK_WORDS,
+                         .priority = 1U, .budget_ms = PERIOD_MS, .period_ms = PERIOD_MS},
+            .stack = producer_stack, .storage = &producer_tcb,
+        },
+    };
+    return rmec_application_tasks_create(&registry, tasks, sizeof tasks / sizeof tasks[0], context);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_tasks};

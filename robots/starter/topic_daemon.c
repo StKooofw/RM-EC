@@ -1,3 +1,4 @@
+#include "rmec_application_tasks.h"
 #include "rmec_application_runtime.h"
 #include "rmec_system.h"
 #include "rmec_task_registry.h"
@@ -6,13 +7,6 @@
 enum { STACK_WORDS = 256U, FRESH_MS = 100U, PAUSE_MS = 500U, SOURCE_ID = 1U, TASK_BUDGET_MS = 5U };
 enum { SUBSCRIBER, PUBLISHER };
 
-static const rmec_task_contract_t subscriber_contract = {
-    .name = "Sample RX", .stack_words = STACK_WORDS, .priority = 2U, .budget_ms = TASK_BUDGET_MS,
-};
-static const rmec_task_contract_t publisher_contract = {
-    .name = "Sample TX", .stack_words = STACK_WORDS, .priority = 1U, .budget_ms = TASK_BUDGET_MS,
-    .period_ms = PAUSE_MS,
-};
 rmec_task_registry_t rmec_second_app_tasks;
 
 static StaticTask_t subscriber_tcb, publisher_tcb;
@@ -175,29 +169,22 @@ static rmec_status_t create_tasks(void *context)
     if (status != RMEC_OK) {
         return status;
     }
-    if (!rmec_task_register(&rmec_second_app_tasks, SUBSCRIBER, RMEC_TASK_EVENT, subscriber_contract)) {
-        return RMEC_ERROR_INTERNAL;
-    }
-    rmec_task_slot_t *slots = rmec_second_app_tasks.slots;
-    if (!rmec_task_register(&rmec_second_app_tasks, PUBLISHER, RMEC_TASK_PERIODIC, publisher_contract)) {
-        slots[SUBSCRIBER] = (rmec_task_slot_t){0};
-        return RMEC_ERROR_INTERNAL;
-    }
-    subscriber = xTaskCreateStatic(receive, subscriber_contract.name, subscriber_contract.stack_words,
-                                   context, subscriber_contract.priority, subscriber_stack, &subscriber_tcb);
-    if (subscriber == NULL) {
-        slots[SUBSCRIBER] = (rmec_task_slot_t){0};
-        slots[PUBLISHER] = (rmec_task_slot_t){0};
-        return RMEC_ERROR_INTERNAL;
-    }
-    TaskHandle_t publisher = xTaskCreateStatic(publish, publisher_contract.name, publisher_contract.stack_words,
-                                               context, publisher_contract.priority, publisher_stack, &publisher_tcb);
-    if (publisher == NULL) {
-        /* The subscriber TCB remains owned until reset. Core will not start the scheduler. */
-        slots[PUBLISHER] = (rmec_task_slot_t){0};
-        return RMEC_ERROR_INTERNAL;
-    }
-    return RMEC_OK;
+    static const rmec_application_task_t tasks[] = {
+        [SUBSCRIBER] = {
+            .entry = receive, .kind = RMEC_TASK_EVENT,
+            .contract = {.name = "Sample RX", .stack_words = STACK_WORDS, .priority = 2U,
+                         .budget_ms = TASK_BUDGET_MS},
+            .stack = subscriber_stack, .storage = &subscriber_tcb, .handle = &subscriber,
+        },
+        [PUBLISHER] = {
+            .entry = publish, .kind = RMEC_TASK_PERIODIC,
+            .contract = {.name = "Sample TX", .stack_words = STACK_WORDS, .priority = 1U,
+                         .budget_ms = TASK_BUDGET_MS, .period_ms = PAUSE_MS},
+            .stack = publisher_stack, .storage = &publisher_tcb,
+        },
+    };
+    return rmec_application_tasks_create(&rmec_second_app_tasks, tasks,
+                                         sizeof tasks / sizeof tasks[0], context);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_tasks};
