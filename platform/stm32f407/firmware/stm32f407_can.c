@@ -14,14 +14,19 @@ static GPIO_TypeDef *legacy_gpio;
 static bool legacy_has_tx;
 static bool legacy_clock_lost;
 
+static void isolate_tx(GPIO_TypeDef *gpio)
+{
+    GPIO_InitTypeDef safe = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
+    HAL_GPIO_Init(gpio, &safe);
+}
+
 static bool legacy_clock_ok(void)
 {
     if (legacy_gpio == NULL || legacy_clock_lost) { return false; }
     if (!__HAL_RCC_CAN1_IS_CLK_ENABLED()) {
         legacy_clock_lost = true;
         if (legacy_has_tx) {
-            GPIO_InitTypeDef safe = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
-            HAL_GPIO_Init(legacy_gpio, &safe);
+            isolate_tx(legacy_gpio);
         }
         return false;
     }
@@ -57,7 +62,11 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
         HAL_GPIO_Init(gpio, &settings);
     }
     silent_mode = silent && !loopback;
-    return HAL_CAN_Start(&controller) == HAL_OK ? RMEC_OK : RMEC_ERROR_HARDWARE;
+    if (HAL_CAN_Start(&controller) != HAL_OK) {
+        if (!loopback && (pins & GPIO_PIN_1) != 0U) { isolate_tx(gpio); }
+        return RMEC_ERROR_HARDWARE;
+    }
+    return RMEC_OK;
 }
 
 rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent,
@@ -73,6 +82,9 @@ rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
     if (status == RMEC_OK) {
         legacy_gpio = gpio;
         legacy_has_tx = !loopback && (pins & GPIO_PIN_1) != 0U;
+    } else if (legacy_gpio != NULL) {
+        if (legacy_has_tx) { isolate_tx(legacy_gpio); }
+        legacy_gpio = NULL;
     }
     return status;
 }
@@ -176,8 +188,7 @@ static bool quiesce_instance(void *context)
         WRITE_REG(CAN1->TSR, TX_ABORT);
         CAN1->MCR = (CAN1->MCR & ~CAN_MCR_SLEEP) | CAN_MCR_INRQ;
     }
-    GPIO_InitTypeDef safe_tx = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
-    HAL_GPIO_Init(can->gpio, &safe_tx);
+    isolate_tx(can->gpio);
     if (!enabled) { return false; }
     for (uint32_t polls = 0U; polls < 200000U; ++polls) {
         if ((CAN1->MSR & CAN_MSR_INAK) != 0U && (CAN1->TSR & TX_EMPTY) == TX_EMPTY) {

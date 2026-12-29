@@ -15,7 +15,8 @@ static unsigned int id, mask, mode, format, global_reject, started, tx_count;
 static rmec_can_frame_t wire;
 static bool pending;
 static bool loss_on_pop;
-static bool fail_controller_init;
+static bool fail_controller_init, fail_start;
+static bool tx_isolated, tx_touched;
 #if defined(RMEC_DM_LISTEN) && !defined(RMEC_CAN_BENCH_BOARD_C)
 static uint32_t simulated_tick;
 #endif
@@ -23,6 +24,10 @@ static uint32_t simulated_tick;
 void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *config)
 {
     gpio->value = config->Pin;
+    if (config->Pin & GPIO_PIN_1) {
+        tx_touched = true;
+        tx_isolated = config->Mode == GPIO_MODE_INPUT && config->Pull == GPIO_PULLUP;
+    }
 }
 uint32_t HAL_RCC_GetPCLK1Freq(void)
 {
@@ -55,7 +60,7 @@ int HAL_CAN_ConfigFilter(CAN_HandleTypeDef *can, CAN_FilterTypeDef *filter)
     format = filter->FilterMode == CAN_FILTERMODE_IDMASK && filter->FilterScale == CAN_FILTERSCALE_32BIT;
     return HAL_OK;
 }
-int HAL_CAN_Start(CAN_HandleTypeDef *can) { (void)can; ++started; return HAL_OK; }
+int HAL_CAN_Start(CAN_HandleTypeDef *can) { (void)can; if (fail_start) { return HAL_ERROR; } ++started; return HAL_OK; }
 void mock_write(volatile uint32_t *reg, uint32_t value)
 {
     if (value & CAN_RF0R_RFOM0) {
@@ -105,7 +110,7 @@ int HAL_FDCAN_ConfigGlobalFilter(FDCAN_HandleTypeDef *can, uint32_t std, uint32_
     global_reject = std == FDCAN_REJECT && ext == FDCAN_REJECT && rr_std == FDCAN_REJECT_REMOTE && rr_ext == FDCAN_REJECT_REMOTE;
     return HAL_OK;
 }
-int HAL_FDCAN_Start(FDCAN_HandleTypeDef *can) { (void)can; ++started; return HAL_OK; }
+int HAL_FDCAN_Start(FDCAN_HandleTypeDef *can) { (void)can; if (fail_start) { return HAL_ERROR; } ++started; return HAL_OK; }
 void mock_write(volatile uint32_t *reg, uint32_t value)
 {
     if (reg == &mock_regs.RXF0A && value == 7U) { pending = false; }
@@ -171,6 +176,9 @@ int main(void)
     CHECK(!bench.supervision.initialized && bench.start_status == RMEC_ERROR_HARDWARE &&
           started == 0);
     fail_controller_init = false;
+    fail_start = true;
+    CHECK(can->start_listen(0x19) == RMEC_ERROR_HARDWARE && !tx_touched);
+    fail_start = false;
     CHECK(rmec_dm_listen_start(&bench, can, &config, baseline) == RMEC_OK && started == 1);
     CHECK(id == 0x19 && mask == 0x7ff && mock_gpio.value == GPIO_PIN_0 && mode == 1);
     inject(0x201, 8);
@@ -224,6 +232,14 @@ int main(void)
           bench.supervision_state.state == RMEC_MOTOR_SUPERVISION_ONLINE &&
           bench.supervision_state.last_valid_sample_ms == 36);
 #else
+    fail_start = true;
+    CHECK(can->start(false) == RMEC_ERROR_HARDWARE);
+#ifdef RMEC_CAN_INTERNAL_TEST
+    CHECK(!tx_touched);
+#else
+    CHECK(tx_touched && tx_isolated);
+#endif
+    fail_start = false;
     CHECK(can->start(true) == RMEC_OK && started == 1 && can->start_listen == NULL);
 #ifdef RMEC_CAN_INTERNAL_TEST
     CHECK(mode == CAN_MODE_SILENT_LOOPBACK && mock_gpio.value == GPIO_PIN_0);
@@ -231,6 +247,16 @@ int main(void)
     CHECK(id == 0x200 && mask == 0x7f0 && mock_gpio.value == (GPIO_PIN_0 | GPIO_PIN_1) && mode == 1);
 #endif
     rmec_can_frame_t frame;
+    fail_controller_init = true;
+    CHECK(can->start(false) == RMEC_ERROR_HARDWARE);
+    CHECK(can->receive(&frame) == RMEC_ERROR_HARDWARE);
+#ifdef RMEC_CAN_INTERNAL_TEST
+    CHECK(!tx_touched);
+#else
+    CHECK(tx_isolated);
+#endif
+    fail_controller_init = false;
+    CHECK(can->start(true) == RMEC_OK && started == 2);
     inject(0x19, 8);
     CHECK(can->receive(&frame) == RMEC_ERROR_BUSY);
     inject(0x201, 8);
