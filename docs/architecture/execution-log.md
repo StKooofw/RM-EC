@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-29 · 6827913 外置示例在 Board C 验证[反馈过期边界](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-反馈过期边界)，两版均实测 49 tick 接受、50 tick 拒绝，原程序已恢复。
+
 2026-12-29 · 61a9df7 外置示例完成[Board C 电机反馈年龄](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-电机反馈年龄)实测。两版各三轮均为 58 ms，停止及释放成功，原程序均已恢复。
 
 2026-12-29 · 37b4d24 上复核 #296–298。Board C CAN1 静默失钟采用真实门控，启动异常采用外置注入。Debug/Release 均已恢复，见[板内实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-can1-静默失钟)。
