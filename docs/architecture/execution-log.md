@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-29 · #308 的 `517ab5b7372d4bf83392f6b58af9399d19a53e41` 经独立技术复审合入 `86ad10aa861b21213b5ef523c565de330771f9c9`，两树相同。三套 Host 夹具分别复现过期前缀拼接、静默时残帧不清理。修复后 Host 208/208，双板 Robot 与 MC02 高速配置 Debug/Release 六套通过，[push](https://github.com/StKooofw/RM-EC/actions/runs/52510048575) 和 [PR](https://github.com/StKooofw/RM-EC/actions/runs/52510060349) 各 46/46。[合并检查](https://github.com/StKooofw/RM-EC/actions/runs/52511749260)单列。无新增实板结论。
+
 2026-12-29 · #307 实现 `b43e1579e0f73e8af06dab797c0757fcc4e74059`。首次重获端口时共享时钟仍有偏离，原逻辑将 NOT_SUPPORTED 当作永久错误，115200 和 921600 在第二次恢复断言均失败。记录本次启动是否成功，已运行端口沿用 100 ms 间隔，首次配置不支持仍不重试。Host 208/208，双板 Robot 及 MC02 921600 Debug/Release 共 6 套通过。板端待测。原镜像补写中断与此代码无关，见[现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-免擦除恢复中断)。
 
 2026-12-29 · #14 基线 a26a55a。Host 保持 REACK 与时钟门控有效，仅切换 D2CCIP2R 的本组选择，修复前 IRQ 仍开启。sample_rx 复用 BSP 掩码，另一组改变仍可收数，不改写共享选择。MC02 Robot 普通与 921600 两种配置 Debug/Release 均通过，未实测。

@@ -1,6 +1,8 @@
 # RM-EC 项目台账
 
-## 2026-12-29 交接快照（截至 `f4c175641779e22add63ba54c7fa643fceb982a5`）
+## 2026-12-29 交接快照（截至 `86ad10aa861b21213b5ef523c565de330771f9c9`）
+
+[#308](https://github.com/StKooofw/RM-EC/pull/308) 已合入。双板参考应用拒收跨超时拼接的遥控帧，静默期间清除过期残帧。软件与独立技术复审通过，真实 DBUS 对端仍待验。见[执行记录](../architecture/execution-log.md)。
 
 本节优先于同日较早的现场记录。五阶段路线和六层架构不变。按交付条件分配工作，恢复设备与查明探针异常原因分别跟踪。
 
@@ -20,7 +22,7 @@
 
 接手人此前确认能打开的是 `155e211` 包。现有换手候选为 [94f4451](https://github.com/StKooofw/RM-EC/tree/94f4451581c0e24775f84a70dd6dc883ab2477c2)，尚无该版本的独立回执。总控的参考构建不能填入接手人的首构时间、修改记录或板端结果。
 
-[候选到本次快照的差异](https://github.com/StKooofw/RM-EC/compare/94f4451581c0e24775f84a70dd6dc883ab2477c2...f4c175641779e22add63ba54c7fa643fceb982a5)中，换手使用的 `robots/starter/can_motor_loopback.c` 未变，公共 CAN 组件及两板驱动均有变化。保留旧版流程反馈，应用运行结果只归属实际构建版本。正式候选锁定后，由总控核对变更影响，再安排受影响项的验收。
+[候选到本次快照的差异](https://github.com/StKooofw/RM-EC/compare/94f4451581c0e24775f84a70dd6dc883ab2477c2...86ad10aa861b21213b5ef523c565de330771f9c9)中，换手使用的 `robots/starter/can_motor_loopback.c` 未变，公共 CAN 组件及两板驱动均有变化。保留旧版流程反馈，应用运行结果只归属实际构建版本。正式候选锁定后，由总控核对变更影响，再安排受影响项的验收。
 
 ## 历史进展
 
