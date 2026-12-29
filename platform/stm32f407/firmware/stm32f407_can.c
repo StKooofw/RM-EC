@@ -72,7 +72,7 @@ rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
     const rmec_status_t status = start_controller(gpio, pins, af, silent, loopback, id, mask);
     if (status == RMEC_OK) {
         legacy_gpio = gpio;
-        legacy_has_tx = (pins & GPIO_PIN_1) != 0U;
+        legacy_has_tx = !loopback && (pins & GPIO_PIN_1) != 0U;
     }
     return status;
 }
