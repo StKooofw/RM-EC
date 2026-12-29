@@ -53,16 +53,22 @@ static rmec_can_hw_tx_t tx_state(void *ctx)
 static const rmec_can_backend_t backend = {start, quiet, events, receive, post, tx_state, cancel};
 const rmec_can_binding_t rmec_board_c_can1_binding = {.claim = &claim, .backend = &backend};
 
+static void (*worker)(void *);
+static bool locked, reject = true;
+void taskENTER_CRITICAL(void) { if (locked) { longjmp(finished, 2); } locked = true; }
+void taskEXIT_CRITICAL(void) { if (!locked) { longjmp(finished, 2); } locked = false; }
+UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task)
+{
+    return !locked && !task ? 96U : 0U;
+}
+
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name, configSTACK_DEPTH_TYPE words,
                               void *arg, UBaseType_t priority, StackType_t *stack, StaticTask_t *storage)
 {
-    (void)name;
-    (void)words;
-    (void)priority;
-    (void)stack;
-    (void)storage;
-    entry(arg);
-    return NULL;
+    if (reject || worker || !name || words != STACK_WORDS || arg || priority != 1U ||
+        stack != task_stack || storage != &task_storage) { return NULL; }
+    worker = entry;
+    return storage;
 }
 
 TickType_t xTaskGetTickCount(void) { return tick; }
@@ -77,10 +83,22 @@ int main(int argc, char **argv)
     delayed = argc > 1 && argv[1][0] == 'd';
     pending = argc > 1 && !delayed;
     isolation_failed = argc > 2;
-    if (setjmp(finished) == 0) {
-        (void)rmec_application.create_task(NULL);
-        return 1;
+    CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_INTERNAL);
+    CHECK(!worker && !rmec_motor_example_tasks.slots[0].occupied);
+    reject = false;
+    CHECK(rmec_application.create_task(NULL) == RMEC_OK && worker);
+    CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_BUSY);
+    CHECK(!posts && !stops);
+    switch (setjmp(finished)) {
+    case 0: worker(NULL); return 1;
+    case 1: break;
+    default: return 1;
     }
+    CHECK(rmec_motor_example.done && !locked);
+    rmec_task_slot_t slot;
+    CHECK(rmec_application_task_snapshot(&rmec_motor_example_tasks, 0U, &slot));
+    CHECK(!slot.running && slot.kind == RMEC_TASK_BACKGROUND && slot.stats.runs == 1U);
+    CHECK(slot.stats.stack_free_words == 96U && slot.stats.elapsed_execution_ms == tick);
     CHECK(stops == 1U && !motor.enabled);
     CHECK(rmec_motor_example.exercise_status ==
           (delayed ? RMEC_ERROR_TIMEOUT : pending ? RMEC_ERROR_BUSY : RMEC_OK));

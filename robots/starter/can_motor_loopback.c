@@ -1,6 +1,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+#include "rmec_application_tasks.h"
 #include "rmec_can_instance.h"
 #include "rmec_motor_dji.h"
 #include "rmec_system.h"
@@ -15,7 +16,8 @@ static const rmec_can_binding_t *const can1 = &rmec_dmmc02_can1_binding;
 #error "Provide an application CAN binding for this board"
 #endif
 
-enum { STACK_WORDS = 512U };
+enum { STACK_WORDS = 512U, ROUNDS = 3U, TIMEOUT_MS = 50U, STALE_WAIT_MS = 55U };
+rmec_task_registry_t rmec_motor_example_tasks;
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
 static rmec_can_instance_t instance;
@@ -24,8 +26,8 @@ static rmec_motor_t motor;
 
 volatile struct {
     uint32_t feedback_count, blocked_count, timeout_count;
-    int32_t effort[3];
-    uint32_t age_ms[3];
+    int32_t effort[ROUNDS];
+    uint32_t age_ms[ROUNDS];
     rmec_status_t init_status, exercise_status, stop_status, release_status;
     bool done;
 } rmec_motor_example = {
@@ -90,7 +92,7 @@ static rmec_status_t feedback_round(unsigned int round)
     if (status != RMEC_OK) { return status; }
     rmec_motor_example.effort[round] = effort;
 
-    vTaskDelay(pdMS_TO_TICKS(55U));
+    vTaskDelay(pdMS_TO_TICKS(STALE_WAIT_MS));
     const uint32_t check = now_ms();
     rmec_motor_check_feedback(&motor, check, false);
     rmec_motor_example.age_ms[round] = check - sampled;
@@ -106,16 +108,17 @@ static rmec_status_t feedback_round(unsigned int round)
 static void run(void *context)
 {
     (void)context;
+    rmec_application_task_begin(&rmec_motor_example_tasks, 0U);
     const rmec_can_config_t config = {
         .mode = RMEC_CAN_INTERNAL_LOOPBACK, .filter_id = 0x201U, .filter_mask = 0x7ffU,
     };
     rmec_motor_example.init_status = rmec_can_instance_init(&instance, can1);
     if (rmec_motor_example.init_status == RMEC_OK) {
         rmec_status_t status = rmec_motor_init(&motor, rmec_motor_dji_capabilities(false, RMEC_DJI_C620),
-                                               (rmec_pid_t){.kp = 2.0f}, 50U, 2U);
+                                               (rmec_pid_t){.kp = 2.0f}, TIMEOUT_MS, 2U);
         if (status == RMEC_OK) {
             status = rmec_can_instance_start(&instance, &config);
-            for (unsigned int round = 0; status == RMEC_OK && round < 3U; ++round) {
+            for (unsigned int round = 0; status == RMEC_OK && round < ROUNDS; ++round) {
                 status = feedback_round(round);
             }
             (void)rmec_motor_enable(&motor, false);
@@ -129,6 +132,7 @@ static void run(void *context)
             rmec_motor_example.release_status = rmec_can_instance_deinit(&instance);
         }
     }
+    rmec_application_task_end(&rmec_motor_example_tasks, 0U);
     rmec_motor_example.done = true;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000U));
@@ -137,10 +141,13 @@ static void run(void *context)
 
 static rmec_status_t create_task(void *context)
 {
-    return xTaskCreateStatic(run, "Motor loopback", STACK_WORDS, context, 1U, task_stack,
-                             &task_storage) != NULL
-               ? RMEC_OK
-               : RMEC_ERROR_INTERNAL;
+    const rmec_application_task_t task = {
+        .entry = run, .kind = RMEC_TASK_BACKGROUND,
+        .contract = {.name = "Motor loopback", .stack_words = STACK_WORDS, .priority = 1U,
+                     .budget_ms = ROUNDS * (TIMEOUT_MS + STALE_WAIT_MS)},
+        .stack = task_stack, .storage = &task_storage,
+    };
+    return rmec_application_tasks_create(&rmec_motor_example_tasks, &task, 1U, context);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_task};
