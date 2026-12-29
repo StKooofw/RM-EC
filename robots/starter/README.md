@@ -124,7 +124,7 @@ cmake --preset f407-rtos-debug -B out/build/f407-uart-rx-example `
 cmake --build out/build/f407-uart-rx-example
 ```
 
-DM-MC02 外置应用可选择 `rs485`，使用现有 P4/USART2 公共异步实例。 [`rs485_rx_lifecycle.c`](rs485_rx_lifecycle.c) 启动纯接收、观察本次配置的首个生命周期 GAP、停止并释放资源。Board C 的该配置会在 CMake 提示不支持。物理收发与方向切换按[双板验收流程](../../docs/development/dual-board-validation.md#mc02-rs485-与真实输入)测试。
+DM-MC02 外置应用可选择 `rs485`，使用现有 P4/USART2 公共异步实例。 [`rs485_rx_lifecycle.c`](rs485_rx_lifecycle.c) 启动纯接收并记录启动 GAP，随后最多监听 5 秒，收到首字节、超时或出错后停止并释放资源。查看 `rmec_starter_rs485_observation`，仅当 `byte_status == RMEC_OK` 时读取 `first_byte`（允许零值）。`line_gaps` 保留监听期间的线路异常位。无对端时预期 `RMEC_ERROR_TIMEOUT`。空闲或异常时每次让出一个 tick，适合单字节演示，不保证连续帧无丢失，不发送数据。Board C 的该配置会在 CMake 提示不支持。物理收发与方向切换按[双板验收流程](../../docs/development/dual-board-validation.md#mc02-rs485-与真实输入)测试。
 
 ```powershell
 cmake --preset dmmc02-rtos-debug -B out/build/dmmc02-rs485-rx-example `
