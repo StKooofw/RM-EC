@@ -31,6 +31,12 @@ static bool retry_start(rmec_status_t status)
 static rmec_status_t start_port(rmec_uart_async_t *uart, const rmec_uart_async_profile_t *profile,
                                 rmec_robot_rx_stream_t *stream)
 {
+    /* Explicit restart and fault recovery must both finish our previous release. */
+    const rmec_status_t released = release_port(stream, uart);
+    if (released != RMEC_OK) {
+        stream->recovery_pending = true;
+        return released;
+    }
     const rmec_status_t configured = rmec_uart_async_init(uart, profile);
     stream->owned = configured == RMEC_OK || configured == RMEC_ERROR_HARDWARE;
     if (configured != RMEC_OK) {
@@ -326,8 +332,6 @@ static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart
     stream->last_recovery_tick = tick;
     ++stats->attempts;
 
-    stats->last_result = release_port(stream, uart);
-    if (stats->last_result != RMEC_OK) { return false; }
     stats->last_result = start_port(uart, profile, stream);
     if (stats->last_result == RMEC_OK) {
         stream->started = true;

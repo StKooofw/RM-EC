@@ -1012,6 +1012,11 @@ static int test_foreign_claim(void)
     rmec_robot_recover_input(&input, ports, &stats);
     CHECK(input.dbus.owned && !NVIC_GetEnableIRQ(DBUS_LINE));
     CHECK(stats.dbus_recovery.restarts == 1U && stats.dbus_recovery.attempts == 2U);
+    uart_dmmc02_acknowledge_configured_rx(true);
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
+    CHECK(input.dbus.owned && input.referee.owned && NVIC_GetEnableIRQ(DBUS_LINE));
+    REFEREE->ISR = DBUS->ISR = 0U;
 #endif
     rmec_robot_stop_input(&input, ports);
     CHECK(!input.dbus.owned && !input.referee.owned);
