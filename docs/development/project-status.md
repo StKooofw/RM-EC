@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-29 · #252 已关闭。该分支基于旧快照且与当前 develop 存在大范围反向差异，不进入 Target。保留其提交作为历史审计材料。
+
 2026-12-29 · #304 合入 `5519cdd`，更正 MC02 恢复失败时序。实际擦除已执行，首块写入及重新锁定失败，失败后 Flash 内容保持 UNKNOWN，运行态 NOT TESTED。
 
 2026-12-29 · #303 合入 `ca2672d`，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52489757795)。MC02 异步 UART 在 IRQ 与 drain 入口检查本组 kernel mux，偏离时进入硬件 GAP。Host 208/208，四套 MC02 Robot Debug/Release 构建通过，实板待测。
