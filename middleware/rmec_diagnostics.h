@@ -1,5 +1,6 @@
 #ifndef RMEC_DIAGNOSTICS_H
 #define RMEC_DIAGNOSTICS_H
+#include "rmec_common_services.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -56,6 +57,10 @@ typedef bool (*rmec_diag_try_byte_t)(void *context, uint8_t byte);
 uint32_t rmec_diag_outbox_drain(rmec_diag_outbox_t *outbox, uint32_t budget,
                                 rmec_diag_try_byte_t write, void *context);
 
+/* Emit one retained transition without consuming it. Keep the log stable while
+ * iterating and advance the index only after the sink accepts the entire line. */
+bool rmec_diag_link_write(const rmec_event_log_t *log, unsigned int index,
+                          rmec_diag_sink_t sink, void *context);
 bool rmec_fault_write(const rmec_fault_t *record, rmec_diag_sink_t sink, void *context);
 bool rmec_fault_report(rmec_fault_slot_t *slot, uint16_t source, uint16_t code, rmec_diag_level_t level,
                        uint32_t now, uint32_t interval);

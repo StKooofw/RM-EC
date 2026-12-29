@@ -21,6 +21,15 @@ class EngineeringTests(unittest.TestCase):
         self.assertEqual([event['kind'] for event in result['events']], ['fault','drop','recover','timeout'])
         self.assertEqual(result['events'][0]['level'], 'FATAL')
 
+    def test_daemon_links_accept_full_source_range_and_preserve_order(self):
+        result = timeline(['link 4294967295 65535 2', 'link 0 65535 1',
+                           'link 4294967296 1 1', 'link 0 65536 1', 'link 0 1 0'])
+        self.assertEqual(result['malformed'], 3)
+        self.assertEqual(result['events'], [
+            dict(kind='link', ms=4294967295, source=65535, state='offline'),
+            dict(kind='link', ms=0, source=65535, state='online'),
+        ])
+
     def test_robot_link_events_keep_capture_order_across_tick_wrap(self):
         result = timeline([
             'RMEC_ROBOT_LINK_V1 4294967295 0 2',

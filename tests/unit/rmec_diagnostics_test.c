@@ -37,6 +37,25 @@ static bool try_byte(void *context, uint8_t byte)
     return true;
 }
 
+static int test_link_export(void)
+{
+    rmec_event_log_t log = {0};
+    fault_log_t sink = {.blocked = true};
+    CHECK(!rmec_diag_link_write(&log, 0U, append_line, &sink));
+    for (unsigned int i = 0; i < RMEC_LOG_CAPACITY; ++i) {
+        rmec_log_append(&log, (rmec_event_t){i, 2U, RMEC_LINK_ONLINE});
+    }
+    rmec_log_append(&log, (rmec_event_t){UINT32_MAX, UINT16_MAX, RMEC_LINK_OFFLINE});
+    CHECK(!rmec_diag_link_write(&log, 0U, append_line, &sink));
+    sink.blocked = false;
+    CHECK(rmec_diag_link_write(&log, 0U, append_line, &sink));
+    CHECK(rmec_diag_link_write(&log, RMEC_LOG_CAPACITY - 1U, append_line, &sink));
+    CHECK(strcmp(sink.lines[0], "link 1 2 1\r\n") == 0);
+    CHECK(strcmp(sink.lines[1], "link 4294967295 65535 2\r\n") == 0);
+    CHECK(log.count == RMEC_LOG_CAPACITY && sink.count == 2U);
+    return 0;
+}
+
 static int test_diagnostic_outbox(void)
 {
     rmec_diag_outbox_t outbox = {0};
@@ -412,6 +431,8 @@ int main(void)
         CHECK(rmec_isr_diag_pop(&queue, &event) && event.ms == i);
     }
     CHECK(!rmec_isr_diag_pop(&queue, &event));
+    const int links = test_link_export();
+    if (links != 0) { return links; }
     const int boundaries = test_diagnostic_text_boundaries();
     if (boundaries != 0) { return boundaries; }
     const int outbox = test_diagnostic_outbox();
