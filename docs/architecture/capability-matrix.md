@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-30 · [反向 UART 恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-30-反向-uart-恢复) · MC02 SRAM 发送、Board C Flash 接收，Debug/Release 坏帧拒收和溢出恢复实测通过。#14 持续吞吐与真实设备待验。#319 PWM 故障期间重复申请返回 BUSY，软件通过，故障注入实板待验。
+
 双板 L6 单任务、Topic 与 ADC 监督示例已接入公共任务统计。跨任务快照沿用统计写入的临界区。实板待验。原 Robot Release 静默恢复仅覆盖原版本。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)
 
 2026-12-29 · #14 双板 DBUS 超时残帧拒收与静默清理已由 #308 集成。三种 Host 配置通过，板端 NOT TESTED。既有串口互连不覆盖真实 DBUS 输入。

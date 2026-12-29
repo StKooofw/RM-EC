@@ -1,5 +1,20 @@
 # 集中硬件验收
 
+## 2026-12-30 反向 UART 恢复
+
+#14 · 阶段 2–3 · L1、L3、L4 与诊断。基线 `f35f45321646495e5d70c8821c1382495b529b6b`，Horco HID、xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty。Board C 和 MC02 的 SWD 分别为 100 和 250 kHz。现场确认两板稳定供电、交叉 UART、无执行器及负载。MC02 P10 USART1 PA9 → Board C USART6 PG9，115200 8N1。MC02 只装载并核对 SRAM 外置发送应用，未写 Flash。Board C 使用 RA03G 接收镜像，写入前双读 S0/S1，写后核对完整 32 KiB。
+
+| 配置 | Board C HEX SHA-256 | MC02 SRAM BIN SHA-256 |
+|---|---|---|
+| Debug | `6880acfe98d9f9db8c32380d28758f44db071503aa8ba13f95639eb8372cb7f2` | `e4baa595ffb46790bbb859622a0e92688e245f96842fb0335d2355829e488ba4` |
+| Release | `46d44304a8ab21a330806fb37d01383a2178c0ddadb1cdcc2b8ceaba90437c43` | `8664d6cc0be2ece7401dbc0f557f14975bf25515ee4dbf1ca73b4d3d7c9a1802` |
+
+两轮各发送四个 22 字节帧，第二帧 CRC 错误。有效累计为 1、1、2、3，拒绝累计为 0、1、1、1，逐帧核对接收字节数与滚动摘要。随后突发 56,320 字节，接收任务停取 60 ms。各交付 55,808 字节、明确丢弃 512 字节、未知丢失计数 0、峰值 511、软件溢出与数据间断各 1 次。下一帧有效计数增加 1，22 字节摘要匹配，无新增拒绝或间断。**HARDWARE PASS 仅限上述反向恢复**。没有独立波形、持续吞吐或真实裁判系统、DBUS 验收，也不证明 MC02 Flash 发包应用运行。
+
+Release 首帧采样时探针错帧，USB 重连后重新分段读取 Board C 对该首帧的 RA03g 统计快照（每段 13 个字），未重发。回写原程序后首轮读回错帧，改用 64 字节分段时又出现读失败。保留成功批次，从失败批次起重新读取。两轮恢复均逐字节匹配写前双份备份。Board C 重启后各 3 次 SysTick 不同，MC02 重启原程序后各 16 次任务计数前进、未使能、CAN 静默。两板采样均无内核故障。探针异常物理来源未知。
+
+外置发送源码与帧数据摘要分别为 `a2f8187083909421e88672ecf419949d92ed68fd520fb6e6bc8e5d3b6ce36526`、`43eda3e930c74af8dfaf2dfbfcfaf55787d7a53c79dff951cd658582f8a5fc84`。私有试次索引 SHA-256 为 `32dd745fced19fb047a1764db0dd753293edae939ddc2c0f5a0824ee68584e2a`。
+
 ## 2026-12-29 MC02 Robot Release 原程序恢复与持续运行
 
 DM-MC02 使用 Horco，目标 STM32H723。现场供电稳定，执行器及外接负载断开，UART 仍连接 Board C。恢复目标为 Robot Release 源码 `979a11dbfd4776182532ef697893c1106048e01f`，HEX SHA-256 `2db8d269755e011d4abcaaaaa80ed239cb6a184b86406c1041b336c46b4208ee`，完整 S0 预期 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。
