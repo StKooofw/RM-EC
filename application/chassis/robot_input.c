@@ -31,14 +31,6 @@ static bool retry_start(rmec_status_t status)
 static rmec_status_t start_port(rmec_uart_async_t *uart, const rmec_uart_async_profile_t *profile,
                                 rmec_robot_rx_stream_t *stream)
 {
-    /* A stopped or faulted instance can still belong to the previous owner. */
-    rmec_uart_async_status_t status;
-    const rmec_status_t query = rmec_uart_async_get_status(uart, &status);
-    if (query != RMEC_OK || status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
-        const rmec_status_t result = query != RMEC_OK ? query : RMEC_ERROR_BUSY;
-        stream->recovery_pending = retry_start(result);
-        return result;
-    }
     const rmec_status_t configured = rmec_uart_async_init(uart, profile);
     stream->owned = configured == RMEC_OK || configured == RMEC_ERROR_HARDWARE;
     if (configured != RMEC_OK) {
@@ -70,6 +62,8 @@ void rmec_robot_start_input(rmec_robot_input_t *input, const rmec_robot_ports_t 
 
 void rmec_robot_stop_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports)
 {
+    input->referee.started = false;
+    input->dbus.started = false;
     input->referee.recovery_pending = false;
     input->dbus.recovery_pending = false;
     (void)release_port(&input->referee, ports->referee);
@@ -311,7 +305,7 @@ static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart
                          const rmec_uart_async_profile_t *profile,
                          rmec_robot_uart_recovery_stats_t *stats)
 {
-    if (!stream->recovery_pending && (!stream->owned || stream->state != RMEC_UART_ASYNC_FAULTED)) { return false; }
+    if (!stream->recovery_pending && (!stream->started || stream->state != RMEC_UART_ASYNC_FAULTED)) { return false; }
     const uint32_t tick = xTaskGetTickCount();
     if (stream->recovery_attempted && tick - stream->last_recovery_tick < RX_RECOVERY_INTERVAL_TICKS) {
         return false;

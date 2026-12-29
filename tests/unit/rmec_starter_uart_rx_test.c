@@ -141,5 +141,10 @@ int main(void)
     stream = false;
     exercise(RMEC_OK, RMEC_ERROR_HARDWARE, RMEC_OK, false);
     exercise(RMEC_OK, RMEC_ERROR_HARDWARE, RMEC_ERROR_HARDWARE, true);
+    /* The previous owner still holds the faulted instance. */
+    stops = releases = 0U;
+    if (setjmp(done) == 0) { entry(task_context); CHECK(false); }
+    CHECK(rmec_starter_uart_rx_observation.init_status == RMEC_ERROR_BUSY);
+    CHECK(stops == 0U && releases == 0U && claim.owner == &uart);
     return 0;
 }

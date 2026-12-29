@@ -1000,7 +1000,21 @@ static int test_foreign_claim(void)
     rmec_robot_recover_input(&input, ports, &stats);
     CHECK(stats.dbus_recovery.restarts == 1U && stats.referee_recovery.restarts == 1U);
     CHECK(input.require_fresh_pair);
+#ifndef STM32F407xx
+    RCC->APB1LENR &= ~RCC_APB1LENR_UART5EN;
+    REFEREE->ISR = 0U;
     rmec_robot_stop_input(&input, ports);
+    CHECK(input.dbus.owned && !input.referee.owned);
+    RCC->APB1LENR |= RCC_APB1LENR_UART5EN;
+    DBUS->ISR = 0U;
+    scheduler_tick += 100U;
+    consume(false);
+    rmec_robot_recover_input(&input, ports, &stats);
+    CHECK(input.dbus.owned && !NVIC_GetEnableIRQ(DBUS_LINE));
+    CHECK(stats.dbus_recovery.restarts == 1U && stats.dbus_recovery.attempts == 2U);
+#endif
+    rmec_robot_stop_input(&input, ports);
+    CHECK(!input.dbus.owned && !input.referee.owned);
     return 0;
 }
 

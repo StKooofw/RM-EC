@@ -507,6 +507,8 @@ static void recovery(void)
     CHECK(rmec_uart_async_init(&a, &profile) == RMEC_ERROR_HARDWARE);
     CHECK(status_of(&a).state == RMEC_UART_ASYNC_FAULTED && claim_a.owner == &a);
     CHECK(rmec_uart_async_init(&alias, &profile) == RMEC_ERROR_BUSY);
+    CHECK(rmec_uart_async_init(&a, &profile) == RMEC_ERROR_BUSY);
+    CHECK(claim_a.owner == &a && status_of(&a).fault_status == RMEC_ERROR_HARDWARE);
     CHECK(rmec_uart_async_stop(&a) == RMEC_OK);
     CHECK(rmec_uart_async_deinit(&a) == RMEC_OK);
 
