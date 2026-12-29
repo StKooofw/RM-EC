@@ -160,6 +160,8 @@ void stm32f407_can1_cancel(void)
 static rmec_status_t start_instance(void *context, const rmec_can_config_t *config)
 {
     stm32f407_can1_context_t *can = context;
+    /* Rollback only covers resources touched by this start attempt. */
+    can->clocked = false;
 #if defined(RMEC_CAN_INTERNAL_TEST) || defined(RMEC_CAN_CAPTURE) || defined(RMEC_DM_LISTEN)
     if (config->mode == RMEC_CAN_ACTIVE) { return RMEC_ERROR_NOT_SUPPORTED; }
 #endif

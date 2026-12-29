@@ -34,7 +34,8 @@ void HAL_GPIO_Init(GPIO_TypeDef *port, const GPIO_InitTypeDef *config)
 }
 
 void HAL_GPIO_DeInit(GPIO_TypeDef *port, uint32_t pins) { port->value &= ~pins; }
-uint32_t HAL_RCC_GetPCLK1Freq(void) { return 42000000U; }
+static uint32_t pclk1 = 42000000U;
+uint32_t HAL_RCC_GetPCLK1Freq(void) { return pclk1; }
 #ifndef CAN_TEST_BXCAN
 static uint32_t hal_tick = UINT32_MAX - 50U;
 static unsigned int hal_tick_reads;
@@ -414,6 +415,25 @@ int main(void)
     CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK);
     CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_BUSY);
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+    /* A new owner fails before enabling CAN. The previous session's clock
+     * must not cause a rollback against an unrelated GPIO configuration. */
+    mock_regs.can_clock = 0U;
+    mock_gpio.value = GPIO_PIN_0 | GPIO_PIN_1;
+    CHECK(rmec_can_instance_init(&rival, &BOARD_BINDING) == RMEC_OK);
+#ifdef CAN_TEST_BXCAN
+    pclk1 = 21000000U;
+    CHECK(rmec_can_instance_start(&rival, &config) == RMEC_ERROR_HARDWARE);
+    pclk1 = 42000000U;
+#else
+    RCC->CR &= ~RCC_CR_HSERDY;
+    CHECK(rmec_can_instance_start(&rival, &config) == RMEC_ERROR_TIMEOUT);
+    RCC->CR |= RCC_CR_HSERDY;
+#endif
+    CHECK(mock_gpio.value == (GPIO_PIN_0 | GPIO_PIN_1) && mock_regs.can_clock == 0U);
+    CHECK(rmec_can_instance_diagnostics(&rival, &diag) == RMEC_OK &&
+          diag.state == RMEC_CAN_STOPPED && diag.last_fault == RMEC_CAN_START_FAILED);
+    CHECK(rmec_can_instance_deinit(&rival) == RMEC_OK);
+    mock_gpio.value = 0U;
 #ifndef CAN_TEST_BXCAN
     const unsigned int initial_configs = config_count;
     const unsigned int initial_reads = hal_tick_reads;
