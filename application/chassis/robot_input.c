@@ -248,6 +248,12 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
     }
     rmec_uart_async_event_t events[RX_BATCH];
     drain_dbus(input, ports, events);
+    /* Retire only the unfinished tail, preserving a stop already decoded in this batch. */
+    if (input->dbus_used != 0U &&
+        rmec_time_now_ms(ports->time) - input->dbus_first_ms >= RMEC_REMOTE_TIMEOUT_MS) {
+        input->dbus_used = 0U;
+        input->dbus_aligned = false;
+    }
     drain_referee(input, ports, stats, events);
 }
 

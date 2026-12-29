@@ -222,6 +222,15 @@ static int test_profiles_and_dbus(void)
     dbus_frame(remote + 9U, sizeof remote - 9U);
     consume(false);
     CHECK(robot.topic.sequence == 1U && input.dbus_aligned && input.dbus_used == 0U);
+    data(DBUS, remote, 9U);
+    consume(false);
+    tick += RMEC_REMOTE_TIMEOUT_MS;
+    consume(false); /* No new IRQ or IDLE to retire the incomplete frame. */
+    CHECK(!input.dbus_aligned && input.dbus_used == 0U);
+    tick -= RMEC_REMOTE_TIMEOUT_MS; /* Same timestamp after a full counter cycle. */
+    dbus_frame(remote + 9U, sizeof remote - 9U);
+    consume(false);
+    CHECK(robot.topic.sequence == 1U && input.dbus_aligned);
     tick = UINT32_MAX - 20U;
     dbus_frame(remote, sizeof remote);
     ++tick;
