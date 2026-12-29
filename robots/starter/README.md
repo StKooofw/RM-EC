@@ -6,6 +6,8 @@
 
 双任务应用可使用 [rmec_application_tasks.h](../framework/rmec_application_tasks.h) 的 `rmec_application_tasks_create`。参照 `topic_daemon.c` 或 `sensor_guard.c`，按依赖顺序填写任务表，先创建订阅者，再把它的句柄交给发布者。每组独占一份清零的登记表，数组下标即任务槽。每项提供独立静态 TCB 和与合同字数相符的栈，句柄输出可选，使用时应初始为空。仅在调度器启动前调用。登记失败时不创建任何任务。创建中断时只撤销尚未创建的槽，已创建任务继续占有静态存储直至复位。创建回调须向 System Core 返回原错误，禁止带着残缺的一组任务启动调度器。
 
+在任务上下文用 `rmec_application_task_snapshot(&rmec_sensor_guard_tasks, 1U, &copy)` 读取生产者，`copy` 是调用方独占的 `rmec_task_slot_t`。返回 false 时保留原值。写入方用 `rmec_application_task_begin` 和 `rmec_application_task_end` 包围工作段，等待通知和周期延时放在段外。监督者可能在生产者完成本轮前被唤醒，此时 `running` 为真，运行次数和超预算次数只计已完成的周期。耗时包含抢占，CPU 占用另看调度器统计。
+
 两个模板的周期发布任务均用 `xTaskPeriodicDelay()` 等待下一次计划唤醒。周期从任务开始时的 tick 计算，处理或抢占跨过一个以上唤醒点时直接等待下一个唤醒点。消息时间戳仍取实际发布时刻。
 
 ## 构建与观察

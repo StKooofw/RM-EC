@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+双板 L6 单任务、Topic 与 ADC 监督示例已接入公共任务统计。跨任务快照沿用统计写入的临界区。实板待验。原 Robot Release 静默恢复仅覆盖原版本。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)
+
 2026-12-29 · #14 双板 DBUS 超时残帧拒收与静默清理已由 #308 集成。三种 Host 配置通过，板端 NOT TESTED。既有串口互连不覆盖真实 DBUS 输入。
 
 2026-12-29 · #14 运行中共享时钟源恢复。MC02 两档裁判接口的 Host 回归已验证限频重启、健康端口隔离和新帧重新上线。实板 NOT TESTED。[MC02 补写中断](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-免擦除恢复中断)后尚未确认 S0。
