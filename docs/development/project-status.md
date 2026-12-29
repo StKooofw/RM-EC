@@ -1,5 +1,9 @@
 # RM-EC 项目台账
 
+2026-12-29 · #304 合入 `5519cdd`，更正 MC02 恢复失败时序。实际擦除已执行，首块写入及重新锁定失败，失败后 Flash 内容保持 UNKNOWN，运行态 NOT TESTED。
+
+2026-12-29 · #303 合入 `ca2672d`，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52489757795)。MC02 异步 UART 在 IRQ 与 drain 入口检查本组 kernel mux，偏离时进入硬件 GAP。Host 208/208，四套 MC02 Robot Debug/Release 构建通过，实板待测。
+
 2026-12-29 · MC02 恢复前双读一致。S0 擦除命令返回，首块写入及重新锁定报错。当前内容 UNKNOWN，勿复位，重连后重新双读。
 
 2026-12-29 · #302 已合入 a26a55a，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52486900086)。#14 MC02 运行中 UART 时钟源偏离检查完成软件验证，板端待原程序恢复后再测。
