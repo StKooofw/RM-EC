@@ -20,6 +20,8 @@ typedef struct {
 } rmec_pwm_rate_t;
 
 /* Use the BSP instance from its single foreground or task owner.
+ * Repeated init returns BUSY even if the owner retained a faulted channel.
+ * Only the original owner may retry deinit after a failed release.
  * Init leaves output disabled. Rate outputs change only on success. */
 rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config,
                            rmec_pwm_rate_t *achieved);

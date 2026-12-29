@@ -227,6 +227,7 @@ static void failed_isolation_retains_ownership(void)
     CHECK(rmec_pwm_set_enabled(&board_c_blue_led_pwm, true) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_pwm_deinit(&board_c_blue_led_pwm) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_pwm_init(&alias, &blue, &rate) == RMEC_ERROR_BUSY);
+    CHECK(rmec_pwm_init(&board_c_blue_led_pwm, &blue, &rate) == RMEC_ERROR_BUSY);
     GPIOH->IDR = 0U;
     CHECK(rmec_pwm_deinit(&board_c_blue_led_pwm) == RMEC_OK);
     CHECK(TIM5->CCER == 0x100U && TIM5->CCR3 == 63000U && (TIM5->CR1 & TIM_CR1_CEN));
@@ -236,6 +237,7 @@ static void failed_isolation_retains_ownership(void)
     GPIOH->IDR = 1U << 10U;
     CHECK(rmec_pwm_init(&board_c_blue_led_pwm, &blue, &rate) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_pwm_init(&alias, &blue, &rate) == RMEC_ERROR_BUSY);
+    CHECK(rmec_pwm_init(&board_c_blue_led_pwm, &blue, &rate) == RMEC_ERROR_BUSY);
     GPIOH->IDR = 0U;
     CHECK(rmec_pwm_deinit(&board_c_blue_led_pwm) == RMEC_OK);
     CHECK(rmec_pwm_init(&alias, &blue, &rate) == RMEC_OK);

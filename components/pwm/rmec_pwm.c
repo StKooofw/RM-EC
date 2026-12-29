@@ -62,9 +62,6 @@ rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config,
         return status;
     }
     if (pwm->backend->healthy == NULL) { return RMEC_ERROR_NOT_SUPPORTED; }
-    if (pwm->state == RMEC_PWM_FAULTED) {
-        return RMEC_ERROR_HARDWARE;
-    }
     return pwm->state == RMEC_PWM_UNINITIALIZED
         ? apply(pwm, config, true, achieved) : RMEC_ERROR_BUSY;
 }
