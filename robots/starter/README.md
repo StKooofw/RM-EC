@@ -2,6 +2,8 @@
 
 模板通过 System Core 的 `rmec_system_application_t` 注册一个静态 FreeRTOS 任务。任务每隔 100 ms 将实际调度 tick 发布到公共 Topic，读取新消息并更新 `rmec_starter_observed_tick`。同一任务拥有 Topic 和订阅游标。要加入第二个任务，请使用 `rmec_topic_rtos.h` 的同步接口。
 
+单任务模板在创建前登记 `rmec_starter_tasks` 的槽 0。创建失败释放登记，重复创建返回 `RMEC_ERROR_BUSY`，避免重用运行中的静态任务存储。任务每轮更新运行次数、最大启动抖动、执行用时和栈余量。暂停后查看 `slots[0].stats`，执行预算默认为 5 ms，不计周期等待和栈扫描。修改周期或任务参数时同步核对任务合同。
+
 两个模板的周期发布任务均用 `xTaskPeriodicDelay()` 等待下一次计划唤醒。周期从任务开始时的 tick 计算，处理或抢占跨过一个以上唤醒点时直接等待下一个唤醒点。消息时间戳仍取实际发布时刻。
 
 ## 构建与观察
