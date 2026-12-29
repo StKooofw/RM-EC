@@ -85,4 +85,16 @@ static inline void rmec_application_task_end(rmec_task_registry_t *registry, uns
     (void)rmec_task_finish(registry, slot, finished, stack_words);
     taskEXIT_CRITICAL();
 }
+
+/* Task context only. Writers must use the same begin/end helpers.
+ * On failure the caller's snapshot remains unchanged. */
+static inline bool rmec_application_task_snapshot(const rmec_task_registry_t *registry,
+                                                  unsigned int slot, rmec_task_slot_t *out)
+{
+    if (!registry || !out) { return false; }
+    taskENTER_CRITICAL();
+    const bool found = rmec_task_snapshot(registry, slot, out);
+    taskEXIT_CRITICAL();
+    return found;
+}
 #endif

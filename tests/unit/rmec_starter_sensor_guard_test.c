@@ -19,7 +19,7 @@
 
 static TickType_t tick, read_started;
 static bool delayed;
-static unsigned int step, created;
+static unsigned int step, created, lock_entries;
 static unsigned int fail_at = 2U;
 static bool start_failed, release_failed, enabled, locked, failed, inhibited, released;
 static jmp_buf producer_yield, complete;
@@ -106,11 +106,14 @@ void vTaskDelay(TickType_t ticks)
     CHECK(released || release_failed);
     longjmp(complete, 1);
 }
-void taskENTER_CRITICAL(void) { CHECK(!locked); locked = true; }
+void taskENTER_CRITICAL(void) { CHECK(!locked); ++lock_entries; locked = true; }
 void taskEXIT_CRITICAL(void) { CHECK(locked); locked = false; }
 
 BaseType_t xTaskNotify(TaskHandle_t task, uint32_t value, eNotifyAction action)
 {
+    rmec_task_slot_t active;
+    CHECK(rmec_application_task_snapshot(&rmec_sensor_guard_tasks, PRODUCER, &active));
+    CHECK(active.running && active.stats.runs == rmec_sensor_guard_tasks.slots[PRODUCER].stats.runs);
     CHECK(!locked && task == expected_consumer && value == 1U && action == eSetBits);
     return pdTRUE;
 }
@@ -246,6 +249,17 @@ int main(int argc, char **argv)
     const rmec_task_slot_t *supervisor = &rmec_sensor_guard_tasks.slots[0];
     const rmec_task_slot_t *producer = &rmec_sensor_guard_tasks.slots[1];
     CHECK(!supervisor->running && !producer->running);
+    CHECK(rmec_sensor_guard_observation.producer_runs == producer->stats.runs);
+    CHECK(rmec_sensor_guard_observation.producer_overruns == producer->stats.overruns);
+    rmec_task_slot_t copy = {0};
+    const unsigned int before = lock_entries;
+    CHECK(rmec_application_task_snapshot(&rmec_sensor_guard_tasks, SUPERVISOR, &copy));
+    CHECK(lock_entries == before + 1U && !locked);
+    CHECK(!rmec_application_task_snapshot(&rmec_sensor_guard_tasks, 2U, &copy));
+    CHECK(!rmec_application_task_snapshot(&rmec_sensor_guard_tasks, RMEC_TASK_CAPACITY, &copy));
+    CHECK(!rmec_application_task_snapshot(NULL, 0U, &copy));
+    CHECK(!rmec_application_task_snapshot(&rmec_sensor_guard_tasks, 0U, NULL));
+    CHECK(!locked && copy.stats.runs == supervisor->stats.runs);
     CHECK(supervisor->stats.runs == (start_failed ? 1U : step));
     CHECK(supervisor->stats.max_execution_ms == 0U && supervisor->stats.stack_free_words == 96U);
     CHECK(producer->stats.runs == (start_failed ? 0U : delayed ? 7U : 21U));

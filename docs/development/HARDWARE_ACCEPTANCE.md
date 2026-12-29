@@ -1,5 +1,13 @@
 # 集中硬件验收
 
+## 2026-12-29 MC02 Robot Release 原程序恢复与持续运行
+
+DM-MC02 使用 Horco，目标 STM32H723。现场供电稳定，执行器及外接负载断开，UART 仍连接 Board C。恢复目标为 Robot Release 源码 `979a11dbfd4776182532ef697893c1106048e01f`，HEX SHA-256 `2db8d269755e011d4abcaaaaa80ed239cb6a184b86406c1041b336c46b4208ee`，完整 S0 预期 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。
+
+最后一次补写前，100 kHz 的两份读回有四处单比特差异，物理来源未知。改用 250 kHz 后正反向完整读取的 S0 均为 `fa9025a04b45e98cc76b9ae5dfcc814b0a6b2bd3562cbea48462706659f0a463`。从 `0x08002240` 起补齐 34,752 字节，无擦除。100 kHz 整包 Verify 发生错帧，250 kHz 分 170 段 Verify 覆盖 43,520 字节并通过。写后另按 16 KiB 分块逆序读回一次完整 S0，131,072 字节与原件逐字节一致。
+
+恢复后复位运行 16/16，加做 60 秒延时运行 16/16。采样中 `ARM=0`、`CAN=0`、`CAN_MODE=0`、`INHIBIT=1`、`ENABLED=0`，CFSR/HFSR 均为零，TICK、HAL 和 Robot 运行计数持续递增。结论为 MC02 Robot Release 原程序恢复与安全静默运行 **HARDWARE VERIFIED**。该记录不代表真实 CAN、UART、RS485 对端或外部负载验收，相关项目仍为 **HARDWARE VERIFICATION PENDING**。私有证据索引 `MC02-RESTORED.json` 的 SHA-256 为 `67fa108de85dd7da348ff003ab8a6e36186ea721ffaca9985a963d45a84cef6c`。
+
 ## 2026-12-29 MC02 免擦除恢复中断
 
 在 `eb7d1df405d3922af4f405c541e13969f780efd8` 上继续恢复原 Robot。现场确认供电、隔离及 UART 接线未变。按 USB VID/PID 和序列号找到两只 Horco，分别核对 UID。Board C 正在运行，MC02 暂停，双方 CFSR/HFSR 为零。xPack OpenOCD 0.12.0-7、Horco 2.1.0、HID quirk、100 kHz。MC02 正反向各 32 个 4 KiB 独立只读会话均通过身份、保护、停核检查，CR1/SR1 为 0x32/0x10000。两份 S0 逐字节相同，SHA-256 `dbb398a753dee9beafbec8da7e7b09c60514a7739dc1fbb20f91098cc04f9960`。前 1120 字节匹配下节原件，其余均 FF。
@@ -1724,11 +1732,3 @@ PR #293 合入 `33606170cac9e779a1f91675a58333c2db8fec54` 后，使用 Horco 完
 - MC02 曾在 128 字节子读中出现两个只读差异，偏移 `0x0801f839` 和 `0x0801f859`。随后 64 字节正向及反向整区读回均与原镜像逐字节一致，定点读也匹配。物理来源仍为 UNKNOWN，原始差异保留在 `H:/rm27/worktrees/RM-EC/out/adc-start-c58e57d/field-busy-dmmc02-debug/narrow-a-delta.json`，不把它归因于固件。
 
 结论为 Board-local ADC 启动故障和恢复路径 HARDWARE VERIFIED。真实 CAN/UART/RS485 对端、外部波形及负载行为仍 HARDWARE VERIFICATION PENDING。
-
-### 2026-12-29 MC02 Robot Release 原程序恢复与持续运行
-
-DM-MC02 使用 Horco（COM5），目标 STM32H723。现场供电稳定，执行器及外接负载断开，UART 仍连接 Board C。恢复目标为 Robot Release 源码 `979a11dbfd4776182532ef697893c1106048e01f`，HEX SHA-256 `2db8d269755e011d4abcaaaaa80ed239cb6a184b86406c1041b336c46b4208ee`，完整 S0 预期 SHA-256 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。
-
-Horco 在 100 kHz 写入时出现 CMSIS-DAP 错帧。保留原始失败日志后，按 250 kHz、无工作区、分段写入方式恢复，所有 32/128 字节分段均写后读回匹配，OpenOCD 分段 Verify 覆盖 43,520 字节。独立正向和反向完整 S0 读回均为 `4a4ad2b84c7b1f60e2bf8c8f3fc175f74f0bd263f8b91b2899e8c2f25bae988a`。
-
-恢复后复位运行 16/16，加做 60 秒延时运行 16/16。采样中 `ARM=0`、`CAN=0`、`CAN_MODE=0`、`INHIBIT=1`、`ENABLED=0`，CFSR/HFSR 均为零，TICK、HAL 和 Robot 运行计数持续递增。结论为 MC02 Robot Release 原程序恢复与安全静默运行 **HARDWARE VERIFIED**。该记录不代表真实 CAN、UART、RS485 对端或外部负载验收，相关项目仍为 **HARDWARE VERIFICATION PENDING**。原始证据索引位于 H 盘私有目录，不把私人路径写入公开仓库。

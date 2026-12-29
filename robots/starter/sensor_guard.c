@@ -40,6 +40,7 @@ volatile struct {
     uint32_t adc_start_status, pwm_status, samples, last_raw;
     uint32_t timeouts, recoveries, state, permitted;
     uint32_t adc_read_status, adc_failures, pwm_release_status;
+    uint32_t producer_runs, producer_overruns;
 } rmec_sensor_guard_observation = {
     .adc_start_status = RMEC_ERROR_NOT_INITIALIZED,
     .pwm_status = RMEC_ERROR_NOT_INITIALIZED,
@@ -190,6 +191,12 @@ static void supervise(void *context)
         rmec_sensor_guard_observation.pwm_status = status;
         rmec_sensor_guard_observation.state = runtime.state;
         rmec_sensor_guard_observation.permitted = rmec_application_runtime_outputs_permitted(&runtime);
+        /* The producer may still be inside publish when the supervisor wakes. */
+        static rmec_task_slot_t producer;
+        if (rmec_application_task_snapshot(&rmec_sensor_guard_tasks, PRODUCER, &producer)) {
+            rmec_sensor_guard_observation.producer_runs = producer.stats.runs;
+            rmec_sensor_guard_observation.producer_overruns = producer.stats.overruns;
+        }
         rmec_application_task_end(&rmec_sensor_guard_tasks, SUPERVISOR);
     }
     if (owns_output) {
