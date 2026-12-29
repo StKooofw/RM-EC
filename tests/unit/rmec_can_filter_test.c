@@ -41,7 +41,7 @@ uint32_t HAL_GetTick(void)
 int HAL_CAN_Init(CAN_HandleTypeDef *can)
 {
     mode = can->Init.Mode;
-    return !fail_controller_init && mock_gpio.value == GPIO_PIN_0 &&
+    return !fail_controller_init && (mode == CAN_MODE_SILENT_LOOPBACK || mock_gpio.value == GPIO_PIN_0) &&
                    (CAN1->MCR & CAN_MCR_INRQ) != 0U && (CAN1->MCR & CAN_MCR_SLEEP) == 0U
                ? HAL_OK
                : 1;
@@ -225,13 +225,19 @@ int main(void)
           bench.supervision_state.last_valid_sample_ms == 36);
 #else
     CHECK(can->start(true) == RMEC_OK && started == 1 && can->start_listen == NULL);
+#ifdef RMEC_CAN_INTERNAL_TEST
+    CHECK(mode == CAN_MODE_SILENT_LOOPBACK && mock_gpio.value == GPIO_PIN_0);
+#else
     CHECK(id == 0x200 && mask == 0x7f0 && mock_gpio.value == (GPIO_PIN_0 | GPIO_PIN_1) && mode == 1);
+#endif
     rmec_can_frame_t frame;
     inject(0x19, 8);
     CHECK(can->receive(&frame) == RMEC_ERROR_BUSY);
     inject(0x201, 8);
     CHECK(can->receive(&frame) == RMEC_OK && frame.id == 0x201 && frame.length == 8);
+#ifndef RMEC_CAN_INTERNAL_TEST
     CHECK(can->send(&frame) == RMEC_ERROR_NOT_SUPPORTED && tx_count == 0);
+#endif
 #endif
     /* W1C loss before reading, then loss in the mailbox read/release window. */
     const uint16_t matching = (uint16_t)(id | (mask == 0x7f0));
@@ -263,5 +269,18 @@ int main(void)
 #endif
     CHECK(can->receive(&raw) == RMEC_ERROR_BUSY);
     CHECK(global_reject && format);
+    mock_regs.can_clock = 0U;
+#ifdef RMEC_DM_LISTEN
+    CHECK(can->start_listen(0x19) == RMEC_ERROR_HARDWARE);
+    CHECK(mock_gpio.value == GPIO_PIN_0);
+#else
+    CHECK(can->start(true) == RMEC_ERROR_HARDWARE);
+#endif
+#ifdef RMEC_CAN_INTERNAL_TEST
+    CHECK(mock_gpio.value == GPIO_PIN_0);
+#endif
+    CHECK(mock_regs.can_clock == 0U);
+    mock_regs.can_clock = 1U;
+    CHECK(can->receive(&raw) == RMEC_ERROR_HARDWARE);
     return 0;
 }

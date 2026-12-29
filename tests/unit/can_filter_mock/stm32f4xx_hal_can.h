@@ -8,6 +8,7 @@ typedef struct {
 typedef struct { uint32_t StdId, IDE, RTR, DLC; } CAN_RxHeaderTypeDef, CAN_TxHeaderTypeDef;
 #define CAN_MODE_NORMAL 0U
 #define CAN_MODE_SILENT 1U
+#define CAN_MODE_SILENT_LOOPBACK 2U
 #define CAN_SJW_1TQ 1U
 #define CAN_BS1_10TQ 10U
 #define CAN_BS2_3TQ 3U

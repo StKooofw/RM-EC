@@ -10,6 +10,24 @@
 
 static FDCAN_HandleTypeDef controller = {.Instance = FDCAN1};
 static bool silent_mode;
+/* V1 cannot prove cancellation or FIFO isolation after an APB clock loss. */
+static GPIO_TypeDef *legacy_gpio;
+static bool legacy_has_tx;
+static bool legacy_clock_lost;
+
+static bool legacy_clock_ok(void)
+{
+    if (legacy_gpio == NULL || legacy_clock_lost) { return false; }
+    if (!__HAL_RCC_FDCAN_IS_CLK_ENABLED()) {
+        legacy_clock_lost = true;
+        if (legacy_has_tx) {
+            GPIO_InitTypeDef safe = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
+            HAL_GPIO_Init(legacy_gpio, &safe);
+        }
+        return false;
+    }
+    return true;
+}
 
 static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent, bool loopback,
                                  uint16_t id, uint16_t mask, bool *clocked)
@@ -53,7 +71,13 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
 rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent,
                                  uint16_t id, uint16_t mask)
 {
-    return start_controller(gpio, pins, af, silent, false, id, mask, NULL);
+    if (legacy_gpio != NULL && !legacy_clock_ok()) { return RMEC_ERROR_HARDWARE; }
+    const rmec_status_t status = start_controller(gpio, pins, af, silent, false, id, mask, NULL);
+    if (status == RMEC_OK) {
+        legacy_gpio = gpio;
+        legacy_has_tx = (pins & GPIO_PIN_1) != 0U;
+    }
+    return status;
 }
 
 static bool rx_fault(void)
@@ -100,10 +124,11 @@ static rmec_status_t read_fifo0(rmec_can_frame_t *frame, bool legacy)
 
 rmec_status_t stm32h7_fdcan1_receive(rmec_can_frame_t *frame)
 {
+    if (!legacy_clock_ok()) { return RMEC_ERROR_HARDWARE; }
     return read_fifo0(frame, true);
 }
 
-rmec_status_t stm32h7_fdcan1_send(const rmec_can_frame_t *frame)
+static rmec_status_t send_frame(const rmec_can_frame_t *frame)
 {
     if (silent_mode) { return RMEC_ERROR_NOT_SUPPORTED; }
     if ((FDCAN1->PSR & FDCAN_PSR_BO) != 0U) { return RMEC_ERROR_HARDWARE; }
@@ -118,8 +143,15 @@ rmec_status_t stm32h7_fdcan1_send(const rmec_can_frame_t *frame)
     return HAL_FDCAN_AddMessageToTxFifoQ(&controller, &header, data) == HAL_OK ? RMEC_OK : RMEC_ERROR_HARDWARE;
 }
 
+rmec_status_t stm32h7_fdcan1_send(const rmec_can_frame_t *frame)
+{
+    if (!legacy_clock_ok()) { return RMEC_ERROR_HARDWARE; }
+    return send_frame(frame);
+}
+
 void stm32h7_fdcan1_cancel(void)
 {
+    if (!legacy_clock_ok()) { return; }
     (void)HAL_FDCAN_AbortTxRequest(&controller, FDCAN_TX_BUFFER0);
 }
 
@@ -198,7 +230,7 @@ static rmec_status_t instance_receive(void *context, rmec_can_frame_t *frame)
 static rmec_status_t instance_enqueue(void *context, const rmec_can_frame_t *frame)
 {
     (void)context;
-    return stm32h7_fdcan1_send(frame);
+    return send_frame(frame);
 }
 
 static rmec_can_hw_tx_t instance_tx_state(void *context)
