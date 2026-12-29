@@ -2,7 +2,7 @@
 
 ## 2026-12-29 ADC 采集延迟与 PWM 失能
 
-Board C 蓝灯，UART 保持互连，供电稳定，执行器与外接负载断开。Horco HID quirk 固件 2.1.0，100 kHz，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，工作区关闭。只涉及 S0/S1。源码为外置 `sensor_guard.c`，真实 ADC 通道 0 读取成功后，在返回给采样任务前通过包装函数延迟 150 ms。切换包装函数的延迟开关，不修改 ADC 数值。计时起点在包装调用前，时效 125 ms。该试次模拟抢占，不代表转换本身需要 150 ms。
+Board C 蓝灯，UART 保持互连，供电稳定，执行器与外接负载断开。Horco HID quirk 固件 2.1.0，100 kHz，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，工作区关闭。只涉及 S0/S1。源码为外置 `sensor_guard.c`，真实 ADC 通道 0 读取返回后，在返回给采样任务前通过包装函数延迟 150 ms。切换包装函数的延迟开关，不修改 ADC 数值。计时起点在包装调用前，时效 125 ms。该试次模拟抢占，不代表转换本身需要 150 ms。
 
 首次 Debug 使用 `3ed710bb9ea7267ce243a44ab25cbe7abee3831e`，外置 HEX SHA-256 为 `d949045bd72e4ba9df8bcc4d69d9629c65a94fd9f1f564b7e02c4517e7eb23e4`。延迟读取返回 9 次时计入 0 次，PWM 保持失能。解除延迟后，主机等待 450 ms 再读，计数增至 63，发现错过的周期被集中补采。该轮已恢复原镜像。原始记录位于 `H:/rm27/worktrees/RM-EC/out/guard-age-63956a5/field-delay-f407-debug/`。
 
