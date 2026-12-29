@@ -1,5 +1,18 @@
 # 集中硬件验收
 
+## 2026-12-29 Board C 反馈过期边界
+
+补充 #274、#301。基线 `68279139fa6173e50df95e556e871e5850f61bd7`，外置 motor.c SHA-256 为 `0a74fa86fcd2730552ed6b17773a851bdce32f7934fac5fb21d7f4d2c9fef3d7`。在下述内环回示例的解码后、写入电机反馈前，按提交时刻用 xTaskDelayUntil 分别等到第 49 和 50 tick，记录比较所用年龄、命令返回年龄及最终状态。1 kHz 时基。供电稳定、UART 保持连接、执行器与负载断开。GNU Arm 13.3.1，Horco 2.1.0 HID quirk，100 kHz，xPack OpenOCD 0.12.0-7，工作区关闭。
+
+| 构建 | HEX SHA-256 | 四次终态快照的 RTOS tick |
+| --- | --- | --- |
+| Debug | `221dfa4fef081269eaeec161752a7e292e2644c7c48765ad270b461880d954f3` | 1088、1317、1547、1773 |
+| Release | `766c652b2ed7926a3d6744c829246797a92c84317ff28b90af79f9bbe92c79a4` | 1061、1289、1516、1743 |
+
+两版各一次 Flash 启动。第一轮 49 tick 接受，显式使能前拒绝命令，使能后在 49 tick 算得 36，104 tick 检查已失能。第二轮 50 tick 即拒绝，exercise_status 为 RMEC_ERROR_TIMEOUT，反馈计数保持 1，未执行第三轮。最终离线、失能、PID 停止，停止和释放成功。该试次证明 L6 反馈准入边界，未测正在使能的电机恰在 50 tick 失能或外部停车时间。
+
+每版 S0/S1 写前双读、写入 Verify、完整读回、回退前反读、恢复 Verify 与完整读回均匹配。恢复 32 KiB SHA-256 与下述常规试次相同。复位后各三次 SysTick 不同，核心故障为零。原始记录 `H:/rm27/worktrees/RM-EC/out/motor-edge-6827913/`，sha256.json 摘要 `31ee820c8bd81fd032d50c089d87a1dcf208aa68e418fe3109051b9d56c7989f`。
+
 ## 2026-12-29 Board C 电机反馈年龄
 
 #274 的外置 robots/starter/can_motor_loopback.c 在 `61a9df71a77316bd195c6be9ad6a5ab60abd85f9` 构建，组件 can、motor、dji_motor。GNU Arm 13.3.1，Horco 2.1.0 HID quirk，100 kHz，xPack OpenOCD 0.12.0-7，工作区关闭。供电稳定，UART 保持连接，执行器与负载断开。bxCAN 静默内环回只使用合成反馈，控制结果只存 RAM。

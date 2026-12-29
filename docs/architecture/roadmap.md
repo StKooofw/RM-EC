@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-29 · 阶段 4–5 组件装配补齐 Board C [反馈过期边界](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-反馈过期边界)。真实负载与独立换手仍单独验收。
+
 2026-12-29 · 阶段 4–5 的 L6 公共组件组合已补测[Board C 电机反馈年龄](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-电机反馈年龄)。MC02 与独立队员换手另验。
 
 2026-12-29 · 阶段 3–4 的 #15 已完成 Board C CAN1 静默失钟与资源释放[板内实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-can1-静默失钟)。MC02 另验，阶段 5 线侧验收保留。

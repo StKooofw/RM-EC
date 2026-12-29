@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-29 · #301 合入 6827913，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52482742092)。Board C 已补测 49/50 tick 反馈准入边界并恢复，MC02 仍需先恢复通信及原程序。
+
 2026-12-29 · #300 合入 61a9df7，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52477702471)。#274 已补齐 Board C 双配置内环回，MC02 待恢复原程序后再测。
 
 2026-12-29 · #299 合入 37b4d24，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52473413432)。#15 Board C CAN1 静默失钟与启动回滚双配置通过并恢复。MC02 反向 UART 首块写入中断后 CMD_INFO 失败，先核对 S0 和恢复，暂不运行 FDCAN 候选。
