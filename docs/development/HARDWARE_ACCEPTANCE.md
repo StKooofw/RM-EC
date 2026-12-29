@@ -1,5 +1,24 @@
 # 集中硬件验收
 
+## 2026-12-29 Board C CAN1 静默失钟
+
+#15 局部通过。基线 `37b4d24231a3fc46fb1136989f4972fcc7558884`，外置 `fault.c` SHA-256 为 `b0a349f27d8b058a3f737499a4d034986049e903e1527daa3541e69f810a08b0`。两板供电稳定，UART 仍连接，执行器与负载断开。本项只操作 Board C，未提交发送帧。Horco 2.1.0、HID quirk、100 kHz、xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，工作区关闭。
+
+| 构建 | HEX SHA-256 | observe.log SHA-256 |
+| --- | --- | --- |
+| debug | `5e20a2eb49623b6c9b0708d1ee0a360bb4706bcfda1eb94e6ad594827bd55dad` | `1cde3d9974de8ab0ae004186c005b10eee434feed6a42a02218783eaabb36515` |
+| release | `4630f53564cc883b7a2f279fca32b55908aad28bcd6ba7e2faeebd4e6e1c6ffb` | `1cde3d9974de8ab0ae004186c005b10eee434feed6a42a02218783eaabb36515` |
+
+每种构建各运行一次，间隔 150 ms 复读结果。两次均为 40 字，末字 `0x600d`，CFSR/HFSR 为零。两次快照来自同一轮故障序列。
+
+- 实例静默启动只配 RX。关闭 CAN1 外设时钟后，service 报 CLOCK_LOST，PD1 为上拉输入，stop 报硬件错误，释放和竞争申请均返回 BUSY。恢复时钟后可停止并释放。
+- 切换所有者后，包装第二次 PCLK1 频率查询返回半值，实际时钟不变。启动失败保持 PD1 无上下拉输入和 CAN1 时钟关闭，后续重新申请、启动、停止和释放成功。
+- V1 包装 HAL_CAN_Start 返回一次错误，PD1 上拉输入，拒收。正常静默启动后再实际关闭 CAN1 时钟。恢复时钟后仍拒绝启动和接收，最终 MODER=0x2、PUPDR=0x4、BTR=0x80290002。未测真实 HAL 超时、主动发送撤帧、Bus-Off 或线侧电平。
+
+每版均完成 S0/S1 写前正反双读、写入 Verify、完整读回、回退前反读、恢复 Verify 和完整读回。恢复的 32768 字节 SHA-256 为 `e81a4552e8fa954ffcde8d866f9b498202737a0103041a5de60ac3fb865b2c03`，与该轮两份备份相同。每次复位后三次 SysTick 采样不同，CPU 运行，无核心故障。
+
+原始材料在 `H:/rm27/worktrees/RM-EC/out/can-field-37b4d24/` 的 `field-can-f407-{debug,release}/`、外置源码及构建目录，摘要索引 `checksums.json` SHA-256 为 `8ea785a396f4e13ff3e476781d95588c0751047cf6d9e50541d1627e8ff4b752`。
+
 ## 2026-12-29 ADC 采集延迟与 PWM 失能
 
 Board C 蓝灯，UART 保持互连，供电稳定，执行器与外接负载断开。Horco HID quirk 固件 2.1.0，100 kHz，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，工作区关闭。只涉及 S0/S1。源码为外置 `sensor_guard.c`，真实 ADC 通道 0 读取返回后，在返回给采样任务前通过包装函数延迟 150 ms。切换包装函数的延迟开关，不修改 ADC 数值。计时起点在包装调用前，时效 125 ms。该试次模拟抢占，不代表转换本身需要 150 ms。

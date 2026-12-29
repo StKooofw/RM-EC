@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2026-12-29 · 阶段 3–4 的 #15 已完成 Board C CAN1 静默失钟与资源释放[板内实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-can1-静默失钟)。MC02 另验，阶段 5 线侧验收保留。
+
 2026-12-29 · 阶段 4–5 的 L6 ADC → Topic → PWM 验收增加采集返回延迟。Board C 已完成[两种构建的板内试次](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-adc-采集延迟与-pwm-失能)。MC02 与独立波形仍需单独验收。
 
 2026-12-29 · 阶段 3–4 的 #15 双板 CAN 先验证已持有 TX 的失效隔离，再用独立监听器检查线侧静默和恢复。启动失败与运行中失钟分别验收，保留既有正常流量证据。

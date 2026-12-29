@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2026-12-29 · L3 CAN1 静默失钟与启动回滚，Board C Debug/Release [板内实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-can1-静默失钟)通过。MC02 对应 FDCAN 候选仅构建，未覆盖 HSE 超时。主动 TX 和线侧电平待测。
+
 2026-12-29 · L6 sensor_guard 的 125 ms 时效包含 ADC 读取过程，超期不再集中补采。Board C 外置延迟注入 Debug/Release 各 9/9，MC02 仅构建和镜像核对，未做该轮实板验证。
 
 2026-12-29 · #15 双板 L3 CAN 实例已通过跨持有者启动失败的 Host 验证。开钟前失败保留原引脚配置并允许释放，运行中失钟仍需显式停机确认隔离。实板待验。
