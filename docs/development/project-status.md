@@ -1,5 +1,7 @@
 # RM-EC 项目台账
 
+2026-12-29 · #300 合入 61a9df7，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52477702471)。#274 已补齐 Board C 双配置内环回，MC02 待恢复原程序后再测。
+
 2026-12-29 · #299 合入 37b4d24，[CI 46/46](https://github.com/StKooofw/RM-EC/actions/runs/52473413432)。#15 Board C CAN1 静默失钟与启动回滚双配置通过并恢复。MC02 反向 UART 首块写入中断后 CMD_INFO 失败，先核对 S0 和恢复，暂不运行 FDCAN 候选。
 
 2026-12-29 · #298 经独立技术复审合入 63956a5，合入 CI 46/46。#299 的 54c1c8d 已通过 Board C 延迟采样与超时失能验证。MC02 先核对反向 UART 写入中断现场并恢复，再进行同条件试次。外部波形和独立换手待集中进行。

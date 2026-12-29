@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-29 · 61a9df7 外置示例完成[Board C 电机反馈年龄](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-电机反馈年龄)实测。两版各三轮均为 58 ms，停止及释放成功，原程序均已恢复。
+
 2026-12-29 · 37b4d24 上复核 #296–298。Board C CAN1 静默失钟采用真实门控，启动异常采用外置注入。Debug/Release 均已恢复，见[板内实测](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-board-c-can1-静默失钟)。
 
 2026-12-29 · [#299](https://github.com/StKooofw/RM-EC/pull/299) 基线 63956a5。Host 跨回绕注入 125 ms，原实现计入过期首帧且可在无新数据时使能。3ed710b 改用采集起点，Board C 首测发现解除延迟后集中补采。54c1c8d 跳过过期周期，Host 208/208，双板外置正常及注入构建各 4/4，独立技术复审通过。[板端证据](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-adc-采集延迟与-pwm-失能)。
