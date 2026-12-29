@@ -52,6 +52,10 @@ void dmmc02_pwm_validation_poll(void)
     const rmec_pwm_config_t initial = {5000U, 0U};
     rmec_status_t status = rmec_pwm_init(pwm, &initial, &rate);
     bool pass = observe(1U, status, rate, false, 0U);
+    if (status != RMEC_OK && status != RMEC_ERROR_HARDWARE) {
+        phase101_done = 2U;
+        return;
+    }
     if (pass) {
         const rmec_pwm_config_t configs[] = {{5000U, 2000U}, {2400U, 3000U}, {3300U, 2500U}};
         for (uint32_t i = 0U; pass && i < sizeof configs / sizeof configs[0]; ++i) {
@@ -85,6 +89,10 @@ void dmmc02_pwm_validation_poll(void)
     if (pass) {
         status = rmec_pwm_init(pwm, &initial, &rate);
         pass = observe(18U, status, rate, false, 0U);
+        if (status != RMEC_OK && status != RMEC_ERROR_HARDWARE) {
+            phase101_done = 2U;
+            return;
+        }
         status = rmec_pwm_deinit(pwm);
         pass = observe(19U, status, rate, false, 0U) && !__HAL_RCC_TIM12_IS_CLK_ENABLED() && pass;
     }
