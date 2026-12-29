@@ -1,5 +1,20 @@
 # 集中硬件验收
 
+## 2026-12-29 UART 115200 恢复试次
+
+#14 **PARTIAL**。Board C USART6 PG14 → MC02 P10 USART1 PA10，115200 8N1，交叉共地、无负载、执行器隔离。使用两只 Horco HID quirk，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，工作区关闭。首次方向 Debug 双板写前双读、Verify、整区核对完成。
+
+| Debug 角色 | 源码及外置应用 | HEX SHA-256 |
+|---|---|---|
+| Board C TX | f0694593c8ee96f9b85df6c0a2598c53181d6a38 + recovery.c、cycle.inc | 4443a75ad89f305db5f92b4e5ae72031cebe74e3dafc1ab078a3c1b74a7e2b61 |
+| MC02 RX | c5d7ce59ad3a51c71f4c19a8505adcd7308e9a09 RA03g | 9dbf491cf049ddc8b97ee15322d28c1a64545f771247cb5da9256748a1ff2f12 |
+
+每个快照发布序号前后一致且为偶数。22 B 好、坏 CRC、好三帧的接收增量均为 22，接受增量 1/0/1，拒绝 0/1/0，无新增 GAP，逐帧累计 FNV-1a 与发送源码一致。再发一帧对齐，随后 TX 接受 56,320 B，耗时 4,888 ticks。RX 消费暂停 3727–3787 ms，队列峰值 511，交付 55,808 B，已知丢弃 512 B，未知损失事件 0，溢出及 GAP 各增一。run_generation 保持 1，rx_generation 从 1 到 2。排空后单发 22 B，接受一帧，累计哈希 e84fce18，没有新增丢弃、拒绝或 GAP。TX 释放成功。仅证明板间回放和板端恢复行为，未独立测量线速、线路连续性、首个恢复帧延迟或真实裁判设备。
+
+首次方向 MC02 写前和恢复时在 250 kHz 发生离散读回差异，定点与独立整区复核均匹配，原因 UNKNOWN。恢复后 MC02 100 kHz 整 S0 匹配 4a4ad2…e988a，运行 16/16。Board C 100 kHz 恢复 S0/S1 匹配 e81a45…b2c03，运行三次采样正常。反向 Debug 另起试次，MC02 100 kHz 写入首块发生命令错帧（预期 0x05，收到 0xff），后续 CMD_INFO 失败。此时尚未发帧，不能沿用前次恢复结论。
+
+原始证据位于 H:/rm27/worktrees/RM-EC/out/uart-live-2501774/ 的 a.log、field-dmmc02-rx-debug/snapshot-0 至 6、restore-c.log、remaining.log 及各板目录。外置包 UART-recovery-c5d7ce5.zip SHA-256 为 17249d1488e93256346442dc78ffbc70b0c5a5c487c2469f744dc34434d35170。
+
 ## 2026-12-27 双板 UART 互连
 
 115200 8N1 分方向 Flash 实测 **PASS 4/4**，#14 **PARTIAL**。Board C 外壳 UART1（三针 USART6 PG14/PG9）对 MC02 P10（USART1 PA9/PA10），TX 与 RX 交叉，共地。现场调整线束后通信恢复，未独立核验针脚通断。Horco HID quirk，Board C 100 kHz、MC02 250 kHz，xPack OpenOCD 0.12.0+dev-02228-ge5888bda3-dirty，禁用目标工作区。外置 RTOS 任务分开占用同步 TX 和异步 RX，未测同时全双工。
