@@ -13,10 +13,13 @@ _Static_assert(sizeof(TickType_t) == sizeof(uint32_t), "Robot recovery uses a 32
 _Static_assert(RX_RECOVERY_INTERVAL_TICKS > 0U && RX_RECOVERY_INTERVAL_TICKS <= UINT32_MAX,
                "Robot recovery interval must fit in one scheduler tick counter cycle");
 
-static void release_port(rmec_uart_async_t *uart)
+static rmec_status_t release_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart)
 {
+    if (!stream->owned) { return RMEC_OK; }
     (void)rmec_uart_async_stop(uart);
-    (void)rmec_uart_async_deinit(uart);
+    const rmec_status_t result = rmec_uart_async_deinit(uart);
+    if (result == RMEC_OK) { stream->owned = false; }
+    return result;
 }
 
 static bool retry_start(rmec_status_t status)
@@ -26,40 +29,51 @@ static bool retry_start(rmec_status_t status)
 }
 
 static rmec_status_t start_port(rmec_uart_async_t *uart, const rmec_uart_async_profile_t *profile,
-                                bool *retry)
+                                rmec_robot_rx_stream_t *stream)
 {
+    /* Explicit restart and fault recovery must both finish our previous release. */
+    const rmec_status_t released = release_port(stream, uart);
+    if (released != RMEC_OK) {
+        stream->recovery_pending = true;
+        return released;
+    }
     const rmec_status_t configured = rmec_uart_async_init(uart, profile);
+    stream->owned = configured == RMEC_OK || configured == RMEC_ERROR_HARDWARE;
     if (configured != RMEC_OK) {
         /* Unsupported profiles at initial startup are permanent errors. */
-        *retry = retry_start(configured);
-        if (configured == RMEC_ERROR_HARDWARE) { release_port(uart); }
+        stream->recovery_pending = retry_start(configured);
+        if (configured == RMEC_ERROR_HARDWARE) { (void)release_port(stream, uart); }
         return configured;
     }
 
     const rmec_status_t started = rmec_uart_async_start(uart);
-    *retry = retry_start(started);
-    if (started != RMEC_OK) { release_port(uart); }
+    stream->recovery_pending = retry_start(started);
+    if (started != RMEC_OK) { (void)release_port(stream, uart); }
     return started;
 }
 
 void rmec_robot_start_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
                             rmec_robot_input_stats_t *stats)
 {
-    stats->dbus_start = start_port(ports->dbus, &ports->dbus_profile, &input->dbus.recovery_pending);
+    stats->dbus_start = start_port(ports->dbus, &ports->dbus_profile, &input->dbus);
     input->dbus.started = stats->dbus_start == RMEC_OK;
     input->dbus.last_recovery_tick = xTaskGetTickCount();
     input->dbus.recovery_attempted = input->dbus.recovery_pending;
     stats->referee_start = start_port(ports->referee, &ports->referee_profile,
-                                     &input->referee.recovery_pending);
+                                     &input->referee);
     input->referee.started = stats->referee_start == RMEC_OK;
     input->referee.last_recovery_tick = xTaskGetTickCount();
     input->referee.recovery_attempted = input->referee.recovery_pending;
 }
 
-void rmec_robot_stop_input(const rmec_robot_ports_t *ports)
+void rmec_robot_stop_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports)
 {
-    release_port(ports->referee);
-    release_port(ports->dbus);
+    input->referee.started = false;
+    input->dbus.started = false;
+    input->referee.recovery_pending = false;
+    input->dbus.recovery_pending = false;
+    (void)release_port(&input->referee, ports->referee);
+    (void)release_port(&input->dbus, ports->dbus);
 }
 
 static void reset_dbus(rmec_robot_input_t *input)
@@ -94,11 +108,12 @@ static void observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *
                            rmec_robot_input_stats_t *stats)
 {
     rmec_uart_async_status_t status;
-    if (rmec_uart_async_get_status(ports->dbus, &status) != RMEC_OK || observe(&input->dbus, &status)) {
+    if (!input->dbus.owned || rmec_uart_async_get_status(ports->dbus, &status) != RMEC_OK ||
+        observe(&input->dbus, &status)) {
         input->dbus.reject = true;
         reset_dbus(input);
     }
-    const bool status_valid = rmec_uart_async_get_status(ports->referee, &status) == RMEC_OK;
+    const bool status_valid = input->referee.owned && rmec_uart_async_get_status(ports->referee, &status) == RMEC_OK;
     const bool previously_observed = input->referee.observed;
     if (!status_valid || observe(&input->referee, &status)) {
         input->referee.reject = true;
@@ -247,14 +262,14 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
         input->require_fresh_pair = false;
     }
     rmec_uart_async_event_t events[RX_BATCH];
-    drain_dbus(input, ports, events);
+    if (input->dbus.owned) { drain_dbus(input, ports, events); }
     /* Retire only the unfinished tail, preserving a stop already decoded in this batch. */
     if (input->dbus_used != 0U &&
         rmec_time_now_ms(ports->time) - input->dbus_first_ms >= RMEC_REMOTE_TIMEOUT_MS) {
         input->dbus_used = 0U;
         input->dbus_aligned = false;
     }
-    drain_referee(input, ports, stats, events);
+    if (input->referee.owned) { drain_referee(input, ports, stats, events); }
 }
 
 void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *input,
@@ -265,11 +280,11 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *in
     /* A silent clock or IRQ loss after parsing cannot update the cached status.
      * Probe both receivers without consuming the next cycle's events. */
     size_t count;
-    if (rmec_uart_async_rx_drain(ports->dbus, NULL, 0U, &count) != RMEC_OK) {
+    if (!input->dbus.owned || rmec_uart_async_rx_drain(ports->dbus, NULL, 0U, &count) != RMEC_OK) {
         input->dbus.reject = true;
         reset_dbus(input);
     }
-    if (rmec_uart_async_rx_drain(ports->referee, NULL, 0U, &count) != RMEC_OK) {
+    if (!input->referee.owned || rmec_uart_async_rx_drain(ports->referee, NULL, 0U, &count) != RMEC_OK) {
         input->referee.reject = true;
         reset_referee(input);
     }
@@ -296,7 +311,7 @@ static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart
                          const rmec_uart_async_profile_t *profile,
                          rmec_robot_uart_recovery_stats_t *stats)
 {
-    if (!stream->recovery_pending && stream->state != RMEC_UART_ASYNC_FAULTED) { return false; }
+    if (!stream->recovery_pending && (!stream->started || stream->state != RMEC_UART_ASYNC_FAULTED)) { return false; }
     const uint32_t tick = xTaskGetTickCount();
     if (stream->recovery_attempted && tick - stream->last_recovery_tick < RX_RECOVERY_INTERVAL_TICKS) {
         return false;
@@ -304,7 +319,7 @@ static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart
 
     rmec_uart_async_status_t status;
     if (rmec_uart_async_get_status(uart, &status) != RMEC_OK) { return false; }
-    if (status.state == RMEC_UART_ASYNC_RUNNING ||
+    if ((stream->owned && status.state == RMEC_UART_ASYNC_RUNNING) ||
         (!stream->recovery_pending && status.state != RMEC_UART_ASYNC_FAULTED)) {
         stream->recovery_pending = false;
         return false;
@@ -317,13 +332,7 @@ static bool recover_port(rmec_robot_rx_stream_t *stream, rmec_uart_async_t *uart
     stream->last_recovery_tick = tick;
     ++stats->attempts;
 
-    if (status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
-        (void)rmec_uart_async_stop(uart);
-        /* Release verifies isolation even if stop reported a hardware error. */
-        stats->last_result = rmec_uart_async_deinit(uart);
-        if (stats->last_result != RMEC_OK) { return false; }
-    }
-    stats->last_result = start_port(uart, profile, &stream->recovery_pending);
+    stats->last_result = start_port(uart, profile, stream);
     if (stats->last_result == RMEC_OK) {
         stream->started = true;
         ++stats->restarts;

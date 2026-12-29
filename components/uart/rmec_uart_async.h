@@ -87,6 +87,8 @@ typedef struct {
  * direction for a future capability interface. This implementation supports RX.
  *
  * init reports BUSY for a claimed USART, independent of requested direction.
+ * This includes a FAULTED instance retained after a failed release. HARDWARE
+ * from init indicates a new claim retained by this configure attempt.
  * An unclaimed binding rejects unsupported directions or profiles. A successful
  * init claims the full USART and leaves it STOPPED. start opens a fresh stream.
  * stop invalidates queued RX and leaves the claim held. deinit releases the claim.

@@ -26,7 +26,7 @@ typedef struct {
     rmec_uart_async_state_t state;
     uint32_t generation, last_recovery_tick;
     bool observed, discard_before, reject;
-    bool recovery_pending, recovery_attempted, started;
+    bool recovery_pending, recovery_attempted, started, owned;
 } rmec_robot_rx_stream_t;
 typedef struct {
     rmec_robot_rx_stream_t dbus, referee;
@@ -38,7 +38,7 @@ typedef struct {
 } rmec_robot_input_t;
 void rmec_robot_start_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
                             rmec_robot_input_stats_t *stats);
-void rmec_robot_stop_input(const rmec_robot_ports_t *ports);
+void rmec_robot_stop_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports);
 void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
                            uint32_t now, bool scheduler_gap, rmec_robot_input_stats_t *stats);
 void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *input,

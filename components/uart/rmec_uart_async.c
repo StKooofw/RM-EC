@@ -109,10 +109,6 @@ rmec_status_t rmec_uart_async_init(rmec_uart_async_t *uart, const rmec_uart_asyn
                            (!profile->rx_idle || binding->capabilities.rx_idle) &&
                            profile->data_bits <= 8U;
     uintptr_t mask = lock_uart(uart);
-    if (uart->status.state == RMEC_UART_ASYNC_FAULTED) {
-        unlock_uart(uart, mask);
-        return RMEC_ERROR_HARDWARE;
-    }
     if (binding->claim->owner != NULL) {
         unlock_uart(uart, mask);
         return RMEC_ERROR_BUSY;

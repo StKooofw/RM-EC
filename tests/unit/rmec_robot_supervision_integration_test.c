@@ -558,7 +558,8 @@ void rmec_robot_start_input(rmec_robot_input_t *input,
   ++input_starts;
 }
 
-void rmec_robot_stop_input(const rmec_robot_ports_t *ports) {
+void rmec_robot_stop_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports) {
+  (void)input;
   (void)ports;
   CHECK(false);
 }
