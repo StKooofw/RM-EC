@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2026-12-29 · #15 在 02f35c9 上注入 HAL_CAN_Start / HAL_FDCAN_Start 失败，两板均在 tx_touched && tx_isolated 断言失败。1706f32 修复并覆盖重启提前失败、再启动和 RX-only 引脚所有权。Host 207/207，双板 Robot、CAN bench、外置电机内环回及 C 板内部测试 Debug/Release 共 14 个构建通过。证据目录 H:/rm27/worktrees/RM-EC/out/can-start-02f35c9/。未作实板故障注入。
+
 2026-12-29 · #14 C 板发送、MC02 接收 Debug 实测 60 ms 消费暂停。56,320 B 中交付 55,808 B，记录丢弃 512 B，后续 22 B 帧有效。两板恢复后换向，MC02 写入首块错帧，另案核对。[原始记录索引](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-uart-115200-恢复试次)
 
 2026-12-29 · L6 传感器示例的 ADC 启动错误原先只写入观测值，监控任务一直等待首样本。现用临界区传递持久的启动失败标志，由 PWM 所有者处理故障。保留转换失败后的恢复与重新使能流程。

@@ -15,14 +15,19 @@ static GPIO_TypeDef *legacy_gpio;
 static bool legacy_has_tx;
 static bool legacy_clock_lost;
 
+static void isolate_tx(GPIO_TypeDef *gpio)
+{
+    GPIO_InitTypeDef safe = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
+    HAL_GPIO_Init(gpio, &safe);
+}
+
 static bool legacy_clock_ok(void)
 {
     if (legacy_gpio == NULL || legacy_clock_lost) { return false; }
     if (!__HAL_RCC_FDCAN_IS_CLK_ENABLED()) {
         legacy_clock_lost = true;
         if (legacy_has_tx) {
-            GPIO_InitTypeDef safe = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
-            HAL_GPIO_Init(legacy_gpio, &safe);
+            isolate_tx(legacy_gpio);
         }
         return false;
     }
@@ -65,7 +70,11 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
     GPIO_InitTypeDef settings = {.Pin = pins, .Mode = GPIO_MODE_AF_PP, .Speed = GPIO_SPEED_FREQ_VERY_HIGH, .Alternate = af};
     HAL_GPIO_Init(gpio, &settings);
     silent_mode = silent;
-    return HAL_FDCAN_Start(&controller) == HAL_OK ? RMEC_OK : RMEC_ERROR_HARDWARE;
+    if (HAL_FDCAN_Start(&controller) != HAL_OK) {
+        if (!loopback && (pins & GPIO_PIN_1) != 0U) { isolate_tx(gpio); }
+        return RMEC_ERROR_HARDWARE;
+    }
+    return RMEC_OK;
 }
 
 rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent,
@@ -76,6 +85,9 @@ rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
     if (status == RMEC_OK) {
         legacy_gpio = gpio;
         legacy_has_tx = (pins & GPIO_PIN_1) != 0U;
+    } else if (legacy_gpio != NULL) {
+        if (legacy_has_tx) { isolate_tx(legacy_gpio); }
+        legacy_gpio = NULL;
     }
     return status;
 }
@@ -190,8 +202,7 @@ static bool quiesce_instance(void *context)
         WRITE_REG(FDCAN1->TXBCR, FDCAN_TX_BUFFER0);
         SET_BIT(FDCAN1->CCCR, FDCAN_CCCR_INIT);
     }
-    GPIO_InitTypeDef safe_tx = {.Pin = GPIO_PIN_1, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
-    HAL_GPIO_Init(can->gpio, &safe_tx);
+    isolate_tx(can->gpio);
     if (!enabled) { return false; }
     for (uint32_t polls = 0U; polls < 200000U; ++polls) {
         if ((FDCAN1->CCCR & FDCAN_CCCR_INIT) != 0U && (FDCAN1->TXBRP & FDCAN_TX_BUFFER0) == 0U) {
