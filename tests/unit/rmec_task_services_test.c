@@ -72,6 +72,26 @@ static void test_topic_snapshot(void) {
                                         read_clock_locked, &observed_ms,
                                         4U) == RMEC_TOPIC_STALE);
   assert(observed_ms == 5U && out == 1U && cursor.sequence == 2U && !locked);
+
+  rmec_subscription_t fixed = {0}, independent = {0};
+  out = 42U;
+  assert(rmec_topic_consume_current_locked(&sampled_topic, &fixed, &out,
+                                           read_clock_locked, &observed_ms,
+                                           4U) == RMEC_TOPIC_STALE);
+  assert(out == 42U && fixed.seen && fixed.sequence == 2U && !locked);
+  assert(rmec_topic_read_locked(&sampled_topic, &independent, &out, 5U, 8U) ==
+         RMEC_TOPIC_NEW && out == 1U);
+  clock_ms = 2U; /* Same publication after a full clock cycle. */
+  out = 42U;
+  assert(rmec_topic_consume_current_locked(&sampled_topic, &fixed, &out,
+                                           read_clock_locked, &observed_ms,
+                                           4U) == RMEC_TOPIC_SAME);
+  assert(out == 42U && !locked);
+  before_lock = publish_before_lock;
+  assert(rmec_topic_consume_current_locked(&sampled_topic, &fixed, &out,
+                                           read_clock_locked, &observed_ms,
+                                           4U) == RMEC_TOPIC_NEW);
+  assert(out == 3U && fixed.sequence == 3U && !locked);
 }
 
 int main(void) {

@@ -35,7 +35,7 @@ static void (*entries[2])(void *);
 static TaskHandle_t subscriber;
 static unsigned int created, step;
 static unsigned int fail_at = 2U;
-static bool notification, locked;
+static bool notification, locked, wrapped;
 static jmp_buf finished, published;
 
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
@@ -123,7 +123,7 @@ static void check_observation(void)
     const uint32_t last = step >= 11U ? first_sample + 750U :
         (step >= 10U ? first_sample + 700U :
          (step >= 7U ? first_sample + 500U : (step >= 2U ? first_sample : 0U)));
-    CHECK(!locked && rmec_second_app_tasks.slots[SUBSCRIBER].stats.runs == step);
+    CHECK(!locked && rmec_second_app_tasks.slots[SUBSCRIBER].stats.runs == step + wrapped);
     CHECK(rmec_second_app_observation.state == link);
     CHECK(rmec_second_app_observation.application_state == state);
     CHECK(rmec_second_app_observation.safety_reason == reason);
@@ -151,7 +151,15 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
     case 2:
     case 4: notification = true; break; /* Wakes do not refresh a Topic value. */
     case 5: publish_once(first_sample + 300U); break; /* Already stale when read. */
-    case 6: publish_once(first_sample + 500U); break;
+    case 6:
+        /* The stale publication from step 5 must not revive after a full clock cycle. */
+        if (!wrapped) {
+            wrapped = true;
+            tick = first_sample + 301U;
+            return pdFALSE;
+        }
+        publish_once(first_sample + 500U);
+        break;
     case 7: publish_once(first_sample + 600U); break; /* Replaces the value at expiry. */
     case 8: notification = true; break; /* The replacement cannot restore permission. */
     case 9: publish_once(first_sample + 700U); break;
