@@ -36,13 +36,18 @@ static unsigned int accept(rmec_referee_t *rx, unsigned int payload, uint32_t no
 }
 
 
-unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now)
+void rmec_referee_expire_partial(rmec_referee_t *rx, uint32_t now)
 {
-    rx->feed_constraints = 0;
     if (rx->used && now - rx->byte_ms >= 30U) {
         ++rx->rejected;
         rx->used = 0;
     }
+}
+
+unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now)
+{
+    rx->feed_constraints = 0;
+    rmec_referee_expire_partial(rx, now);
     if (rx->used == 0U && byte != 0xa5U) { return 0; }
     rx->byte_ms = now;
     rx->stamps[rx->used] = now;

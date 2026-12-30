@@ -203,7 +203,7 @@ static void drain_dbus(rmec_robot_input_t *input, const rmec_robot_ports_t *port
 }
 
 static void drain_referee(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
-                          rmec_robot_input_stats_t *stats, rmec_uart_async_event_t events[RX_BATCH])
+                          rmec_robot_input_stats_t *stats, uint32_t cycle_ms, rmec_uart_async_event_t events[RX_BATCH])
 {
     rmec_referee_t *parser = &input->referee_parser;
     size_t data_left = RMEC_ROBOT_REFEREE_DRAIN_LIMIT;
@@ -217,6 +217,11 @@ static void drain_referee(rmec_robot_input_t *input, const rmec_robot_ports_t *p
             input->referee.reject = true;
             reset_referee(input);
             return;
+        }
+        /* Only a first empty batch proves silence since the previous cycle.
+         * A queued suffix must be judged by its arrival time, not task latency. */
+        if (count == 0U && event_left == RMEC_ROBOT_REFEREE_DRAIN_LIMIT + 1U) {
+            rmec_referee_expire_partial(parser, cycle_ms);
         }
         const uint32_t now = rmec_time_now_ms(ports->time);
         for (size_t i = 0; i < count; ++i) {
@@ -269,7 +274,7 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
         input->dbus_used = 0U;
         input->dbus_aligned = false;
     }
-    if (input->referee.owned) { drain_referee(input, ports, stats, events); }
+    if (input->referee.owned) { drain_referee(input, ports, stats, now, events); }
 }
 
 void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *input,
