@@ -2,13 +2,13 @@
 
 ## 2026-12-30 交付核对
 
-当前开发交付候选为 `release/rmec-rc-22d2f3f`，提交 `225e1fda26ba299df4893a5ace6e93f01f50b003`。`develop` 同步到该提交，合并后 CI 46/46。相对旧候选 `725b85e2ab31f85ddfcaa4ed475f8fdfaf7ea15e`，已纳入 #322 的静态任务栈重叠拒绝和 #323 的 CAN 内环回换手任务登记、执行统计与栈余量观测。标准 16 份 HEX 逐字节不变，干净复建 Host 210/210、ARM 16/16、postlink 16/16，外置应用双板 Debug/Release 4/4。交接包为 `RM-EC-225e1fda-handoff.zip`，SHA-256 `f646b484832168ba74db59e07300da0b6e8e4c1a5a645a6500acfe37065d4915`。源码包 `assembly-225e1f.zip` SHA-256 `4275b960b6275e64029a3fa464e8628455716b4249815f430c4e7ed22f9022ea`。
+当前开发交付候选为 `release/rmec-rc-22d2f3f`，提交 `80b5f0b7deae0e7ff883bf02d888cd1f8568929b`。`develop` 同步到该提交，合并后 CI 46/46。相对旧候选 `725b85e2ab31f85ddfcaa4ed475f8fdfaf7ea15e`，已纳入 #322、#323 和 #326 的交付收敛修订。当前源码包 `assembly-80b5f0.zip` SHA-256 `b08c823c4899b384af9e0f9810bba29d974a1c4772d6d98b32a898898f354a00`，交接包 `RM-EC-80b5f0-handoff.zip` SHA-256 `2dd4246722b7e0bee78f4d24cfac2ee275b24a0c3617f2f58583d6a7c2de671c`。
 
-[相对 main 的差异](https://github.com/StKooofw/RM-EC/compare/93ec76f6d7b449d34475d98623d6636725d0ed80...22d2f3fe65e53b74e9887f30eb903c68472fd22d) 仍未进入 `main`。旧候选 `71be557` 和 `725b85e` 仅作为历史证据保留。正式发布前仍需独立接手回执、#14/#15/#16 真实对端验收和发布审查，main、正式标签及 GitHub Release 尚未推进。
+[相对 main 的差异](https://github.com/StKooofw/RM-EC/compare/93ec76f6d7b449d34475d98623d6636725d0ed80...80b5f0b7deae0e7ff883bf02d888cd1f8568929b) 仍未进入 `main`。旧候选 `71be557` 和 `725b85e` 仅作为历史证据保留。正式发布前仍需独立接手回执、#14/#15/#16 真实对端验收和发布审查，main、正式标签及 GitHub Release 尚未推进。
 
 [反向 UART 恢复](HARDWARE_ACCEPTANCE.md#2026-12-30-反向-uart-恢复) 为下表基线实测。#14 缺真实帧源及独立吞吐波形，#15 缺总线故障、重连首帧及独立抓取，#16 缺真实 P4 对端与方向时序。分项通过不关闭整项。
 
-当前 `develop` 已包含 #313–#325。发布比较以 `225e1fda26ba299df4893a5ace6e93f01f50b003` 为准，历史候选不再作为当前状态入口。此比较不授权直接同步 main。
+当前 `develop` 已包含 #313–#326。发布比较以 `80b5f0b7deae0e7ff883bf02d888cd1f8568929b` 为准，历史候选不再作为当前状态入口。此比较不授权直接同步 main。
 
 | 阶段与工作流 | 已核实的范围 | 责任和下一项 |
 |---|---|---|
@@ -16,7 +16,7 @@
 | 2 基础设施 · L1–L3 | #17 启动所有权与隔离软件验收通过；#318 拒绝重复认领 UART；#322 栈区间门禁已集成 | #319 已集成，PWM 故障占用实板待验。#17 待 main 发布及 CI。通用 Timer、日志与 DMA/Cache 按实际配置验收 |
 | 3 核心模块 · L4–L5 | [反向 UART 恢复](HARDWARE_ACCEPTANCE.md#2026-12-30-反向-uart-恢复)分项已验。两板协议、反馈监督、输入过期及诊断已有指定配置的软件证据 | 通信负责人按 #14–#16 补真实设备、持续吞吐与独立时序；组件负责人核验传感器、负载和失联恢复 |
 | 4 应用 · L6 | #313–#317 的静态任务组、运行快照、Topic、ADC 监督和 P4 接收示例，#323 的 CAN 内环回换手任务已集成 | 独立接手人使用 `RM-EC-22d2f3f-handoff.zip` 创建、配置、装配、构建和调试应用，保留双板回执。轮式示例不限定具体车型 |
-| 5 工程化 · 全层 | [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/52599526270) 46/46。源码包 569 项，Host 210/210，标准与混合 ARM 16/16，外置应用双板 Debug/Release 4/4 | 版本负责人在 `release/rmec-rc-22d2f3f (同步至 `225e1fda26ba299df4893a5ace6e93f01f50b003`)` 上核对独立回执和现场证据，验收后再按发布分支流程合入 main 并标记版本 |
+| 5 工程化 · 全层 | [合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/52599526270) 46/46。源码包 569 项，Host 210/210，标准与混合 ARM 16/16，外置应用双板 Debug/Release 4/4 | 版本负责人在 `release/rmec-rc-22d2f3f (同步至 `80b5f0b7deae0e7ff883bf02d888cd1f8568929b`)` 上核对独立回执和现场证据，验收后再按发布分支流程合入 main 并标记版本 |
 
 软件验证限本表所列版本。[MC02 原程序恢复](HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)已结案。Horco 历史异常的物理来源未知，#18 已关闭。下方历史记录仅供追溯，旧待办由本节和后续逐项记录取代。
 
