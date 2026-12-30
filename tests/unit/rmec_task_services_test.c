@@ -80,7 +80,8 @@ static void test_topic_snapshot(void) {
                                            4U) == RMEC_TOPIC_STALE);
   assert(out == 42U && fixed.seen && fixed.sequence == 2U && !locked);
   assert(rmec_topic_read_locked(&sampled_topic, &independent, &out, 5U, 8U) ==
-         RMEC_TOPIC_NEW && out == 1U);
+             RMEC_TOPIC_NEW &&
+         out == 1U);
   clock_ms = 2U; /* Same publication after a full clock cycle. */
   out = 42U;
   assert(rmec_topic_consume_current_locked(&sampled_topic, &fixed, &out,
