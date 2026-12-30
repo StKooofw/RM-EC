@@ -80,13 +80,8 @@
       "MIMode": "gdb",
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
       "miDebuggerServerAddress": "127.0.0.1:3341",
-      "launchCompleteCommand": "exec-continue",
-      "postRemoteConnectCommands": [
-        {
-          "text": "-interpreter-exec console \"monitor reset halt\"",
-          "ignoreFailures": false
-        }
-      ]
+      "stopAtConnect": true,
+      "launchCompleteCommand": "None"
     },
     {
       "name": "Attach Board C BMI088 (OpenOCD TCP)",
@@ -97,6 +92,7 @@
       "MIMode": "gdb",
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
       "miDebuggerServerAddress": "127.0.0.1:3341",
+      "stopAtConnect": true,
       "launchCompleteCommand": "None"
     },
     {
@@ -108,6 +104,7 @@
       "MIMode": "gdb",
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
       "miDebuggerServerAddress": "127.0.0.1:3342",
+      "stopAtConnect": true,
       "launchCompleteCommand": "None"
     },
     {
