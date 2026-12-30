@@ -154,7 +154,7 @@ static void reset_after_stall(rmec_robot_input_t *input, uint32_t now)
 }
 
 static void drain_dbus(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
-                       rmec_uart_async_event_t events[RX_BATCH])
+                       uint32_t cycle_ms, rmec_uart_async_event_t events[RX_BATCH])
 {
     for (size_t left = DBUS_EVENT_LIMIT; left != 0U;) {
         const size_t capacity = left < RX_BATCH ? left : RX_BATCH;
@@ -197,7 +197,12 @@ static void drain_dbus(rmec_robot_input_t *input, const rmec_robot_ports_t *port
                 ++input->dbus_used;
             }
         }
-        if (count < capacity) { return; }
+        if (count < capacity) {
+            /* A short drain proves the queue emptied. Only retire the cutoff
+             * if this cycle began after it, before timestamp order can alias. */
+            if (cycle_ms != input->cutoff_ms) { input->dbus.discard_before = false; }
+            return;
+        }
         left -= count;
     }
 }
@@ -246,7 +251,10 @@ static void drain_referee(rmec_robot_input_t *input, const rmec_robot_ports_t *p
             input->referee_accepted |= accepted;
             input->referee_inhibit |= parser->feed_constraints != 0U;
         }
-        if (count < capacity) { break; }
+        if (count < capacity) {
+            if (cycle_ms != input->cutoff_ms) { input->referee.discard_before = false; }
+            break;
+        }
         event_left -= count;
     }
     if (data_left == 0U) { ++stats->drain_limit_hits; }
@@ -267,7 +275,7 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
         input->require_fresh_pair = false;
     }
     rmec_uart_async_event_t events[RX_BATCH];
-    if (input->dbus.owned) { drain_dbus(input, ports, events); }
+    if (input->dbus.owned) { drain_dbus(input, ports, now, events); }
     /* Retire only the unfinished tail, preserving a stop already decoded in this batch. */
     if (input->dbus_used != 0U &&
         rmec_time_now_ms(ports->time) - input->dbus_first_ms >= RMEC_REMOTE_TIMEOUT_MS) {
