@@ -522,6 +522,7 @@ tests/diagnostics/ra03g/replay.py
 tests/diagnostics/ra03g/rx_probe.c
 tests/diagnostics/ra03g/test_reconcile.py
 tools/debug/board-c-openocd.cfg
+tools/debug/board-c-resume.cfg
 tools/debug/board-c-tcp.cfg
 tools/debug/firmware_evidence.py
 tools/debug/probe.cfg

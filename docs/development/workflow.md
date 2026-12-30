@@ -53,4 +53,4 @@ ARM GCC 默认从 PATH 查找。多版本并存时，可将 `$env:ARM_GNU_TOOLCH
 
 ### VS Code C/C++ 的 OpenOCD TCP 入口
 
-在仓库根目录用 `$env:RMEC_OPENOCD` 启动默认 Horco 服务器。先设置目标板的 Horco USB 序列号。 [探针配置](../../tools/debug/README.md)Board C 使用 `-f tools/debug/board-c-tcp.cfg`，DM-MC02 使用 `-f tools/debug/dmmc02-tcp.cfg`。设置 `ARM_GNU_TOOLCHAIN_BIN` 后，从 VS Code 的 Run and Debug 选择对应的 `OpenOCD TCP` 配置。Board C 使用本机 3341，DM-MC02 使用本机 3342。附加前确认对应服务器已启动，每只探针仅允许一个会话。BMI088 示例需先依项目门禁下载并核对匹配 ELF。Board C 普通固件入口连接后复位并继续运行，可在 `main()` 设置断点。调试会话会暂停目标，DM-MC02 只读门禁期间继续使用 MEM-AP 读回路径。
+在仓库根目录用 `$env:RMEC_OPENOCD` 启动默认 Horco 服务器。先设置目标板的 Horco USB 序列号。 [探针配置](../../tools/debug/README.md)Board C 使用 `-f tools/debug/board-c-tcp.cfg`，DM-MC02 使用 `-f tools/debug/dmmc02-tcp.cfg`。设置 `ARM_GNU_TOOLCHAIN_BIN` 后，从 VS Code 的 Run and Debug 选择对应的 `OpenOCD TCP` 配置。Board C 使用本机 3341，DM-MC02 使用本机 3342。附加前确认对应服务器已启动，每只探针仅允许一个会话。BMI088 示例需先依项目门禁下载并核对匹配 ELF。三个 TCP 入口连接后保持暂停，不自动复位。断开时调试器可能再次暂停处理器。按[断开后的状态检查](../../tools/debug/README.md#断开后的状态检查)处理。需要连续运行时使用 MEM-AP 读回。
