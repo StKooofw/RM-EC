@@ -80,6 +80,7 @@
       "MIMode": "gdb",
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
       "miDebuggerServerAddress": "127.0.0.1:3341",
+      "stopAtConnect": true,
       "launchCompleteCommand": "None"
     },
     {
@@ -91,6 +92,7 @@
       "MIMode": "gdb",
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
       "miDebuggerServerAddress": "127.0.0.1:3341",
+      "stopAtConnect": true,
       "launchCompleteCommand": "None"
     },
     {
@@ -102,6 +104,7 @@
       "MIMode": "gdb",
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
       "miDebuggerServerAddress": "127.0.0.1:3342",
+      "stopAtConnect": true,
       "launchCompleteCommand": "None"
     },
     {
