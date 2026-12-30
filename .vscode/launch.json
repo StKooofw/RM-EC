@@ -79,7 +79,7 @@
       "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
-      "miDebuggerServerAddress": "127.0.0.1:3333",
+      "miDebuggerServerAddress": "127.0.0.1:3341",
       "launchCompleteCommand": "exec-continue",
       "postRemoteConnectCommands": [
         {
@@ -96,7 +96,7 @@
       "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
-      "miDebuggerServerAddress": "127.0.0.1:3333",
+      "miDebuggerServerAddress": "127.0.0.1:3341",
       "launchCompleteCommand": "None"
     },
     {
@@ -107,7 +107,7 @@
       "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
       "miDebuggerPath": "${env:ARM_GNU_TOOLCHAIN_BIN}/arm-none-eabi-gdb.exe",
-      "miDebuggerServerAddress": "127.0.0.1:3333",
+      "miDebuggerServerAddress": "127.0.0.1:3342",
       "launchCompleteCommand": "None"
     },
     {
