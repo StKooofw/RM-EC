@@ -95,7 +95,7 @@ cmake --preset dmmc02-robot-debug
 cmake --build --preset dmmc02-robot-debug
 ```
 
-两个入口默认 CAN 静默，使用实际 UART 输入和共享 Middleware。VS Code 的 `Build f407-robot-debug`、`Build dmmc02-robot-debug` 以及对应 `Attach` 配置与产物匹配。两板的默认入口使用 Horco。设置 `RMEC_OPENOCD`、`RMEC_OPENOCD_SCRIPTS`、`ARM_GNU_TOOLCHAIN_BIN`，多探针使用各板的 USB 序列号变量。 [探针配置](tools/debug/README.md)Attach 前确认板上镜像与 ELF 匹配。下载前按项目 Flash 门禁识别目标与保护状态，确认 HEX 覆盖范围，对所有受影响扇区独立读取两份完整备份并核对可信基线，写后 Verify 和完整读回。 [调试与下载流程](docs/development/dmmc02_debug_workflow.md) · [Flash 门禁](.agents/skills/rmec-flash-readback/SKILL.md)
+两个入口默认 CAN 静默，使用实际 UART 输入和共享 Middleware。VS Code 的 `Build f407-robot-debug`、`Build dmmc02-robot-debug` 以及对应 `Attach` 配置与产物匹配。这两个构建任务会依次准备所选板卡的 SDK 和共用的 FreeRTOS，再配置并编译。首次获取依赖需要网络。两板的默认入口使用 Horco。设置 `RMEC_OPENOCD`、`RMEC_OPENOCD_SCRIPTS`、`ARM_GNU_TOOLCHAIN_BIN`，多探针使用各板的 USB 序列号变量。 [探针配置](tools/debug/README.md)Attach 前确认板上镜像与 ELF 匹配。下载前按项目 Flash 门禁识别目标与保护状态，确认 HEX 覆盖范围，对所有受影响扇区独立读取两份完整备份并核对可信基线，写后 Verify 和完整读回。 [调试与下载流程](docs/development/dmmc02_debug_workflow.md) · [Flash 门禁](.agents/skills/rmec-flash-readback/SKILL.md)
 
 ## Team engineering tools
 

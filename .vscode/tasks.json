@@ -16,9 +16,23 @@
       "dependsOn": "Build Host Debug",
       "problemMatcher": []
     },
-    {"label": "Configure f407-robot-debug", "type": "process", "command": "cmake", "args": ["--preset", "f407-robot-debug"]},
+    {
+      "label": "Configure f407-robot-debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--preset", "f407-robot-debug"],
+      "dependsOrder": "sequence",
+      "dependsOn": ["Prepare Board C SDK", "Prepare FreeRTOS"]
+    },
     {"label": "Build f407-robot-debug", "type": "process", "command": "cmake", "args": ["--build", "--preset", "f407-robot-debug"], "dependsOn": "Configure f407-robot-debug", "problemMatcher": ["$gcc"]},
-    {"label": "Configure dmmc02-robot-debug", "type": "process", "command": "cmake", "args": ["--preset", "dmmc02-robot-debug"]},
+    {
+      "label": "Configure dmmc02-robot-debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--preset", "dmmc02-robot-debug"],
+      "dependsOrder": "sequence",
+      "dependsOn": ["Prepare DMMC02 SDK", "Prepare FreeRTOS"]
+    },
     {"label": "Build dmmc02-robot-debug", "type": "process", "command": "cmake", "args": ["--build", "--preset", "dmmc02-robot-debug"], "dependsOn": "Configure dmmc02-robot-debug", "problemMatcher": ["$gcc"]},
     {
       "label": "Configure Host Debug",
@@ -37,10 +51,25 @@
       "problemMatcher": ["$msCompile", "$gcc"]
     },
     {
+      "label": "Prepare Board C SDK",
+      "type": "process",
+      "command": "cmake",
+      "args": ["-P", "tools/setup/board-c-deps.cmake"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Prepare FreeRTOS",
+      "type": "process",
+      "command": "cmake",
+      "args": ["-P", "tools/setup/dmmc02-freertos.cmake"],
+      "problemMatcher": []
+    },
+    {
       "label": "Configure F407 Debug",
       "type": "process",
       "command": "cmake",
       "args": ["--preset", "f407-debug"],
+      "dependsOn": "Prepare Board C SDK",
       "problemMatcher": []
     },
     {
@@ -57,6 +86,7 @@
       "type": "process",
       "command": "cmake",
       "args": ["--preset", "f407-release"],
+      "dependsOn": "Prepare Board C SDK",
       "problemMatcher": []
     },
     {
