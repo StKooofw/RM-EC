@@ -67,7 +67,7 @@ cmake --preset f407-rtos-debug -B out/build/external-application `
 cmake --build out/build/external-application
 ```
 
-在 Run and Debug 中选择 `Attach Board C external application (Horco)` 或 `Attach DM-MC02 external application (Horco)`。首次启动会提示输入对应 ELF 路径，调试器配置会根据所选板卡使用现有 Horco OpenOCD 配置。应用源码、构建目录和 ELF 可以位于仓库外，调试窗口中的变量应使用同一次构建的 ELF。
+在 Run and Debug 中选择 `Attach Board C external application (Horco)` 或 `Attach DM-MC02 external application (Horco)`。首次启动会提示输入对应 ELF 路径，调试器配置会根据所选板卡使用现有 Horco OpenOCD 配置。应用源码、构建目录和 ELF 可以位于仓库外，调试窗口中的变量应使用同一次构建的 ELF。Release 构建会为 `RMEC_APPLICATION_SOURCE` 和 `RMEC_APPLICATION_EXTRA_SOURCES` 中的应用源文件保留调试信息。可在 GDB 中用 `p/x &rmec_motor_example.done` 查看电机环回示例的字段地址。优化仍然生效，局部变量可能无法查看。
 
 ### 选择公共组件
 
