@@ -12,7 +12,10 @@ uint32_t HAL_GetTick(void) { return ++ticks; }
 uint32_t HAL_RCC_GetPCLK1Freq(void) { return 64000000U; }
 static void mock_pins(bool enabled, bool transmit) { active = enabled; tx = transmit; }
 static rmec_rs485_de_t mock_de(void) { return RMEC_RS485_DE_LOW; }
-static const stm32h7_rs485_pins_t mock_binding = {.pins = mock_pins, .sample_de = mock_de};
+static bool mock_isolated(void) { return !active && !tx; }
+static const stm32h7_rs485_pins_t mock_binding = {
+    .pins = mock_pins, .sample_de = mock_de, .pins_isolated = mock_isolated,
+};
 static rmec_status_t start(bool enable_tx)
 {
     return stm32h7_rs485_v1_start(&mock_binding, enable_tx);
