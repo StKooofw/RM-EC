@@ -521,6 +521,7 @@ tests/diagnostics/ra03g/reconcile.py
 tests/diagnostics/ra03g/replay.py
 tests/diagnostics/ra03g/rx_probe.c
 tests/diagnostics/ra03g/test_reconcile.py
+tools/debug/board-c-attach.cfg
 tools/debug/board-c-openocd.cfg
 tools/debug/board-c-resume.cfg
 tools/debug/board-c-tcp.cfg
@@ -528,6 +529,7 @@ tools/debug/firmware_evidence.py
 tools/debug/probe.cfg
 tools/debug/read-sector.cfg
 tools/debug/dmmc02-inspect.ps1
+tools/debug/dmmc02-attach.cfg
 tools/debug/dmmc02-openocd.cfg
 tools/debug/dmmc02-probe.ps1
 tools/debug/dmmc02-runtime-snapshot.cfg

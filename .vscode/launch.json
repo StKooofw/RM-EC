@@ -13,7 +13,7 @@
       "serverArgs": ["-l", "out/build/dmmc02-debug/openocd.log"],
       "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": ["tools/debug/dmmc02-openocd.cfg"]
+      "configFiles": ["tools/debug/dmmc02-attach.cfg"]
     },
     {
       "name": "Attach f407 robot (existing image)",
@@ -27,7 +27,7 @@
       "serverArgs": [],
       "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": ["tools/debug/board-c-openocd.cfg"]
+      "configFiles": ["tools/debug/board-c-attach.cfg"]
     },
     {
       "name": "Attach dmmc02 robot (existing image)",
@@ -41,7 +41,7 @@
       "serverArgs": [],
       "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": ["tools/debug/dmmc02-openocd.cfg"]
+      "configFiles": ["tools/debug/dmmc02-attach.cfg"]
     },
     {
       "name": "Attach f407 BMI088 after verified download",
@@ -55,7 +55,7 @@
       "serverArgs": [],
       "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": ["tools/debug/board-c-openocd.cfg"]
+      "configFiles": ["tools/debug/board-c-attach.cfg"]
     },
     {
       "name": "Attach dmmc02 BMI088 after verified download",
@@ -69,7 +69,7 @@
       "serverArgs": [],
       "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": ["tools/debug/dmmc02-openocd.cfg"]
+      "configFiles": ["tools/debug/dmmc02-attach.cfg"]
     },
     {
       "name": "Attach Board C (OpenOCD TCP)",
@@ -119,7 +119,7 @@
       "serverArgs": [],
       "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": ["tools/debug/board-c-openocd.cfg"]
+      "configFiles": ["tools/debug/board-c-attach.cfg"]
     },
     {
       "name": "Attach DM-MC02 external application (Horco)",
@@ -133,7 +133,7 @@
       "serverArgs": [],
       "searchDir": ["${workspaceFolder}", "${env:RMEC_OPENOCD_SCRIPTS}"],
       "armToolchainPath": "${env:ARM_GNU_TOOLCHAIN_BIN}",
-      "configFiles": ["tools/debug/dmmc02-openocd.cfg"]
+      "configFiles": ["tools/debug/dmmc02-attach.cfg"]
     }
   ],
   "inputs": [
