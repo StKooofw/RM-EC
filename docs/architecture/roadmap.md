@@ -1,6 +1,6 @@
 # RM-EC 实施路线
 
-当前 RC 为 `80b5f0b7deae0e7ff883bf02d888cd1f8568929b`，`develop` 合并后 CI 46/46。#322 栈区间保护与 #323 CAN 内环回换手任务已集成，标准 16 份 HEX 与 `725b85e` 逐字节一致。阶段 5 的 MC02 原程序恢复已通过，MC02 新候选运行、真实通信和独立换手仍另验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)
+当前 RC 为 `21eb34b74540c31e8dca6f9c55ae30dca0ddd570`，`develop` 合并后 CI 46/46。#322 栈区间保护与 #323 CAN 内环回换手任务已集成，标准 16 份 HEX 与 `725b85e` 逐字节一致。阶段 5 的 MC02 原程序恢复已通过，MC02 新候选运行、真实通信和独立换手仍另验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)
 
 2026-12-29 · 阶段 3–4 的 #14 已集成 #308，阶段 5 仍需真实 DBUS 断流与恢复。#17 软件验收已完成，关闭取决于正式发布和对应 CI。现场恢复、离线调查与独立换手按[交接快照](../development/project-status.md)分别推进。
 
