@@ -20,7 +20,7 @@ static rmec_status_t failure;
 static bool lifecycle;
 static jmp_buf idle;
 static unsigned stop_calls, busy_stops;
-static rmec_status_t init_result;
+static rmec_status_t init_result, stop_result;
 
 TickType_t xTaskGetTickCount(void) { return tick; }
 
@@ -69,7 +69,7 @@ static rmec_status_t stop(const void *binding, bool faulted)
 {
     (void)binding;
     CHECK(faulted == (init_result == RMEC_ERROR_HARDWARE));
-    return ++stop_calls <= busy_stops ? RMEC_ERROR_BUSY : RMEC_OK;
+    return ++stop_calls <= busy_stops ? RMEC_ERROR_BUSY : stop_result;
 }
 
 static const rmec_uart_backend_t backend = {
@@ -134,6 +134,12 @@ int main(void)
     CHECK(rmec_starter_uart_diag_observation.done);
     CHECK(strstr(wire, "\r\nlink 4294967285 1 1\r\n") != NULL);
     CHECK(strstr(wire, "\r\nlink 4294967292 1 2\r\nlink 4294967292 1 1\r\n") != NULL);
+    stop_result = RMEC_ERROR_HARDWARE;
+    exercise(RMEC_OK, 1U, 0U);
+    CHECK(stop_calls == 2U && dmmc02_uart1.status.state == RMEC_UART_UNINITIALIZED);
+    CHECK(!rmec_starter_uart_diag_observation.done);
+    CHECK(rmec_starter_uart_diag_observation.deinit_status == RMEC_ERROR_HARDWARE);
+    stop_result = RMEC_OK;
     exercise(RMEC_ERROR_BUSY, 0U, 0U);
     CHECK(stop_calls == 0U && !rmec_starter_uart_diag_observation.done);
     exercise(RMEC_ERROR_HARDWARE, 0U, 0U);

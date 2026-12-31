@@ -41,6 +41,8 @@ static rmec_status_t uart_context(bool transfer)
         ? RMEC_OK : RMEC_ERROR_NOT_SUPPORTED;
 }
 
+static bool console_submitted;
+
 static bool uart_tx_enabled(void)
 {
     const uint32_t required = USART_CR1_UE | USART_CR1_TE;
@@ -55,13 +57,16 @@ static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_
     }
     if (reconfigure) {
         if (!uart_tx_enabled()) { return RMEC_ERROR_HARDWARE; }
-        return (USART6->SR & USART_SR_TC) ? RMEC_OK : RMEC_ERROR_BUSY;
+        if (!(USART6->SR & USART_SR_TC)) { return RMEC_ERROR_BUSY; }
+        console_submitted = false;
+        return RMEC_OK;
     }
     if (RCC->APB2ENR & RCC_APB2ENR_USART6EN) { return RMEC_ERROR_BUSY; }
     __HAL_RCC_GPIOG_CLK_ENABLE();
     __HAL_RCC_USART6_CLK_ENABLE();
     __HAL_RCC_USART6_FORCE_RESET();
     __HAL_RCC_USART6_RELEASE_RESET();
+    console_submitted = false;
     USART6->BRR = (HAL_RCC_GetPCLK2Freq() + 57600U) / 115200U;
     USART6->CR1 = USART_CR1_UE | USART_CR1_TE;
     pin_mode(binding, GPIO_MODE_AF_PP, GPIO_NOPULL, GPIO_AF8_USART6);
@@ -70,11 +75,12 @@ static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_
 
 static rmec_status_t uart_stop(const void *binding, bool faulted)
 {
-    if (!faulted && uart_tx_enabled() && !(USART6->SR & USART_SR_TC)) { return RMEC_ERROR_BUSY; }
+    const bool enabled = uart_tx_enabled();
+    if (!faulted && enabled && !(USART6->SR & USART_SR_TC)) { return RMEC_ERROR_BUSY; }
     pin_mode(binding, GPIO_MODE_INPUT, GPIO_NOPULL, 0);
     if (RCC->APB2ENR & RCC_APB2ENR_USART6EN) { USART6->CR1 = 0; }
     __HAL_RCC_USART6_CLK_DISABLE();
-    return RMEC_OK;
+    return console_submitted && !enabled ? RMEC_ERROR_HARDWARE : RMEC_OK;
 }
 
 static rmec_status_t uart_now(const void *binding, uint32_t *now)
@@ -93,6 +99,7 @@ static rmec_status_t uart_write(const void *binding, uint8_t byte)
     if (!uart_tx_enabled()) { return RMEC_ERROR_HARDWARE; }
     if (!(USART6->SR & USART_SR_TXE)) { return RMEC_ERROR_BUSY; }
     USART6->DR = byte;
+    console_submitted = true;
     return RMEC_OK;
 }
 const rmec_uart_backend_t stm32f407_usart6_tx_backend = {

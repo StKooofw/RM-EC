@@ -61,7 +61,7 @@ rmec_status_t rmec_uart_deinit(rmec_uart_t *uart)
         return RMEC_ERROR_NOT_INITIALIZED;
     }
     status = uart->backend->stop(uart->binding, uart->status.state == RMEC_UART_FAULTED);
-    if (status == RMEC_OK) {
+    if (status == RMEC_OK || status == RMEC_ERROR_HARDWARE) {
         uart->status = (rmec_uart_status_t){0};
     }
     return status;

@@ -15,7 +15,7 @@ under FreeRTOS.
 Call `rmec_uart_init` after platform initialization and check its result before any transfer.
 Repeated init returns `RMEC_ERROR_BUSY`. `rmec_uart_configure` changes a ready instance.
 `rmec_uart_deinit` releases the pins and peripheral clocks. Both return `RMEC_ERROR_BUSY`
-while TX has yet to complete. Retry from the same owner once the remaining bytes can drain.
+while a healthy transmitter has yet to complete. Retry from the same owner once the remaining bytes can drain.
 Either call on an uninitialized instance returns `RMEC_ERROR_NOT_INITIALIZED`.
 Successful reconfiguration discards unread RX data. A setup acknowledgement failure shuts
 down the peripheral, reports `RMEC_UART_FAULTED`, and requires deinit before retry.
@@ -52,10 +52,15 @@ console TX and H723 USART1 byte probes return `RMEC_ERROR_HARDWARE` without coun
 that byte. On H723 the probe also checks TEACK or REACK for the requested direction.
 An asynchronous USART1 or UART5 receiver that loses REACK masks its interrupt and
 reports a hardware gap, including any queued bytes discarded at the fault boundary.
-The owner should deinitialize and initialize again. An enabled transmitter
-with TC clear still blocks teardown. Once the transmitter is disabled, teardown can
-release the hardware but cannot establish delivery of bytes already accepted. Discard
-the interrupted transaction and resynchronize with the peer before continuing.
+The owner should deinitialize and initialize again. On MC02, the board selects
+D2PCLK2 for the shared USART1/6/9/10 group. The driver rejects other sources and
+remembers a detected source change until the instance is closed and reopened.
+
+If TX has accepted bytes since setup and the transmitter or its clock is lost,
+`rmec_uart_deinit` releases the resources and returns `RMEC_ERROR_HARDWARE`.
+The instance is now uninitialized. Discard the interrupted transaction and
+resynchronize with the peer. A healthy transmitter with TC clear still returns
+`RMEC_ERROR_BUSY` and retains ownership. TC alone cannot prove peer reception.
 
 ## Timing and ownership
 

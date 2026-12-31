@@ -180,6 +180,13 @@ static void rgb(void)
     USART6->SR = USART_SR_TC | USART_SR_TXE;
     CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
     CHECK(accepted == 1U && USART6->DR == byte);
+    USART6->SR = USART_SR_TXE;
+    CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_ERROR_BUSY);
+    RCC->APB2ENR &= ~RCC_APB2ENR_USART6EN;
+    CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_OK);
+    USART6->SR = USART_SR_TC | USART_SR_TXE;
+    CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
     CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_OK);
     CHECK(rmec_pwm_init(&board_c_green_led_pwm, &other_rate, &rate) == RMEC_OK && timer_resets == 2U);
     CHECK(rmec_pwm_deinit(&board_c_green_led_pwm) == RMEC_OK);

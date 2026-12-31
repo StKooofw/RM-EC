@@ -72,6 +72,7 @@ static bool uses_pclk2(void)
 
 /* The single USART1 owner must discard any queued bytes after clock loss. */
 static bool clock_lost;
+static bool tx_submitted;
 
 static bool transfer_clock_valid(void)
 {
@@ -79,11 +80,13 @@ static bool transfer_clock_valid(void)
     return !clock_lost;
 }
 
-static bool tx_busy(void)
+static uint32_t tx_flags(void)
 {
     const uint32_t required = USART_CR1_UE | USART_CR1_TE;
-    return __HAL_RCC_USART1_IS_CLK_ENABLED() && (USART1->CR1 & required) == required &&
-           (USART1->ISR & USART_ISR_TC) == 0U;
+    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (USART1->CR1 & required) != required) {
+        return 0U;
+    }
+    return USART1->ISR;
 }
 
 static rmec_status_t stop(const void *context, bool faulted)
@@ -91,9 +94,11 @@ static rmec_status_t stop(const void *context, bool faulted)
     /* All hardware failures in configure() already relinquish the binding. */
     if (faulted) { return RMEC_OK; }
     /* Deinit aborts a damaged transfer. A stopped kernel cannot finish TC. */
-    if (transfer_clock_valid() && tx_busy()) { return RMEC_ERROR_BUSY; }
+    const uint32_t flags = transfer_clock_valid() ? tx_flags() : 0U;
+    const bool enabled = (flags & USART_ISR_TEACK) != 0U;
+    if (enabled && !(flags & USART_ISR_TC)) { return RMEC_ERROR_BUSY; }
     release_hardware(context);
-    return RMEC_OK;
+    return tx_submitted && !enabled ? RMEC_ERROR_HARDWARE : RMEC_OK;
 }
 
 static rmec_status_t configure(const void *context, const rmec_uart_config_t *config,
@@ -125,8 +130,14 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     if (!(reconfigure ? transfer_clock_valid() : uses_pclk2())) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
-    if (reconfigure && tx_busy()) {
-        return RMEC_ERROR_BUSY;
+    if (reconfigure) {
+        const uint32_t flags = tx_flags();
+        if (flags & USART_ISR_TEACK) {
+            if (!(flags & USART_ISR_TC)) { return RMEC_ERROR_BUSY; }
+        } else if (tx_submitted) {
+            release_hardware(binding);
+            return RMEC_ERROR_HARDWARE;
+        }
     }
 
     __HAL_RCC_TIM5_CLK_ENABLE();
@@ -196,6 +207,7 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
         if ((uart->ISR & ack) == ack && TIM5->CNT != start) {
             if (!uses_pclk2()) { break; }
             clock_lost = false;
+            tx_submitted = false;
             return RMEC_OK;
         }
         if (TIM5->CNT - start >= INIT_TIMEOUT_US) {
@@ -222,6 +234,7 @@ static rmec_status_t try_write(const void *context, uint8_t value)
         return RMEC_ERROR_BUSY;
     }
     uart->TDR = value;
+    tx_submitted = true;
     return RMEC_OK;
 }
 
