@@ -7,6 +7,7 @@ static const stm32h7_rs485_pins_t *v1_pins;
 static bool tx_enabled;
 static bool usart2_claimed;
 static uint32_t expected_brr;
+static uint32_t expected_pclk1;
 
 static uint32_t lock_resources(void)
 {
@@ -55,7 +56,10 @@ rmec_status_t stm32h7_rs485_usart2_preflight(uint32_t *brr)
     const uint32_t clock = HAL_RCC_GetPCLK1Freq();
     const uint32_t baud = 115200U;
     *brr = clock / baud + ((clock % baud) >= baud / 2U);
-    return *brr >= 16U && *brr <= 0xffffU ? RMEC_OK : RMEC_ERROR_NOT_SUPPORTED;
+    if (*brr < 16U || *brr > 0xffffU) { return RMEC_ERROR_NOT_SUPPORTED; }
+    /* Bind the divider to the input frequency used to compute it. */
+    expected_pclk1 = clock;
+    return RMEC_OK;
 }
 
 void stm32h7_rs485_usart2_clock_start(uint32_t brr)
@@ -83,7 +87,8 @@ bool stm32h7_rs485_line_valid(bool sending)
     return USART2->CR1 == cr1 && USART2->CR2 == 0U &&
            USART2->CR3 == (sending ? USART_CR3_DEM : 0U) &&
            USART2->PRESC == 0U && USART2->BRR == expected_brr &&
-           (RCC->D2CCIP2R & RCC_D2CCIP2R_USART28SEL) == 0U;
+           (RCC->D2CCIP2R & RCC_D2CCIP2R_USART28SEL) == 0U &&
+           HAL_RCC_GetPCLK1Freq() == expected_pclk1;
 }
 
 bool stm32h7_rs485_wait_ack(uint32_t expected)

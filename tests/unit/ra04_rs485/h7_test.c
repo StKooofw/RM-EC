@@ -580,6 +580,13 @@ static void line_drift(void)
     usart2.CR1 |= 1U << 10U; /* Parity enabled. */
     usart2.ISR |= USART_ISR_RXNE_RXFNE;
     CHECK(dmmc02_rs485.receive(&event.byte) == RMEC_ERROR_HARDWARE && event.byte == 0x55U);
+    CHECK(dmmc02_rs485.start(false) == RMEC_OK);
+    pclk1 /= 2U;
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    CHECK(dmmc02_rs485.receive(&event.byte) == RMEC_ERROR_HARDWARE && event.byte == 0x55U);
+    CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP);
+    CHECK(dmmc02_rs485.start(false) == RMEC_OK && usart2.BRR == 278U);
+    dmmc02_rs485.stop();
     uart5_unchanged(OTHER_MUX);
 }
 
@@ -597,7 +604,9 @@ static void link_loss_in_flight(unsigned int scenario, size_t size)
     CHECK(rmec_rs485_async_service(&port, 0U) == RMEC_OK);
     (void)mock_usart2();
     CHECK(loaded == 1U && transmitted[0] == bytes[0]);
-    if (scenario == 6U) {
+    if (scenario == 7U) {
+        pclk1 /= 2U; /* BRR, kernel mux and TC remain readable. */
+    } else if (scenario == 6U) {
         RCC->D2CCIP2R |= 1U;
     } else if (scenario == 5U) {
         ++usart2.BRR;
@@ -976,7 +985,7 @@ int main(int argc, char *argv[])
     async_direction(true, true);
     inverted_de(false);
     inverted_de(true);
-    for (unsigned int i = 0; i < 7U; ++i) {
+    for (unsigned int i = 0; i < 8U; ++i) {
         link_loss_in_flight(i, 2U);
         link_loss_in_flight(i, 1U);
     }
