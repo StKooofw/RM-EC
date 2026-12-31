@@ -117,6 +117,18 @@ int main(void)
     CHECK(!drain() && sent == 1 && outbox.offset == 1);
     CHECK(delays == 0);
     CHECK(rmec_starter_uart_diag_observation.write_status == RMEC_ERROR_HARDWARE);
+    /* A failed setup still belongs to its original owner. */
+    lifecycle = true;
+    init_result = RMEC_ERROR_HARDWARE;
+    dmmc02_uart1.status = (rmec_uart_status_t){0};
+    const rmec_uart_config_t config = {
+        .baud_rate = 115200U, .data_bits = 8U, .stop_bits = 1U, .tx_enabled = true,
+    };
+    CHECK(rmec_uart_init(&dmmc02_uart1, &config) == RMEC_ERROR_HARDWARE);
+    if (setjmp(idle) == 0) { run(NULL); CHECK(false); }
+    CHECK(stop_calls == 0U && dmmc02_uart1.status.state == RMEC_UART_FAULTED);
+    CHECK(rmec_starter_uart_diag_observation.init_status == RMEC_ERROR_BUSY);
+    CHECK(rmec_uart_deinit(&dmmc02_uart1) == RMEC_OK && stop_calls == 1U);
     exercise(RMEC_OK, 2U, 0U);
     CHECK(stop_calls == 3U && dmmc02_uart1.status.state == RMEC_UART_UNINITIALIZED);
     CHECK(rmec_starter_uart_diag_observation.done);

@@ -183,7 +183,9 @@ static void state(void)
     CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_uart_get_status(&uart, &status) == RMEC_OK);
     CHECK(status.state == RMEC_UART_FAULTED);
-    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_BUSY);
+    CHECK(rmec_uart_configure(&uart, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(fixture.configs == 1U);
     CHECK(rmec_uart_deinit(&uart) == RMEC_OK && fixture.stopped_faulted);
     fixture.configure_status = RMEC_OK;
     CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);

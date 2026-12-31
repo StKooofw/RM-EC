@@ -15,14 +15,14 @@ static rmec_status_t configure(rmec_uart_t *uart, const rmec_uart_config_t *conf
     if (status != RMEC_OK) {
         return status;
     }
+    if (!reconfigure && uart->status.state != RMEC_UART_UNINITIALIZED) {
+        return RMEC_ERROR_BUSY;
+    }
     if (uart->status.state == RMEC_UART_FAULTED) {
         return RMEC_ERROR_HARDWARE;
     }
     if (reconfigure && uart->status.state != RMEC_UART_READY) {
         return RMEC_ERROR_NOT_INITIALIZED;
-    }
-    if (!reconfigure && uart->status.state == RMEC_UART_READY) {
-        return RMEC_ERROR_BUSY;
     }
     if (config->data_bits == 9U) {
         return RMEC_ERROR_NOT_SUPPORTED;
