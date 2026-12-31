@@ -110,7 +110,14 @@ int HAL_FDCAN_ConfigGlobalFilter(FDCAN_HandleTypeDef *can, uint32_t std, uint32_
     global_reject = std == FDCAN_REJECT && ext == FDCAN_REJECT && rr_std == FDCAN_REJECT_REMOTE && rr_ext == FDCAN_REJECT_REMOTE;
     return HAL_OK;
 }
-int HAL_FDCAN_Start(FDCAN_HandleTypeDef *can) { (void)can; if (fail_start) { return HAL_ERROR; } ++started; return HAL_OK; }
+int HAL_FDCAN_Start(FDCAN_HandleTypeDef *can)
+{
+    (void)can;
+    if (fail_start) { return HAL_ERROR; }
+    FDCAN1->CCCR &= ~FDCAN_CCCR_INIT;
+    ++started;
+    return HAL_OK;
+}
 void mock_write(volatile uint32_t *reg, uint32_t value)
 {
     if (reg == &mock_regs.RXF0A && value == 7U) { pending = false; }

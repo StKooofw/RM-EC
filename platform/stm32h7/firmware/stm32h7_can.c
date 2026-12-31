@@ -126,6 +126,11 @@ rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
     return status;
 }
 
+static bool controller_stopped(void)
+{
+    return (FDCAN1->CCCR & FDCAN_CCCR_INIT) != 0U || (FDCAN1->PSR & FDCAN_PSR_BO) != 0U;
+}
+
 static bool rx_fault(void)
 {
     const uint32_t events = FDCAN1->IR & (FDCAN_IR_RF0L | FDCAN_IR_BO);
@@ -133,7 +138,7 @@ static bool rx_fault(void)
         WRITE_REG(FDCAN1->IR, events);
         return true;
     }
-    return (FDCAN1->PSR & FDCAN_PSR_BO) != 0U;
+    return controller_stopped();
 }
 
 static uint32_t fifo0_get_index(void)
@@ -177,7 +182,7 @@ rmec_status_t stm32h7_fdcan1_receive(rmec_can_frame_t *frame)
 static rmec_status_t send_frame(const rmec_can_frame_t *frame)
 {
     if (silent_mode) { return RMEC_ERROR_NOT_SUPPORTED; }
-    if ((FDCAN1->PSR & FDCAN_PSR_BO) != 0U) { return RMEC_ERROR_HARDWARE; }
+    if (controller_stopped()) { return RMEC_ERROR_HARDWARE; }
     if (frame->id > 0x7ffU || frame->length > 8U) { return RMEC_ERROR_INVALID_PARAM; }
     if (HAL_FDCAN_GetTxFifoFreeLevel(&controller) == 0U) { return RMEC_ERROR_BUSY; }
     FDCAN_TxHeaderTypeDef header = {.Identifier = frame->id, .IdType = FDCAN_STANDARD_ID,

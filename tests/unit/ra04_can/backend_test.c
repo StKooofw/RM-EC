@@ -599,6 +599,16 @@ int main(int argc, char **argv)
 
     CHECK(rmec_bench_can.start(false) == RMEC_OK);
     post_rx(8U);
+#ifdef CAN_TEST_BXCAN
+    CAN1->MSR |= CAN_MSR_INAK;
+#else
+    FDCAN1->CCCR |= FDCAN_CCCR_INIT;
+#endif
+    rx.frame.id = 0U;
+    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_HARDWARE && posts == posts_before_restart);
+    CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_HARDWARE && rx.frame.id == 0U);
+    CHECK(rmec_bench_can.start(false) == RMEC_OK);
+    post_rx(8U);
     mock_regs.can_clock = 0U;
     const mock_can_regs_t legacy_frozen = mock_regs;
     rx.frame.id = 0U;

@@ -99,13 +99,18 @@ rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
     return status;
 }
 
+static bool controller_stopped(void)
+{
+    return (CAN1->MSR & CAN_MSR_INAK) != 0U || (CAN1->ESR & CAN_ESR_BOFF) != 0U;
+}
+
 static bool rx_fault(uint32_t fifo)
 {
     if ((fifo & CAN_RF0R_FOVR0) != 0U) {
         WRITE_REG(CAN1->RF0R, CAN_RF0R_FOVR0);
         return true;
     }
-    return (CAN1->ESR & CAN_ESR_BOFF) != 0U;
+    return controller_stopped();
 }
 
 static rmec_status_t read_fifo0(rmec_can_frame_t *frame, bool legacy)
@@ -134,7 +139,7 @@ static rmec_status_t read_fifo0(rmec_can_frame_t *frame, bool legacy)
 static rmec_status_t send_frame(const rmec_can_frame_t *frame, uint32_t *mailbox)
 {
     if (silent_mode) { return RMEC_ERROR_NOT_SUPPORTED; }
-    if ((CAN1->ESR & CAN_ESR_BOFF) != 0U) { return RMEC_ERROR_HARDWARE; }
+    if (controller_stopped()) { return RMEC_ERROR_HARDWARE; }
     if (frame->id > 0x7ffU || frame->length > 8U) { return RMEC_ERROR_INVALID_PARAM; }
     if (HAL_CAN_GetTxMailboxesFreeLevel(&controller) != 3U) { return RMEC_ERROR_BUSY; }
     CAN_TxHeaderTypeDef header = {.StdId = frame->id, .IDE = CAN_ID_STD, .RTR = CAN_RTR_DATA, .DLC = frame->length};
