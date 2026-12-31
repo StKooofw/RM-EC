@@ -12,7 +12,7 @@ Phase 11.3 冻结三个 I2C V1 公共入口。V1 使用静态 BSP 单总线、7-
 
 超时参数为 1–1000 ms，从等待初始 BUSY 到确认最终 STOP 共用一笔预算，回绕由 `rmec_time_elapsed_ms` 处理。时基冻结时，连续 100,000 次未推进的检查触发有界退出。调用者须使用可推进的 System Core 时基并独占实例。ISR 禁止调用，原子状态负责拒绝重入，应用负责跨任务交接和序列化。
 
-初始 BUSY 超时返回 `RMEC_ERROR_TIMEOUT` 和 `BUS_BUSY`，本次没有发 START。地址或数据 NACK、ARLO、BERR 和 OVR 通过可选 `rmec_i2c_result_t` 报告。F407 对 NACK 在仍持有总线时请求 STOP，ARLO 不请求 STOP。活动事务失败后，清理最多额外使用 2 ms 时基预算。NACK 或 ARLO 清理后确认空闲、线路释放且无残留接收或错误，即可重试。其他活动异常或收尾无法确认时禁用外设，并以 `needs_reinit` 要求显式 `deinit` 和 `init`。驱动不会重放事务。Board C 诊断中，控制器重新初始化后仍遇到 `BUS_BUSY` 时，通过 PG6 复位传感器、重新配置并读取 ID。
+两板在开始和结束事务时都等待挂起的 START 或 STOP 清除。Board C 释放时直接复位本实例，避免在命令挂起时写 CR1。初始 BUSY 超时返回 `RMEC_ERROR_TIMEOUT` 和 `BUS_BUSY`，本次没有发 START。地址或数据 NACK、ARLO、BERR 和 OVR 通过可选 `rmec_i2c_result_t` 报告。F407 对 NACK 在仍持有总线时请求 STOP，ARLO 不请求 STOP。活动事务失败后，清理最多额外使用 2 ms 时基预算。NACK 或 ARLO 清理后确认空闲、线路释放且无残留接收或错误，即可重试。其他活动异常或收尾无法确认时禁用外设，并以 `needs_reinit` 要求显式 `deinit` 和 `init`。驱动不会重放事务。Board C 诊断中，控制器重新初始化后仍遇到 `BUS_BUSY` 时，通过 PG6 复位传感器、重新配置并读取 ID。
 
 ## Board C 集成
 

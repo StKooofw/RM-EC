@@ -95,10 +95,10 @@ static void release(const void *opaque)
 {
     const stm32f407_i2c_binding_t *binding = opaque;
     const uint32_t saved = lock_irqs();
-    binding->instance->CR1 = 0U;
+    /* A previous idle timeout can leave START or STOP pending. Do not write CR1. */
+    reset_instance(binding);
     binding->scl.port->MODER &= ~(3U << (2U * binding->scl.pin));
     binding->sda.port->MODER &= ~(3U << (2U * binding->sda.pin));
-    reset_instance(binding);
     RCC->APB1ENR &= ~binding->enable_mask;
     __set_PRIMASK(saved);
 }
@@ -181,13 +181,19 @@ static rmec_status_t poll(const void *opaque, rmec_i2c_step_t step,
 {
     const stm32f407_i2c_binding_t *binding = opaque;
     I2C_TypeDef *i2c = binding->instance;
+    const bool pending = (i2c->CR1 & (I2C_CR1_START | I2C_CR1_STOP)) != 0U;
     if (step == RMEC_I2C_IDLE) {
-        return (i2c->SR2 & I2C_SR2_BUSY) == 0U && lines_released(binding) ?
+        return !pending && (i2c->SR2 & I2C_SR2_BUSY) == 0U && lines_released(binding) ?
                    RMEC_OK : RMEC_ERROR_BUSY;
     }
     const uint32_t sr1 = i2c->SR1;
     if ((sr1 & I2C_ERROR_FLAGS) != 0U) {
         return hardware_error(sr1, step, reason);
+    }
+    /* Preserve commands still pending even if BUSY has already cleared. */
+    if (pending && (step == RMEC_I2C_START_WRITE || step == RMEC_I2C_START_READ ||
+                    step == RMEC_I2C_FINISH)) {
+        return RMEC_ERROR_BUSY;
     }
     switch (step) {
     case RMEC_I2C_START_WRITE:
@@ -229,8 +235,7 @@ static rmec_status_t poll(const void *opaque, rmec_i2c_step_t step,
     case RMEC_I2C_READ:
         return read_bytes(i2c, sr1, io);
     case RMEC_I2C_FINISH:
-        if ((i2c->CR1 & I2C_CR1_STOP) != 0U || (i2c->SR2 & I2C_SR2_BUSY) != 0U ||
-            !lines_released(binding)) {
+        if ((i2c->SR2 & I2C_SR2_BUSY) != 0U || !lines_released(binding)) {
             return RMEC_ERROR_BUSY;
         }
         i2c->CR1 &= ~(I2C_CR1_ACK | I2C_CR1_POS);
