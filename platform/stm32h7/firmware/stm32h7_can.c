@@ -10,7 +10,7 @@
 
 static FDCAN_HandleTypeDef controller = {.Instance = FDCAN1};
 static bool silent_mode;
-/* V1 cannot prove cancellation or FIFO isolation after an APB clock loss. */
+/* V1 cannot prove cancellation or FIFO isolation after clock loss. */
 static GPIO_TypeDef *legacy_gpio;
 static bool legacy_has_tx;
 static bool legacy_clock_lost;
@@ -21,10 +21,17 @@ static void isolate_tx(GPIO_TypeDef *gpio)
     HAL_GPIO_Init(gpio, &safe);
 }
 
+static bool controller_clock_ok(void)
+{
+    const uint32_t hse = RCC_CR_HSEON | RCC_CR_HSERDY;
+    return __HAL_RCC_FDCAN_IS_CLK_ENABLED() && (RCC->CR & hse) == hse &&
+           (RCC->D2CCIP1R & RCC_D2CCIP1R_FDCANSEL) == 0U;
+}
+
 static bool legacy_clock_ok(void)
 {
     if (legacy_gpio == NULL || legacy_clock_lost) { return false; }
-    if (!__HAL_RCC_FDCAN_IS_CLK_ENABLED()) {
+    if (!controller_clock_ok()) {
         legacy_clock_lost = true;
         if (legacy_has_tx) {
             isolate_tx(legacy_gpio);
@@ -39,12 +46,17 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
 {
     /* Keep HSI as SYSCLK. Feed only the FDCAN kernel from the board's 24 MHz crystal. */
     RCC->CR |= RCC_CR_HSEON;
-    uint32_t start = HAL_GetTick();
+    const uint32_t start = HAL_GetTick();
+    /* At 64 MHz this many polls cannot precede the normal 100 ms deadline.
+     * Bound the wait even when the HAL timebase is suspended. */
+    uint32_t remaining = 6400000U;
     while ((RCC->CR & RCC_CR_HSERDY) == 0U) {
-        if (HAL_GetTick() - start >= 100U) { return RMEC_ERROR_TIMEOUT; }
+        if (remaining == 0U || HAL_GetTick() - start >= 100U) { return RMEC_ERROR_TIMEOUT; }
+        --remaining;
     }
     RCC->D2CCIP1R &= ~RCC_D2CCIP1R_FDCANSEL;
     __HAL_RCC_FDCAN_CLK_ENABLE();
+    if (!controller_clock_ok()) { return RMEC_ERROR_HARDWARE; }
     if (clocked != NULL) { *clocked = true; }
     controller.Init = (FDCAN_InitTypeDef){.FrameFormat = FDCAN_FRAME_CLASSIC,
         .Mode = silent ? FDCAN_MODE_BUS_MONITORING : FDCAN_MODE_NORMAL,
@@ -67,10 +79,11 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
     if (HAL_FDCAN_ConfigRxFifoOverwrite(&controller, FDCAN_RX_FIFO0, FDCAN_RX_FIFO_BLOCKING) != HAL_OK) {
         return RMEC_ERROR_HARDWARE;
     }
+    if (!controller_clock_ok()) { return RMEC_ERROR_HARDWARE; }
     GPIO_InitTypeDef settings = {.Pin = pins, .Mode = GPIO_MODE_AF_PP, .Speed = GPIO_SPEED_FREQ_VERY_HIGH, .Alternate = af};
     HAL_GPIO_Init(gpio, &settings);
     silent_mode = silent;
-    if (HAL_FDCAN_Start(&controller) != HAL_OK) {
+    if (HAL_FDCAN_Start(&controller) != HAL_OK || !controller_clock_ok()) {
         if (!loopback && (pins & GPIO_PIN_1) != 0U) { isolate_tx(gpio); }
         return RMEC_ERROR_HARDWARE;
     }
@@ -185,6 +198,7 @@ static rmec_status_t start_instance(void *context, const rmec_can_config_t *conf
     /* HAL_Start only requests the transition. Clearing INIT also initiates
      * hardware bus-off recovery. Do not start a generation until both finish. */
     for (uint32_t polls = 0U; polls < 200000U; ++polls) {
+        if (!controller_clock_ok()) { return RMEC_ERROR_HARDWARE; }
         if ((FDCAN1->CCCR & FDCAN_CCCR_INIT) == 0U && (FDCAN1->PSR & FDCAN_PSR_BO) == 0U) {
             WRITE_REG(FDCAN1->IR, FDCAN_IR_BO);
             return RMEC_OK;
@@ -205,7 +219,8 @@ static bool quiesce_instance(void *context)
         SET_BIT(FDCAN1->CCCR, FDCAN_CCCR_INIT);
     }
     isolate_tx(can->gpio);
-    if (!enabled) { return false; }
+    /* Request abort while APB is available, but do not trust frozen status. */
+    if (!controller_clock_ok()) { return false; }
     for (uint32_t polls = 0U; polls < 200000U; ++polls) {
         if ((FDCAN1->CCCR & FDCAN_CCCR_INIT) != 0U && (FDCAN1->TXBRP & FDCAN_TX_BUFFER0) == 0U) {
             for (unsigned int i = 0U; i < 8U && (FDCAN1->RXF0S & FDCAN_RXF0S_F0FL) != 0U; ++i) {
@@ -213,7 +228,7 @@ static bool quiesce_instance(void *context)
             }
             WRITE_REG(FDCAN1->IR, FDCAN_IR_RF0L | FDCAN_IR_BO);
             HAL_GPIO_DeInit(can->gpio, GPIO_PIN_0);
-            return (FDCAN1->RXF0S & FDCAN_RXF0S_F0FL) == 0U;
+            return controller_clock_ok() && (FDCAN1->RXF0S & FDCAN_RXF0S_F0FL) == 0U;
         }
     }
     return false;
@@ -221,7 +236,7 @@ static bool quiesce_instance(void *context)
 
 static unsigned int instance_events(void *context)
 {
-    if (!__HAL_RCC_FDCAN_IS_CLK_ENABLED()) { return RMEC_CAN_HW_CLOCK_LOST; }
+    if (!controller_clock_ok()) { return RMEC_CAN_HW_CLOCK_LOST; }
     (void)context;
     const uint32_t ir = FDCAN1->IR;
     unsigned int events = ((ir & FDCAN_IR_BO) != 0U || (FDCAN1->PSR & FDCAN_PSR_BO) != 0U)
@@ -248,7 +263,7 @@ static rmec_status_t instance_enqueue(void *context, const rmec_can_frame_t *fra
 
 static rmec_can_hw_tx_t instance_tx_state(void *context)
 {
-    if (!__HAL_RCC_FDCAN_IS_CLK_ENABLED()) { return RMEC_CAN_HW_PENDING; }
+    if (!controller_clock_ok()) { return RMEC_CAN_HW_PENDING; }
     (void)context;
     if ((FDCAN1->TXBRP & FDCAN_TX_BUFFER0) != 0U) { return RMEC_CAN_HW_PENDING; }
     if ((FDCAN1->TXBTO & FDCAN_TX_BUFFER0) != 0U) { return RMEC_CAN_HW_SENT; }

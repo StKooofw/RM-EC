@@ -45,10 +45,15 @@ uint32_t HAL_RCC_GetPCLK1Freq(void)
 #ifndef CAN_TEST_BXCAN
 static uint32_t hal_tick = UINT32_MAX - 50U;
 static unsigned int hal_tick_reads;
+static bool frozen_tick, lose_hse_on_start;
 
 uint32_t HAL_GetTick(void)
 {
     ++hal_tick_reads;
+    if (frozen_tick) {
+        CHECK(hal_tick_reads <= 6400001U);
+        return hal_tick;
+    }
     return hal_tick++;
 }
 #else
@@ -208,6 +213,7 @@ int HAL_FDCAN_Start(FDCAN_HandleTypeDef *can)
     (void)can;
     FDCAN1->CCCR &= ~FDCAN_CCCR_INIT;
     FDCAN1->PSR = 0U;
+    if (lose_hse_on_start) { RCC->CR &= ~RCC_CR_HSERDY; }
     return fail_start ? HAL_ERROR : HAL_OK;
 }
 uint32_t HAL_FDCAN_GetRxFifoFillLevel(FDCAN_HandleTypeDef *can, uint32_t fifo)
@@ -260,8 +266,24 @@ static void post_rx(uint8_t length)
 }
 #endif
 
-int main(void)
+int main(int argc, char **argv)
 {
+#ifndef CAN_TEST_BXCAN
+    if (argc == 2 && strcmp(argv[1], "legacy_hse_loss") == 0) {
+        rmec_can_frame_t input = {.id = 0x123U};
+        CHECK(rmec_bench_can.start(false) == RMEC_OK);
+        RCC->CR &= ~RCC_CR_HSERDY;
+        CHECK(rmec_bench_can.receive(&input) == RMEC_ERROR_HARDWARE && input.id == 0x123U);
+        CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+        RCC->CR |= RCC_CR_HSERDY;
+        CHECK(rmec_bench_can.send(&input) == RMEC_ERROR_HARDWARE && posts == 0U);
+        CHECK(rmec_bench_can.start(false) == RMEC_ERROR_HARDWARE);
+        return 0;
+    }
+#else
+    (void)argc;
+    (void)argv;
+#endif
     rmec_can_instance_t dev = {0}, rival = {0};
     rmec_can_config_t config = {.filter_id = 0x200, .filter_mask = 0x7f0, .mode = RMEC_CAN_ACTIVE};
     const rmec_can_frame_t frame = {.id = 0x205, .length = 8, .data = {0xa5}};
@@ -421,6 +443,37 @@ int main(void)
     CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK);
     CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_BUSY);
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+#ifndef CAN_TEST_BXCAN
+    CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
+    lose_hse_on_start = true;
+    CHECK(rmec_can_instance_start(&dev, &config) == RMEC_ERROR_HARDWARE);
+    CHECK((mock_gpio.value & GPIO_PIN_1) == 0U && rmec_can_instance_deinit(&dev) == RMEC_ERROR_BUSY);
+    lose_hse_on_start = false;
+    RCC->CR |= RCC_CR_HSERDY;
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+    /* APB remains readable even when the FDCAN kernel clock is lost. */
+    for (unsigned int mux = 0U; mux < 2U; ++mux) {
+        CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
+        CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK);
+        CHECK(rmec_can_instance_submit(&dev, &frame, 25, 50, &ticket) == RMEC_OK);
+        CHECK(rmec_can_instance_service(&dev, 26) == RMEC_OK);
+        complete(true);
+        if (mux) { RCC->D2CCIP1R |= RCC_D2CCIP1R_FDCANSEL; }
+        else { RCC->CR &= ~RCC_CR_HSERDY; }
+        CHECK(rmec_can_instance_service(&dev, 27) == RMEC_ERROR_HARDWARE);
+        CHECK(rmec_can_instance_diagnostics(&dev, &diag) == RMEC_OK &&
+              diag.last_fault == RMEC_CAN_CLOCK_LOST && diag.state == RMEC_CAN_FAULTED);
+        CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_OK && !tx.link_ack &&
+              !tx.controller_terminal && tx.outcome == RMEC_CAN_TX_FAULT);
+        CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+        CHECK(rmec_can_instance_stop(&dev) == RMEC_ERROR_HARDWARE);
+        CHECK(rmec_can_instance_deinit(&dev) == RMEC_ERROR_BUSY);
+        RCC->CR |= RCC_CR_HSERDY;
+        RCC->D2CCIP1R &= ~RCC_D2CCIP1R_FDCANSEL;
+        CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+    }
+#endif
+    const unsigned int posts_before_restart = posts;
     /* A new owner fails before enabling CAN. The previous session's clock
      * must not cause a rollback against an unrelated GPIO configuration. */
     mock_regs.can_clock = 0U;
@@ -437,6 +490,11 @@ int main(void)
 #else
     RCC->CR &= ~RCC_CR_HSERDY;
     CHECK(rmec_can_instance_start(&rival, &config) == RMEC_ERROR_TIMEOUT);
+    frozen_tick = true;
+    hal_tick_reads = 0U;
+    CHECK(rmec_can_instance_start(&rival, &config) == RMEC_ERROR_TIMEOUT);
+    CHECK(hal_tick_reads > 101U);
+    frozen_tick = false;
     RCC->CR |= RCC_CR_HSERDY;
 #endif
     CHECK(mock_gpio.value == (GPIO_PIN_0 | GPIO_PIN_1) && mock_regs.can_clock == 0U);
@@ -454,7 +512,7 @@ int main(void)
     RCC->CR |= RCC_CR_HSERDY;
 #endif
     CHECK(rmec_bench_can.start(true) == RMEC_OK && rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_ERROR_BUSY);
-    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_NOT_SUPPORTED && posts == 6U);
+    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_NOT_SUPPORTED && posts == posts_before_restart);
     post_rx(15U);
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_BUSY);
@@ -467,7 +525,7 @@ int main(void)
     const mock_can_regs_t legacy_frozen = mock_regs;
     rx.frame.id = 0U;
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_HARDWARE && rx.frame.id == 0U);
-    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_HARDWARE && posts == 6U);
+    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_HARDWARE && posts == posts_before_restart);
     rmec_bench_can.cancel_tx();
     CHECK(memcmp(&legacy_frozen, &mock_regs, sizeof(mock_regs)) == 0);
     CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
@@ -475,6 +533,6 @@ int main(void)
     CHECK(rmec_bench_can.start(false) == RMEC_ERROR_HARDWARE);
     CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_ERROR_HARDWARE && rx.frame.id == 0U);
-    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_HARDWARE && posts == 6U);
+    CHECK(rmec_bench_can.send(&frame) == RMEC_ERROR_HARDWARE && posts == posts_before_restart);
     return 0;
 }
