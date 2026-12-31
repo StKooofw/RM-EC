@@ -20,10 +20,15 @@ static uint32_t next_id(uint32_t previous)
     return previous == UINT32_MAX ? 1U : previous + 1U;
 }
 
+static bool owns_controller(const rmec_can_instance_t *instance)
+{
+    return instance->binding != NULL && rmec_can_claim_owned(instance->binding->claim, instance);
+}
+
 static rmec_status_t ready(const rmec_can_instance_t *instance)
 {
     if (instance == NULL) { return RMEC_ERROR_INVALID_PARAM; }
-    if (instance->binding == NULL) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (!owns_controller(instance)) { return RMEC_ERROR_NOT_INITIALIZED; }
     if (instance->diagnostics.state == RMEC_CAN_FAULTED) { return RMEC_ERROR_HARDWARE; }
     return instance->diagnostics.state == RMEC_CAN_RUNNING ? RMEC_OK : RMEC_ERROR_NOT_INITIALIZED;
 }
@@ -122,10 +127,10 @@ rmec_status_t rmec_can_instance_init(rmec_can_instance_t *instance, const rmec_c
 
 rmec_status_t rmec_can_instance_start(rmec_can_instance_t *instance, const rmec_can_config_t *config)
 {
-    const rmec_status_t status = ready(instance);
-    if (status == RMEC_OK) { return RMEC_ERROR_BUSY; }
-    if (status != RMEC_ERROR_NOT_INITIALIZED || instance->binding == NULL) { return status; }
-    if (instance->tx_ready) { return RMEC_ERROR_BUSY; }
+    if (instance == NULL) { return RMEC_ERROR_INVALID_PARAM; }
+    if (!owns_controller(instance)) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (instance->diagnostics.state == RMEC_CAN_FAULTED) { return RMEC_ERROR_HARDWARE; }
+    if (instance->diagnostics.state != RMEC_CAN_STOPPED || instance->tx_ready) { return RMEC_ERROR_BUSY; }
     if (config == NULL || config->filter_id > 0x7ffU || config->filter_mask > 0x7ffU ||
         (config->mode != RMEC_CAN_SILENT && config->mode != RMEC_CAN_ACTIVE &&
          config->mode != RMEC_CAN_INTERNAL_LOOPBACK)) {
@@ -155,7 +160,7 @@ rmec_status_t rmec_can_instance_start(rmec_can_instance_t *instance, const rmec_
 rmec_status_t rmec_can_instance_stop(rmec_can_instance_t *instance)
 {
     if (instance == NULL) { return RMEC_ERROR_INVALID_PARAM; }
-    if (instance->binding == NULL) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (!owns_controller(instance)) { return RMEC_ERROR_NOT_INITIALIZED; }
     if (instance->quiesced) { return RMEC_OK; }
     if (instance->diagnostics.state == RMEC_CAN_RUNNING) {
         (void)observe(instance);
@@ -179,7 +184,7 @@ rmec_status_t rmec_can_instance_stop(rmec_can_instance_t *instance)
 rmec_status_t rmec_can_instance_deinit(rmec_can_instance_t *instance)
 {
     if (instance == NULL) { return RMEC_ERROR_INVALID_PARAM; }
-    if (instance->binding == NULL) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (!owns_controller(instance)) { return RMEC_ERROR_NOT_INITIALIZED; }
     if (!instance->quiesced || instance->tx_ready) { return RMEC_ERROR_BUSY; }
     rmec_can_claim_t *claim = instance->binding->claim;
     instance->binding = NULL;
@@ -286,7 +291,7 @@ rmec_status_t rmec_can_instance_cancel(rmec_can_instance_t *instance, rmec_can_t
 rmec_status_t rmec_can_instance_take_tx(rmec_can_instance_t *instance, rmec_can_tx_result_t *result)
 {
     if (instance == NULL || result == NULL) { return RMEC_ERROR_INVALID_PARAM; }
-    if (instance->binding == NULL) { return RMEC_ERROR_NOT_INITIALIZED; }
+    if (!owns_controller(instance)) { return RMEC_ERROR_NOT_INITIALIZED; }
     if (!instance->tx_ready) { return RMEC_ERROR_BUSY; }
     *result = instance->tx_result;
     instance->tx_ready = false;
@@ -322,6 +327,7 @@ rmec_status_t rmec_can_instance_receive(rmec_can_instance_t *instance, rmec_can_
 rmec_status_t rmec_can_instance_diagnostics(const rmec_can_instance_t *instance, rmec_can_diagnostics_t *result)
 {
     if (instance == NULL || result == NULL) { return RMEC_ERROR_INVALID_PARAM; }
+    if (instance->binding && !owns_controller(instance)) { return RMEC_ERROR_NOT_INITIALIZED; }
     *result = instance->diagnostics;
     return RMEC_OK;
 }

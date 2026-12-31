@@ -85,7 +85,8 @@ typedef struct {
     uint32_t rx_epoch;
 } rmec_can_rx_result_t;
 
-/* Private state in public storage. Initialize with {0} and pass by address. */
+/* Private state in public storage. Initialize with {0} and keep at one address.
+ * A by-value copy cannot operate or release the original controller. */
 typedef struct {
     const rmec_can_binding_t *binding;
     rmec_can_diagnostics_t diagnostics;

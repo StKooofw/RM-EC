@@ -74,6 +74,51 @@ static rmec_can_tx_result_t take(rmec_can_instance_t *dev, rmec_can_ticket_t tic
     return result;
 }
 
+static void copied_instance_cannot_control_owner(void)
+{
+    rmec_can_instance_t dev = {0}, rival = {0};
+    rmec_can_claim_t owner = {0};
+    mock_t mock = {.quiet = true};
+    const rmec_can_binding_t binding = {&owner, &ops, &mock};
+    const rmec_can_frame_t frame = {.id = 0x200, .length = 1};
+    rmec_can_ticket_t ticket;
+    rmec_can_rx_result_t rx;
+    rmec_can_tx_result_t result;
+
+    CHECK(rmec_can_instance_init(&dev, &binding) == RMEC_OK);
+    rmec_can_instance_t stale = dev;
+    rmec_can_diagnostics_t diagnostics = {.generation = 99U};
+    CHECK(rmec_can_instance_deinit(&stale) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_init(&rival, &binding) == RMEC_ERROR_BUSY);
+    CHECK(rmec_can_instance_start(&stale, &active) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_diagnostics(&stale, &diagnostics) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(diagnostics.generation == 99U && mock.starts == 0U);
+    CHECK(rmec_can_instance_start(&dev, &active) == RMEC_OK);
+    rmec_can_instance_t copy = dev;
+    CHECK(rmec_can_instance_submit(&copy, &frame, 0U, 10U, &ticket) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_submit(&dev, &frame, 0U, 10U, &ticket) == RMEC_OK);
+    copy = dev;
+    mock.rx_ready = true;
+    CHECK(rmec_can_instance_receive(&copy, &rx) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_service(&copy, 1U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_cancel(&copy, ticket, 1U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_stop(&copy) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(mock.rx_ready && !mock.posts && !mock.stops && !mock.aborts);
+    CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_OK);
+    CHECK(rmec_can_instance_service(&dev, 1U) == RMEC_OK && mock.posts == 1U);
+    mock.tx = RMEC_CAN_HW_SENT;
+    CHECK(rmec_can_instance_service(&dev, 2U) == RMEC_OK);
+    copy = dev;
+    CHECK(rmec_can_instance_take_tx(&copy, &result) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(take(&dev, ticket).link_ack);
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK);
+    CHECK(rmec_can_instance_deinit(&dev) == RMEC_OK);
+    CHECK(rmec_can_instance_init(&rival, &binding) == RMEC_OK);
+    CHECK(rmec_can_instance_deinit(&stale) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_claim_owned(&owner, &rival));
+    CHECK(rmec_can_instance_deinit(&rival) == RMEC_OK);
+}
+
 static void lifecycle_and_isolation(void)
 {
     rmec_can_instance_t a = {0}, b = {0}, conflict = {0};
@@ -291,6 +336,7 @@ static void cancel_during_rx_overrun(void)
 
 int main(void)
 {
+    copied_instance_cannot_control_owner();
     lifecycle_and_isolation();
     deadlines_and_recovery();
     enqueue_error();
