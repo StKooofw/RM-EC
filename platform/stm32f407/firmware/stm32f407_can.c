@@ -20,10 +20,16 @@ static void isolate_tx(GPIO_TypeDef *gpio)
     HAL_GPIO_Init(gpio, &safe);
 }
 
+/* The fixed bit timing is valid only at the configured APB1 rate. */
+static bool clock_ok(void)
+{
+    return __HAL_RCC_CAN1_IS_CLK_ENABLED() && HAL_RCC_GetPCLK1Freq() == 42000000U;
+}
+
 static bool legacy_clock_ok(void)
 {
     if (legacy_gpio == NULL || legacy_clock_lost) { return false; }
-    if (!__HAL_RCC_CAN1_IS_CLK_ENABLED()) {
+    if (!clock_ok()) {
         legacy_clock_lost = true;
         if (legacy_has_tx) {
             isolate_tx(legacy_gpio);
@@ -38,7 +44,8 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
 {
     if (HAL_RCC_GetPCLK1Freq() != 42000000U) { return RMEC_ERROR_HARDWARE; }
     __HAL_RCC_CAN1_CLK_ENABLE();
-    if (clocked != NULL) { *clocked = true; }
+    *clocked = true;
+    if (!clock_ok()) { return RMEC_ERROR_HARDWARE; }
     controller.Init = (CAN_InitTypeDef){.Prescaler = 3, .Mode = silent ? CAN_MODE_SILENT : CAN_MODE_NORMAL,
         .SyncJumpWidth = CAN_SJW_1TQ, .TimeSeg1 = CAN_BS1_10TQ, .TimeSeg2 = CAN_BS2_3TQ};
     CAN_FilterTypeDef filter = {.FilterIdHigh = (uint32_t)id << 5, .FilterMaskIdHigh = (uint32_t)mask << 5,
@@ -63,7 +70,7 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
         HAL_GPIO_Init(gpio, &settings);
     }
     silent_mode = silent && !loopback;
-    if (HAL_CAN_Start(&controller) != HAL_OK) {
+    if (HAL_CAN_Start(&controller) != HAL_OK || !clock_ok()) {
         if (!loopback && (pins & GPIO_PIN_1) != 0U) { isolate_tx(gpio); }
         return RMEC_ERROR_HARDWARE;
     }
@@ -78,13 +85,15 @@ rmec_status_t stm32f407_can1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
 #else
     const bool loopback = false;
 #endif
-    if (legacy_gpio != NULL && !legacy_clock_ok()) { return RMEC_ERROR_HARDWARE; }
-    const rmec_status_t status = start_controller(gpio, pins, af, silent, loopback, id, mask, NULL);
+    if (legacy_clock_lost || (legacy_gpio != NULL && !legacy_clock_ok())) { return RMEC_ERROR_HARDWARE; }
+    bool clocked = false;
+    const rmec_status_t status = start_controller(gpio, pins, af, silent, loopback, id, mask, &clocked);
     if (status == RMEC_OK) {
         legacy_gpio = gpio;
         legacy_has_tx = !loopback && (pins & GPIO_PIN_1) != 0U;
-    } else if (legacy_gpio != NULL) {
-        if (legacy_has_tx) { isolate_tx(legacy_gpio); }
+    } else {
+        if ((clocked || legacy_gpio != NULL) && !clock_ok()) { legacy_clock_lost = true; }
+        if (legacy_gpio != NULL && legacy_has_tx) { isolate_tx(legacy_gpio); }
         legacy_gpio = NULL;
     }
     return status;
@@ -175,6 +184,7 @@ static rmec_status_t start_instance(void *context, const rmec_can_config_t *conf
                                                    config->filter_mask, &can->clocked);
     if (started != RMEC_OK) { return started; }
     for (uint32_t polls = 0U; polls < 200000U; ++polls) {
+        if (!clock_ok()) { return RMEC_ERROR_HARDWARE; }
         if ((CAN1->ESR & CAN_ESR_BOFF) == 0U) { return RMEC_OK; }
     }
     return RMEC_ERROR_TIMEOUT;
@@ -184,7 +194,7 @@ static bool quiesce_instance(void *context)
 {
     const stm32f407_can1_context_t *can = context;
     if (!can->clocked) { return true; }
-    const bool enabled = __HAL_RCC_CAN1_IS_CLK_ENABLED();
+    const bool enabled = clock_ok();
     if (enabled) {
         CAN1->IER = 0U;
         WRITE_REG(CAN1->TSR, TX_ABORT);
@@ -207,7 +217,7 @@ static bool quiesce_instance(void *context)
 
 static unsigned int instance_events(void *context)
 {
-    if (!__HAL_RCC_CAN1_IS_CLK_ENABLED()) { return RMEC_CAN_HW_CLOCK_LOST; }
+    if (!clock_ok()) { return RMEC_CAN_HW_CLOCK_LOST; }
     (void)context;
     unsigned int events = (CAN1->ESR & CAN_ESR_BOFF) != 0U ? RMEC_CAN_HW_BUS_OFF : 0U;
     if ((CAN1->RF0R & CAN_RF0R_FOVR0) != 0U) {
@@ -240,7 +250,7 @@ static uint32_t mailbox_shift(uint32_t mailbox)
 
 static rmec_can_hw_tx_t instance_tx_state(void *context)
 {
-    if (!__HAL_RCC_CAN1_IS_CLK_ENABLED()) { return RMEC_CAN_HW_PENDING; }
+    if (!clock_ok()) { return RMEC_CAN_HW_PENDING; }
     const stm32f407_can1_context_t *can = context;
     const uint32_t bits = CAN1->TSR >> mailbox_shift(can->tx_mailbox);
     if ((bits & CAN_TSR_RQCP0) == 0U) { return RMEC_CAN_HW_PENDING; }
