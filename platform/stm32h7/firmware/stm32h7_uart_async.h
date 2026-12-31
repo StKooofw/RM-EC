@@ -12,7 +12,7 @@ typedef struct {
 typedef struct {
   USART_TypeDef *uart;
   GPIO_TypeDef *gpio;
-  uint32_t pin;
+  uint32_t pin_index;
   uint32_t alternate;
   uint32_t gpio_clock_mask;
   uint32_t gpio_pull;

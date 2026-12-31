@@ -329,13 +329,20 @@ static void test_fault(void)
            dbus->status.run_generation == generation);
     assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
 
-    for (unsigned trial = 0; trial < 3U; ++trial) {
+    assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
+    gpioc.MODER &= ~(3U << 22U);
+    assert(rmec_uart_async_start(dbus) == RMEC_ERROR_HARDWARE);
+    assert(!enabled[39] && dbus->status.run_generation == generation);
+    assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
+
+    for (unsigned trial = 0; trial < 4U; ++trial) {
         assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
         assert(rmec_uart_async_start(dbus) == RMEC_OK);
         inject(USART3, USART_SR_RXNE, 0x11U, 42U);
         if (trial == 0U) { pclk1 /= 2U; }
+        else if (trial == 3U) { rcc.AHB1ENR &= ~RCC_AHB1ENR_GPIOCEN; }
         else { usart3.BRR ^= 1U; }
-        if (trial == 2U) {
+        if (trial >= 2U) {
             const unsigned before = dr_reads;
             inject(USART3, USART_SR_RXNE, 0x22U, 43U);
             assert(!enabled[39] && dr_reads == before);
