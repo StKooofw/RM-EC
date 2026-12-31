@@ -192,7 +192,7 @@ static bool rx_format_ready(const stm32h7_uart_async_hw_t *hw, uint32_t required
   return (RCC->D2CFGR & hw->apb_mask) == hw->timing->apb_divider &&
          hw->uart->BRR == hw->timing->brr && hw->uart->PRESC == 0U &&
          (hw->uart->CR1 & (required | format)) == (required | line_format(hw)) &&
-         (hw->uart->CR2 & USART_CR2_STOP) == stop_format(hw);
+         hw->uart->CR2 == stop_format(hw);
 }
 
 static rmec_status_t prepare_rx(const void *hardware) {
@@ -248,7 +248,7 @@ static bool sample_rx(const void *hardware, uint32_t *fault_ms, uint32_t *flags)
   if (NVIC_GetEnableIRQ(hw->irq) && (*hw->clock_enable & hw->clock_mask) != 0U &&
       (RCC->D2CCIP2R & hw->mux_mask) == 0U && tick_ready() &&
       rx_format_ready(hw, required) &&
-      (hw->uart->CR3 & USART_CR3_EIE)) {
+      hw->uart->CR3 == USART_CR3_EIE) {
     *flags = hw->uart->ISR;
     if (*flags & USART_ISR_REACK) { return true; }
   }

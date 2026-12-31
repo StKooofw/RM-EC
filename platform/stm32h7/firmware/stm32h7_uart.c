@@ -81,7 +81,7 @@ static bool transfer_line_valid(void)
     if (!uses_pclk2() || !__HAL_RCC_USART1_IS_CLK_ENABLED() ||
         HAL_RCC_GetPCLK2Freq() != line_clock || USART1->BRR != line_brr ||
         USART1->PRESC != 0U || (USART1->CR1 & format) != (line_format & format) ||
-        USART1->CR2 != line_stop) {
+        USART1->CR2 != line_stop || USART1->CR3 != 0U) {
         line_clock = 0U;
     }
     return line_clock != 0U;

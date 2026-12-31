@@ -101,6 +101,8 @@ typedef enum {
 #define USART_CR1_PEIE (1U << 8)
 #define USART_CR2_STOP_1 (2U << 12)
 #define USART_CR2_STOP (3U << 12)
+#define USART_CR2_MSBFIRST (1U << 19)
+#define USART_CR3_OVRDIS (1U << 12)
 #define USART_CR3_EIE (1U << 0)
 
 #endif
