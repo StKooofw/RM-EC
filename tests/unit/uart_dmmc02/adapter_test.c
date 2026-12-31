@@ -262,7 +262,7 @@ int main(void) {
     CHECK(rmec_uart_async_deinit(dbus) == RMEC_OK);
   }
 
-  for (unsigned trial = 0; trial < 9U; ++trial) {
+  for (unsigned trial = 0; trial < 12U; ++trial) {
     mock_uart5.ISR = USART_ISR_REACK;
     CHECK(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     CHECK(rmec_uart_async_start(dbus) == RMEC_OK);
@@ -288,6 +288,14 @@ int main(void) {
       mock_uart5.CR2 = 0U;
     } else if (trial == 7U) {
       mock_uart5.CR1 |= USART_CR1_OVER8;
+    } else if (trial == 8U) {
+      mock_uart5.CR2 |= USART_CR2_MSBFIRST;
+    } else if (trial == 9U) {
+      mock_uart5.CR1 |= USART_CR1_FIFOEN;
+    } else if (trial == 10U) {
+      mock_uart5.CR3 |= USART_CR3_OVRDIS;
+      dmmc02_uart_async_dbus_irq();
+      CHECK(!NVIC_GetEnableIRQ(UART5_IRQn));
     } else {
       mock_uart5.PRESC = 1U;
       dmmc02_uart_async_dbus_irq();

@@ -168,9 +168,9 @@ int main(void)
     mock_systick.CTRL = SysTick_CTRL_ENABLE_Msk | SysTick_CTRL_TICKINT_Msk;
 #endif
     uint32_t *settings[] = {&mock_usart1.BRR, &mock_usart1.CR1, &mock_usart1.CR2,
-                            &mock_usart1.PRESC, &SystemCoreClock};
-    const uint32_t changes[] = {1U, USART_CR1_PCE, USART_CR2_STOP_1, 1U, 0x1000000U};
-    for (unsigned i = 0; i < 5U; ++i) {
+                            &mock_usart1.PRESC, &SystemCoreClock, &mock_usart1.CR3};
+    const uint32_t changes[] = {1U, USART_CR1_PCE, USART_CR2_STOP_1, 1U, 0x1000000U, USART_CR3_OVRDIS};
+    for (unsigned i = 0; i < sizeof changes / sizeof changes[0]; ++i) {
         mock_usart1.ISR |= USART_ISR_RXNE_RXFNE | USART_ISR_TXE_TXFNF;
         CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_OK);
         mock_usart1.TDR = 0x55U;

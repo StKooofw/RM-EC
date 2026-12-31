@@ -8,7 +8,7 @@ typedef struct {
 } mock_tim5_t;
 
 typedef struct {
-    uint32_t CR1, CR2, BRR, ISR, ICR, RQR, RDR, TDR, PRESC;
+    uint32_t CR1, CR2, CR3, BRR, ISR, ICR, RQR, RDR, TDR, PRESC;
 } USART_TypeDef;
 
 typedef struct {
@@ -44,6 +44,7 @@ mock_tim5_t *mock_timer(void);
 #define USART_CR1_M1 (1U << 28)
 #define USART_CR1_FIFOEN (1U << 29)
 #define USART_CR1_OVER8 (1U << 15)
+#define USART_CR3_OVRDIS (1U << 12)
 #define USART_CR2_STOP_1 (1U << 13)
 #define USART_ISR_PE (1U << 0)
 #define USART_ISR_FE (1U << 1)
