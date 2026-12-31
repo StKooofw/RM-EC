@@ -227,15 +227,15 @@ bool rmec_robot_control_step(rmec_robot_control_t *robot, uint32_t now, uint32_t
         }
         robot->motors.requests[i] = command;
     }
+    if (!rmec_robot_motor_frames(robot, armed && !command_failed, frames)) {
+        robot->inhibit = true;
+        command_failed = true;
+    }
     if (command_failed) {
-        armed = false;
         for (unsigned int i = 0; i < 4; ++i) {
             (void)rmec_motor_enable(&robot->wheel_motor[i], false);
             robot->motors.requests[i] = 0;
         }
-    }
-    if (!rmec_robot_motor_frames(robot, armed, frames)) {
-        robot->inhibit = true;
         return false;
     }
     return armed;

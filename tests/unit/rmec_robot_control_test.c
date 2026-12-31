@@ -180,8 +180,25 @@ int main(void)
     CHECK(rmec_robot_step(&robot, 12, 3, true, tx));
     CHECK(tx[0].data[2] == 0x03 && tx[0].data[3] == 0x20); /* ID 2: +800. */
     CHECK(tx[1].data[4] == 0xfc && tx[1].data[5] == 0xe0); /* ID 7: -800. */
+    /* Lose the group mapping after both command frames carried nonzero effort. */
+    const rmec_dji_group_set_t saved_groups = robot.motors.group_set;
+    robot.motors.group_set = (rmec_dji_group_set_t){0};
+    CHECK(!rmec_robot_control_step(&robot, 13, 3, true, tx) && robot.inhibit);
+    CHECK(tx[0].id == 0x200 && tx[1].id == 0x1ff);
+    for (size_t i = 0; i < 8; ++i) {
+        CHECK(tx[0].data[i] == 0 && tx[1].data[i] == 0);
+    }
+    for (size_t i = 0; i < 4; ++i) {
+        CHECK(robot.motors.requests[i] == 0 && !robot.wheel_motor[i].enabled);
+        CHECK(!robot.wheel_motor[i].mode_active && !robot.wheel_motor[i].speed_pid.running);
+    }
+    robot.motors.group_set = saved_groups;
+    CHECK(!rmec_robot_control_step(&robot, 14, 3, true, tx));
+    rmec_robot_poll(&robot, 15, false);
+    CHECK(rmec_robot_step(&robot, 15, 3, true, tx));
+
     robot.wheel_motor[0].speed_pid.kp = NAN;
-    CHECK(!rmec_robot_step(&robot, 13, 3, true, tx));
+    CHECK(!rmec_robot_step(&robot, 16, 3, true, tx));
     for (size_t i = 0; i < 8; ++i) {
         CHECK(tx[0].data[i] == 0 && tx[1].data[i] == 0);
     }
