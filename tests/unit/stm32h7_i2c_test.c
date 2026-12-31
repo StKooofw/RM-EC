@@ -206,10 +206,21 @@ static void transactions(void)
     uint8_t byte = 0U;
     rmec_i2c_io_t io = { .address_7bit = 0x0EU, .tx_length = 255U, .rx = &byte, .rx_remaining = 1U };
     rmec_i2c_reason_t reason = RMEC_I2C_REASON_NONE;
+    const uint32_t requests[] = {I2C_CR2_START, I2C_CR2_STOP};
+    for (unsigned i = 0U; i < 2U; ++i) {
+        const uint32_t pending = requests[i] | I2C_CR2_AUTOEND;
+        mock_i2c.CR2 = pending;
+        CHECK(step(RMEC_I2C_IDLE, 0U, &io, &reason) == RMEC_ERROR_BUSY);
+        CHECK(step(RMEC_I2C_START_WRITE, 0U, &io, &reason) == RMEC_ERROR_BUSY);
+        CHECK(step(RMEC_I2C_FINISH, I2C_ISR_STOPF, &io, &reason) == RMEC_ERROR_BUSY);
+        CHECK(mock_i2c.CR2 == pending && !io.started);
+    }
+    mock_i2c.CR2 = 0U;
     CHECK(step(RMEC_I2C_IDLE, I2C_ISR_BUSY, &io, &reason) == RMEC_ERROR_BUSY);
     CHECK(step(RMEC_I2C_IDLE, 0U, &io, &reason) == RMEC_OK);
     CHECK(step(RMEC_I2C_START_WRITE, 0U, &io, &reason) == RMEC_OK);
     CHECK(io.started && mock_i2c.CR2 == (0x1CU | (255U << 16) | I2C_CR2_START | I2C_CR2_AUTOEND));
+    mock_i2c.CR2 &= ~I2C_CR2_START;
     CHECK(step(RMEC_I2C_ADDRESS_WRITE, 0U, &io, &reason) == RMEC_ERROR_BUSY);
     CHECK(step(RMEC_I2C_ADDRESS_WRITE, I2C_ISR_TXIS, &io, &reason) == RMEC_OK);
     io.tx_byte = 0x52U;
@@ -222,13 +233,16 @@ static void transactions(void)
     CHECK(step(RMEC_I2C_START_READ, 0U, &io, &reason) == RMEC_OK);
     const uint32_t read_cr2 = 0x1CU | (1U << 16) | I2C_CR2_START | I2C_CR2_AUTOEND | I2C_CR2_RD_WRN;
     CHECK(mock_i2c.CR2 == read_cr2);
+    mock_i2c.CR2 &= ~I2C_CR2_START;
     io.restart = true;
     CHECK(step(RMEC_I2C_START_WRITE, 0U, &io, &reason) == RMEC_OK);
     CHECK((mock_i2c.CR2 & (I2C_CR2_AUTOEND | I2C_CR2_RELOAD | I2C_CR2_RD_WRN)) == 0U);
+    mock_i2c.CR2 &= ~I2C_CR2_START;
     CHECK(step(RMEC_I2C_WRITE_DONE, I2C_ISR_TCR, &io, &reason) == RMEC_ERROR_BUSY);
     CHECK(step(RMEC_I2C_WRITE_DONE, I2C_ISR_TC, &io, &reason) == RMEC_OK);
     CHECK(step(RMEC_I2C_START_READ, I2C_ISR_BUSY | I2C_ISR_TC, &io, &reason) == RMEC_OK);
     CHECK(mock_i2c.CR2 == read_cr2);
+    mock_i2c.CR2 &= ~I2C_CR2_START;
     mock_i2c.RXDR = 0xA5U;
     const uint32_t received = I2C_ISR_RXNE | I2C_ISR_STOPF;
     CHECK(step(RMEC_I2C_ADDRESS_READ, received, &io, &reason) == RMEC_OK);
@@ -278,6 +292,11 @@ static void deadline(void)
     uint8_t byte = 0U;
     rmec_i2c_result_t status;
     CHECK(rmec_i2c_init(&dmmc02_i2c1, &config) == RMEC_OK);
+    mock_i2c.CR2 = I2C_CR2_STOP;
+    CHECK(rmec_i2c_transfer(&dmmc02_i2c1, 8U, NULL, 0U, &byte, 1U, 5U, &status) == RMEC_ERROR_TIMEOUT);
+    CHECK(status.reason == RMEC_I2C_REASON_BUS_BUSY && !status.needs_reinit);
+    CHECK(mock_i2c.CR2 == I2C_CR2_STOP && starts == 0U);
+    mock_i2c.CR2 = 0U;
     ticks = UINT32_MAX - 2U;
     CHECK(rmec_i2c_transfer(&dmmc02_i2c1, 8U, NULL, 0U, &byte, 1U, 5U, &status) == RMEC_ERROR_TIMEOUT);
     CHECK(status.reason == RMEC_I2C_REASON_TIMEOUT && status.needs_reinit && starts == 1U && ticks < 20U);

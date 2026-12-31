@@ -156,13 +156,19 @@ static rmec_status_t poll(const void *opaque, rmec_i2c_step_t step, rmec_i2c_io_
     const stm32h7_i2c_binding_t *binding = opaque;
     I2C_TypeDef *i2c = binding->instance;
     const uint32_t flags = i2c->ISR;
+    const bool pending = (i2c->CR2 & (I2C_CR2_START | I2C_CR2_STOP)) != 0U;
     if (step == RMEC_I2C_IDLE) {
-        return (flags & I2C_ISR_BUSY) == 0U && lines_released(binding) ?
+        return !pending && (flags & I2C_ISR_BUSY) == 0U && lines_released(binding) ?
                    RMEC_OK : RMEC_ERROR_BUSY;
     }
     const rmec_status_t status = transfer_error(i2c, flags, step, io, reason);
     if (status != RMEC_OK) {
         return status;
+    }
+    /* Preserve commands still pending even if BUSY has already cleared. */
+    if (pending && (step == RMEC_I2C_START_WRITE || step == RMEC_I2C_START_READ ||
+                    step == RMEC_I2C_FINISH)) {
+        return RMEC_ERROR_BUSY;
     }
     switch (step) {
     case RMEC_I2C_START_WRITE:

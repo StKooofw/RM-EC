@@ -14,11 +14,15 @@
 static RCC_TypeDef mock_rcc;
 static uint32_t reset_before_write[2];
 static unsigned int reset_accesses;
+static bool trace_reset = true;
+static uint32_t tick;
+static uint32_t now_ms(void) { return tick++; }
 uint32_t SystemCoreClock;
 uint32_t mock_primask;
 
 RCC_TypeDef *mock_rcc_access(void)
 {
+    if (!trace_reset) { return &mock_rcc; }
     CHECK(reset_accesses < sizeof reset_before_write / sizeof reset_before_write[0]);
     reset_before_write[reset_accesses++] = mock_rcc.APB1RSTR;
     return &mock_rcc;
@@ -35,6 +39,7 @@ int main(void)
     };
     const stm32f407_i2c_binding_t binding = {
         .instance = &peripheral,
+        .enable_mask = 1U << 23U, .pclk_hz = 42000000U, .scl_hz = 400000U,
         .reset_mask = 1U << 23U,
         .scl = {.port = &scl, .pin = 8U},
         .sda = {.port = &sda, .pin = 9U},
@@ -65,5 +70,39 @@ int main(void)
     CHECK(backend->abort(&binding, reason, false) == RMEC_ERROR_BUSY);
     CHECK(peripheral.CR1 == (I2C_CR1_PE | I2C_CR1_START | I2C_CR1_ACK));
     CHECK(peripheral.SR1 == I2C_SR1_AF);
+    /* Released pins and a clear BUSY bit do not retire a pending request. */
+    peripheral.SR1 = peripheral.SR2 = 0U;
+    rmec_i2c_io_t io = {0};
+    rmec_i2c_reason_t detail = RMEC_I2C_REASON_NONE;
+    const uint32_t requests[] = {I2C_CR1_START, I2C_CR1_STOP};
+    for (unsigned i = 0U; i < 2U; ++i) {
+        const uint32_t pending = I2C_CR1_PE | I2C_CR1_POS | requests[i];
+        peripheral.CR1 = pending;
+        CHECK(backend->poll(&binding, RMEC_I2C_IDLE, &io, &detail) == RMEC_ERROR_BUSY);
+        CHECK(backend->poll(&binding, RMEC_I2C_START_READ, &io, &detail) == RMEC_ERROR_BUSY);
+        CHECK(backend->poll(&binding, RMEC_I2C_FINISH, &io, &detail) == RMEC_ERROR_BUSY);
+        CHECK(peripheral.CR1 == pending && !io.started);
+    }
+    peripheral.CR1 = I2C_CR1_PE;
+    CHECK(backend->poll(&binding, RMEC_I2C_IDLE, &io, &detail) == RMEC_OK);
+    CHECK(backend->poll(&binding, RMEC_I2C_START_WRITE, &io, &detail) == RMEC_OK);
+    CHECK(io.started && peripheral.CR1 == (I2C_CR1_PE | I2C_CR1_START));
+    trace_reset = false;
+    SystemCoreClock = binding.pclk_hz;
+    const rmec_time_source_t time = {.now_ms = now_ms};
+    rmec_i2c_t bus = {.backend = backend, .binding = &binding, .time = &time};
+    const rmec_i2c_config_t config = {.scl_hz = binding.scl_hz};
+    for (unsigned i = 0U; i < 2U; ++i) {
+        CHECK(rmec_i2c_init(&bus, &config) == RMEC_OK);
+        peripheral.CR1 = I2C_CR1_PE | requests[i];
+        uint8_t byte = 0x55U;
+        rmec_i2c_result_t result;
+        CHECK(rmec_i2c_transfer(&bus, 8U, NULL, 0U, &byte, 1U, 5U, &result) == RMEC_ERROR_TIMEOUT);
+        CHECK(result.reason == RMEC_I2C_REASON_BUS_BUSY && !result.needs_reinit && byte == 0x55U);
+        CHECK(rmec_i2c_deinit(&bus) == RMEC_OK);
+        /* The RCC mock leaves the register image intact, exposing any CR1 write. */
+        CHECK(peripheral.CR1 == (I2C_CR1_PE | requests[i]));
+        CHECK(!(mock_rcc.APB1ENR & binding.enable_mask) && mock_rcc.APB1RSTR == (1U << 21U));
+    }
     return 0;
 }
