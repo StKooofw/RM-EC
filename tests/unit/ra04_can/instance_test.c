@@ -222,6 +222,35 @@ static void busy_submit_at_deadline(void)
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
 }
 
+static void stale_cancel_preserves_overrun(void)
+{
+    rmec_can_instance_t dev = {0};
+    rmec_can_claim_t owner = {0};
+    mock_t mock = {.quiet = true};
+    const rmec_can_binding_t binding = {&owner, &ops, &mock};
+    const rmec_can_frame_t frame = {.id = 0x200U, .length = 8U};
+    rmec_can_ticket_t old, current;
+    CHECK(rmec_can_instance_init(&dev, &binding) == RMEC_OK);
+    CHECK(rmec_can_instance_start(&dev, &active) == RMEC_OK);
+    CHECK(rmec_can_instance_submit(&dev, &frame, 1U, 20U, &old) == RMEC_OK);
+    CHECK(rmec_can_instance_cancel(&dev, old, 2U) == RMEC_OK);
+    CHECK(take(&dev, old).outcome == RMEC_CAN_TX_CANCELLED);
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK);
+    CHECK(rmec_can_instance_start(&dev, &active) == RMEC_OK);
+    CHECK(rmec_can_instance_submit(&dev, &frame, 3U, 20U, &current) == RMEC_OK);
+    CHECK(current.generation != old.generation && current.request != old.request);
+    mock.events = RMEC_CAN_HW_RX_OVERRUN;
+    const rmec_can_ticket_t wrong_run = {old.generation, current.request};
+    const rmec_can_ticket_t wrong_request = {current.generation, old.request};
+    CHECK(rmec_can_instance_cancel(&dev, wrong_run, 4U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_cancel(&dev, wrong_request, 4U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_service(&dev, 5U) == RMEC_ERROR_HARDWARE && mock.posts == 0U);
+    CHECK(rmec_can_instance_cancel(&dev, current, 6U) == RMEC_OK);
+    CHECK(take(&dev, current).stop_reason == RMEC_CAN_TX_USER_CANCEL);
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK);
+    CHECK(rmec_can_instance_deinit(&dev) == RMEC_OK);
+}
+
 static void cancel_during_rx_overrun(void)
 {
     rmec_can_instance_t dev = {0};
@@ -266,6 +295,7 @@ int main(void)
     deadlines_and_recovery();
     enqueue_error();
     busy_submit_at_deadline();
+    stale_cancel_preserves_overrun();
     cancel_during_rx_overrun();
     return 0;
 }
