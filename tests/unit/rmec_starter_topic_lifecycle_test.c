@@ -38,6 +38,8 @@ static unsigned int fail_at = 2U;
 static bool notification, locked, wrapped;
 static jmp_buf finished, published;
 
+BaseType_t xTaskGetSchedulerState(void) { return taskSCHEDULER_NOT_STARTED; }
+
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
                               configSTACK_DEPTH_TYPE words, void *context,
                               UBaseType_t priority, StackType_t *stack, StaticTask_t *storage)

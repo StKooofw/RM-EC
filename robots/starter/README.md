@@ -4,7 +4,7 @@
 
 单任务模板在创建前登记 `rmec_starter_tasks` 的槽 0。创建失败释放登记，重复创建返回 `RMEC_ERROR_BUSY`，避免重用运行中的静态任务存储。任务每轮更新运行次数、最大启动抖动、执行用时和栈余量。暂停后查看 `slots[0].stats`，执行预算默认为 5 ms，不计周期等待和栈扫描。修改周期或任务参数时同步核对任务合同。
 
-双任务应用可使用 [rmec_application_tasks.h](../framework/rmec_application_tasks.h) 的 `rmec_application_tasks_create`。参照 `topic_daemon.c` 或 `sensor_guard.c`，按依赖顺序填写任务表，先创建订阅者，再把它的句柄交给发布者。每组独占一份清零的登记表，数组下标即任务槽。每项提供独立静态 TCB 和与合同字数相符的栈。每个栈至少分配 `configMINIMAL_STACK_SIZE` 个 `StackType_t` 元素，双板当前均为 128 个。实际深度仍须按任务调用链和实测栈余量确定。句柄输出可选，使用时应初始为空。仅在调度器启动前调用。登记失败时不创建任何任务。创建中断时只撤销尚未创建的槽，已创建任务继续占有静态存储直至复位。创建回调须向 System Core 返回原错误，禁止带着残缺的一组任务启动调度器。
+双任务应用可使用 [rmec_application_tasks.h](../framework/rmec_application_tasks.h) 的 `rmec_application_tasks_create`。参照 `topic_daemon.c` 或 `sensor_guard.c`，按依赖顺序填写任务表，先创建订阅者，再把它的句柄交给发布者。每组独占一份清零的登记表，数组下标即任务槽。每项提供独立静态 TCB 和与合同字数相符的栈。每个栈至少分配 `configMINIMAL_STACK_SIZE` 个 `StackType_t` 元素，双板当前均为 128 个。实际深度仍须按任务调用链和实测栈余量确定。句柄输出可选，使用时应初始为空。仅在调度器启动前调用。调度器已运行或已挂起时返回 `RMEC_ERROR_NOT_SUPPORTED`，不登记任务，也不写入句柄。登记失败时不创建任何任务。创建中断时只撤销尚未创建的槽，已创建任务继续占有静态存储直至复位。创建回调须向 System Core 返回原错误，禁止带着残缺的一组任务启动调度器。
 
 在任务上下文用 `rmec_application_task_snapshot(&rmec_sensor_guard_tasks, 1U, &copy)` 读取生产者，`copy` 是调用方独占的 `rmec_task_slot_t`。返回 false 时保留原值。写入方用 `rmec_application_task_begin` 和 `rmec_application_task_end` 包围工作段，等待通知和周期延时放在段外。监督者可能在生产者完成本轮前被唤醒，此时 `running` 为真，运行次数和超预算次数只计已完成的周期。耗时包含抢占，CPU 占用另看调度器统计。
 
