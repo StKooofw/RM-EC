@@ -195,6 +195,10 @@ int main(int argc, char **argv)
               (conflict ? RMEC_ERROR_BUSY : RMEC_ERROR_INTERNAL));
         CHECK(system.state == RMEC_SYSTEM_ERROR && !system.application_task_created);
         CHECK(rmec_system_start(&system) == RMEC_ERROR_NOT_INITIALIZED);
+        CHECK(rmec_second_app_observation.application_state == RMEC_APPLICATION_FAULT);
+        CHECK(rmec_second_app_observation.safety_reason == RMEC_APPLICATION_SAFETY_APPLICATION_FAULT);
+        CHECK(rmec_second_app_observation.application_errors == 1U);
+        CHECK(rmec_second_app_observation.safety_actions == 2U);
         CHECK(rmec_second_app_observation.outputs_inhibited);
         CHECK(rmec_second_app_observation.output_permission_revoked);
         CHECK(created == (conflict ? 0U : fail_at));
