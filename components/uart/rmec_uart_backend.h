@@ -9,6 +9,7 @@ typedef struct {
     rmec_status_t (*context_status)(bool transfer);
     rmec_status_t (*configure)(const void *binding, const rmec_uart_config_t *config,
                                bool reconfigure);
+    /* BUSY retains ownership. HARDWARE releases it with an unconfirmed TX tail. */
     rmec_status_t (*stop)(const void *binding, bool faulted);
     rmec_status_t (*now_us)(const void *binding, uint32_t *now);
     void (*wait_for_poll)(void);
