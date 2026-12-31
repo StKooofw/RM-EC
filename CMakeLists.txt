@@ -66,6 +66,8 @@ function(rmec_attach_custom_application image)
     target_compile_options(rmec_middleware PRIVATE $<TARGET_PROPERTY:${image},COMPILE_OPTIONS>)
     target_compile_definitions(${image} PRIVATE RMEC_CUSTOM_APPLICATION)
     target_sources(${image} PRIVATE ${rmec_application_sources})
+    # Keep application field types available to GDB without changing Release optimization.
+    set_property(SOURCE ${rmec_application_sources} APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Release>:-g>")
     target_link_libraries(${image} PRIVATE rmec_middleware)
 
     set(components ${RMEC_APPLICATION_COMPONENTS})
