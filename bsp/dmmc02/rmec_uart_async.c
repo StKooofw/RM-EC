@@ -3,6 +3,7 @@
 #include "stm32h7_uart_async.h"
 #include "stm32h7xx_hal.h"
 
+static stm32h7_uart_rx_timing_t dbus_timing, referee_timing;
 static const stm32h7_uart_async_hw_t dbus_hw = {
     .uart = UART5,
     .gpio = GPIOD,
@@ -16,6 +17,8 @@ static const stm32h7_uart_async_hw_t dbus_hw = {
     .clock_mask = RCC_APB1LENR_UART5EN,
     .reset_mask = RCC_APB1LRSTR_UART5RST,
     .mux_mask = RCC_D2CCIP2R_USART28SEL,
+    .apb_mask = RCC_D2CFGR_D2PPRE1,
+    .timing = &dbus_timing,
     .clock_hz = HAL_RCC_GetPCLK1Freq,
     .baud_rate = 100000U,
     .stop_bits = 2U,
@@ -36,6 +39,8 @@ static const stm32h7_uart_async_hw_t referee_hw = {
     .clock_mask = RCC_APB2ENR_USART1EN,
     .reset_mask = RCC_APB2RSTR_USART1RST,
     .mux_mask = RCC_D2CCIP2R_USART16910SEL,
+    .apb_mask = RCC_D2CFGR_D2PPRE2,
+    .timing = &referee_timing,
     .clock_hz = HAL_RCC_GetPCLK2Freq,
     .baud_rate = 115200U,
     .alternate_baud_rate = 921600U,

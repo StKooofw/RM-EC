@@ -329,6 +329,25 @@ static void test_fault(void)
            dbus->status.run_generation == generation);
     assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
 
+    for (unsigned trial = 0; trial < 3U; ++trial) {
+        assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
+        assert(rmec_uart_async_start(dbus) == RMEC_OK);
+        inject(USART3, USART_SR_RXNE, 0x11U, 42U);
+        if (trial == 0U) { pclk1 /= 2U; }
+        else { usart3.BRR ^= 1U; }
+        if (trial == 2U) {
+            const unsigned before = dr_reads;
+            inject(USART3, USART_SR_RXNE, 0x22U, 43U);
+            assert(!enabled[39] && dr_reads == before);
+        }
+        assert(rmec_uart_async_rx_drain(dbus, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+        assert(count == 1U && event.type == RMEC_UART_ASYNC_GAP &&
+               event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.known_dropped == 1U);
+        pclk1 = 42000000U;
+        assert(rmec_uart_async_stop(dbus) == RMEC_OK);
+        assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
+    }
+
     const struct {
         uint32_t cr1, cr3;
     } lost[] = {
