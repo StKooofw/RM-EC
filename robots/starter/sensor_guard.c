@@ -32,6 +32,22 @@ static adc_sample_t sample_storage;
 static rmec_topic_t topic = {.storage = &sample_storage, .size = sizeof sample_storage};
 static bool fresh;
 static bool adc_start_failed;
+static bool supervisor_stopped;
+
+static bool sampling_allowed(void)
+{
+    taskENTER_CRITICAL();
+    const bool allowed = !supervisor_stopped;
+    taskEXIT_CRITICAL();
+    return allowed;
+}
+
+static void park(void)
+{
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(1000U));
+    }
+}
 
 /* These debugger controls are for the board-local example. */
 volatile uint32_t rmec_sensor_guard_pause;
@@ -69,6 +85,8 @@ static bool recovery_ready(void *context)
 static void publish(void *context)
 {
     (void)context;
+    /* The higher-priority supervisor can fail before the producer first runs. */
+    if (!sampling_allowed()) { park(); }
     const rmec_status_t status = rmec_board_adc.start();
     rmec_sensor_guard_observation.adc_start_status = status;
     if (status != RMEC_OK) {
@@ -76,13 +94,11 @@ static void publish(void *context)
         taskENTER_CRITICAL();
         adc_start_failed = true;
         taskEXIT_CRITICAL();
-        for (;;) {
-            vTaskDelay(pdMS_TO_TICKS(1000U));
-        }
+        park();
     }
     TickType_t release = xTaskGetTickCount();
     static uint32_t failures;
-    for (;;) {
+    while (sampling_allowed()) {
         rmec_application_task_begin(&rmec_sensor_guard_tasks, PRODUCER);
         if (rmec_sensor_guard_pause == 0U) {
             adc_sample_t value = {0};
@@ -91,11 +107,14 @@ static void publish(void *context)
             value.status = rmec_board_adc.read(0U, &value.raw);
             if (value.status != RMEC_OK) { ++failures; }
             value.failures = failures;
-            rmec_topic_publish_wake(&topic, &value, value.sampled_ms, &consumer, 1U);
+            if (sampling_allowed()) {
+                rmec_topic_publish_wake(&topic, &value, value.sampled_ms, &consumer, 1U);
+            }
         }
         rmec_application_task_end(&rmec_sensor_guard_tasks, PRODUCER);
         (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(PERIOD_MS));
     }
+    park();
 }
 
 static void supervise(void *context)
@@ -201,12 +220,13 @@ static void supervise(void *context)
         }
         rmec_application_task_end(&rmec_sensor_guard_tasks, SUPERVISOR);
     }
+    taskENTER_CRITICAL();
+    supervisor_stopped = true;
+    taskEXIT_CRITICAL();
     if (owns_output) {
         rmec_sensor_guard_observation.pwm_release_status = rmec_pwm_deinit(output);
     }
-    for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(1000U));
-    }
+    park();
 }
 
 static rmec_status_t create_tasks(void *context)
