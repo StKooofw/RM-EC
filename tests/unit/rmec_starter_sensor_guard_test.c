@@ -235,6 +235,10 @@ int main(int argc, char **argv)
         group[1].contract.priority = configMAX_PRIORITIES;
         CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
         group[1].contract.priority = 1U;
+        group[1].contract.stack_words = 1U;
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
+        CHECK(!created && !consumer && !registry.slots[0].occupied && !registry.slots[1].occupied);
+        group[1].contract.stack_words = configMINIMAL_STACK_SIZE;
         CHECK(!created && !consumer);
         CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_OK);
         CHECK(created == 2U && consumer == &consumer_tcb);
