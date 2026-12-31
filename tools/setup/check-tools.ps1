@@ -12,7 +12,10 @@ foreach ($tool in $tools) {
             $commandPath = $candidate
         }
     } else {
-        $commandPath = Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue |
+        $name = if ($tool -eq 'openocd' -and $env:RMEC_OPENOCD) {
+            [WildcardPattern]::Escape($env:RMEC_OPENOCD)
+        } else { $tool }
+        $commandPath = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue |
             Select-Object -First 1 -ExpandProperty Source
     }
 
