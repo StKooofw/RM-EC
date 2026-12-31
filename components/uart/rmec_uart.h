@@ -48,7 +48,8 @@ typedef struct {
 /* All operations, including status queries, belong to one foreground/task owner.
  * An application must serialize handoffs and must never enter this API from an ISR.
  * Reconfiguration or deinit may return BUSY while TX is still on the wire.
- * A failed hardware setup requires deinit before another init. */
+ * Repeated init returns BUSY even after hardware setup fails. The original
+ * owner must deinit the faulted instance before another init. */
 rmec_status_t rmec_uart_init(rmec_uart_t *uart, const rmec_uart_config_t *config);
 rmec_status_t rmec_uart_configure(rmec_uart_t *uart, const rmec_uart_config_t *config);
 rmec_status_t rmec_uart_deinit(rmec_uart_t *uart);

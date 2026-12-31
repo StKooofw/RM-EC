@@ -155,6 +155,9 @@ static void rgb(void)
     const uint8_t byte = 0x43U;
     size_t accepted = 0U;
     USART6->DR = 0x55U;
+    USART6->SR = 0U;
+    CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 1U, &accepted) == RMEC_ERROR_HARDWARE);
+    CHECK(accepted == 0U && USART6->DR == 0x55U);
     USART6->CR1 &= ~USART_CR1_TE;
     CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_ERROR_HARDWARE);
     CHECK(accepted == 0U && USART6->DR == 0x55U);

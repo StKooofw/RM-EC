@@ -16,6 +16,7 @@ typedef struct {
     rmec_status_t configure_status;
     rmec_status_t stop_status;
     rmec_status_t time_status;
+    unsigned frozen_waits;
     unsigned configs;
     bool reconfigured;
     bool stopped_faulted;
@@ -64,7 +65,11 @@ static rmec_status_t now_us(const void *binding, uint32_t *now)
 static void wait_for_poll(void)
 {
     ++waits;
-    clock_fixture->now += 1000U;
+    if (clock_fixture->frozen_waits != 0U) {
+        --clock_fixture->frozen_waits;
+    } else {
+        clock_fixture->now += 1000U;
+    }
 }
 
 static rmec_status_t try_write(const void *binding, uint8_t value)
@@ -98,6 +103,7 @@ static const rmec_uart_backend_t backend = {
     .stop = stop,
     .now_us = now_us,
     .wait_for_poll = wait_for_poll,
+    .stalled_wait_limit = 3U,
     .try_write = try_write,
     .try_read = try_read,
 };
@@ -183,7 +189,9 @@ static void state(void)
     CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_uart_get_status(&uart, &status) == RMEC_OK);
     CHECK(status.state == RMEC_UART_FAULTED);
-    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_BUSY);
+    CHECK(rmec_uart_configure(&uart, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(fixture.configs == 1U);
     CHECK(rmec_uart_deinit(&uart) == RMEC_OK && fixture.stopped_faulted);
     fixture.configure_status = RMEC_OK;
     CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
@@ -275,6 +283,17 @@ static void deadline(void)
     const uint32_t start = fixture.now;
     CHECK(rmec_uart_write(&uart, bytes, 1U, RMEC_UART_MAX_TIMEOUT_MS, &done) == RMEC_ERROR_TIMEOUT);
     CHECK(done == 0U && fixture.now - start == RMEC_UART_MAX_TIMEOUT_MS * 1000U);
+    fixture.frozen_waits = 2U;
+    CHECK(rmec_uart_write(&uart, bytes, 1U, 2U, &done) == RMEC_ERROR_TIMEOUT);
+    CHECK(done == 0U && fixture.frozen_waits == 0U);
+    fixture.frozen_waits = 3U;
+    fixture.ready = fixture.used + 1U;
+    CHECK(rmec_uart_write(&uart, bytes, 2U, 1U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(done == 1U && fixture.frozen_waits == 0U);
+    rmec_uart_status_t status;
+    CHECK(rmec_uart_get_status(&uart, &status) == RMEC_OK && status.last_io_status == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_uart_write(&uart, bytes, 1U, 0U, &done) == RMEC_ERROR_TIMEOUT);
+    CHECK(done == 0U);
 }
 
 static void transfer_limit(void)

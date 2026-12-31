@@ -12,6 +12,8 @@ typedef struct {
     rmec_status_t (*stop)(const void *binding, bool faulted);
     rmec_status_t (*now_us)(const void *binding, uint32_t *now);
     void (*wait_for_poll)(void);
+    /* Consecutive BUSY waits with no change in now_us. */
+    unsigned int stalled_wait_limit;
     rmec_status_t (*try_write)(const void *binding, uint8_t data);
     rmec_status_t (*try_read)(const void *binding, uint8_t *data, uint32_t *faults);
 } rmec_uart_backend_t;

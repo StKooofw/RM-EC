@@ -65,8 +65,15 @@ the handoff is externally synchronized. Same-instance concurrent calls are outsi
 contract. ISR and interrupt-masked calls are rejected, including zero-timeout I/O.
 
 Timeout 0 repeats immediate probes while each one progresses and returns at the first
-not-ready result. A positive timeout of
-1–1000 ms uses one deadline and unsigned subtraction of a free-running 1 MHz TIM5 count.
+not-ready result. A positive timeout of 1–1000 ms uses one deadline for the full transfer.
+
+The Board C TX console polls USART6. Positive timeouts use the millisecond HAL
+tick scaled to microseconds and require TIM7, its update interrupt and its NVIC
+line to be enabled. The RTOS port supplies this tick through TIM7. If any of
+these prerequisites is disabled, a timed transfer returns `RMEC_ERROR_NOT_SUPPORTED`.
+Zero-timeout probes do not require TIM7.
+
+DM-MC02 measures elapsed time by unsigned subtraction of a free-running 1 MHz TIM5 count.
 Hardware timer quantization is nominally 1 µs. The deadline is checked before each positive-timeout
 byte probe. The count wraps approximately every 71.6 minutes. The modulo comparison assumes the
 call is observed again within one full timer cycle. Bare-metal actively polls. RTOS yields via
@@ -77,6 +84,13 @@ require the scheduler running for I/O. A suspended scheduler is rejected with
 startup. TIM5 supplies the timeout in both modes independently of HAL Tick. RTOS I/O still
 requires an enabled, advancing kernel SysTick. Keep the timer and UART configuration and
 clocks active for each operation.
+
+A positive-timeout transfer returns `RMEC_ERROR_HARDWARE` if the deadline clock
+stops advancing while byte probes stay busy. The H723 RTOS port checks for
+progress over two consecutive one-tick waits. Bare polling and Board C allow
+100000 consecutive waits without a clock change. The progress count still
+identifies the accepted prefix. This check requires control to return from
+each wait and cannot detect a scheduler that never wakes the caller.
 
 The FIFO and one-tick polling are suited to short bursts. Sustained 115200 RX can outrun
 the FIFO while a task sleeps. The application must keep traffic within the qualified profile.
