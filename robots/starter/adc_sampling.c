@@ -38,7 +38,7 @@ static void run(void *context)
                 }
             }
             rmec_starter_adc_observation.rounds = round + 1U;
-            (void)xTaskDelayUntil(&previous, pdMS_TO_TICKS(SAMPLE_PERIOD_MS));
+            (void)xTaskPeriodicDelay(&previous, pdMS_TO_TICKS(SAMPLE_PERIOD_MS));
         }
     }
     rmec_starter_adc_observation.done = 1U;

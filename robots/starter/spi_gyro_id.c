@@ -75,7 +75,7 @@ static void run(void *context)
                 break;
             }
             ++rmec_starter_spi_observation.valid_reads;
-            (void)xTaskDelayUntil(&release, pdMS_TO_TICKS(PERIOD_MS));
+            (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(PERIOD_MS));
         }
         rmec_starter_spi_observation.release_status = rmec_spi_deinit(bus);
     }

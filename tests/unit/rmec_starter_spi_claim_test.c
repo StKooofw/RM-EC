@@ -69,7 +69,7 @@ void vTaskDelay(TickType_t ticks)
     (void)ticks;
     CHECK(false);
 }
-BaseType_t xTaskDelayUntil(TickType_t *release, TickType_t period)
+TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period)
 {
     (void)release;
     (void)period;

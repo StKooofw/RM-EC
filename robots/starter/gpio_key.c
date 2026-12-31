@@ -26,7 +26,7 @@ static void run(void *context)
             rmec_starter_gpio_key.high = high;
             ++rmec_starter_gpio_key.samples;
         }
-        (void)xTaskDelayUntil(&release, pdMS_TO_TICKS(PERIOD_MS));
+        (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(PERIOD_MS));
     }
 }
 
