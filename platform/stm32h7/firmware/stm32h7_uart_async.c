@@ -188,7 +188,7 @@ static uint32_t rx_interrupts(const stm32h7_uart_async_hw_t *hw) {
 
 static bool rx_format_ready(const stm32h7_uart_async_hw_t *hw, uint32_t required) {
   const uint32_t format = USART_CR1_M0 | USART_CR1_M1 | USART_CR1_PCE |
-                          USART_CR1_PS | USART_CR1_OVER8;
+                          USART_CR1_PS | USART_CR1_OVER8 | USART_CR1_FIFOEN;
   return (RCC->D2CFGR & hw->apb_mask) == hw->timing->apb_divider &&
          hw->uart->BRR == hw->timing->brr && hw->uart->PRESC == 0U &&
          (hw->uart->CR1 & (required | format)) == (required | line_format(hw)) &&
