@@ -70,14 +70,21 @@ static bool uses_pclk2(void)
     return __HAL_RCC_GET_USART1_SOURCE() == RCC_USART16910CLKSOURCE_D2PCLK2;
 }
 
-/* The single USART1 owner must discard any queued bytes after clock loss. */
-static bool clock_lost;
+/* A restored divider cannot make previously queued bytes trustworthy. */
+static uint32_t line_clock, line_brr, line_format, line_stop;
 static bool tx_submitted;
 
-static bool transfer_clock_valid(void)
+static bool transfer_line_valid(void)
 {
-    if (!uses_pclk2()) { clock_lost = true; }
-    return !clock_lost;
+    const uint32_t format = USART_CR1_M0 | USART_CR1_M1 | USART_CR1_PCE | USART_CR1_PS |
+                            USART_CR1_OVER8 | USART_CR1_FIFOEN;
+    if (!uses_pclk2() || !__HAL_RCC_USART1_IS_CLK_ENABLED() ||
+        HAL_RCC_GetPCLK2Freq() != line_clock || USART1->BRR != line_brr ||
+        USART1->PRESC != 0U || (USART1->CR1 & format) != (line_format & format) ||
+        USART1->CR2 != line_stop) {
+        line_clock = 0U;
+    }
+    return line_clock != 0U;
 }
 
 static uint32_t tx_flags(void)
@@ -94,7 +101,7 @@ static rmec_status_t stop(const void *context, bool faulted)
     /* All hardware failures in configure() already relinquish the binding. */
     if (faulted) { return RMEC_OK; }
     /* Deinit aborts a damaged transfer. A stopped kernel cannot finish TC. */
-    const uint32_t flags = transfer_clock_valid() ? tx_flags() : 0U;
+    const uint32_t flags = transfer_line_valid() ? tx_flags() : 0U;
     const bool enabled = (flags & USART_ISR_TEACK) != 0U;
     if (enabled && !(flags & USART_ISR_TC)) { return RMEC_ERROR_BUSY; }
     release_hardware(context);
@@ -127,7 +134,7 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     if (!reconfigure && (__HAL_RCC_USART1_IS_CLK_ENABLED() || __HAL_RCC_TIM5_IS_CLK_ENABLED())) {
         return RMEC_ERROR_BUSY;
     }
-    if (!(reconfigure ? transfer_clock_valid() : uses_pclk2())) {
+    if (!(reconfigure ? transfer_line_valid() : uses_pclk2())) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
     if (reconfigure) {
@@ -199,14 +206,17 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     }
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
     uart->BRR = brr;
-    uart->CR2 = config->stop_bits == 2U ? USART_CR2_STOP_1 : 0U;
+    line_stop = config->stop_bits == 2U ? USART_CR2_STOP_1 : 0U;
+    uart->CR2 = line_stop;
     uart->CR1 = cr1 | USART_CR1_UE;
     const uint32_t start = TIM5->CNT;
     /* The repetition cap also protects initialization if the timer fails to start. */
     for (uint32_t poll = 0; poll < SystemCoreClock / 100U; ++poll) {
         if ((uart->ISR & ack) == ack && TIM5->CNT != start) {
-            if (!uses_pclk2()) { break; }
-            clock_lost = false;
+            line_clock = uart_clock;
+            line_brr = brr;
+            line_format = cr1;
+            if (!transfer_line_valid()) { break; }
             tx_submitted = false;
             return RMEC_OK;
         }
@@ -223,7 +233,7 @@ static rmec_status_t try_write(const void *context, uint8_t value)
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
     const uint32_t required = USART_CR1_UE | USART_CR1_TE;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || !transfer_clock_valid() || (uart->CR1 & required) != required) {
+    if (!transfer_line_valid() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;
@@ -243,7 +253,7 @@ static rmec_status_t try_read(const void *context, uint8_t *value, uint32_t *fau
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
     const uint32_t required = USART_CR1_UE | USART_CR1_RE;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || !transfer_clock_valid() || (uart->CR1 & required) != required) {
+    if (!transfer_line_valid() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;

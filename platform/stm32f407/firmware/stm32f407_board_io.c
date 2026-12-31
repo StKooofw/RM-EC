@@ -42,11 +42,16 @@ static rmec_status_t uart_context(bool transfer)
 }
 
 static bool console_submitted;
+static uint32_t console_clock;
 
 static bool uart_tx_enabled(void)
 {
-    const uint32_t required = USART_CR1_UE | USART_CR1_TE;
-    return (RCC->APB2ENR & RCC_APB2ENR_USART6EN) && (USART6->CR1 & required) == required;
+    if (!(RCC->APB2ENR & RCC_APB2ENR_USART6EN) ||
+        USART6->CR1 != (USART_CR1_UE | USART_CR1_TE) || USART6->CR2 != 0U ||
+        HAL_RCC_GetPCLK2Freq() != console_clock || USART6->BRR != (console_clock + 57600U) / 115200U) {
+        console_clock = 0U;
+    }
+    return console_clock != 0U;
 }
 
 static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_t *config, bool reconfigure)
@@ -67,7 +72,8 @@ static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_
     __HAL_RCC_USART6_FORCE_RESET();
     __HAL_RCC_USART6_RELEASE_RESET();
     console_submitted = false;
-    USART6->BRR = (HAL_RCC_GetPCLK2Freq() + 57600U) / 115200U;
+    console_clock = HAL_RCC_GetPCLK2Freq();
+    USART6->BRR = (console_clock + 57600U) / 115200U;
     USART6->CR1 = USART_CR1_UE | USART_CR1_TE;
     pin_mode(binding, GPIO_MODE_AF_PP, GPIO_NOPULL, GPIO_AF8_USART6);
     return RMEC_OK;

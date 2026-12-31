@@ -167,6 +167,22 @@ int main(void)
     CHECK(rmec_uart_read(&uart, &byte, 1U, 1U, &done) == RMEC_ERROR_NOT_SUPPORTED);
     mock_systick.CTRL = SysTick_CTRL_ENABLE_Msk | SysTick_CTRL_TICKINT_Msk;
 #endif
+    uint32_t *settings[] = {&mock_usart1.BRR, &mock_usart1.CR1, &mock_usart1.CR2,
+                            &mock_usart1.PRESC, &SystemCoreClock};
+    const uint32_t changes[] = {1U, USART_CR1_PCE, USART_CR2_STOP_1, 1U, 0x1000000U};
+    for (unsigned i = 0; i < 5U; ++i) {
+        mock_usart1.ISR |= USART_ISR_RXNE_RXFNE | USART_ISR_TXE_TXFNF;
+        CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_OK);
+        mock_usart1.TDR = 0x55U;
+        *settings[i] ^= changes[i];
+        CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+        CHECK(!done && byte == 0xaaU);
+        *settings[i] ^= changes[i];
+        CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+        CHECK(!done && mock_usart1.TDR == 0x55U);
+        CHECK(rmec_uart_deinit(&uart) == RMEC_ERROR_HARDWARE);
+        CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
+    }
     mock_mux = 1U << 3;
     mock_usart1.ISR |= USART_ISR_RXNE_RXFNE | USART_ISR_TXE_TXFNF;
     mock_usart1.TDR = 0x55U;
