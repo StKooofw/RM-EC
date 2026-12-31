@@ -19,11 +19,10 @@ void stm32h7_rs485_v1_stop(void);
 rmec_status_t stm32h7_rs485_usart2_claim(void);
 void stm32h7_rs485_usart2_release(void);
 rmec_status_t stm32h7_rs485_usart2_preflight(uint32_t *brr);
-bool stm32h7_rs485_rx_enabled(uint32_t isr, uint32_t cr1);
-bool stm32h7_rs485_tx_enabled(uint32_t isr, uint32_t cr1);
-bool stm32h7_rs485_de_valid(void);
+bool stm32h7_rs485_line_valid(bool sending);
+bool stm32h7_rs485_link_valid(uint32_t isr, bool sending);
 bool stm32h7_rs485_wait_ack(uint32_t expected);
-void stm32h7_rs485_usart2_clock_start(void);
+void stm32h7_rs485_usart2_clock_start(uint32_t brr);
 void stm32h7_rs485_usart2_clock_stop(void);
 
 extern const rmec_rs485_backend_t stm32h7_rs485_usart2_backend;

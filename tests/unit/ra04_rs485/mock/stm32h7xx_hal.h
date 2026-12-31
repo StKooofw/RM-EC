@@ -7,7 +7,7 @@ typedef struct {
     uint32_t APB1LENR, D2CCIP2R, APB1LRSTR, AHB4ENR;
 } RCC_TypeDef;
 typedef struct {
-    volatile uint32_t BRR, CR1, CR3, ISR, RDR, ICR, RQR, TDR;
+    volatile uint32_t BRR, CR2, PRESC, CR1, CR3, ISR, RDR, ICR, RQR, TDR;
 } USART_TypeDef;
 typedef struct {
     uint32_t MODER, OTYPER, ODR, IDR, AFR[2];
