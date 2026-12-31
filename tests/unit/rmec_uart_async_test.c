@@ -357,6 +357,7 @@ static void stream(void)
     CHECK(rmec_uart_async_rx_drain(&a, out, 1, &count) == RMEC_OK && count == 1);
     check_event(&out[0], RMEC_UART_ASYNC_DATA, UINT32_MAX, 1, 0x80);
     CHECK(status_of(&a).rx_pending_bytes == 1U);
+    CHECK(status_of(&a).rx_idle_pending == true);
     CHECK(memcmp(&out[1], sentinel, sizeof(sentinel)) == 0);
     data(&a, 0x82, 2);
     data(&a, 0x83, 3);
@@ -369,6 +370,7 @@ static void stream(void)
     CHECK(memcmp(&out[4], sentinel, sizeof(sentinel)) == 0);
     CHECK(status_of(&a).rx_high_water == 3U);
     CHECK(status_of(&a).rx_pending_bytes == 0U);
+    CHECK(status_of(&a).rx_idle_pending == false);
 
     gap(&a, RMEC_UART_ASYNC_GAP_FRAMING, 1, false, 4);
     CHECK(rmec_uart_async_rx_drain(&a, NULL, 0, &count) == RMEC_OK && count == 0);

@@ -106,21 +106,25 @@ static bool observe(rmec_robot_rx_stream_t *stream, const rmec_uart_async_status
     return interrupted;
 }
 
-static void observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
+static bool observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
                            rmec_robot_input_stats_t *stats)
 {
     rmec_uart_async_status_t status;
+    bool idle_pending = false;
     if (!input->dbus.owned || rmec_uart_async_get_status(ports->dbus, &status) != RMEC_OK ||
         observe(&input->dbus, &status)) {
         input->dbus.reject = true;
         reset_dbus(input);
+    } else {
+        idle_pending = status.rx_idle_pending &&
+            input->dbus_used + status.rx_pending_bytes >= sizeof input->dbus_candidate;
     }
     const bool status_valid = input->referee.owned && rmec_uart_async_get_status(ports->referee, &status) == RMEC_OK;
     if (!status_valid || observe(&input->referee, &status)) {
         input->referee.reject = true;
         reset_referee(input);
     }
-    if (!status_valid) { return; }
+    if (!status_valid) { return idle_pending; }
     /* Include IRQs that arrived before the first observation of a new claim. */
     if (status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
         stats->stream_gaps += status.rx_gaps - input->referee.observed_gaps;
@@ -129,6 +133,7 @@ static void observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *
     stats->referee_rx_gaps = status.rx_gaps;
     stats->referee_rx_dropped = status.rx_known_dropped;
     stats->referee_rx_high_water = status.rx_high_water;
+    return idle_pending;
 }
 
 static bool before_cutoff(rmec_robot_rx_stream_t *stream, uint32_t stamp, uint32_t cutoff)
@@ -276,7 +281,7 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
     input->dbus_disarm_seen = false;
     input->referee_accepted = 0;
     input->referee_inhibit = false;
-    observe_inputs(input, ports, stats);
+    (void)observe_inputs(input, ports, stats);
     if (scheduler_gap || input->require_fresh_pair) {
         reset_after_stall(input, now);
         input->require_fresh_pair = false;
@@ -310,7 +315,8 @@ void rmec_robot_commit_input(rmec_robot_control_t *robot, rmec_robot_input_t *in
     }
     /* The generation snapshots define this decision's RX boundary. Later IRQs
      * are observed by the next task cycle. */
-    observe_inputs(input, ports, stats);
+    /* A queued IDLE can close a disarm frame even with zero unread DATA. */
+    if (observe_inputs(input, ports, stats)) { robot->inhibit = true; }
     if (input->dbus.reject) {
         rmec_robot_invalidate_remote(robot, now);
     } else if (input->dbus_ready && now - input->dbus_frame_ms < RMEC_REMOTE_TIMEOUT_MS) {
