@@ -53,6 +53,7 @@ rmec_status_t rmec_application_runtime_ready(rmec_application_runtime_t *runtime
     if (runtime->state != RMEC_APPLICATION_INITIALIZING) {
         return RMEC_ERROR_NOT_INITIALIZED;
     }
+    runtime->startup_completed = true;
     set_state(runtime, RMEC_APPLICATION_READY, now_ms);
     return RMEC_OK;
 }
@@ -136,6 +137,16 @@ rmec_status_t rmec_application_runtime_recover(rmec_application_runtime_t *runti
         return RMEC_ERROR_NOT_INITIALIZED;
     }
     const bool already_inhibited = runtime->output_inhibit_confirmed;
+    if (!runtime->startup_completed) {
+        /* Recovery cannot certify task or device setup that never completed. */
+        if (!already_inhibited) {
+            const rmec_status_t status = inhibit_outputs(runtime, runtime->last_safety_reason, now_ms);
+            if (status != RMEC_OK) {
+                return status;
+            }
+        }
+        return RMEC_ERROR_NOT_INITIALIZED;
+    }
     if (already_inhibited && !runtime->binding->recovery_ready(runtime->binding->context)) {
         return RMEC_ERROR_BUSY;
     }

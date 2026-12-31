@@ -42,6 +42,7 @@ typedef struct {
     uint32_t transition_count;
     bool output_permission_revoked; /* Software permission, independent of actuator status. */
     bool output_inhibit_confirmed; /* Last inhibit action returned OK. */
+    bool startup_completed; /* Only ready() confirms application initialization. */
 } rmec_application_runtime_t;
 
 /* Initialize from zeroed storage. After startup, one application task owns all access.
@@ -49,6 +50,9 @@ typedef struct {
  * Returning OK from the inhibit callback confirms the application output action.
  * An action error revokes software permission even if physical isolation failed.
  * Recover reattempts unconfirmed inhibition even while inputs are unavailable.
+ * A fault before the first successful ready() is latched until a fresh startup.
+ * Recovery still retries inhibition, then returns NOT_INITIALIZED without
+ * consulting recovery_ready or authorizing a partially initialized application.
  * BUSY means prerequisites still block READY. Only explicit start grants permission. */
 rmec_status_t rmec_application_runtime_init(rmec_application_runtime_t *runtime,
                                             const rmec_application_runtime_binding_t *binding,

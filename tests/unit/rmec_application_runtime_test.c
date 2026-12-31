@@ -13,7 +13,7 @@
 typedef struct {
     bool recovery_ready;
     bool outputs_inhibited;
-    unsigned int action_calls;
+    unsigned int action_calls, readiness_checks;
     rmec_status_t next_action_status, following_action_status;
     rmec_application_safety_reason_t last_reason;
 } fixture_t;
@@ -35,7 +35,9 @@ static rmec_status_t set_inhibit(void *context, bool inhibited,
 
 static bool recovery_ready(void *context)
 {
-    return ((fixture_t *)context)->recovery_ready;
+    fixture_t *fixture = context;
+    ++fixture->readiness_checks;
+    return fixture->recovery_ready;
 }
 
 static int lifecycle_and_safe_recovery(void)
@@ -156,19 +158,39 @@ static int failed_start_remains_latched(bool rollback_ok)
     return 0;
 }
 
-static int init_failure_is_latched(void)
+static int startup_fault_is_latched(bool init_failed)
 {
     rmec_application_runtime_t runtime = {0};
-    fixture_t fixture = {.next_action_status = RMEC_ERROR_HARDWARE};
+    fixture_t fixture = {.recovery_ready = true};
     const rmec_application_runtime_binding_t binding = {
         .set_output_inhibit = set_inhibit,
         .recovery_ready = recovery_ready,
         .context = &fixture,
     };
-    CHECK(rmec_application_runtime_init(&runtime, &binding, 55U) == RMEC_ERROR_HARDWARE);
-    CHECK(runtime.state == RMEC_APPLICATION_FAULT);
-    CHECK(runtime.output_permission_revoked);
-    CHECK(runtime.active_safety_reason == RMEC_APPLICATION_SAFETY_OUTPUT_ACTION_FAILED);
+    if (init_failed) {
+        fixture.next_action_status = RMEC_ERROR_HARDWARE;
+        CHECK(rmec_application_runtime_init(&runtime, &binding, 55U) == RMEC_ERROR_HARDWARE);
+        CHECK(runtime.state == RMEC_APPLICATION_FAULT && runtime.output_permission_revoked);
+        CHECK(runtime.active_safety_reason == RMEC_APPLICATION_SAFETY_OUTPUT_ACTION_FAILED);
+        CHECK(!rmec_application_runtime_inhibit_confirmed(&runtime));
+        fixture.next_action_status = RMEC_ERROR_HARDWARE;
+        CHECK(rmec_application_runtime_recover(&runtime, 56U) == RMEC_ERROR_HARDWARE);
+    } else {
+        CHECK(rmec_application_runtime_init(&runtime, &binding, 55U) == RMEC_OK);
+        CHECK(rmec_application_runtime_fault(&runtime, RMEC_APPLICATION_SAFETY_APPLICATION_FAULT,
+                                             56U) == RMEC_OK);
+    }
+    CHECK(runtime.state == RMEC_APPLICATION_FAULT && runtime.output_permission_revoked);
+    CHECK(rmec_application_runtime_recover(&runtime, 57U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_application_runtime_inhibit_confirmed(&runtime) && fixture.outputs_inhibited);
+    CHECK(rmec_application_runtime_recover(&runtime, 58U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_application_runtime_ready(&runtime, 59U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_application_runtime_start(&runtime, 60U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(runtime.state == RMEC_APPLICATION_FAULT && runtime.transition_count == 2U);
+    CHECK(fixture.readiness_checks == 0U);
+    CHECK(fixture.action_calls == (init_failed ? 3U : 2U));
+    CHECK(runtime.last_safety_reason == (init_failed ? RMEC_APPLICATION_SAFETY_STARTUP
+                                                    : RMEC_APPLICATION_SAFETY_APPLICATION_FAULT));
     CHECK(!rmec_application_runtime_outputs_permitted(&runtime));
     return 0;
 }
@@ -180,7 +202,7 @@ int main(void)
     }
     if (failed_safe_action_remains_inhibited() != 0 || failed_start_remains_latched(true) != 0 ||
         failed_start_remains_latched(false) != 0 ||
-        init_failure_is_latched() != 0) {
+        startup_fault_is_latched(true) != 0 || startup_fault_is_latched(false) != 0) {
         return 1;
     }
     puts("application runtime and safety lifecycle PASS");
