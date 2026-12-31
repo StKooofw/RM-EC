@@ -68,6 +68,7 @@ mock_tim5_t *mock_timer(void);
 #define __HAL_RCC_TIM5_RELEASE_RESET() ((void)0)
 #define __HAL_RCC_USART1_FORCE_RESET() ((void)0)
 #define __HAL_RCC_USART1_RELEASE_RESET() ((void)0)
+#define __HAL_RCC_GET_USART1_SOURCE() (mock_mux)
 #define __HAL_RCC_USART1_CONFIG(source) (mock_mux = (source))
 #define __HAL_RCC_GPIOA_CLK_ENABLE() ((void)0)
 

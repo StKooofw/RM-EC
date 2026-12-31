@@ -64,6 +64,12 @@ static void release_hardware(const stm32h7_uart_binding_t *binding)
     __HAL_RCC_TIM5_CLK_DISABLE();
 }
 
+/* USART1 shares this selector with USART6/9/10. Only the board owns it. */
+static bool uses_pclk2(void)
+{
+    return __HAL_RCC_GET_USART1_SOURCE() == RCC_USART16910CLKSOURCE_D2PCLK2;
+}
+
 static bool tx_busy(void)
 {
     const uint32_t required = USART_CR1_UE | USART_CR1_TE;
@@ -110,6 +116,8 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
         return RMEC_ERROR_BUSY;
     }
 
+    if (!uses_pclk2()) { return RMEC_ERROR_NOT_SUPPORTED; }
+
     __HAL_RCC_TIM5_CLK_ENABLE();
     __HAL_RCC_TIM5_FORCE_RESET();
     __HAL_RCC_TIM5_RELEASE_RESET();
@@ -129,7 +137,6 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     TIM5->SR = 0;
     TIM5->CR1 = TIM_CR1_CEN;
 
-    __HAL_RCC_USART1_CONFIG(RCC_USART16910CLKSOURCE_D2PCLK2);
     __HAL_RCC_USART1_CLK_ENABLE();
     __HAL_RCC_USART1_FORCE_RESET();
     __HAL_RCC_USART1_RELEASE_RESET();
@@ -176,6 +183,7 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     /* The repetition cap also protects initialization if the timer fails to start. */
     for (uint32_t poll = 0; poll < SystemCoreClock / 100U; ++poll) {
         if ((uart->ISR & ack) == ack && TIM5->CNT != start) {
+            if (!uses_pclk2()) { break; }
             return RMEC_OK;
         }
         if (TIM5->CNT - start >= INIT_TIMEOUT_US) {
@@ -191,7 +199,7 @@ static rmec_status_t try_write(const void *context, uint8_t value)
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
     const uint32_t required = USART_CR1_UE | USART_CR1_TE;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & required) != required) {
+    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || !uses_pclk2() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;
@@ -210,7 +218,7 @@ static rmec_status_t try_read(const void *context, uint8_t *value, uint32_t *fau
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
     const uint32_t required = USART_CR1_UE | USART_CR1_RE;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (uart->CR1 & required) != required) {
+    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || !uses_pclk2() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;

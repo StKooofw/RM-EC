@@ -22,7 +22,7 @@ uint32_t mock_mux = UINT32_MAX;
 int mock_timer_enabled, mock_uart_enabled;
 
 static mock_tim5_t timer;
-static int lose_prescaler, freeze_counter;
+static int lose_prescaler, freeze_counter, switch_clock;
 static uint32_t ipsr, primask, basepri, faultmask;
 static uint32_t hal_tick;
 static int scheduler = taskSCHEDULER_RUNNING;
@@ -73,6 +73,7 @@ uint32_t HAL_RCC_GetPCLK2Freq(void)
 void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *pins)
 {
     CHECK(pins->Mode == GPIO_MODE_AF_PP && pins->Alternate == binding.alternate);
+    if (switch_clock) { mock_mux = 1U << 3; }
     gpio->configured |= pins->Pin;
     if (pins->Pull == GPIO_PULLUP) {
         gpio->pulled_up |= pins->Pin;
@@ -140,6 +141,18 @@ int main(void)
     CHECK(mock_uart_enabled && mock_usart1.BRR == 123U && !mock_timer_enabled);
     CHECK(uart.status.state == RMEC_UART_UNINITIALIZED && mock_mux == UINT32_MAX);
     mock_uart_enabled = 0;
+    /* USART1 shares the source selector with USART6/9/10. */
+    mock_mux = 1U << 3;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(mock_mux == (1U << 3) && !mock_timer_enabled && !mock_uart_enabled);
+    CHECK(timer.PSC == 19U && mock_usart1.BRR == 123U && !port.configured);
+    mock_mux = RCC_USART16910CLKSOURCE_D2PCLK2;
+    switch_clock = 1;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(mock_mux == (1U << 3) && !mock_timer_enabled && !mock_uart_enabled && !port.configured);
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK);
+    switch_clock = 0;
+    mock_mux = RCC_USART16910CLKSOURCE_D2PCLK2;
     CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
     CHECK(mock_mux == 0U && timer.PSC == 63U && timer.ARR == UINT32_MAX);
     CHECK(mock_usart1.BRR == 556U && mock_usart1.CR2 == 0U);
@@ -154,6 +167,17 @@ int main(void)
     CHECK(rmec_uart_read(&uart, &byte, 1U, 1U, &done) == RMEC_ERROR_NOT_SUPPORTED);
     mock_systick.CTRL = SysTick_CTRL_ENABLE_Msk | SysTick_CTRL_TICKINT_Msk;
 #endif
+    mock_mux = 1U << 3;
+    mock_usart1.ISR |= USART_ISR_RXNE_RXFNE | USART_ISR_TXE_TXFNF;
+    mock_usart1.TDR = 0x55U;
+    CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(done == 0U && mock_usart1.TDR == 0x55U);
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(done == 0U && byte == 0xaaU);
+    CHECK(rmec_uart_configure(&uart, &config) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(mock_mux == (1U << 3) && mock_uart_enabled && mock_timer_enabled);
+    mock_mux = RCC_USART16910CLKSOURCE_D2PCLK2;
+    mock_usart1.ISR = USART_ISR_TEACK | USART_ISR_REACK | USART_ISR_TC;
     /* HAL Tick deliberately stays frozen through both polling modes. */
     CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_TIMEOUT);
     CHECK(sleeps == 0U);
