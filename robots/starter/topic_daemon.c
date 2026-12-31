@@ -167,8 +167,12 @@ static rmec_status_t create_tasks(void *context)
             .stack = publisher_stack, .storage = &publisher_tcb,
         },
     };
-    return rmec_application_tasks_create(&rmec_second_app_tasks, tasks,
-                                         sizeof tasks / sizeof tasks[0], context);
+    const rmec_status_t created = rmec_application_tasks_create(
+        &rmec_second_app_tasks, tasks, sizeof tasks / sizeof tasks[0], context);
+    if (created != RMEC_OK) {
+        record_application_error(created, xTaskGetTickCount());
+    }
+    return created;
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_tasks};
