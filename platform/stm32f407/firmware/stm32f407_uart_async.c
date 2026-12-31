@@ -136,6 +136,9 @@ static rmec_status_t prepare_rx(const void *hardware)
     if (hw->pclk_hz() != hw->expected_pclk_hz) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
+    if ((hw->usart->CR2 & USART_CR2_STOP) != 0U) {
+        return RMEC_ERROR_HARDWARE;
+    }
     clear_rx(hw->usart);
     NVIC_ClearPendingIRQ(hw->irqn);
     hw->usart->CR3 = USART_CR3_EIE;
