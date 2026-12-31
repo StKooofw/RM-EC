@@ -211,25 +211,30 @@ int main(void) {
   CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
 
   const uint32_t lost[] = {USART_CR1_RE, USART_CR1_RXNEIE_RXFNEIE};
-  for (unsigned trial = 0; trial < 7U; ++trial) {
+  for (unsigned trial = 0; trial < 10U; ++trial) {
     mock_usart1.ISR = USART_ISR_REACK;
     CHECK(rmec_uart_async_init(referee, &referee_profile) == RMEC_OK);
     CHECK(rmec_uart_async_start(referee) == RMEC_OK);
     mock_usart1.ISR = USART_ISR_REACK | USART_ISR_RXNE_RXFNE;
     dmmc02_uart_async_referee_irq();
-    if (trial >= 5U) {
+    if (trial == 7U) {
+      mock_rcc.D2CFGR = 4U << 8; /* APB2 / 2 */
+    } else if (trial >= 8U) {
+      mock_usart1.BRR = 556U; /* Legal at 115200, invalid for this 921600 run. */
+    } else if (trial >= 5U) {
       mock_usart1.ISR &= ~USART_ISR_REACK;
     } else if (trial == 4U) {
       NVIC_DisableIRQ(USART1_IRQn);
     } else {
       mock_usart1.CR1 &= ~lost[trial % 2U];
     }
-    if (trial < 2U || trial == 5U) {
+    if (trial < 2U || trial == 5U || trial == 9U) {
       mock_usart1.ISR |= USART_ISR_RXNE_RXFNE;
       dmmc02_uart_async_referee_irq();
       CHECK(NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
     }
     CHECK(rmec_uart_async_rx_drain(referee, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+    mock_rcc.D2CFGR = 0U;
     CHECK(NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
     CHECK(count == 1U && event.type == RMEC_UART_ASYNC_GAP && event.unknown_loss &&
           event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.known_dropped == 1U);
@@ -311,6 +316,7 @@ int main(void) {
     CHECK(rmec_uart_async_init(port, use_dbus ? &dbus_profile : &referee_profile) == RMEC_OK);
     CHECK(rmec_uart_async_start(port) == RMEC_OK);
     mock_rcc.D2CCIP2R = other;
+    mock_rcc.D2CFGR = use_dbus ? (4U << 8) : (4U << 4);
     hw->uart->ISR |= USART_ISR_RXNE_RXFNE;
     irq();
     CHECK(rmec_uart_async_rx_drain(port, &event, 1U, &count) == RMEC_OK);
@@ -329,6 +335,8 @@ int main(void) {
     hw->uart->ISR = 0U;
     CHECK(rmec_uart_async_stop(port) == RMEC_OK);
     CHECK(rmec_uart_async_deinit(port) == RMEC_OK);
+    CHECK(mock_rcc.D2CFGR == (use_dbus ? (4U << 8) : (4U << 4)));
+    mock_rcc.D2CFGR = 0U;
     CHECK(mock_rcc.D2CCIP2R == own);
     mock_rcc.D2CCIP2R = 0U;
   }

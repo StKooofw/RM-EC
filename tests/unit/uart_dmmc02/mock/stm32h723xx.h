@@ -36,6 +36,7 @@ typedef struct {
     volatile uint32_t APB2ENR;
     volatile uint32_t APB2RSTR;
     volatile uint32_t D2CCIP2R;
+    volatile uint32_t D2CFGR;
 } RCC_TypeDef;
 typedef struct { volatile uint32_t CR1, DIER; } TIM_TypeDef;
 
@@ -68,6 +69,8 @@ typedef enum {
 #define RCC_APB1LRSTR_USART2RST (1U << 17)
 #define RCC_APB2ENR_USART1EN (1U << 4)
 #define RCC_APB2RSTR_USART1RST (1U << 4)
+#define RCC_D2CFGR_D2PPRE1 (7U << 4)
+#define RCC_D2CFGR_D2PPRE2 (7U << 8)
 #define RCC_D2CCIP2R_USART28SEL (7U << 0)
 #define RCC_D2CCIP2R_USART16910SEL (7U << 3)
 #define TIM_CR1_CEN (1U << 0)

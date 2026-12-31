@@ -79,6 +79,11 @@ static uint32_t line_format(const stm32f407_uart_async_hw_t *hw)
     return hw->parity == RMEC_UART_PARITY_EVEN ? USART_CR1_M | USART_CR1_PCE : 0U;
 }
 
+static uint32_t baud_divider(const stm32f407_uart_async_hw_t *hw)
+{
+    return (hw->expected_pclk_hz + hw->baud_rate / 2U) / hw->baud_rate;
+}
+
 static rmec_status_t configure(const void *hardware, const rmec_uart_async_profile_t *profile)
 {
     const stm32f407_uart_async_hw_t *hw = hardware;
@@ -107,7 +112,7 @@ static rmec_status_t configure(const void *hardware, const rmec_uart_async_profi
     hw->usart->CR1 = line_format(hw);
     hw->usart->CR2 = 0U;
     hw->usart->CR3 = 0U;
-    hw->usart->BRR = (hw->expected_pclk_hz + hw->baud_rate / 2U) / hw->baud_rate;
+    hw->usart->BRR = baud_divider(hw);
     HAL_NVIC_SetPriority(hw->irqn, 5U, 0U);
     NVIC_ClearPendingIRQ(hw->irqn);
     return RMEC_OK;
@@ -136,7 +141,7 @@ static rmec_status_t prepare_rx(const void *hardware)
     if (hw->pclk_hz() != hw->expected_pclk_hz) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
-    if ((hw->usart->CR2 & USART_CR2_STOP) != 0U) {
+    if (hw->usart->BRR != baud_divider(hw) || (hw->usart->CR2 & USART_CR2_STOP) != 0U) {
         return RMEC_ERROR_HARDWARE;
     }
     clear_rx(hw->usart);
@@ -201,6 +206,7 @@ static bool check_rx(const void *hardware, uint32_t *fault_ms)
 {
     const stm32f407_uart_async_hw_t *hw = hardware;
     if (!NVIC_GetEnableIRQ(hw->irqn) || !(*hw->clock_enable_reg & hw->clock_enable) || !timebase_running() ||
+        hw->pclk_hz() != hw->expected_pclk_hz || hw->usart->BRR != baud_divider(hw) ||
         !rx_interrupts_ready(hw)) {
         NVIC_DisableIRQ(hw->irqn);
         *fault_ms = now_ms(hw);

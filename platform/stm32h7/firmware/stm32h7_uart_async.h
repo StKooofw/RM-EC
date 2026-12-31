@@ -5,6 +5,11 @@
 #include "stm32h723xx.h"
 
 typedef struct {
+  uint32_t brr;
+  uint32_t apb_divider;
+} stm32h7_uart_rx_timing_t;
+
+typedef struct {
   USART_TypeDef *uart;
   GPIO_TypeDef *gpio;
   uint32_t pin;
@@ -17,6 +22,8 @@ typedef struct {
   uint32_t clock_mask;
   uint32_t reset_mask;
   uint32_t mux_mask;
+  uint32_t apb_mask;
+  stm32h7_uart_rx_timing_t *timing;
   uint32_t (*clock_hz)(void);
   uint32_t baud_rate;
   uint32_t alternate_baud_rate;
