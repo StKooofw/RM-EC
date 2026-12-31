@@ -858,6 +858,40 @@ static int test_disarm_in_dbus_batch(void)
     CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
 
     ++tick;
+    /* A lone delimiter without a candidate cannot close a stop frame. */
+    rmec_robot_poll(&robot, tick, false);
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    inject(DBUS, IDLE, 0);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+    consume(false);
+
+    /* 63 events exactly, with the stop frame's IDLE arriving before commit. */
+    for (unsigned int i = 0; i < 26U; ++i) { inject(DBUS, IDLE, 0); }
+    dbus_frame(remote, sizeof remote);
+    data(DBUS, disarm, sizeof disarm);
+    rmec_robot_poll(&robot, tick, false);
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    CHECK(input.dbus_used == sizeof disarm && input.dbus_ready);
+    inject(DBUS, IDLE, 0);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+    ++tick;
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(input.dbus_disarm_seen);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+
+    /* A fully drained budget alone must not prevent explicit rearming. */
+    ++tick;
+    for (unsigned int i = 0; i < 44U; ++i) { inject(DBUS, IDLE, 0); }
+    dbus_frame(remote, sizeof remote);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, false, commands) && zero_output(commands));
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+
+    ++tick;
     disarm[12] = 2U; /* Invalid mouse flag must not be recognized as a stop command. */
     dbus_frame(disarm, sizeof disarm);
     dbus_frame(remote, sizeof remote);
