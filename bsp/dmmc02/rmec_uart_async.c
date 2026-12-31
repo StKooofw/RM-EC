@@ -7,7 +7,7 @@ static stm32h7_uart_rx_timing_t dbus_timing, referee_timing;
 static const stm32h7_uart_async_hw_t dbus_hw = {
     .uart = UART5,
     .gpio = GPIOD,
-    .pin = GPIO_PIN_2,
+    .pin_index = 2U,
     .alternate = 8U,
     .gpio_clock_mask = RCC_AHB4ENR_GPIODEN,
     .gpio_pull = GPIO_NOPULL,
@@ -29,7 +29,7 @@ static const stm32h7_uart_async_hw_t dbus_hw = {
 static const stm32h7_uart_async_hw_t referee_hw = {
     .uart = USART1,
     .gpio = GPIOA,
-    .pin = GPIO_PIN_10,
+    .pin_index = 10U,
     .alternate = 7U,
     .gpio_clock_mask = RCC_AHB4ENR_GPIOAEN,
     .gpio_pull = GPIO_NOPULL,

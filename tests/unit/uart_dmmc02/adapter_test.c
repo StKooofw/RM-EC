@@ -55,13 +55,13 @@ int main(void) {
   const stm32h7_uart_async_hw_t *dbus_hw = dbus->binding->hardware;
   const stm32h7_uart_async_hw_t *referee_hw = referee->binding->hardware;
   CHECK(dbus_hw->uart == UART5 && dbus_hw->gpio == GPIOD &&
-        dbus_hw->pin == GPIO_PIN_2);
+        dbus_hw->pin_index == 2U);
   CHECK(dbus_hw->alternate == 8U && dbus_hw->irq == UART5_IRQn);
   CHECK(dbus_hw->baud_rate == 100000U && dbus_hw->stop_bits == 2U);
   CHECK(dbus_hw->parity == RMEC_UART_PARITY_EVEN && dbus_hw->rx_idle);
   CHECK(dbus_hw->mux_mask == RCC_D2CCIP2R_USART28SEL);
   CHECK(referee_hw->uart == USART1 && referee_hw->gpio == GPIOA &&
-        referee_hw->pin == GPIO_PIN_10);
+        referee_hw->pin_index == 10U);
   CHECK(referee_hw->alternate == 7U && referee_hw->irq == USART1_IRQn);
   CHECK(referee_hw->mux_mask == RCC_D2CCIP2R_USART16910SEL);
   CHECK(referee_hw->baud_rate == 115200U &&
@@ -243,7 +243,7 @@ int main(void) {
     CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
   }
 
-  for (unsigned trial = 0; trial < 3U; ++trial) {
+  for (unsigned trial = 0; trial < 4U; ++trial) {
     mock_uart5.ISR = USART_ISR_REACK;
     CHECK(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     const uint32_t generation = dbus->status.run_generation;
@@ -251,8 +251,10 @@ int main(void) {
       mock_uart5.CR2 = 0U;
     } else if (trial == 1U) {
       mock_uart5.CR1 |= USART_CR1_PS;
-    } else {
+    } else if (trial == 2U) {
       mock_uart5.CR1 |= USART_CR1_M1;
+    } else {
+      mock_gpiod.MODER &= ~(3U << 4U);
     }
     CHECK(rmec_uart_async_start(dbus) == RMEC_ERROR_HARDWARE);
     CHECK(!NVIC_GetEnableIRQ(UART5_IRQn) && !(mock_uart5.CR1 & (USART_CR1_UE | USART_CR1_RE)));
@@ -262,7 +264,7 @@ int main(void) {
     CHECK(rmec_uart_async_deinit(dbus) == RMEC_OK);
   }
 
-  for (unsigned trial = 0; trial < 12U; ++trial) {
+  for (unsigned trial = 0; trial < 13U; ++trial) {
     mock_uart5.ISR = USART_ISR_REACK;
     CHECK(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     CHECK(rmec_uart_async_start(dbus) == RMEC_OK);
@@ -297,7 +299,8 @@ int main(void) {
       dmmc02_uart_async_dbus_irq();
       CHECK(!NVIC_GetEnableIRQ(UART5_IRQn));
     } else {
-      mock_uart5.PRESC = 1U;
+      if (trial == 11U) { mock_uart5.PRESC = 1U; }
+      else { mock_rcc.AHB4ENR &= ~RCC_AHB4ENR_GPIODEN; }
       dmmc02_uart_async_dbus_irq();
       CHECK(!NVIC_GetEnableIRQ(UART5_IRQn));
     }
@@ -308,6 +311,7 @@ int main(void) {
     mock_uart5.ISR = 0U;
     CHECK(rmec_uart_async_stop(dbus) == RMEC_OK);
     CHECK(rmec_uart_async_deinit(dbus) == RMEC_OK);
+    CHECK(mock_rcc.AHB4ENR & RCC_AHB4ENR_GPIODEN);
   }
 
   /* Changing one kernel clock must not poison the other UART group. */

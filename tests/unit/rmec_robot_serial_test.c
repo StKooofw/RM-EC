@@ -930,7 +930,7 @@ static int test_referee_constraints_survive_resync(void)
     return 0;
 }
 
-static int test_silent_loss_before_commit(void)
+static int test_silent_loss_before_commit(bool rerouted)
 {
     CHECK(rmec_wheeled_robot_create_task());
     input = (rmec_robot_input_t){0};
@@ -956,8 +956,18 @@ static int test_silent_loss_before_commit(void)
     CHECK(input.dbus_ready && input.referee_accepted == (RMEC_REFEREE_STATE | RMEC_REFEREE_POWER));
 
     /* No IRQ arrives between parsing and publication to report either loss. */
-    NVIC_DisableIRQ(DBUS_LINE);
-    RCC->APB2ENR &= ~REFEREE_GATE;
+    if (rerouted) {
+#ifdef STM32F407xx
+        GPIOC->AFR[1] ^= 1U << 12U;
+        GPIOG->MODER &= ~(3U << 18U);
+#else
+        GPIOD->AFR[0] ^= 1U << 8U;
+        GPIOA->MODER &= ~(3U << 20U);
+#endif
+    } else {
+        NVIC_DisableIRQ(DBUS_LINE);
+        RCC->APB2ENR &= ~REFEREE_GATE;
+    }
     rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
     CHECK(robot.topic.sequence == 1U && robot.remote.state == RMEC_LINK_OFFLINE);
     CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
@@ -1128,5 +1138,6 @@ int main(void)
            test_referee_constraints_survive_resync() ||
            test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
            test_startup_retries(3U, false) || test_startup_retries(0U, true) ||
-           test_silent_loss_before_commit() || test_foreign_claim() || test_permanent_startup_error();
+           test_silent_loss_before_commit(false) || test_silent_loss_before_commit(true) ||
+           test_foreign_claim() || test_permanent_startup_error();
 }
