@@ -490,6 +490,7 @@ tests/unit/rmec_application_runtime_test.c
 tests/unit/rmec_starter_can_motor_test.c
 tests/unit/rmec_starter_input_components_test.c
 tests/unit/rmec_starter_periodic_test.c
+tests/unit/rmec_starter_adc_test.c
 tests/unit/rmec_starter_sensor_guard_test.c
 tests/unit/rmec_starter_topic_lifecycle_test.c
 tests/unit/rmec_starter_uart_diag_test.c

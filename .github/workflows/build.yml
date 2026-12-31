@@ -402,7 +402,7 @@ jobs:
           $source = Join-Path $env:RUNNER_TEMP 'rmec-adc-sampling.c'
           Copy-Item -LiteralPath robots/starter/adc_sampling.c -Destination $source
           $build = 'out/build/external-adc-sampling'
-          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=adc'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=adc;algorithms'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build $build --parallel 2
       - name: Build an external application with the board PWM binding
