@@ -41,6 +41,19 @@ static bool legacy_clock_ok(void)
     return true;
 }
 
+/* Establish the two conditions HAL_FDCAN_Init waits for before handing it
+ * the controller. Its own waits rely solely on an advancing HAL tick. */
+static rmec_status_t wait_control(uint32_t mask, uint32_t expected)
+{
+    const uint32_t start = HAL_GetTick();
+    for (uint32_t i = 0U; i < 704000U; ++i) {
+        if (!controller_clock_ok()) { return RMEC_ERROR_HARDWARE; }
+        if ((FDCAN1->CCCR & mask) == expected) { return RMEC_OK; }
+        if (HAL_GetTick() - start > 10U) { break; }
+    }
+    return RMEC_ERROR_TIMEOUT;
+}
+
 static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent, bool loopback,
                                  uint16_t id, uint16_t mask, bool *clocked)
 {
@@ -56,8 +69,14 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
     }
     RCC->D2CCIP1R &= ~RCC_D2CCIP1R_FDCANSEL;
     __HAL_RCC_FDCAN_CLK_ENABLE();
+    *clocked = true;
     if (!controller_clock_ok()) { return RMEC_ERROR_HARDWARE; }
-    if (clocked != NULL) { *clocked = true; }
+    FDCAN1->CCCR &= ~FDCAN_CCCR_CSR;
+    rmec_status_t status = wait_control(FDCAN_CCCR_CSA, 0U);
+    if (status != RMEC_OK) { return status; }
+    FDCAN1->CCCR |= FDCAN_CCCR_INIT;
+    status = wait_control(FDCAN_CCCR_INIT, FDCAN_CCCR_INIT);
+    if (status != RMEC_OK) { return status; }
     controller.Init = (FDCAN_InitTypeDef){.FrameFormat = FDCAN_FRAME_CLASSIC,
         .Mode = silent ? FDCAN_MODE_BUS_MONITORING : FDCAN_MODE_NORMAL,
         .NominalPrescaler = 1, .NominalSyncJumpWidth = 1, .NominalTimeSeg1 = 17, .NominalTimeSeg2 = 6,
@@ -93,13 +112,15 @@ static rmec_status_t start_controller(GPIO_TypeDef *gpio, uint32_t pins, uint32_
 rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t af, bool silent,
                                  uint16_t id, uint16_t mask)
 {
-    if (legacy_gpio != NULL && !legacy_clock_ok()) { return RMEC_ERROR_HARDWARE; }
-    const rmec_status_t status = start_controller(gpio, pins, af, silent, false, id, mask, NULL);
+    if (legacy_clock_lost || (legacy_gpio != NULL && !legacy_clock_ok())) { return RMEC_ERROR_HARDWARE; }
+    bool clocked = false;
+    const rmec_status_t status = start_controller(gpio, pins, af, silent, false, id, mask, &clocked);
     if (status == RMEC_OK) {
         legacy_gpio = gpio;
         legacy_has_tx = (pins & GPIO_PIN_1) != 0U;
-    } else if (legacy_gpio != NULL) {
-        if (legacy_has_tx) { isolate_tx(legacy_gpio); }
+    } else {
+        if ((clocked || legacy_gpio != NULL) && !controller_clock_ok()) { legacy_clock_lost = true; }
+        if (legacy_gpio != NULL && legacy_has_tx) { isolate_tx(legacy_gpio); }
         legacy_gpio = NULL;
     }
     return status;

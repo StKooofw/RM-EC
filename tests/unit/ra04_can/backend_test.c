@@ -45,10 +45,17 @@ uint32_t HAL_RCC_GetPCLK1Freq(void)
 #ifndef CAN_TEST_BXCAN
 static uint32_t hal_tick = UINT32_MAX - 50U;
 static unsigned int hal_tick_reads;
-static bool frozen_tick, lose_hse_on_start;
+static bool block_init, frozen_tick, lose_hse_on_start, lose_hse_on_gate;
+
+void mock_enable_fdcan(void)
+{
+    mock_regs.can_clock = 1U;
+    if (lose_hse_on_gate) { RCC->CR &= ~RCC_CR_HSERDY; }
+}
 
 uint32_t HAL_GetTick(void)
 {
+    if (block_init) { FDCAN1->CCCR &= ~FDCAN_CCCR_INIT; }
     ++hal_tick_reads;
     if (frozen_tick) {
         CHECK(hal_tick_reads <= 6400001U);
@@ -269,6 +276,29 @@ static void post_rx(uint8_t length)
 int main(int argc, char **argv)
 {
 #ifndef CAN_TEST_BXCAN
+    if (argc == 2 && strcmp(argv[1], "legacy_restart_loss") == 0) {
+        CHECK(rmec_bench_can.start(false) == RMEC_OK);
+        lose_hse_on_start = true;
+        CHECK(rmec_bench_can.start(false) == RMEC_ERROR_HARDWARE);
+        CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+        lose_hse_on_start = false;
+        RCC->CR |= RCC_CR_HSERDY;
+        CHECK(rmec_bench_can.start(false) == RMEC_ERROR_HARDWARE);
+        return 0;
+    }
+    if (argc == 2 && strcmp(argv[1], "frozen_control") == 0) {
+        frozen_tick = true;
+        FDCAN1->CCCR = FDCAN_CCCR_CSR | FDCAN_CCCR_CSA;
+        CHECK(rmec_bench_can.start(false) == RMEC_ERROR_TIMEOUT);
+        CHECK(config_count == 0U && mock_gpio.value == 0U && !(FDCAN1->CCCR & FDCAN_CCCR_CSR));
+        FDCAN1->CCCR = 0U;
+        block_init = true;
+        CHECK(rmec_bench_can.start(false) == RMEC_ERROR_TIMEOUT);
+        CHECK(config_count == 0U && mock_gpio.value == 0U);
+        block_init = frozen_tick = false;
+        CHECK(rmec_bench_can.start(false) == RMEC_OK);
+        return 0;
+    }
     if (argc == 2 && strcmp(argv[1], "legacy_hse_loss") == 0) {
         rmec_can_frame_t input = {.id = 0x123U};
         CHECK(rmec_bench_can.start(false) == RMEC_OK);
@@ -444,6 +474,15 @@ int main(int argc, char **argv)
     CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_BUSY);
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
 #ifndef CAN_TEST_BXCAN
+    CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
+    mock_regs.can_clock = 0U;
+    lose_hse_on_gate = true;
+    CHECK(rmec_can_instance_start(&dev, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(mock_regs.can_clock && rmec_can_instance_deinit(&dev) == RMEC_ERROR_BUSY);
+    CHECK(rmec_can_instance_init(&rival, &BOARD_BINDING) == RMEC_ERROR_BUSY);
+    lose_hse_on_gate = false;
+    RCC->CR |= RCC_CR_HSERDY;
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
     CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
     lose_hse_on_start = true;
     CHECK(rmec_can_instance_start(&dev, &config) == RMEC_ERROR_HARDWARE);
