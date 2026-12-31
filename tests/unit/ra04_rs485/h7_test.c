@@ -174,6 +174,15 @@ static void v1_binding(void)
     CHECK(pin_edits == 0U && resets == 0U);
     dmmc02_rs485.stop();
     CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    /* A stuck GPIO DE can disappear once the alternate function takes over. */
+    stuck_gpio_de = true;
+    CHECK(dmmc02_rs485.start(true) == RMEC_ERROR_HARDWARE);
+    CHECK(resets == 0U && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
+    CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT && mode(6U) == GPIO_MODE_INPUT);
+    CHECK(dmmc02_rs485.send(data, 1U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(dmmc02_rs485.start(false) == RMEC_ERROR_HARDWARE && resets == 0U);
+    uart5_unchanged(OTHER_MUX);
+    stuck_gpio_de = false;
     CHECK(dmmc02_rs485.start(false) == RMEC_OK);
     CHECK(HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
     CHECK(usart2.BRR == 556U && dmmc02_rs485.send(data, 1U) == RMEC_ERROR_NOT_SUPPORTED);
