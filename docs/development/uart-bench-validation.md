@@ -4,6 +4,8 @@ Issue #18 已关闭，不再限制 DM-MC02 UART 候选部署。当前 UART 线�
 
 2026-11-29（北京时间）。工作分支 `feature/uart-bench-validation` 最初从 PR #4 的 `d8f7280660deb25b2c680451983eaef3fb3779d8` 派生，复验后已将获总控独立审查通过的 PR #4 head `a7868be15445f6dd005ab31dd7bd6ad750f66db3` 普通合入本主题分支。当前工作包覆盖 UART 诊断构建与验收，关联 [#2 协作整改](https://github.com/StKooofw/RM-EC/issues/2)、[#4 UART 软件审阅](https://github.com/StKooofw/RM-EC/pull/4)和[#14 双板实板验收](https://github.com/StKooofw/RM-EC/issues/14)。
 
+裁判接收每周期最多处理 384 个数据字节。达到上限时，若状态快照中仍有未读数据或快照失败，本周期禁止输出，保留排队字节供下一周期解析。恰好读空不因触及预算而停机。状态字段 `rx_pending_bytes` 只计快照时的未读 DATA，不含 IDLE 和 GAP，与历史峰值 `rx_high_water` 分开。该字段追加到 `rmec_uart_async_status_t`，升级时需同步重编使用该结构的模块。现场验证需保留禁用帧跨越预算边界时的输出和后续重新使能记录。
+
 ## V1 兼容构建
 
 使用 ARM GCC 13.3.1，各行从独立构建目录运行 `cmake --preset <preset> -B <目录> -D<选项>=ON`、`cmake --build <目录>` 和 `python tools/debug/firmware_evidence.py inspect <board> <hex>`。

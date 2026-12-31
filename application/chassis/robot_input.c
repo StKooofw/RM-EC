@@ -256,7 +256,15 @@ static void drain_referee(rmec_robot_input_t *input, const rmec_robot_ports_t *p
         }
         event_left -= count;
     }
-    if (data_left == 0U) { ++stats->drain_limit_hits; }
+    if (data_left == 0U) {
+        ++stats->drain_limit_hits;
+        /* An unread suffix may revoke permission. Preserve it for the next cycle. */
+        rmec_uart_async_status_t status;
+        if (rmec_uart_async_get_status(ports->referee, &status) != RMEC_OK ||
+            status.rx_pending_bytes != 0U) {
+            input->referee_inhibit = true;
+        }
+    }
 }
 
 void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
