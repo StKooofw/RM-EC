@@ -320,6 +320,21 @@ static int test_referee_gaps(void)
 
 static int test_referee_vectors_and_backlog(void)
 {
+    /* Silence must retire an incomplete frame even without another IRQ. */
+    const uint32_t before = input.referee_parser.rejected;
+    data(REFEREE, status, sizeof status - 1U);
+    consume(false);
+    tick += 29U;
+    consume(false);
+    CHECK(input.referee_parser.used == sizeof status - 1U);
+    ++tick;
+    consume(false);
+    tick -= 30U; /* Same timestamp after a complete counter cycle. */
+    inject(REFEREE, DATA, status[sizeof status - 1U]);
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && input.referee_parser.used == 0U);
+    CHECK(input.referee_parser.rejected == before + 1U);
+
     ++tick;
     data(REFEREE, status, sizeof status - 1);
     consume(false);
@@ -332,7 +347,7 @@ static int test_referee_vectors_and_backlog(void)
     invalid[sizeof invalid - 1] ^= 1U;
     data(REFEREE, invalid, sizeof invalid);
     consume(false);
-    CHECK(input.referee_parser.rejected >= 2U && robot.referee_status.state == RMEC_LINK_OFFLINE);
+    CHECK(input.referee_parser.rejected == before + 3U && robot.referee_status.state == RMEC_LINK_OFFLINE);
     data(REFEREE, status, 6); /* Outer candidate has a valid header and an invalid CRC. */
     data(REFEREE, status, sizeof status);
     consume(false);
@@ -359,13 +374,33 @@ static int test_referee_vectors_and_backlog(void)
     consume(false);
     CHECK(robot.referee_power.state == RMEC_LINK_ONLINE && robot.referee_power.last_ms == tick);
 
+    /* A queued suffix across wrap is fresh even when its consumer is late. */
+    tick = UINT32_MAX - 5U;
+    data(REFEREE, status, 6U);
+    consume(false);
+    tick = 2U;
+    data(REFEREE, status + 6U, sizeof status - 6U);
+    tick = 40U;
+    consume(false);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_status.last_ms == 2U);
+
+    /* Hitting the drain budget leaves the rest of the same frame queued. */
+    tick = 50U;
+    for (size_t i = 0; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT - 6U; ++i) { inject(REFEREE, DATA, 0); }
+    data(REFEREE, status, sizeof status);
+    tick += 35U;
+    consume(false);
+    CHECK(input.referee_parser.used == 6U);
+    consume(false);
+    CHECK(input.referee_parser.used == 0U && robot.referee_status.last_ms == 50U);
+
     tick = UINT32_MAX - 49U;
     for (size_t i = 0; i < 400; ++i) { inject(REFEREE, DATA, 0); }
     data(REFEREE, status, sizeof status);
     tick = 0;
     data(REFEREE, power, sizeof power);
     consume(true);
-    CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && stats.drain_limit_hits == limits + 2);
+    CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && stats.drain_limit_hits == limits + 3);
     ++tick;
     data(REFEREE, status, sizeof status);
     consume(false);
@@ -743,6 +778,43 @@ static int test_startup_retries(unsigned int occupied, bool tick_suspended)
     return 0;
 }
 
+static int test_silent_requalification(void)
+{
+    CHECK(rmec_wheeled_robot_create_task());
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+#ifndef STM32F407xx
+    uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+    tick = UINT32_MAX;
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
+    consume(true);
+    CHECK(input.dbus.discard_before && input.referee.discard_before);
+    /* Even an empty queue at the cutoff must reject later IRQs in that millisecond. */
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    ++tick;
+    consume(false);
+    CHECK(robot.topic.sequence == 0U && robot.referee_status.state != RMEC_LINK_ONLINE &&
+          robot.referee_power.state != RMEC_LINK_ONLINE);
+    CHECK(!input.dbus.discard_before && !input.referee.discard_before);
+    /* The task kept running with empty ports for more than half a clock cycle. */
+    tick += UINT32_C(0x80000000);
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(robot.topic.sequence == 1U && robot.remote.last_ms == tick);
+    CHECK(robot.referee_status.state == RMEC_LINK_ONLINE && robot.referee_status.last_ms == tick);
+    CHECK(robot.referee_power.state == RMEC_LINK_ONLINE && robot.referee_power.last_ms == tick);
+    rmec_robot_stop_input(&input, ports);
+    return 0;
+}
+
 static int test_disarm_in_dbus_batch(void)
 {
     CHECK(rmec_wheeled_robot_create_task());
@@ -1052,7 +1124,8 @@ int main(void)
 #ifndef STM32F407xx
     if (test_runtime_mux_recovery()) { return 1; }
 #endif
-    return test_disarm_in_dbus_batch() || test_referee_constraints_survive_resync() ||
+    return test_silent_requalification() || test_disarm_in_dbus_batch() ||
+           test_referee_constraints_survive_resync() ||
            test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
            test_startup_retries(3U, false) || test_startup_retries(0U, true) ||
            test_silent_loss_before_commit() || test_foreign_claim() || test_permanent_startup_error();

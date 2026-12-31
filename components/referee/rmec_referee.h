@@ -17,6 +17,9 @@ enum {
     RMEC_REFEREE_ZERO_LIMIT = 2,
     RMEC_REFEREE_EMPTY_BUFFER = 4
 };
+/* Call periodically with the time sampled before observing an empty RX queue.
+ * Only unfinished input expires. Previously decoded fields retain their timestamps. */
+void rmec_referee_expire_partial(rmec_referee_t *rx, uint32_t now);
 /* Returns updated fields. feed_constraints records constraints across all
  * frames decoded by this call, including frames recovered from bad framing. */
 unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now);
