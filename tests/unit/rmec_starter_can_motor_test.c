@@ -62,6 +62,8 @@ UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task)
     return !locked && !task ? 96U : 0U;
 }
 
+BaseType_t xTaskGetSchedulerState(void) { return taskSCHEDULER_NOT_STARTED; }
+
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name, configSTACK_DEPTH_TYPE words,
                               void *arg, UBaseType_t priority, StackType_t *stack, StaticTask_t *storage)
 {

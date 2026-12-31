@@ -17,6 +17,9 @@
 
 #include "../../robots/starter/sensor_guard.c"
 
+static BaseType_t scheduler = taskSCHEDULER_NOT_STARTED;
+BaseType_t xTaskGetSchedulerState(void) { return scheduler; }
+
 static TickType_t tick, read_started;
 static bool delayed;
 static unsigned int step, created, lock_entries;
@@ -239,6 +242,13 @@ int main(int argc, char **argv)
         CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_INVALID_PARAM);
         CHECK(!created && !consumer && !registry.slots[0].occupied && !registry.slots[1].occupied);
         group[1].contract.stack_words = configMINIMAL_STACK_SIZE;
+        scheduler = taskSCHEDULER_RUNNING;
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_NOT_SUPPORTED);
+        CHECK(!created && !consumer && !registry.slots[0].occupied && !registry.slots[1].occupied);
+        scheduler = taskSCHEDULER_SUSPENDED;
+        CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_ERROR_NOT_SUPPORTED);
+        CHECK(!created && !consumer && !registry.slots[0].occupied && !registry.slots[1].occupied);
+        scheduler = taskSCHEDULER_NOT_STARTED;
         CHECK(!created && !consumer);
         CHECK(rmec_application_tasks_create(&registry, group, 2U, NULL) == RMEC_OK);
         CHECK(created == 2U && consumer == &consumer_tcb);

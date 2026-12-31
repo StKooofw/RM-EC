@@ -29,6 +29,10 @@ static inline rmec_status_t rmec_application_tasks_create(
     if (!registry || !tasks || count == 0U || count > RMEC_TASK_CAPACITY) {
         return RMEC_ERROR_INVALID_PARAM;
     }
+    /* A new task could run before its group and handle are published. */
+    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
+        return RMEC_ERROR_NOT_SUPPORTED;
+    }
     unsigned int registered = 0U;
     unsigned int created = 0U;
     rmec_status_t status = RMEC_ERROR_INVALID_PARAM;
