@@ -213,10 +213,8 @@ static void check_timeout(rmec_can_instance_t *instance, uint32_t now_ms)
     }
 }
 
-static rmec_status_t update(rmec_can_instance_t *instance, uint32_t now_ms, bool enqueue)
+static rmec_status_t update_running(rmec_can_instance_t *instance, uint32_t now_ms, bool enqueue)
 {
-    const rmec_status_t status = ready(instance);
-    if (status != RMEC_OK) { return status; }
     const unsigned int events = observe(instance);
     if (instance->diagnostics.state != RMEC_CAN_RUNNING) { return RMEC_ERROR_HARDWARE; }
     check_timeout(instance, now_ms);
@@ -265,17 +263,21 @@ rmec_status_t rmec_can_instance_submit(rmec_can_instance_t *instance, const rmec
 
 rmec_status_t rmec_can_instance_service(rmec_can_instance_t *instance, uint32_t now_ms)
 {
-    return update(instance, now_ms, true);
+    const rmec_status_t status = ready(instance);
+    return status == RMEC_OK ? update_running(instance, now_ms, true) : status;
 }
 
 rmec_status_t rmec_can_instance_cancel(rmec_can_instance_t *instance, rmec_can_ticket_t ticket, uint32_t now_ms)
 {
-    const rmec_status_t status = update(instance, now_ms, false);
+    const rmec_status_t status = ready(instance);
     if (status != RMEC_OK) { return status; }
     if (!instance->tx_pending || ticket.generation != instance->tx_result.ticket.generation ||
         ticket.request != instance->tx_result.ticket.request) {
         return RMEC_ERROR_NOT_INITIALIZED;
     }
+    const rmec_status_t updated = update_running(instance, now_ms, false);
+    if (updated != RMEC_OK) { return updated; }
+    if (!instance->tx_pending) { return RMEC_ERROR_NOT_INITIALIZED; }
     if (instance->tx_result.stop_reason != RMEC_CAN_TX_NO_STOP_REQUEST) { return RMEC_ERROR_BUSY; }
     begin_abort(instance, RMEC_CAN_TX_USER_CANCEL, now_ms);
     return RMEC_OK;

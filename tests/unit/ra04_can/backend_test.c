@@ -437,9 +437,12 @@ int main(int argc, char **argv)
     CHECK(rmec_can_instance_submit(&dev, &frame, 14, 50, &ticket) == RMEC_OK);
     CHECK(ticket.generation != fault_ticket.generation && rmec_can_instance_service(&dev, 15) == RMEC_OK);
     CHECK(posts == 5U && rmec_can_instance_take_tx(&dev, &tx) == RMEC_ERROR_BUSY);
+    mark_overrun();
     CHECK(rmec_can_instance_cancel(&dev, fault_ticket, 15) == RMEC_ERROR_NOT_INITIALIZED);
     const rmec_can_ticket_t stale_generation = {.generation = fault_ticket.generation, .request = ticket.request};
     CHECK(rmec_can_instance_cancel(&dev, stale_generation, 15) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_can_instance_service(&dev, 15) == RMEC_ERROR_HARDWARE && posts == 5U);
+    CHECK(rmec_can_instance_diagnostics(&dev, &diag) == RMEC_OK && diag.last_fault == RMEC_CAN_RX_OVERRUN);
     CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_ERROR_BUSY);
     complete(true);
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK);
