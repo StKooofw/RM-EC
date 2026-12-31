@@ -22,7 +22,7 @@ uint32_t mock_mux = UINT32_MAX;
 int mock_timer_enabled, mock_uart_enabled;
 
 static mock_tim5_t timer;
-static int lose_prescaler;
+static int lose_prescaler, freeze_counter;
 static uint32_t ipsr, primask, basepri, faultmask;
 static uint32_t hal_tick;
 static int scheduler = taskSCHEDULER_RUNNING;
@@ -39,7 +39,7 @@ static const stm32h7_uart_binding_t binding = {
 mock_tim5_t *mock_timer(void)
 {
     if (lose_prescaler) { timer.PSC = 0U; }
-    if ((timer.CR1 & TIM_CR1_CEN) != 0U && mock_timer_enabled != 0) {
+    if ((timer.CR1 & TIM_CR1_CEN) != 0U && mock_timer_enabled != 0 && !freeze_counter) {
         timer.CNT += 50U;
     }
     return &timer;
@@ -94,7 +94,7 @@ void vTaskDelay(TickType_t ticks)
 {
     CHECK(ticks == 1U);
     ++sleeps;
-    timer.CNT += 1000U;
+    if (!freeze_counter) { timer.CNT += 1000U; }
 }
 
 int main(void)
@@ -168,6 +168,20 @@ int main(void)
     CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
     CHECK(mock_usart1.ICR == (USART_ICR_ORECF | USART_ICR_NECF));
     CHECK(mock_usart1.RQR == USART_RQR_RXFRQ && byte == 0xaa && done == 0U);
+    mock_usart1.ISR = USART_ISR_TEACK | USART_ISR_REACK;
+    freeze_counter = 1;
+#ifdef RMEC_DMMC02_RTOS
+    sleeps = 0U;
+#endif
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 10U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(done == 0U && byte == 0xaaU);
+#ifdef RMEC_DMMC02_RTOS
+    CHECK(sleeps == 2U);
+#endif
+    freeze_counter = 0;
+    mock_usart1.ISR |= USART_ISR_RXNE_RXFNE;
+    mock_usart1.RDR = 0xaaU;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 10U, &done) == RMEC_OK && done == 1U && byte == 0xaaU);
     mock_usart1.ISR = USART_ISR_RXNE_RXFNE | USART_ISR_TXE_TXFNF;
     mock_usart1.TDR = 0x55U;
     mock_usart1.ISR |= USART_ISR_REACK;

@@ -78,6 +78,13 @@ startup. TIM5 supplies the timeout in both modes independently of HAL Tick. RTOS
 requires an enabled, advancing kernel SysTick. Keep the timer and UART configuration and
 clocks active for each operation.
 
+A positive-timeout transfer returns `RMEC_ERROR_HARDWARE` if the deadline clock
+stops advancing while byte probes stay busy. The H723 RTOS port checks for
+progress over two consecutive one-tick waits. Bare polling and Board C allow
+100000 consecutive waits without a clock change. The progress count still
+identifies the accepted prefix. This check requires control to return from
+each wait and cannot detect a scheduler that never wakes the caller.
+
 The FIFO and one-tick polling are suited to short bursts. Sustained 115200 RX can outrun
 the FIFO while a task sleeps. The application must keep traffic within the qualified profile.
 

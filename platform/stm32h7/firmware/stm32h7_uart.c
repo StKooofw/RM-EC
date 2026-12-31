@@ -252,6 +252,12 @@ const rmec_uart_backend_t stm32h7_uart_backend = {
     .stop = stop,
     .now_us = now_us,
     .wait_for_poll = wait_for_poll,
+#ifdef RMEC_DMMC02_RTOS
+    /* One delay can straddle a tick edge. Two must advance the 1 MHz clock. */
+    .stalled_wait_limit = 2U,
+#else
+    .stalled_wait_limit = 100000U,
+#endif
     .try_write = try_write,
     .try_read = try_read,
 };

@@ -97,7 +97,8 @@ static rmec_status_t uart_write(const void *binding, uint8_t byte)
 }
 const rmec_uart_backend_t stm32f407_usart6_tx_backend = {
     .context_status = uart_context, .configure = uart_configure, .stop = uart_stop,
-    .now_us = uart_now, .wait_for_poll = uart_wait, .try_write = uart_write,
+    .now_us = uart_now, .wait_for_poll = uart_wait, .stalled_wait_limit = 100000U,
+    .try_write = uart_write,
 };
 
 /* The same foreground owner serializes every TIM5 PWM operation. */

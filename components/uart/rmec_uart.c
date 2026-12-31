@@ -114,11 +114,20 @@ static rmec_status_t transfer(rmec_uart_t *uart, bool tx, const uint8_t *src, ui
     if (budget_us != 0U) {
         status = backend->now_us(binding, &start);
     }
+    uint32_t previous = start;
+    unsigned int stalled = 0U;
     while (status == RMEC_OK && *progress < len) {
         if (budget_us != 0U) {
             uint32_t now;
             status = backend->now_us(binding, &now);
             if (status != RMEC_OK) {
+                break;
+            }
+            if (now != previous) {
+                previous = now;
+                stalled = 0U;
+            } else if (stalled != 0U && stalled >= backend->stalled_wait_limit) {
+                status = RMEC_ERROR_HARDWARE;
                 break;
             }
             if (now - start >= budget_us) {
@@ -135,10 +144,12 @@ static rmec_status_t transfer(rmec_uart_t *uart, bool tx, const uint8_t *src, ui
                 dst[*progress] = (uint8_t)(value & mask);
             }
             ++*progress;
+            stalled = 0U;
         } else if (status == RMEC_ERROR_BUSY) {
             if (budget_us == 0U) {
                 status = RMEC_ERROR_TIMEOUT;
             } else {
+                ++stalled;
                 backend->wait_for_poll();
                 status = RMEC_OK;
             }
