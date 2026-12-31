@@ -149,7 +149,10 @@ static rmec_status_t progress(rmec_rs485_async_t *port, uint32_t now_ms,
     const rmec_rs485_binding_t *binding = port->binding;
     rmec_rs485_tx_result_t *tx = &port->result;
     const rmec_rs485_sample_t sample = binding->ops->sample(binding->hardware);
-    if (sample.hardware_fault) { return isolate_fault(port); }
+    /* Before the first TDR write, even a stalled or cancelled request must be in RX. */
+    if (sample.hardware_fault || (tx->loaded == 0U && sample.link.de != RMEC_RS485_DE_LOW)) {
+        return isolate_fault(port);
+    }
     tx->link = sample.link;
     if (sample.tc && tx->loaded > 0U) { tx->tc_prefix = tx->loaded; }
     const bool rx_ready = sample.link.de == RMEC_RS485_DE_LOW && sample.link.usart_rx_enabled;
@@ -179,7 +182,6 @@ static rmec_status_t progress(rmec_rs485_async_t *port, uint32_t now_ms,
     } else if (tx->loaded < tx->size && sample.tx_ready) {
         const bool first = tx->loaded == 0U;
         if (first) {
-            if (sample.link.de != RMEC_RS485_DE_LOW) { return isolate_fault(port); }
             port->gap |= RMEC_RS485_GAP_TX;
         }
         port->gap |= binding->ops->write(binding->hardware, port->tx[tx->loaded], first || rx_ready);
