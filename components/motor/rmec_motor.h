@@ -43,7 +43,8 @@ rmec_status_t rmec_motor_command(rmec_motor_t *motor, rmec_motor_mode_t mode, fl
  * invalidates the position origin. Limits apply in both directions. */
 rmec_status_t rmec_motor_configure_position(rmec_motor_t *motor, float kp, float max_rpm, float effort_limit);
 /* Target is signed motor-shaft counts relative to the explicit zero. Call
- * check_feedback with current time before computing output each cycle. */
+ * check_feedback with current time before computing output each cycle.
+ * A non-finite speed request disables the motor before speed limiting. */
 rmec_status_t rmec_motor_command_position(rmec_motor_t *motor, int64_t target_counts,
                                           float dt_s, float effort_limit, int16_t *output);
 #endif

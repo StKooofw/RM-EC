@@ -30,6 +30,7 @@ volatile struct {
     uint32_t age_ms[ROUNDS];
     rmec_status_t init_status, exercise_status, stop_status, release_status;
     bool done;
+    int32_t position_effort[ROUNDS];
 } rmec_motor_example = {
     .init_status = RMEC_ERROR_NOT_INITIALIZED,
     .exercise_status = RMEC_ERROR_NOT_INITIALIZED,
@@ -92,11 +93,22 @@ static rmec_status_t feedback_round(unsigned int round)
     if (status != RMEC_OK) { return status; }
     rmec_motor_example.effort[round] = effort;
 
+    /* A new sample after timeout must not restore the old origin. */
+    if (motor.position_zeroed) { return RMEC_ERROR_INTERNAL; }
+    status = rmec_motor_zero_position(&motor);
+    if (status != RMEC_OK) { return status; }
+    static const int64_t target_counts[ROUNDS] = {12, -12, 0};
+    rmec_motor_check_feedback(&motor, now_ms(), false);
+    if (!motor.online) { return RMEC_ERROR_TIMEOUT; }
+    status = rmec_motor_command_position(&motor, target_counts[round], 0.003f, 1000, &effort);
+    if (status != RMEC_OK) { return status; }
+    rmec_motor_example.position_effort[round] = effort;
+
     vTaskDelay(pdMS_TO_TICKS(STALE_WAIT_MS));
     const uint32_t check = now_ms();
     rmec_motor_check_feedback(&motor, check, false);
     rmec_motor_example.age_ms[round] = check - sampled;
-    if (motor.online || motor.enabled || motor.speed_pid.running ||
+    if (motor.online || motor.enabled || motor.position_zeroed || motor.speed_pid.running ||
         rmec_motor_command(&motor, RMEC_MOTOR_SPEED, 30, 0.003f, 1000, &effort) !=
             RMEC_ERROR_NOT_INITIALIZED || effort != 0) {
         return RMEC_ERROR_INTERNAL;
@@ -116,6 +128,9 @@ static void run(void *context)
     if (rmec_motor_example.init_status == RMEC_OK) {
         rmec_status_t status = rmec_motor_init(&motor, rmec_motor_dji_capabilities(false, RMEC_DJI_C620),
                                                (rmec_pid_t){.kp = 2.0f}, TIMEOUT_MS, 2U);
+        if (status == RMEC_OK) {
+            status = rmec_motor_configure_position(&motor, 2.0f, 20.0f, 100.0f);
+        }
         if (status == RMEC_OK) {
             status = rmec_can_instance_start(&instance, &config);
             for (unsigned int round = 0; status == RMEC_OK && round < ROUNDS; ++round) {
