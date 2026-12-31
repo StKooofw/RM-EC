@@ -21,7 +21,8 @@ static BaseType_t scheduler = taskSCHEDULER_NOT_STARTED;
 BaseType_t xTaskGetSchedulerState(void) { return scheduler; }
 
 static TickType_t tick, read_started;
-static bool delayed;
+static bool delayed, pwm_busy, pwm_failed, parked, stop_during_read;
+static unsigned int adc_starts;
 static unsigned int step, created, lock_entries;
 static unsigned int fail_at = 2U;
 static bool start_failed, release_failed, enabled, locked, failed, inhibited, released;
@@ -30,11 +31,20 @@ static void (*tasks[2])(void *);
 static TaskHandle_t expected_consumer;
 rmec_pwm_t dmmc02_buzzer_pwm;
 
-static rmec_status_t adc_start(void) { return start_failed ? RMEC_ERROR_HARDWARE : RMEC_OK; }
+static rmec_status_t adc_start(void)
+{
+    ++adc_starts;
+    CHECK(!parked);
+    return start_failed ? RMEC_ERROR_HARDWARE : RMEC_OK;
+}
 static rmec_status_t adc_read(unsigned int channel, uint16_t *raw)
 {
     CHECK(!start_failed && channel == 0U);
     read_started = tick;
+    if (stop_during_read) {
+        CHECK(!supervisor_stopped);
+        supervisor_stopped = true;
+    }
     static bool dropped;
     if (step == 15U || step == 17U || (step == 20U && !dropped)) {
         dropped = step == 20U;
@@ -52,6 +62,8 @@ const rmec_adc_port_t rmec_board_adc = {adc_start, adc_read, 12U, 1U};
 rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config, rmec_pwm_rate_t *rate)
 {
     CHECK(pwm == &dmmc02_buzzer_pwm && config->frequency_hz == 2000U && rate != NULL);
+    if (pwm_busy) { return RMEC_ERROR_BUSY; }
+    if (pwm_failed) { return RMEC_ERROR_HARDWARE; }
     return RMEC_OK;
 }
 
@@ -77,7 +89,7 @@ rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool value)
 
 rmec_status_t rmec_pwm_deinit(rmec_pwm_t *pwm)
 {
-    CHECK(pwm == &dmmc02_buzzer_pwm && inhibited && !enabled);
+    CHECK(pwm == &dmmc02_buzzer_pwm && !pwm_busy && (inhibited || pwm_failed) && !enabled);
     released = !release_failed;
     return released ? RMEC_OK : RMEC_ERROR_HARDWARE;
 }
@@ -106,7 +118,7 @@ void vTaskDelay(TickType_t ticks)
         ++step;
         longjmp(producer_yield, 1);
     }
-    CHECK(released || release_failed);
+    CHECK(released || release_failed || pwm_busy || stop_during_read);
     longjmp(complete, 1);
 }
 void taskENTER_CRITICAL(void) { CHECK(!locked); ++lock_entries; locked = true; }
@@ -114,6 +126,7 @@ void taskEXIT_CRITICAL(void) { CHECK(locked); locked = false; }
 
 BaseType_t xTaskNotify(TaskHandle_t task, uint32_t value, eNotifyAction action)
 {
+    CHECK(!stop_during_read);
     rmec_task_slot_t active;
     CHECK(rmec_application_task_snapshot(&rmec_sensor_guard_tasks, PRODUCER, &active));
     CHECK(active.running && active.stats.runs == rmec_sensor_guard_tasks.slots[PRODUCER].stats.runs);
@@ -124,7 +137,8 @@ BaseType_t xTaskNotify(TaskHandle_t task, uint32_t value, eNotifyAction action)
 TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t interval)
 {
     CHECK(!locked && *release == (delayed ? read_started : tick) && interval == 25U);
-    longjmp(producer_yield, 1);
+    if (!stop_during_read) { longjmp(producer_yield, 1); }
+    return 0U;
 }
 
 BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, TickType_t wait)
@@ -263,14 +277,46 @@ int main(int argc, char **argv)
         CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_BUSY && created == 1U);
         return EXIT_SUCCESS;
     }
+    if (argc == 2 && argv[1][0] == 'i') {
+        stop_during_read = true;
+        CHECK(rmec_application.create_task(NULL) == RMEC_OK && created == 2U);
+        if (setjmp(complete) == 0) {
+            tasks[1](NULL);
+            return EXIT_FAILURE;
+        }
+        CHECK(adc_starts == 1U && !topic.sequence);
+        CHECK(rmec_sensor_guard_tasks.slots[PRODUCER].stats.runs == 1U);
+        CHECK(!rmec_sensor_guard_tasks.slots[PRODUCER].running);
+        return EXIT_SUCCESS;
+    }
     delayed = argc > 1 && argv[1][0] == 'd';
     if (delayed) { tick = UINT32_MAX - 50U; }
-    start_failed = argc > 1 && !delayed;
+    pwm_busy = argc > 1 && argv[1][0] == 'b';
+    pwm_failed = argc > 1 && argv[1][0] == 'h';
+    start_failed = argc > 1 && !delayed && !pwm_busy && !pwm_failed;
     release_failed = argc > 2;
     CHECK(rmec_application.create_task(NULL) == RMEC_OK && created == 2U);
     if (setjmp(complete) == 0) {
         tasks[0](NULL);
         return EXIT_FAILURE;
+    }
+    if (!delayed) {
+        const unsigned int before = adc_starts;
+        parked = true;
+        if (setjmp(complete) == 0) {
+            tasks[1](NULL);
+            return EXIT_FAILURE;
+        }
+        CHECK(adc_starts == before);
+    }
+    if (pwm_busy || pwm_failed) {
+        CHECK(adc_starts == 0U && !enabled && released == pwm_failed);
+        CHECK(rmec_sensor_guard_observation.adc_start_status == RMEC_ERROR_NOT_INITIALIZED);
+        CHECK(rmec_sensor_guard_observation.pwm_status ==
+              (pwm_busy ? RMEC_ERROR_BUSY : RMEC_ERROR_HARDWARE));
+        CHECK(rmec_sensor_guard_observation.pwm_release_status ==
+              (pwm_busy ? RMEC_ERROR_NOT_INITIALIZED : RMEC_OK));
+        return EXIT_SUCCESS;
     }
     const rmec_task_slot_t *supervisor = &rmec_sensor_guard_tasks.slots[0];
     const rmec_task_slot_t *producer = &rmec_sensor_guard_tasks.slots[1];
