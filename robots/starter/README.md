@@ -101,6 +101,8 @@ Board C 取得 I2C3 后通过 PG6 复位板载 IST8310，读取 ID 应为 `0x10`
 
 选择 `can` 时，[`can_lifecycle.c`](can_lifecycle.c) 使用同一公共 CAN 实例 API。Board C 绑定 CAN1，DM-MC02 绑定 FDCAN1。示例只进入静默模式，不提交发送请求。观察 `rmec_starter_can_observation` 中初始化、启动、运行状态、停止和释放的结果。每个板卡绑定只允许一个实例所有者。
 
+静默 CAN 和 P4 纯接收示例分别使用 `rmec_starter_can_tasks` 和 `rmec_starter_rs485_tasks` 的槽 0。创建失败可在调度器启动前重新登记，成功后在调度器启动前重复创建返回 `RMEC_ERROR_BUSY`，调度器已运行或挂起时返回 `RMEC_ERROR_NOT_SUPPORTED`。外设释放后任务仍在等待，不能复用其静态栈。统计包含外设启停与监听，排除完成后的等待。CAN 预算 1000 ms，P4 预算 5000 ms，超预算只记录诊断，不改变接收超时。
+
 ```powershell
 cmake --preset f407-rtos-debug -B out/build/f407-can-example `
   "-DRMEC_APPLICATION_SOURCE=robots/starter/can_lifecycle.c" `

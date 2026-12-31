@@ -32,5 +32,11 @@ set_tests_properties(rmec_ra04_rs485_api rmec_ra04_rs485_h7 rmec_ra04_rs485_benc
 add_executable(rmec_ra04_rs485_starter starter_test.c "${rs485}/rmec_rs485_async.c")
 target_include_directories(rmec_ra04_rs485_starter PRIVATE "${rs485}" "${bsp}"
     ../uart_board_c "${PROJECT_SOURCE_DIR}/components/system")
+target_include_directories(rmec_ra04_rs485_starter PRIVATE "${PROJECT_SOURCE_DIR}/robots/framework")
+target_link_libraries(rmec_ra04_rs485_starter PRIVATE rmec_middleware)
+foreach(scenario IN ITEMS data fault start_failure stop_failure isolation_failure)
+    add_test(NAME rmec_ra04_rs485_starter_${scenario} COMMAND rmec_ra04_rs485_starter ${scenario})
+    set_tests_properties(rmec_ra04_rs485_starter_${scenario} PROPERTIES TIMEOUT 5)
+endforeach()
 add_test(NAME rmec_ra04_rs485_starter COMMAND rmec_ra04_rs485_starter)
 set_tests_properties(rmec_ra04_rs485_starter PROPERTIES TIMEOUT 5)
