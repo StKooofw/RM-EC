@@ -156,7 +156,11 @@ BaseType_t xTaskNotifyWait(uint32_t entry, uint32_t exit_bits, uint32_t *value, 
         rmec_sensor_guard_enable = 1U;
         tick += 25U;
         ++step;
-        if (step == 2U) { return pdFALSE; }
+        if (step == 2U) {
+            /* No new conversion for one full clock cycle after the rejected read. */
+            tick = read_started + 1U;
+            return pdFALSE;
+        }
         if (setjmp(producer_yield) == 0) {
             tasks[1](NULL);
             CHECK(false);

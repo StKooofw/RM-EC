@@ -44,6 +44,23 @@ static inline rmec_topic_result_t rmec_topic_read_current_locked(
   return result;
 }
 
+/* Fixed lifetime, one cursor per subscriber. Retire expired publications under
+ * the same lock as the read so a silent producer cannot replay them at wrap.
+ * A seen cursor here means consumed or discarded, not necessarily delivered. */
+static inline rmec_topic_result_t rmec_topic_consume_current_locked(
+    const rmec_topic_t *topic, rmec_subscription_t *cursor, void *value,
+    uint32_t (*now_ms)(void), uint32_t *observed_ms, uint32_t timeout) {
+  taskENTER_CRITICAL();
+  *observed_ms = now_ms();
+  const rmec_topic_result_t result =
+      rmec_topic_read(topic, cursor, value, *observed_ms, timeout);
+  if (result == RMEC_TOPIC_STALE) {
+    *cursor = (rmec_subscription_t){topic->sequence, true};
+  }
+  taskEXIT_CRITICAL();
+  return result;
+}
+
 static inline bool rmec_topic_wait(TickType_t ticks) {
   return xTaskNotifyWait(0U, UINT32_MAX, NULL, ticks) == pdTRUE;
 }

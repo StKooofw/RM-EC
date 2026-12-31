@@ -109,6 +109,7 @@ static void supervise(void *context)
     rmec_application_runtime_t runtime = {0};
     rmec_subscription_t cursor = {0};
     uint32_t last_sampled_ms = 0U, failures = 0U;
+    bool received = false;
     rmec_pwm_rate_t rate;
     rmec_status_t status = rmec_pwm_init(output, &config, &rate);
     const bool owns_output = status == RMEC_OK || status == RMEC_ERROR_HARDWARE;
@@ -133,15 +134,16 @@ static void supervise(void *context)
         rmec_application_task_begin(&rmec_sensor_guard_tasks, SUPERVISOR);
         uint32_t now;
         adc_sample_t value;
-        const bool had_sample = cursor.seen;
+        const bool had_sample = received;
         const rmec_topic_result_t sample =
-            rmec_topic_read_current_locked(&topic, &cursor, &value, now_ms, &now, FRESH_MS);
+            rmec_topic_consume_current_locked(&topic, &cursor, &value, now_ms, &now, FRESH_MS);
         bool conversion_failed = false;
         bool missed_deadline = false;
         if (sample == RMEC_TOPIC_NEW) {
             /* Coalescing can replace an expired sample before the receiver runs. */
             missed_deadline = had_sample && value.sampled_ms - last_sampled_ms >= FRESH_MS;
             last_sampled_ms = value.sampled_ms;
+            received = true;
             /* A newer successful publication must not hide a failed conversion. */
             conversion_failed = value.failures != failures;
             failures = value.failures;

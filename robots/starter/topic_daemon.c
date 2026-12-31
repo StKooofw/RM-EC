@@ -91,7 +91,7 @@ static void receive(void *context)
         uint32_t now, sample;
         rmec_link_t previous = daemon.state;
         rmec_topic_result_t result =
-            rmec_topic_read_current_locked(&topic, &cursor, &sample,
+            rmec_topic_consume_current_locked(&topic, &cursor, &sample,
                                            xTaskGetTickCount, &now, FRESH_MS);
         /* Keep the timeout visible if a new sample replaced the expired value. */
         const bool missed_deadline = result == RMEC_TOPIC_NEW && previous == RMEC_LINK_ONLINE &&
