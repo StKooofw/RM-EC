@@ -41,8 +41,8 @@ void rmec_motor_check_feedback(rmec_motor_t *motor, uint32_t now, bool transport
 rmec_status_t rmec_motor_feedback(rmec_motor_t *motor, uint16_t angle, int16_t rpm, uint32_t now)
 {
     const int32_t turn = motor->capabilities.counts_per_turn;
-    if (angle >= turn) { return RMEC_ERROR_INVALID_PARAM; }
     rmec_motor_check_feedback(motor, now, false);
+    if (angle >= turn) { return RMEC_ERROR_INVALID_PARAM; }
     if (motor->position_valid) {
         int32_t delta = (int32_t)angle - motor->angle;
         const int32_t half = turn / 2;
