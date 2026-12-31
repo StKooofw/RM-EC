@@ -28,7 +28,7 @@ static bool stuck_auto_de;
 static unsigned int delayed_de_reads;
 static unsigned int resets, pin_edits, flushes;
 static bool block_teack, block_ack_off, hold_auto_de, stuck_gpio_de;
-static bool invert_on_enable;
+static bool invert_on_enable, corrupt_brr;
 static uint8_t transmitted[16];
 static size_t loaded;
 
@@ -39,9 +39,10 @@ static uint32_t mode(unsigned int pin)
 
 USART_TypeDef *mock_usart2(void)
 {
-    if (freeze_tick) { CHECK(++frozen_usart_accesses <= 300005U); }
+    if (freeze_tick) { CHECK(++frozen_usart_accesses <= 600011U); }
     CHECK((RCC->APB1LENR & RCC_APB1LENR_USART2EN) != 0U);
     if (usart2.CR1 & USART_CR1_UE) {
+        if (corrupt_brr) { usart2.BRR = 123U; }
         if (invert_on_enable) { usart2.CR3 |= USART_CR3_DEP; }
         if ((usart2.CR1 & USART_CR1_RE) && !(usart2.ISR & USART_ISR_REACK)) {
             CHECK(mode(6U) == GPIO_MODE_AF_PP);
@@ -326,14 +327,14 @@ static void v1_frozen_tick(void)
         const rmec_status_t status = dmmc02_rs485.send(data, cases[i].size);
         freeze_tick = false;
 
-        /* Each poll reads ISR, CR1 and CR3. Each loaded byte adds a TDR access.
+        /* Each poll reads ISR, CR1/2/3, PRESC and BRR. Each loaded byte adds a TDR access.
          * Teardown adds one CR1 access. The first tick read sets the start. */
         const uint32_t isr_polls = frozen_tick_reads - 1U;
         CHECK(status == RMEC_ERROR_TIMEOUT && tick == 0x76543210U);
         CHECK(loaded == cases[i].expected_loaded);
         if (loaded) { CHECK(transmitted[0] == data[0]); }
         CHECK(isr_polls == 100000U + loaded);
-        CHECK(frozen_usart_accesses == 3U * isr_polls + loaded + 1U);
+        CHECK(frozen_usart_accesses == 6U * isr_polls + loaded + 1U);
         CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT &&
               mode(6U) == GPIO_MODE_INPUT && HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
         CHECK(usart2.CR1 == 0U && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
@@ -551,6 +552,37 @@ static void v1_tx_loss(void)
     }
 }
 
+static void line_drift(void)
+{
+    setup();
+    rmec_rs485_async_t port = {0};
+    corrupt_brr = true;
+    CHECK(dmmc02_rs485.start(false) == RMEC_ERROR_HARDWARE);
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_start(&port, true) == RMEC_ERROR_HARDWARE);
+    CHECK(port.state == RMEC_RS485_STOPPED && mode(4U) == GPIO_MODE_OUTPUT_PP);
+    corrupt_brr = false;
+    CHECK(rmec_rs485_async_start(&port, false) == RMEC_OK);
+    gap(&port, RMEC_RS485_GAP_START);
+    usart2.PRESC = 1U;
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    rmec_rs485_rx_event_t event = {.byte = 0x55U};
+    CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_ERROR_HARDWARE);
+    CHECK(event.byte == 0x55U && port.state == RMEC_RS485_FAULTED);
+    gap(&port, RMEC_RS485_GAP_FAULT);
+    CHECK(rmec_rs485_async_recover_quiesce(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    usart2.CR2 = 1U << 13U; /* Two stop bits. */
+    CHECK(dmmc02_rs485.send(&event.byte, 1U) == RMEC_ERROR_HARDWARE);
+    CHECK(!loaded && mode(4U) == GPIO_MODE_OUTPUT_PP);
+    CHECK(dmmc02_rs485.start(false) == RMEC_OK);
+    usart2.CR1 |= 1U << 10U; /* Parity enabled. */
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    CHECK(dmmc02_rs485.receive(&event.byte) == RMEC_ERROR_HARDWARE && event.byte == 0x55U);
+    uart5_unchanged(OTHER_MUX);
+}
+
 static void link_loss_in_flight(unsigned int scenario, size_t size)
 {
     setup();
@@ -565,7 +597,11 @@ static void link_loss_in_flight(unsigned int scenario, size_t size)
     CHECK(rmec_rs485_async_service(&port, 0U) == RMEC_OK);
     (void)mock_usart2();
     CHECK(loaded == 1U && transmitted[0] == bytes[0]);
-    if (scenario == 4U) {
+    if (scenario == 6U) {
+        RCC->D2CCIP2R |= 1U;
+    } else if (scenario == 5U) {
+        ++usart2.BRR;
+    } else if (scenario == 4U) {
         usart2.CR3 |= USART_CR3_DEP;
     } else if (scenario == 3U) {
         usart2.CR1 &= ~USART_CR1_TE; /* TEACK still high. */
@@ -940,10 +976,11 @@ int main(int argc, char *argv[])
     async_direction(true, true);
     inverted_de(false);
     inverted_de(true);
-    for (unsigned int i = 0; i < 5U; ++i) {
+    for (unsigned int i = 0; i < 7U; ++i) {
         link_loss_in_flight(i, 2U);
         link_loss_in_flight(i, 1U);
     }
+    line_drift();
     direction_and_fault();
     return EXIT_SUCCESS;
 }

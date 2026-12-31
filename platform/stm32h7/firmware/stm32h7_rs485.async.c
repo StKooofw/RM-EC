@@ -45,14 +45,13 @@ static rmec_status_t start(const void *hardware, bool enable_tx, bool *rolled_ba
 
     pins->pins(false, false);
     if (pins->pins_isolated()) {
-        stm32h7_rs485_usart2_clock_start();
-        USART2->BRR = brr;
+        stm32h7_rs485_usart2_clock_start(brr);
         USART2->CR3 = enable_tx ? USART_CR3_DEM : 0U;
         /* Route RX before enabling the receiver. Keep TX and DE isolated until ACK. */
         pins->pins(true, false);
         USART2->CR1 = USART_CR1_UE | USART_CR1_RE | (enable_tx ? USART_CR1_TE : 0U);
         const uint32_t expected = USART_ISR_REACK | (enable_tx ? USART_ISR_TEACK : 0U);
-        if (stm32h7_rs485_wait_ack(expected) && (!enable_tx || stm32h7_rs485_de_valid())) {
+        if (stm32h7_rs485_wait_ack(expected) && stm32h7_rs485_line_valid(enable_tx)) {
             if (enable_tx) { pins->pins(true, true); }
             if (pins->sample_de() == RMEC_RS485_DE_LOW) { return RMEC_OK; }
         }
@@ -70,13 +69,12 @@ static rmec_rs485_sample_t sample(const void *hardware)
         return (rmec_rs485_sample_t){.hardware_fault = true};
     }
     const uint32_t isr = USART2->ISR;
-    const uint32_t cr1 = USART2->CR1;
-    const bool rx_enabled = stm32h7_rs485_rx_enabled(isr, cr1);
+    const bool valid = stm32h7_rs485_link_valid(isr, true);
     return (rmec_rs485_sample_t){
-        .hardware_fault = !rx_enabled || !stm32h7_rs485_tx_enabled(isr, cr1),
+        .hardware_fault = !valid,
         .link = {
             .de = pins->sample_de(),
-            .usart_rx_enabled = rx_enabled,
+            .usart_rx_enabled = valid,
         },
         .tx_ready = (isr & USART_ISR_TXE_TXFNF) != 0U,
         .tc = (isr & USART_ISR_TC) != 0U,
@@ -109,9 +107,7 @@ static rmec_status_t receive(const void *hardware, bool tx_enabled, rmec_rs485_r
     const stm32h7_rs485_pins_t *pins = hardware;
     if (!(RCC->APB1LENR & RCC_APB1LENR_USART2EN)) { return RMEC_ERROR_HARDWARE; }
     const uint32_t isr = USART2->ISR;
-    const uint32_t cr1 = USART2->CR1;
-    if (pins->sample_de() != RMEC_RS485_DE_LOW || !stm32h7_rs485_rx_enabled(isr, cr1) ||
-        (tx_enabled && !stm32h7_rs485_tx_enabled(isr, cr1))) {
+    if (pins->sample_de() != RMEC_RS485_DE_LOW || !stm32h7_rs485_link_valid(isr, tx_enabled)) {
         return RMEC_ERROR_HARDWARE;
     }
     if (isr & RX_ERRORS) {

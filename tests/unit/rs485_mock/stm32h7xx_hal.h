@@ -2,7 +2,7 @@
 #define RMEC_MOCK_H
 #include <stdint.h>
 typedef struct { uint32_t APB1LENR, D2CCIP2R; } mock_rcc_t;
-typedef struct { uint32_t BRR, CR3, CR1, ISR, RDR, ICR, TDR; } mock_uart_t;
+typedef struct { uint32_t BRR, CR2, PRESC, CR3, CR1, ISR, RDR, ICR, TDR; } mock_uart_t;
 extern mock_rcc_t mock_rcc;
 extern mock_uart_t mock_uart;
 #define RCC (&mock_rcc)
