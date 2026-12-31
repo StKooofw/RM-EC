@@ -61,6 +61,26 @@ int main(void)
     CHECK(rmec_pid_step(&cancellation, 1, 1, FLT_MAX * .6f, true) == 0);
     CHECK(!cancellation.running && cancellation.unclamped_output == 0);
 
+    /* A finite large position request can saturate, an overflow must disarm. */
+    for (int sign = -1; sign <= 1; sign += 2) {
+        rmec_motor_t motor;
+        CHECK(rmec_motor_init(&motor, rmec_motor_dji_capabilities(false, RMEC_DJI_C620),
+                              gains, 50, 2) == RMEC_OK);
+        CHECK(rmec_motor_configure_position(&motor, FLT_MAX, 20, 100) == RMEC_OK);
+        CHECK(rmec_motor_feedback(&motor, 0, 0, 0) == RMEC_OK);
+        CHECK(rmec_motor_zero_position(&motor) == RMEC_OK);
+        CHECK(rmec_motor_enable(&motor, true) == RMEC_OK);
+        CHECK(rmec_motor_command_position(&motor, sign, .001f, 100, &out) == RMEC_OK && out == sign * 40);
+        CHECK(rmec_motor_command_position(&motor, sign * 2, .001f, 100, &out) == RMEC_ERROR_INTERNAL);
+        CHECK(out == 0 && !motor.enabled && !motor.mode_active && !motor.speed_pid.running);
+        CHECK(rmec_motor_command_position(&motor, sign * 2, .001f, 100, &out) ==
+              RMEC_ERROR_NOT_INITIALIZED && out == 0);
+        CHECK(rmec_motor_command_position(&motor, sign, .001f, 100, &out) ==
+              RMEC_ERROR_NOT_INITIALIZED && out == 0);
+        CHECK(rmec_motor_enable(&motor, true) == RMEC_OK);
+        CHECK(rmec_motor_command_position(&motor, sign, .001f, 100, &out) == RMEC_OK && out == sign * 40);
+    }
+
     /* A non-finite integral must not become a finite full-scale command. */
     for (int sign = -1; sign <= 1; sign += 2) {
         rmec_motor_t motor;

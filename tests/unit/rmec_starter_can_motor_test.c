@@ -118,7 +118,10 @@ int main(int argc, char **argv)
         CHECK(rmec_motor_example.effort[0] == 0);
     } else if (!pending) {
         CHECK(rmec_motor_example.feedback_count == 3U && rmec_motor_example.blocked_count == 3U);
-        CHECK(rmec_motor_example.timeout_count == 3U);
+        CHECK(rmec_motor_example.timeout_count == 3U && !motor.position_zeroed);
+        CHECK(rmec_motor_example.position_effort[0] == 16);
+        CHECK(rmec_motor_example.position_effort[1] == -66);
+        CHECK(rmec_motor_example.position_effort[2] == -28);
         for (int i = 0; i < 3; ++i) {
             CHECK(rmec_motor_example.effort[i] == 36 - 2 * i && rmec_motor_example.age_ms[i] == 58U);
         }

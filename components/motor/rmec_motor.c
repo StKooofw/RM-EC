@@ -145,7 +145,7 @@ rmec_status_t rmec_motor_command_position(rmec_motor_t *motor, int64_t target_co
     if (!(motor->capabilities.modes & (1U << RMEC_MOTOR_POSITION))) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
-    if (!motor->online || !motor->position_valid || !motor->position_zeroed) {
+    if (!motor->enabled || !motor->online || !motor->position_valid || !motor->position_zeroed) {
         (void)rmec_motor_enable(motor, false);
         return RMEC_ERROR_NOT_INITIALIZED;
     }
@@ -155,6 +155,10 @@ rmec_status_t rmec_motor_command_position(rmec_motor_t *motor, int64_t target_co
     const uint64_t magnitude = reverse ? (uint64_t)motor->position_counts - (uint64_t)target_counts :
                                          (uint64_t)target_counts - (uint64_t)motor->position_counts;
     float speed = (float)magnitude * motor->position_kp;
+    if (!isfinite(speed)) {
+        (void)rmec_motor_enable(motor, false);
+        return RMEC_ERROR_INTERNAL;
+    }
     if (speed > motor->position_max_rpm) { speed = motor->position_max_rpm; }
     if (isfinite(effort_limit) && effort_limit > motor->position_effort_limit) {
         effort_limit = motor->position_effort_limit;
