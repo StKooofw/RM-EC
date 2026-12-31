@@ -10,7 +10,7 @@ typedef struct {
     bool (*pins_isolated)(void);
 } stm32h7_rs485_pins_t;
 
-/* V1 keeps a single foreground owner. The descriptor must outlive start/stop. */
+/* V1 keeps a single foreground owner. Use a static descriptor, including during failed isolation. */
 rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enable_tx);
 rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte);
 rmec_status_t stm32h7_rs485_v1_send(const uint8_t *data, size_t size);
@@ -22,6 +22,7 @@ void stm32h7_rs485_usart2_release(void);
 rmec_status_t stm32h7_rs485_usart2_preflight(uint32_t *brr);
 bool stm32h7_rs485_line_valid(bool sending);
 bool stm32h7_rs485_link_valid(uint32_t isr, bool sending);
+rmec_status_t stm32h7_rs485_quiesce(const void *hardware, rmec_rs485_link_t *link);
 bool stm32h7_rs485_wait_ack(uint32_t expected);
 void stm32h7_rs485_usart2_clock_start(uint32_t brr);
 void stm32h7_rs485_usart2_clock_stop(void);

@@ -16,23 +16,6 @@ static void release(const void *hardware)
     stm32h7_rs485_usart2_release();
 }
 
-static rmec_status_t quiesce(const void *hardware, rmec_rs485_link_t *link)
-{
-    const stm32h7_rs485_pins_t *pins = hardware;
-    pins->pins(false, false); /* Disconnect the alternate function and drive DE low first. */
-    *link = (rmec_rs485_link_t){.de = pins->sample_de()};
-    bool uart_quiet = true;
-    if (RCC->APB1LENR & RCC_APB1LENR_USART2EN) {
-        USART2->CR1 = 0U;
-        USART2->CR3 = 0U;
-        uart_quiet = stm32h7_rs485_wait_ack(0U) && USART2->CR1 == 0U && USART2->CR3 == 0U;
-        link->usart_rx_enabled = (USART2->ISR & USART_ISR_REACK) != 0U;
-        if (uart_quiet) { stm32h7_rs485_usart2_clock_stop(); }
-    }
-    const bool gated = (RCC->APB1LENR & RCC_APB1LENR_USART2EN) == 0U;
-    return uart_quiet && gated && pins->pins_isolated() ? RMEC_OK : RMEC_ERROR_HARDWARE;
-}
-
 static rmec_status_t start(const void *hardware, bool enable_tx, bool *rolled_back)
 {
     const stm32h7_rs485_pins_t *pins = hardware;
@@ -58,7 +41,7 @@ static rmec_status_t start(const void *hardware, bool enable_tx, bool *rolled_ba
     }
 
     rmec_rs485_link_t link;
-    *rolled_back = quiesce(hardware, &link) == RMEC_OK;
+    *rolled_back = stm32h7_rs485_quiesce(hardware, &link) == RMEC_OK;
     return RMEC_ERROR_HARDWARE;
 }
 
@@ -124,7 +107,7 @@ const rmec_rs485_backend_t stm32h7_rs485_usart2_backend = {
     .claim = claim,
     .release = release,
     .start = start,
-    .quiesce = quiesce,
+    .quiesce = stm32h7_rs485_quiesce,
     .sample = sample,
     .write = write_byte,
     .receive = receive,
