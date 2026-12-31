@@ -59,15 +59,13 @@ void dmmc02_spi2_select_gyro(bool selected)
     (void)selected;
     CHECK(false);
 }
-TickType_t xTaskGetTickCount(void)
-{
-    CHECK(false);
-    return 0U;
-}
+#include "starter_bus_task.h"
+
+TickType_t xTaskGetTickCount(void) { return 0U; }
 void vTaskDelay(TickType_t ticks)
 {
-    (void)ticks;
-    CHECK(false);
+    CHECK(ticks == 1000U && rmec_starter_spi_observation.done);
+    longjmp(task_finished, 1);
 }
 TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period)
 {
@@ -76,26 +74,14 @@ TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period)
     CHECK(false);
     return pdFALSE;
 }
-TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
-                               configSTACK_DEPTH_TYPE words, void *context, UBaseType_t priority,
-                               StackType_t *stack, StaticTask_t *storage)
-{
-    (void)entry;
-    (void)name;
-    (void)words;
-    (void)context;
-    (void)priority;
-    (void)stack;
-    (void)storage;
-    CHECK(false);
-    return NULL;
-}
 
 int main(void)
 {
     const rmec_spi_config_t peer = {.mode = RMEC_SPI_MODE_3, .max_sck_hz = 1000000U};
     CHECK(rmec_spi_init(&dmmc02_spi2, &peer) == RMEC_OK);
-    CHECK(start_bus() == RMEC_ERROR_BUSY && prepares == 0U && releases == 0U);
+    exercise_task(&rmec_starter_spi_tasks, RMEC_TASK_BACKGROUND, 1U);
+    CHECK(rmec_starter_spi_observation.start_status == RMEC_ERROR_BUSY);
+    CHECK(prepares == 0U && releases == 0U);
     CHECK(rmec_spi_deinit(&dmmc02_spi2) == RMEC_OK);
 
     prepare_status = RMEC_ERROR_HARDWARE;

@@ -8,7 +8,9 @@
 
 在任务上下文用 `rmec_application_task_snapshot(&rmec_sensor_guard_tasks, 1U, &copy)` 读取生产者，`copy` 是调用方独占的 `rmec_task_slot_t`。返回 false 时保留原值。写入方用 `rmec_application_task_begin` 和 `rmec_application_task_end` 包围工作段，等待通知和周期延时放在段外。监督者可能在生产者完成本轮前被唤醒，此时 `running` 为真，运行次数和超预算次数只计已完成的周期。耗时包含抢占，CPU 占用另看调度器统计。
 
-周期发布任务及 GPIO、ADC、SPI 采样示例均用 `xTaskPeriodicDelay()` 等待下一次计划唤醒。周期从任务开始时的 tick 计算，处理或抢占跨过一个以上唤醒点时直接等待下一个唤醒点。消息时间戳仍取实际发布时刻。
+周期发布任务、输入组件示例及 GPIO、ADC、SPI 采样示例均用 `xTaskPeriodicDelay()` 等待下一次计划唤醒。周期从任务开始时的 tick 计算，处理或抢占跨过一个以上唤醒点时直接等待下一个唤醒点。消息时间戳仍取实际发布时刻。
+
+单任务示例同样通过任务登记表保留静态存储。GPIO 和输入组件每周期统计一次，ADC 和 SPI 统计完整采样批次，I2C、设备识别和 PWM 统计完整启停过程。周期任务的等待不计入执行时间，批次内的等待计入批次耗时。可在对应源文件中查找 `rmec_task_registry_t` 取得登记表名称。
 
 ## 构建与观察
 
@@ -100,6 +102,8 @@ Board C 取得 I2C3 后通过 PG6 复位板载 IST8310，读取 ID 应为 `0x10`
 选择 `i2c` 时，应用可从 BSP 取得 I2C 实例。以 [`i2c_lifecycle_app.c`](i2c_lifecycle_app.c) 为 `RMEC_APPLICATION_SOURCE`，以 [`i2c_lifecycle.c`](i2c_lifecycle.c) 为 `RMEC_APPLICATION_EXTRA_SOURCES`。同一份任务源码在 Board C 使用 I2C3，在 DM-MC02 使用 I2C1。任务初始化并释放总线，观察 `rmec_starter_i2c_done` 及两次状态。接入实际 I2C 设备前按[板卡资源和单所有者合同](../../docs/modules/i2c.md)核对引脚及接口占用。
 
 选择 `can` 时，[`can_lifecycle.c`](can_lifecycle.c) 使用同一公共 CAN 实例 API。Board C 绑定 CAN1，DM-MC02 绑定 FDCAN1。示例只进入静默模式，不提交发送请求。观察 `rmec_starter_can_observation` 中初始化、启动、运行状态、停止和释放的结果。每个板卡绑定只允许一个实例所有者。
+
+静默 CAN 和 P4 纯接收示例分别使用 `rmec_starter_can_tasks` 和 `rmec_starter_rs485_tasks` 的槽 0。创建失败可在调度器启动前重新登记，成功后在调度器启动前重复创建返回 `RMEC_ERROR_BUSY`，调度器已运行或挂起时返回 `RMEC_ERROR_NOT_SUPPORTED`。外设释放后任务仍在等待，不能复用其静态栈。统计包含外设启停与监听，排除完成后的等待。CAN 预算 1000 ms，P4 预算 5000 ms，超预算只记录诊断，不改变接收超时。
 
 ```powershell
 cmake --preset f407-rtos-debug -B out/build/f407-can-example `

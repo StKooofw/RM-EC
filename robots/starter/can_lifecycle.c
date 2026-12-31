@@ -2,6 +2,7 @@
 #include "task.h"
 
 #include "rmec_can_instance.h"
+#include "rmec_application_tasks.h"
 #include "rmec_system.h"
 
 #if defined(STM32F407xx)
@@ -15,6 +16,7 @@ static const rmec_can_binding_t *const can1 = &rmec_dmmc02_can1_binding;
 #endif
 
 enum { STACK_WORDS = 256U };
+rmec_task_registry_t rmec_starter_can_tasks;
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
 static rmec_can_instance_t instance;
@@ -34,6 +36,7 @@ volatile struct {
 static void run(void *context)
 {
     (void)context;
+    rmec_application_task_begin(&rmec_starter_can_tasks, 0U);
     const rmec_can_config_t config = {.mode = RMEC_CAN_SILENT};
     const rmec_status_t initialized = rmec_can_instance_init(&instance, can1);
     rmec_starter_can_observation.init_status = initialized;
@@ -52,6 +55,7 @@ static void run(void *context)
             rmec_starter_can_observation.deinit_status = rmec_can_instance_deinit(&instance);
         }
     }
+    rmec_application_task_end(&rmec_starter_can_tasks, 0U);
     rmec_starter_can_observation.done = true;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000U));
@@ -60,10 +64,13 @@ static void run(void *context)
 
 static rmec_status_t create_task(void *context)
 {
-    return xTaskCreateStatic(run, "CAN lifecycle", STACK_WORDS, context, 1U, task_stack,
-                             &task_storage) != NULL
-               ? RMEC_OK
-               : RMEC_ERROR_INTERNAL;
+    const rmec_application_task_t task = {
+        .entry = run, .kind = RMEC_TASK_BACKGROUND,
+        .contract = {.name = "CAN lifecycle", .stack_words = STACK_WORDS, .priority = 1U,
+                     .budget_ms = 1000U},
+        .stack = task_stack, .storage = &task_storage,
+    };
+    return rmec_application_tasks_create(&rmec_starter_can_tasks, &task, 1U, context);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_task};
