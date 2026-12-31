@@ -44,6 +44,7 @@ extern TIM_TypeDef tim7;
 #define USART_CR1_RXNEIE (1U << 5)
 #define USART_CR1_PEIE (1U << 8)
 #define USART_CR1_PS (1U << 9)
+#define USART_CR1_OVER8 (1U << 15)
 #define USART_CR1_PCE (1U << 10)
 #define USART_CR1_M (1U << 12)
 #define USART_CR1_UE (1U << 13)

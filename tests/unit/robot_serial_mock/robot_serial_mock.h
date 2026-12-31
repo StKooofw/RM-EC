@@ -51,6 +51,7 @@ extern unsigned int mock_clocks;
 #define USART_CR3_EIE 1U
 #define USART_CR1_M1 (1U << 28)
 #define USART_CR1_PS (1U << 9)
+#define USART_CR1_OVER8 (1U << 15)
 #define USART_CR1_PCE (1U << 10)
 #define USART_CR1_M (1U << 12)
 #define USART_CR1_M0 USART_CR1_M

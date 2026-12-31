@@ -332,7 +332,7 @@ static void test_fault(void)
     const struct {
         uint32_t cr1, cr3;
     } lost[] = {
-        {USART_CR1_PCE, 0U}, {USART_CR1_M, 0U},
+        {USART_CR1_PCE, 0U}, {USART_CR1_M, 0U}, {USART_CR1_OVER8, 0U},
         {USART_CR1_RE, 0U}, {USART_CR1_RXNEIE, 0U}, {USART_CR1_IDLEIE, 0U},
         {USART_CR1_PEIE, 0U}, {USART_CR1_IDLEIE | USART_CR1_PEIE, 0U},
         {0U, USART_CR3_EIE}, {0U, 0U}, /* Last case disables the NVIC line. */
@@ -343,7 +343,7 @@ static void test_fault(void)
             assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
             assert(rmec_uart_async_start(dbus) == RMEC_OK);
             inject(USART3, USART_SR_RXNE, 0x11U, 42U);
-            usart3.CR1 &= ~lost[i].cr1;
+            usart3.CR1 ^= lost[i].cr1;
             usart3.CR3 &= ~lost[i].cr3;
             if (nvic) { NVIC_DisableIRQ(USART3_IRQn); }
             const unsigned before_loss = dr_reads;
