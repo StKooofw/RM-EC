@@ -31,6 +31,7 @@ typedef struct {
 rmec_status_t rmec_motor_init(rmec_motor_t *motor, rmec_motor_capabilities_t capabilities,
                               rmec_pid_t gains, uint32_t timeout_ms, uint32_t max_encoder_gap_ms);
 void rmec_motor_check_feedback(rmec_motor_t *motor, uint32_t now, bool transport_lost);
+/* Invalid angles do not refresh feedback. Timeout still applies at now. */
 rmec_status_t rmec_motor_feedback(rmec_motor_t *motor, uint16_t angle, int16_t rpm, uint32_t now);
 /* Explicitly establish a new relative position origin from the current sample. */
 rmec_status_t rmec_motor_zero_position(rmec_motor_t *motor);

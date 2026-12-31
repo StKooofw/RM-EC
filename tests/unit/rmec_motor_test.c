@@ -90,5 +90,19 @@ int main(void)
         CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, -sign * 15, .001f, 10, &out) == RMEC_OK);
         CHECK(motor.speed_pid.integral == sign * 7);
     }
+    /* A rejected angle must neither refresh the sample nor bypass its expiry. */
+    CHECK(rmec_motor_feedback(&right, 23, 10, UINT32_MAX - 20U) == RMEC_OK);
+    CHECK(rmec_motor_enable(&right, true) == RMEC_OK);
+    CHECK(rmec_motor_command(&right, RMEC_MOTOR_SPEED, 30, .001f, 500, &out) == RMEC_OK);
+    CHECK(rmec_motor_feedback(&right, 8192, 99, 28) == RMEC_ERROR_INVALID_PARAM);
+    CHECK(right.online && right.enabled && right.speed_pid.running);
+    CHECK(rmec_motor_feedback(&right, 8192, 99, 29) == RMEC_ERROR_INVALID_PARAM);
+    CHECK(!right.online && !right.enabled && !right.speed_pid.running);
+    CHECK(right.feedback_ms == UINT32_MAX - 20U && right.angle == 23 && right.speed_rpm == 10);
+    CHECK(rmec_motor_feedback(&right, 24, 11, 30) == RMEC_OK);
+    CHECK(rmec_motor_command(&right, RMEC_MOTOR_SPEED, 30, .001f, 500, &out) ==
+          RMEC_ERROR_NOT_INITIALIZED && out == 0);
+    CHECK(rmec_motor_enable(&right, true) == RMEC_OK);
+    CHECK(rmec_motor_command(&right, RMEC_MOTOR_SPEED, 30, .001f, 500, &out) == RMEC_OK && out == 38);
     return 0;
 }
