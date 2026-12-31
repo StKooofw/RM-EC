@@ -187,11 +187,15 @@ rmec_status_t stm32h7_rs485_v1_receive(uint8_t *byte)
     return RMEC_OK;
 }
 
-static rmec_status_t wait_flag(uint32_t mask, uint32_t begin)
+static rmec_status_t wait_flag(uint32_t mask, uint32_t begin, bool before_first_write)
 {
     for (unsigned int i = 0; i < 100000U && HAL_GetTick() - begin < 30U; ++i) {
         uint32_t status;
         if (v1_status(&status, true) != RMEC_OK) { return RMEC_ERROR_HARDWARE; }
+        if (before_first_write && v1_pins->sample_de() != RMEC_RS485_DE_LOW) {
+            stm32h7_rs485_v1_stop();
+            return RMEC_ERROR_HARDWARE;
+        }
         if ((status & mask) && (mask != USART_ISR_TC || v1_pins->sample_de() == RMEC_RS485_DE_LOW)) {
             return RMEC_OK;
         }
@@ -207,13 +211,9 @@ rmec_status_t stm32h7_rs485_v1_send(const uint8_t *data, size_t size)
     if (!tx_enabled) { return RMEC_ERROR_NOT_SUPPORTED; }
     const uint32_t begin = HAL_GetTick();
     for (size_t i = 0; i < size; ++i) {
-        const rmec_status_t status = wait_flag(USART_ISR_TXE_TXFNF, begin);
+        const rmec_status_t status = wait_flag(USART_ISR_TXE_TXFNF, begin, i == 0U);
         if (status != RMEC_OK) { return status; }
-        if (i == 0U && v1_pins->sample_de() != RMEC_RS485_DE_LOW) {
-            stm32h7_rs485_v1_stop();
-            return RMEC_ERROR_HARDWARE;
-        }
         USART2->TDR = data[i];
     }
-    return wait_flag(USART_ISR_TC, begin);
+    return wait_flag(USART_ISR_TC, begin, false);
 }

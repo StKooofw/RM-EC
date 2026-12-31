@@ -280,6 +280,12 @@ static void v1_de_release(void)
     setup();
     const uint8_t byte = 0x45U;
     CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    stuck_auto_de = true;
+    usart2.ISR &= ~USART_ISR_TXE_TXFNF;
+    CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_HARDWARE);
+    CHECK(loaded == 0U && mode(4U) == GPIO_MODE_OUTPUT_PP);
+    stuck_auto_de = false;
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
     v1_complete_after = 1U;
     stuck_auto_de = true;
     CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_HARDWARE);
@@ -456,7 +462,9 @@ static void receiver_loss(void)
     }
 }
 
-static void async_direction(bool echo, bool service_first)
+typedef enum { CHECK_RX, CHECK_TX, WAIT_TXE, CANCEL_TX, EXPIRE_TX } direction_check_t;
+
+static void async_direction(bool echo, direction_check_t action)
 {
     setup();
     rmec_rs485_async_t port = {0};
@@ -473,10 +481,14 @@ static void async_direction(bool echo, bool service_first)
     stuck_gpio_de = !echo;
     usart2.ISR |= USART_ISR_RXNE_RXFNE;
     usart2.RDR = 0x41U;
-    if (service_first) {
-        CHECK(rmec_rs485_async_service(&port, 1U) == RMEC_ERROR_HARDWARE);
-    } else {
+    if (action == WAIT_TXE) { usart2.ISR &= ~USART_ISR_TXE_TXFNF; }
+    if (action == CHECK_RX) {
         CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_ERROR_HARDWARE);
+    } else if (action == CANCEL_TX) {
+        CHECK(rmec_rs485_async_cancel(&port, ticket, 1U) == RMEC_ERROR_HARDWARE);
+    } else {
+        const uint32_t now = action == EXPIRE_TX ? 10U : 1U;
+        CHECK(rmec_rs485_async_service(&port, now) == RMEC_ERROR_HARDWARE);
     }
     CHECK(event.byte == 0x93U && port.state == RMEC_RS485_FAULTED && loaded == 0U);
     if (echo) {
@@ -1030,9 +1042,12 @@ int main(int argc, char *argv[])
     claims_mux_and_rollback();
     receiver_loss();
     rx_pin_loss();
-    async_direction(false, false);
-    async_direction(true, false);
-    async_direction(true, true);
+    async_direction(false, CHECK_RX);
+    async_direction(true, CHECK_RX);
+    async_direction(true, CHECK_TX);
+    async_direction(true, WAIT_TXE);
+    async_direction(true, CANCEL_TX);
+    async_direction(true, EXPIRE_TX);
     inverted_de(false);
     inverted_de(true);
     for (unsigned int i = 0; i < 12U; ++i) {
