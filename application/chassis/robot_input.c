@@ -37,6 +37,8 @@ static rmec_status_t start_port(rmec_uart_async_t *uart, const rmec_uart_async_p
         stream->recovery_pending = true;
         return released;
     }
+    /* Deinit clears the UART counters. Start alone preserves them. */
+    stream->observed_gaps = 0U;
     const rmec_status_t configured = rmec_uart_async_init(uart, profile);
     stream->owned = configured == RMEC_OK || configured == RMEC_ERROR_HARDWARE;
     if (configured != RMEC_OK) {
@@ -114,19 +116,16 @@ static void observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *
         reset_dbus(input);
     }
     const bool status_valid = input->referee.owned && rmec_uart_async_get_status(ports->referee, &status) == RMEC_OK;
-    const bool previously_observed = input->referee.observed;
     if (!status_valid || observe(&input->referee, &status)) {
         input->referee.reject = true;
         reset_referee(input);
     }
     if (!status_valid) { return; }
-    /* Deinit may clear the cumulative counters between two status reads. A new
-     * run establishes its own baseline. Within one run, unsigned deltas can wrap. */
-    if (status.state != RMEC_UART_ASYNC_UNINITIALIZED &&
-        (!previously_observed || status.run_generation == input->referee_run_generation)) {
-        stats->stream_gaps += status.rx_gaps - stats->referee_rx_gaps;
+    /* Include IRQs that arrived before the first observation of a new claim. */
+    if (status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
+        stats->stream_gaps += status.rx_gaps - input->referee.observed_gaps;
     }
-    input->referee_run_generation = status.run_generation;
+    input->referee.observed_gaps = status.rx_gaps;
     stats->referee_rx_gaps = status.rx_gaps;
     stats->referee_rx_dropped = status.rx_known_dropped;
     stats->referee_rx_high_water = status.rx_high_water;

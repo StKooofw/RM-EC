@@ -24,14 +24,14 @@ typedef struct {
 } rmec_robot_input_stats_t;
 typedef struct {
     rmec_uart_async_state_t state;
-    uint32_t generation, last_recovery_tick;
+    uint32_t generation, last_recovery_tick, observed_gaps;
     bool observed, discard_before, reject;
     bool recovery_pending, recovery_attempted, started, owned;
 } rmec_robot_rx_stream_t;
 typedef struct {
     rmec_robot_rx_stream_t dbus, referee;
     rmec_referee_t referee_parser;
-    uint32_t cutoff_ms, dbus_first_ms, dbus_byte_ms, dbus_frame_ms, dbus_disarm_ms, referee_run_generation;
+    uint32_t cutoff_ms, dbus_first_ms, dbus_byte_ms, dbus_frame_ms, dbus_disarm_ms;
     uint8_t dbus_candidate[18], dbus_frame[18], dbus_used;
     unsigned int referee_accepted;
     bool dbus_aligned, dbus_ready, dbus_disarm_seen, referee_inhibit, require_fresh_pair;

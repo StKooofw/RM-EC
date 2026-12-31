@@ -588,8 +588,11 @@ static int test_stop_and_restart(void)
 #else
     REFEREE->ISR = DBUS->ISR = USART_ISR_REACK;
 #endif
+    const uint32_t stopped_gaps = stats.stream_gaps;
     CHECK(rmec_uart_async_start(ports->dbus) == RMEC_OK && rmec_uart_async_start(ports->referee) == RMEC_OK);
+    inject(REFEREE, ORE, 0);
     consume(false);
+    CHECK(stats.stream_gaps == stopped_gaps + 1U);
     CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && input.referee_parser.used == 0);
     ++tick;
     data(REFEREE, status, sizeof status);
@@ -976,10 +979,14 @@ static int test_silent_loss_before_commit(bool rerouted)
     RCC->APB2ENR |= REFEREE_GATE;
     rmec_robot_recover_input(&input, ports, &stats);
     CHECK(stats.dbus_recovery.restarts == 1U && stats.referee_recovery.restarts == 1U);
+    /* An overrun may precede the first task observation after recovery. */
+    inject(REFEREE, ORE, 0);
     consume(false);
+    CHECK(stats.referee_rx_gaps == 1U && stats.stream_gaps == 2U);
     CHECK(!check_inhibited());
     ++tick;
     rmec_robot_read_input(&input, ports, tick, false, &stats);
+    CHECK(stats.stream_gaps == 2U);
     /* A healthy commit must leave newly arrived input for the next cycle. */
     inject(DBUS, IDLE, 0);
     dbus_frame(remote, sizeof remote);
