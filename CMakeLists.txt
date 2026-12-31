@@ -15,7 +15,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 set(RMEC_APPLICATION_SOURCE "" CACHE FILEPATH "Application composition C source for its own RTOS image")
 set(RMEC_APPLICATION_EXTRA_SOURCES "" CACHE STRING "Additional C sources for the custom application")
 set(RMEC_APPLICATION_COMPONENTS "" CACHE STRING "Public components selected by the custom application")
-set(rmec_public_application_components algorithms dbus referee motor dji_motor dm_motor i2c spi bmi088 can uart_async uart_console rs485 pwm adc gpio)
+set(rmec_public_application_components algorithms dbus referee motor dji_motor dm_motor i2c ist8310 vl53l0x spi bmi088 can uart_async uart_console rs485 pwm adc gpio)
 if(DEFINED CACHE{RMEC_CUSTOM_APPLICATION})
     message(FATAL_ERROR "Select a custom application with RMEC_APPLICATION_SOURCE")
 endif()
@@ -47,6 +47,10 @@ foreach(component IN LISTS RMEC_APPLICATION_COMPONENTS)
         message(FATAL_ERROR "Unsupported custom application component: ${component}")
     endif()
 endforeach()
+
+if("ist8310" IN_LIST RMEC_APPLICATION_COMPONENTS OR "vl53l0x" IN_LIST RMEC_APPLICATION_COMPONENTS)
+    list(APPEND RMEC_APPLICATION_COMPONENTS i2c)
+endif()
 
 if("uart_console" IN_LIST RMEC_APPLICATION_COMPONENTS AND
    ("uart_async" IN_LIST RMEC_APPLICATION_COMPONENTS OR RMEC_INFRA_BENCH OR

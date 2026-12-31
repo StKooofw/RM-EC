@@ -4,6 +4,12 @@
 #include "rmec_i2c.h"
 #include "rmec_time.h"
 
+enum { RMEC_VL53L0X_MODEL_ID = 0xee };
+
+/* Read the default-page model ID before initialization, without starting a measurement. */
+rmec_status_t rmec_vl53l0x_read_id(rmec_i2c_t *bus, uint8_t *id, uint32_t timeout_ms,
+                                  rmec_i2c_result_t *result);
+
 typedef struct {
     rmec_i2c_t *bus;
     const rmec_time_source_t *time;

@@ -94,7 +94,13 @@ static void init(void)
 {
     rmec_vl53l0x_t sensor = { .bus = &bus, .time = &timebase };
     CHECK(rmec_vl53l0x_init(NULL, true) == RMEC_ERROR_INVALID_PARAM);
+    uint8_t id = 0U;
+    rmec_i2c_result_t result;
+    CHECK(rmec_vl53l0x_read_id(&bus, &id, 10U, &result) == RMEC_OK);
+    CHECK(id == RMEC_VL53L0X_MODEL_ID && reads == 1U && writes == 0U);
+    CHECK(result.reason == RMEC_I2C_REASON_NONE && !result.needs_reinit);
     registers[0][0xc0] = 0x42;
+    CHECK(rmec_vl53l0x_read_id(&bus, &id, 10U, &result) == RMEC_OK && id == 0x42U);
     CHECK(rmec_vl53l0x_init(&sensor, true) == RMEC_ERROR_NOT_SUPPORTED && writes == 0);
     reset_device();
     CHECK(rmec_vl53l0x_init(&sensor, true) == RMEC_OK);

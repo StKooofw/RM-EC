@@ -357,6 +357,14 @@ jobs:
           cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$assembly" "-DRMEC_APPLICATION_EXTRA_SOURCES=$source" '-DRMEC_APPLICATION_COMPONENTS=i2c'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build $build --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $device = if ('${{ matrix.preset }}' -like 'f407-*') { 'ist8310' } else { 'vl53l0x' }
+          $source = Join-Path $env:RUNNER_TEMP 'rmec-i2c-device-id.c'
+          Copy-Item -LiteralPath robots/starter/i2c_device_id.c -Destination $source
+          $build = 'out/build/external-i2c-device-id'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" "-DRMEC_APPLICATION_COMPONENTS=$device"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Build a dual-component external ADC and PWM application
         if: ${{ matrix.application == true }}
         shell: pwsh

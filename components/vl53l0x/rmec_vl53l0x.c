@@ -177,6 +177,13 @@ static void read_sample(operation_t *op, rmec_vl53l0x_sample_t *sample)
     }
 }
 
+rmec_status_t rmec_vl53l0x_read_id(rmec_i2c_t *bus, uint8_t *id, uint32_t timeout_ms,
+                                  rmec_i2c_result_t *result)
+{
+    const uint8_t reg = 0xc0;
+    return rmec_i2c_transfer(bus, ADDRESS, &reg, 1U, id, 1U, timeout_ms, result);
+}
+
 rmec_status_t rmec_vl53l0x_init(rmec_vl53l0x_t *sensor, bool io_2v8)
 {
     if (!bound(sensor)) {
@@ -187,11 +194,12 @@ rmec_status_t rmec_vl53l0x_init(rmec_vl53l0x_t *sensor, bool io_2v8)
     }
     operation_t op = operation(sensor);
     sensor->state = UNINITIALIZED;
-    const uint8_t model_id = read_reg(&op, 0xc0);
+    uint8_t model_id;
+    op.status = rmec_vl53l0x_read_id(sensor->bus, &model_id, IO_MS, &sensor->last_io);
     if (op.status != RMEC_OK) {
         return op.status;
     }
-    if (model_id != 0xee) {
+    if (model_id != RMEC_VL53L0X_MODEL_ID) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
     configure_sensor(&op, io_2v8);
