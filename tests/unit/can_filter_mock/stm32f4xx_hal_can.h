@@ -18,6 +18,7 @@ typedef struct { uint32_t StdId, IDE, RTR, DLC; } CAN_RxHeaderTypeDef, CAN_TxHea
 #define ENABLE 1U
 #define CAN_MCR_SLEEP 2U
 #define CAN_MCR_INRQ 1U
+#define CAN_MSR_INAK 1U
 #define CAN_ESR_BOFF 4U
 #define CAN_RF0R_FMP0 3U
 #define CAN_RF0R_FOVR0 (1U << 4)
