@@ -25,7 +25,8 @@ static bool blue_fault_on_init;
 void test_gpio_h_clock_enable(void) { ++gpio_claims; }
 void test_tim5_reset(void) { ++timer_resets; test_tim5 = (TIM_TypeDef){0}; }
 uint32_t HAL_RCC_GetPCLK1Freq(void) { return 42000000U; }
-uint32_t HAL_RCC_GetPCLK2Freq(void) { return 84000000U; }
+static uint32_t pclk2 = 84000000U;
+uint32_t HAL_RCC_GetPCLK2Freq(void) { return pclk2; }
 uint32_t HAL_GetTick(void) { return 0; }
 uint32_t NVIC_GetEnableIRQ(int irq) { return irq == TIM7_IRQn; }
 
@@ -188,6 +189,18 @@ static void rgb(void)
     USART6->SR = USART_SR_TC | USART_SR_TXE;
     CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
     CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_OK);
+    uint32_t *settings[] = {&USART6->BRR, &USART6->CR1, &USART6->CR2, &pclk2};
+    const uint32_t line_changes[] = {1U, 1U << 15, 1U << 13, 0x1000000U};
+    for (unsigned i = 0; i < 4U; ++i) {
+        CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_OK);
+        CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
+        USART6->DR = 0x55U;
+        *settings[i] ^= line_changes[i];
+        CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_ERROR_HARDWARE);
+        CHECK(!accepted && USART6->DR == 0x55U);
+        *settings[i] ^= line_changes[i];
+        CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_ERROR_HARDWARE);
+    }
     CHECK(rmec_pwm_init(&board_c_green_led_pwm, &other_rate, &rate) == RMEC_OK && timer_resets == 2U);
     CHECK(rmec_pwm_deinit(&board_c_green_led_pwm) == RMEC_OK);
 }

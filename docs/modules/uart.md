@@ -56,7 +56,12 @@ The owner should deinitialize and initialize again. On MC02, the board selects
 D2PCLK2 for the shared USART1/6/9/10 group. The driver rejects other sources and
 remembers a detected source change until the instance is closed and reopened.
 
-If TX has accepted bytes since setup and the transmitter or its clock is lost,
+Both polling adapters check the configured PCLK2 frequency, baud divider, sampling
+mode and frame settings before byte I/O. H723 also checks the USART prescaler.
+A detected mismatch prevents further byte transfers even if the setting is restored.
+Close and reopen the instance to discard stale data. Changes between checks can go undetected.
+
+If TX has accepted bytes since setup and the transmitter, line settings or clock are lost,
 `rmec_uart_deinit` releases the resources and returns `RMEC_ERROR_HARDWARE`.
 The instance is now uninitialized. Discard the interrupted transaction and
 resynchronize with the peer. A healthy transmitter with TC clear still returns
