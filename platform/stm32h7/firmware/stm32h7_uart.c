@@ -70,6 +70,15 @@ static bool uses_pclk2(void)
     return __HAL_RCC_GET_USART1_SOURCE() == RCC_USART16910CLKSOURCE_D2PCLK2;
 }
 
+/* The single USART1 owner must discard any queued bytes after clock loss. */
+static bool clock_lost;
+
+static bool transfer_clock_valid(void)
+{
+    if (!uses_pclk2()) { clock_lost = true; }
+    return !clock_lost;
+}
+
 static bool tx_busy(void)
 {
     const uint32_t required = USART_CR1_UE | USART_CR1_TE;
@@ -81,7 +90,8 @@ static rmec_status_t stop(const void *context, bool faulted)
 {
     /* All hardware failures in configure() already relinquish the binding. */
     if (faulted) { return RMEC_OK; }
-    if (tx_busy()) { return RMEC_ERROR_BUSY; }
+    /* Deinit aborts a damaged transfer. A stopped kernel cannot finish TC. */
+    if (transfer_clock_valid() && tx_busy()) { return RMEC_ERROR_BUSY; }
     release_hardware(context);
     return RMEC_OK;
 }
@@ -112,11 +122,12 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     if (!reconfigure && (__HAL_RCC_USART1_IS_CLK_ENABLED() || __HAL_RCC_TIM5_IS_CLK_ENABLED())) {
         return RMEC_ERROR_BUSY;
     }
+    if (!(reconfigure ? transfer_clock_valid() : uses_pclk2())) {
+        return RMEC_ERROR_NOT_SUPPORTED;
+    }
     if (reconfigure && tx_busy()) {
         return RMEC_ERROR_BUSY;
     }
-
-    if (!uses_pclk2()) { return RMEC_ERROR_NOT_SUPPORTED; }
 
     __HAL_RCC_TIM5_CLK_ENABLE();
     __HAL_RCC_TIM5_FORCE_RESET();
@@ -184,6 +195,7 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     for (uint32_t poll = 0; poll < SystemCoreClock / 100U; ++poll) {
         if ((uart->ISR & ack) == ack && TIM5->CNT != start) {
             if (!uses_pclk2()) { break; }
+            clock_lost = false;
             return RMEC_OK;
         }
         if (TIM5->CNT - start >= INIT_TIMEOUT_US) {
@@ -199,7 +211,7 @@ static rmec_status_t try_write(const void *context, uint8_t value)
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
     const uint32_t required = USART_CR1_UE | USART_CR1_TE;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || !uses_pclk2() || (uart->CR1 & required) != required) {
+    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || !transfer_clock_valid() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;
@@ -218,7 +230,7 @@ static rmec_status_t try_read(const void *context, uint8_t *value, uint32_t *fau
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
     const uint32_t required = USART_CR1_UE | USART_CR1_RE;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || !uses_pclk2() || (uart->CR1 & required) != required) {
+    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || !transfer_clock_valid() || (uart->CR1 & required) != required) {
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;

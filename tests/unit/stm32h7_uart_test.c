@@ -177,7 +177,12 @@ int main(void)
     CHECK(rmec_uart_configure(&uart, &config) == RMEC_ERROR_NOT_SUPPORTED);
     CHECK(mock_mux == (1U << 3) && mock_uart_enabled && mock_timer_enabled);
     mock_mux = RCC_USART16910CLKSOURCE_D2PCLK2;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(done == 0U && byte == 0xaaU);
+    CHECK(rmec_uart_configure(&uart, &config) == RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK);
     mock_usart1.ISR = USART_ISR_TEACK | USART_ISR_REACK | USART_ISR_TC;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
     /* HAL Tick deliberately stays frozen through both polling modes. */
     CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_TIMEOUT);
     CHECK(sleeps == 0U);
@@ -228,6 +233,12 @@ int main(void)
     CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_OK && mock_usart1.TDR == byte);
     CHECK(rmec_uart_deinit(&uart) == RMEC_ERROR_BUSY);
     CHECK(rmec_uart_configure(&uart, &config) == RMEC_ERROR_BUSY);
+    /* A submitted byte cannot reach TC if its kernel clock disappears. */
+    mock_mux = 1U << 3;
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK);
+    CHECK(mock_mux == (1U << 3) && !mock_timer_enabled && !mock_uart_enabled && !port.configured);
+    mock_mux = RCC_USART16910CLKSOURCE_D2PCLK2;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
     mock_usart1.CR1 &= ~USART_CR1_UE;
     CHECK(rmec_uart_deinit(&uart) == RMEC_OK && !mock_uart_enabled && !mock_timer_enabled);
     mock_usart1.ISR = USART_ISR_TEACK | USART_ISR_REACK;
