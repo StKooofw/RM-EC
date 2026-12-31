@@ -323,6 +323,7 @@ static void test_fault(void)
     const struct {
         uint32_t cr1, cr3;
     } lost[] = {
+        {USART_CR1_PCE, 0U}, {USART_CR1_M, 0U},
         {USART_CR1_RE, 0U}, {USART_CR1_RXNEIE, 0U}, {USART_CR1_IDLEIE, 0U},
         {USART_CR1_PEIE, 0U}, {USART_CR1_IDLEIE | USART_CR1_PEIE, 0U},
         {0U, USART_CR3_EIE}, {0U, 0U}, /* Last case disables the NVIC line. */

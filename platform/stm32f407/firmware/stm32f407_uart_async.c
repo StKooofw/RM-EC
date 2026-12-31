@@ -183,7 +183,9 @@ static bool rx_interrupts_ready(const stm32f407_uart_async_hw_t *hw)
 {
     const uint32_t cr1 = hw->usart->CR1;
     const uint32_t required = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE;
-    if ((cr1 & required) != required || !(hw->usart->CR3 & USART_CR3_EIE)) {
+    if ((cr1 & required) != required ||
+        (cr1 & (USART_CR1_M | USART_CR1_PCE | USART_CR1_PS)) != line_format(hw) ||
+        (hw->usart->CR2 & USART_CR2_STOP) != 0U || !(hw->usart->CR3 & USART_CR3_EIE)) {
         return false;
     }
     const uint32_t boundary = dbus_interrupts(hw);
