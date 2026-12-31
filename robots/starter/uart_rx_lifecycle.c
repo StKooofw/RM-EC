@@ -36,13 +36,31 @@ volatile struct {
     .deinit_status = RMEC_ERROR_NOT_INITIALIZED,
 };
 
+#ifdef RMEC_UART_PEER_CAPTURE
+/* Wait for a separately started sender. Never overwrite a captured prefix. */
+volatile uint8_t peer_bytes[256];
+volatile bool peer_ready, peer_overflow, peer_complete;
+#endif
+
 static void observe(rmec_uart_async_t *port)
 {
     rmec_uart_async_status_t status = {0};
     rmec_starter_uart_rx_observation.status_result = rmec_uart_async_get_status(port, &status);
     rmec_starter_uart_rx_observation.running_state = status.state;
     rmec_starter_uart_rx_observation.run_generation = status.run_generation;
-    for (unsigned int i = 0; i < READS; ++i) {
+    unsigned int remaining = READS;
+#ifdef RMEC_UART_PEER_CAPTURE
+    if (rmec_starter_uart_rx_observation.status_result != RMEC_OK ||
+        status.state != RMEC_UART_ASYNC_RUNNING) { return; }
+    peer_ready = true;
+    remaining = 12000U;
+    unsigned int quiet = 0U;
+#endif
+    while (remaining != 0U) {
+        --remaining;
+#ifdef RMEC_UART_PEER_CAPTURE
+        const uint32_t before = rmec_starter_uart_rx_observation.bytes;
+#endif
         rmec_uart_async_event_t events[EVENT_CAPACITY];
         size_t count;
         vTaskDelay(pdMS_TO_TICKS(10U));
@@ -51,12 +69,28 @@ static void observe(rmec_uart_async_t *port)
                 rmec_uart_async_rx_drain(port, events, EVENT_CAPACITY, &count);
             rmec_starter_uart_rx_observation.drain_status = drained;
             for (size_t index = 0; index < count; ++index) {
-                rmec_starter_uart_rx_observation.bytes += events[index].type == RMEC_UART_ASYNC_DATA;
+                if (events[index].type == RMEC_UART_ASYNC_DATA) {
+#ifdef RMEC_UART_PEER_CAPTURE
+                    const uint32_t offset = rmec_starter_uart_rx_observation.bytes;
+                    if (offset < sizeof peer_bytes) { peer_bytes[offset] = events[index].byte; }
+                    else { peer_overflow = true; }
+#endif
+                    ++rmec_starter_uart_rx_observation.bytes;
+                }
                 rmec_starter_uart_rx_observation.gaps += events[index].type == RMEC_UART_ASYNC_GAP;
             }
             if (drained != RMEC_OK) { return; }
             if (count < EVENT_CAPACITY) { break; }
         }
+#ifdef RMEC_UART_PEER_CAPTURE
+        if (rmec_starter_uart_rx_observation.bytes != before) {
+            if (before == 0U) { remaining = 2U * READS; }
+            quiet = 0U;
+        } else if (before != 0U && ++quiet == READS) {
+            peer_complete = true;
+            break;
+        }
+#endif
     }
 }
 
@@ -77,6 +111,9 @@ static void run(void *context)
         rmec_starter_uart_rx_observation.start_status = started;
         if (started == RMEC_OK) {
             observe(port);
+#ifdef RMEC_UART_PEER_CAPTURE
+            peer_ready = false;
+#endif
         }
     }
     if (initialized == RMEC_OK || initialized == RMEC_ERROR_HARDWARE) {

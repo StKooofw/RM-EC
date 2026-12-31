@@ -13,8 +13,13 @@ static rmec_uart_async_rx_slot_t ring[511];
 static rmec_status_t configure_result, stop_result, release_result;
 static unsigned int stops, releases;
 static bool inject_fault, stream;
-static unsigned int extra_bytes;
+
 static unsigned int intervals;
+#ifdef RMEC_UART_PEER_CAPTURE
+static unsigned int first, length;
+#else
+static unsigned int extra_bytes;
+#endif
 static jmp_buf done;
 static void (*entry)(void *);
 static void *task_context;
@@ -70,6 +75,17 @@ void vTaskDelay(TickType_t ticks)
     if (ticks == 1000U) { longjmp(done, 1); }
     CHECK(ticks == 10U);
     if (stream) {
+#ifdef RMEC_UART_PEER_CAPTURE
+        CHECK(peer_ready);
+        ++intervals;
+        if (intervals >= first && length != 0U) {
+            const unsigned int n = length > 115U ? 115U : length;
+            for (unsigned int i = 0; i < n; ++i) {
+                rmec_uart_async_isr_data(&uart, (uint8_t)(length - i), intervals * 10U);
+            }
+            length -= n;
+        }
+#else
         /* 115200 8N1 delivers 576 bytes every five 10 ms intervals. */
         ++intervals;
         unsigned int bytes = intervals % 5U == 0U ? 116U : 115U;
@@ -77,6 +93,7 @@ void vTaskDelay(TickType_t ticks)
         for (unsigned int i = 0; i < bytes; ++i) {
             rmec_uart_async_isr_data(&uart, (uint8_t)i, intervals * 10U);
         }
+#endif
     }
     if (inject_fault) {
         rmec_uart_async_isr_fault(&uart, 0U, 0U, true, 10U);
@@ -115,6 +132,30 @@ static void exercise(rmec_status_t configured, rmec_status_t stopped,
 int main(void)
 {
     CHECK(rmec_application.create_task(NULL) == RMEC_OK);
+#ifdef RMEC_UART_PEER_CAPTURE
+    stream = true;
+    first = 12000U;
+    exercise(RMEC_OK, RMEC_OK, RMEC_OK, false);
+    CHECK(intervals == 12000U && !peer_ready && !peer_complete && !peer_overflow);
+    intervals = 0U;
+    length = 256U;
+    exercise(RMEC_OK, RMEC_OK, RMEC_OK, false);
+    CHECK(intervals == 12052U && !peer_ready && peer_complete && !peer_overflow);
+    CHECK(rmec_starter_uart_rx_observation.bytes == 256U);
+    for (unsigned int i = 0; i < 256U; ++i) { CHECK(peer_bytes[i] == (uint8_t)(256U - i)); }
+    first = 1U;
+    intervals = 0U;
+    length = 12000U;
+    peer_complete = false;
+    rmec_starter_uart_rx_observation.bytes = 0U;
+    exercise(RMEC_OK, RMEC_OK, RMEC_OK, false);
+    CHECK(intervals == 101U && !peer_ready && !peer_complete && peer_overflow);
+    CHECK(rmec_starter_uart_rx_observation.bytes == 101U * 115U);
+    for (unsigned int i = 0; i < 256U; ++i) { CHECK(peer_bytes[i] == (uint8_t)(12000U - i)); }
+    stream = false;
+    exercise(RMEC_OK, RMEC_OK, RMEC_OK, true);
+    CHECK(!peer_ready && !peer_complete);
+#else
     exercise(RMEC_ERROR_NOT_SUPPORTED, RMEC_OK, RMEC_OK, false);
     exercise(RMEC_ERROR_HARDWARE, RMEC_OK, RMEC_OK, false);
     stream = true;
@@ -146,5 +187,6 @@ int main(void)
     if (setjmp(done) == 0) { entry(task_context); CHECK(false); }
     CHECK(rmec_starter_uart_rx_observation.init_status == RMEC_ERROR_BUSY);
     CHECK(stops == 0U && releases == 0U && claim.owner == &uart);
+#endif
     return 0;
 }

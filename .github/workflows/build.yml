@@ -451,6 +451,12 @@ jobs:
           foreach ($vector in $vectors) {
             if (@($symbols -cmatch "^[0-9a-f]+ T $vector$").Count -ne 1) { throw "Missing strong UART vector $vector" }
           }
+          $peer = Join-Path $env:RUNNER_TEMP 'rmec-uart-peer.c'
+          @('#define RMEC_UART_PEER_CAPTURE 1') + (Get-Content $source) | Set-Content $peer -Encoding utf8
+          $build = 'out/build/external-uart-peer'
+          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$peer" '-DRMEC_APPLICATION_COMPONENTS=uart_async'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --parallel 2
       - name: Build an external application with the UART diagnostics console
         if: ${{ matrix.application == true }}
         shell: pwsh
