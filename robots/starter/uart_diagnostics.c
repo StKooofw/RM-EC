@@ -3,6 +3,7 @@
 
 #include "rmec_diagnostics.h"
 #include "rmec_isr_diagnostics.h"
+#include "rmec_application_tasks.h"
 #include "rmec_system.h"
 #include "rmec_uart.h"
 
@@ -17,6 +18,7 @@ static rmec_uart_t *const console = &dmmc02_uart1;
 #endif
 
 enum { STACK_WORDS = 256U, BYTE_BUDGET = 8U, STALL_MS = 10U, LOG_SOURCE = 1U, LOG_CODE = 1U };
+rmec_task_registry_t rmec_starter_uart_diag_tasks;
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
 static rmec_diag_outbox_t outbox;
@@ -82,6 +84,7 @@ static rmec_status_t release_console(void)
 static void run(void *context)
 {
     (void)context;
+    rmec_application_task_begin(&rmec_starter_uart_diag_tasks, 0U);
     const rmec_uart_config_t config = {
         .baud_rate = 115200U, .data_bits = 8U, .stop_bits = 1U,
         .parity = RMEC_UART_PARITY_NONE, .tx_enabled = true,
@@ -113,9 +116,10 @@ static void run(void *context)
     if (rmec_starter_uart_diag_observation.init_status == RMEC_OK ||
         rmec_starter_uart_diag_observation.init_status == RMEC_ERROR_HARDWARE) {
         rmec_starter_uart_diag_observation.deinit_status = release_console();
-        rmec_starter_uart_diag_observation.done =
-            drained && rmec_starter_uart_diag_observation.deinit_status == RMEC_OK;
     }
+    rmec_application_task_end(&rmec_starter_uart_diag_tasks, 0U);
+    rmec_starter_uart_diag_observation.done =
+        drained && rmec_starter_uart_diag_observation.deinit_status == RMEC_OK;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000U));
     }
@@ -123,9 +127,13 @@ static void run(void *context)
 
 static rmec_status_t create_task(void *context)
 {
-    return xTaskCreateStatic(run, "UART diagnostics", STACK_WORDS, context, 1U,
-                             task_stack, &task_storage) != NULL
-               ? RMEC_OK : RMEC_ERROR_INTERNAL;
+    const rmec_application_task_t task = {
+        .entry = run, .kind = RMEC_TASK_BACKGROUND,
+        .contract = {.name = "UART diagnostics", .stack_words = STACK_WORDS, .priority = 1U,
+                     .budget_ms = 1000U},
+        .stack = task_stack, .storage = &task_storage,
+    };
+    return rmec_application_tasks_create(&rmec_starter_uart_diag_tasks, &task, 1U, context);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_task};

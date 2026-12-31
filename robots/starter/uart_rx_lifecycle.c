@@ -1,6 +1,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+#include "rmec_application_tasks.h"
 #include "rmec_system.h"
 #include "rmec_uart_async.h"
 
@@ -15,6 +16,13 @@
 /* 115200 8N1 produces up to 116 bytes per 10 ms. Allow one late wakeup
  * without growing the task stack or draining indefinitely under load. */
 enum { STACK_WORDS = 320U, READS = 50U, EVENT_CAPACITY = 16U, MAX_BATCHES = 16U };
+enum { POLL_MS = 10U };
+#ifdef RMEC_UART_PEER_CAPTURE
+enum { WAIT_READS = 12000U, MAX_READS = WAIT_READS + 2U * READS };
+#else
+enum { WAIT_READS = READS, MAX_READS = READS };
+#endif
+rmec_task_registry_t rmec_starter_uart_rx_tasks;
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
 
@@ -48,12 +56,11 @@ static void observe(rmec_uart_async_t *port)
     rmec_starter_uart_rx_observation.status_result = rmec_uart_async_get_status(port, &status);
     rmec_starter_uart_rx_observation.running_state = status.state;
     rmec_starter_uart_rx_observation.run_generation = status.run_generation;
-    unsigned int remaining = READS;
+    unsigned int remaining = WAIT_READS;
 #ifdef RMEC_UART_PEER_CAPTURE
     if (rmec_starter_uart_rx_observation.status_result != RMEC_OK ||
         status.state != RMEC_UART_ASYNC_RUNNING) { return; }
     peer_ready = true;
-    remaining = 12000U;
     unsigned int quiet = 0U;
 #endif
     while (remaining != 0U) {
@@ -63,7 +70,7 @@ static void observe(rmec_uart_async_t *port)
 #endif
         rmec_uart_async_event_t events[EVENT_CAPACITY];
         size_t count;
-        vTaskDelay(pdMS_TO_TICKS(10U));
+        vTaskDelay(pdMS_TO_TICKS(POLL_MS));
         for (unsigned int batch = 0; batch < MAX_BATCHES; ++batch) {
             const rmec_status_t drained =
                 rmec_uart_async_rx_drain(port, events, EVENT_CAPACITY, &count);
@@ -96,6 +103,7 @@ static void observe(rmec_uart_async_t *port)
 
 static void run(void *context)
 {
+    rmec_application_task_begin(&rmec_starter_uart_rx_tasks, 0U);
     rmec_uart_async_t *port = context;
     const rmec_uart_async_profile_t profile = {
         .baud_rate = 115200U,
@@ -129,6 +137,7 @@ static void run(void *context)
         }
         rmec_starter_uart_rx_observation.deinit_status = rmec_uart_async_deinit(port);
     }
+    rmec_application_task_end(&rmec_starter_uart_rx_tasks, 0U);
     rmec_starter_uart_rx_observation.done = true;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000U));
@@ -143,10 +152,13 @@ static rmec_status_t create_task(void *context)
 #else
     rmec_uart_async_t *port = dmmc02_uart_async_referee();
 #endif
-    return xTaskCreateStatic(run, "UART RX", STACK_WORDS, port, 1U, task_stack, &task_storage) !=
-                   NULL
-               ? RMEC_OK
-               : RMEC_ERROR_INTERNAL;
+    const rmec_application_task_t task = {
+        .entry = run, .kind = RMEC_TASK_BACKGROUND,
+        .contract = {.name = "UART RX", .stack_words = STACK_WORDS, .priority = 1U,
+                     .budget_ms = MAX_READS * POLL_MS},
+        .stack = task_stack, .storage = &task_storage,
+    };
+    return rmec_application_tasks_create(&rmec_starter_uart_rx_tasks, &task, 1U, port);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_task};

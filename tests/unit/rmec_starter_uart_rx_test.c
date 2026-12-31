@@ -60,6 +60,18 @@ static rmec_uart_async_t uart = {.binding = &binding, .rx_slots = ring, .rx_capa
 
 rmec_uart_async_t *dmmc02_uart_async_referee(void) { return &uart; }
 
+TickType_t xTaskGetTickCount(void) { return intervals * 10U; }
+static bool locked;
+void taskENTER_CRITICAL(void) { CHECK(!locked); locked = true; }
+void taskEXIT_CRITICAL(void) { CHECK(locked); locked = false; }
+UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task)
+{
+    CHECK(!task && !locked);
+    return 96U;
+}
+static unsigned int creations;
+BaseType_t xTaskGetSchedulerState(void) { return taskSCHEDULER_NOT_STARTED; }
+
 TaskHandle_t xTaskCreateStatic(void (*task)(void *), const char *name,
                               configSTACK_DEPTH_TYPE words, void *context,
                               UBaseType_t priority, StackType_t *stack, StaticTask_t *storage)
@@ -67,7 +79,7 @@ TaskHandle_t xTaskCreateStatic(void (*task)(void *), const char *name,
     CHECK(task && name && words == 320U && context == &uart && priority == 1U && stack && storage);
     entry = task;
     task_context = context;
-    return storage;
+    return ++creations == 1U ? NULL : storage;
 }
 
 void vTaskDelay(TickType_t ticks)
@@ -111,6 +123,10 @@ static void exercise(rmec_status_t configured, rmec_status_t stopped,
     inject_fault = rx_fault;
     stops = releases = 0U;
     if (setjmp(done) == 0) { entry(task_context); CHECK(false); }
+    rmec_task_slot_t slot;
+    CHECK(rmec_application_task_snapshot(&rmec_starter_uart_rx_tasks, 0U, &slot));
+    CHECK(!slot.running && slot.kind == RMEC_TASK_BACKGROUND && slot.stats.runs != 0U);
+    CHECK(slot.stats.stack_free_words == 96U && !locked);
     const bool acquired = configured == RMEC_OK || configured == RMEC_ERROR_HARDWARE;
     CHECK(rmec_starter_uart_rx_observation.done);
     CHECK(rmec_starter_uart_rx_observation.init_status == configured);
@@ -131,7 +147,10 @@ static void exercise(rmec_status_t configured, rmec_status_t stopped,
 
 int main(void)
 {
+    CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_INTERNAL);
     CHECK(rmec_application.create_task(NULL) == RMEC_OK);
+    CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_BUSY);
+    CHECK(creations == 2U);
 #ifdef RMEC_UART_PEER_CAPTURE
     stream = true;
     first = 12000U;

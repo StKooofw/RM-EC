@@ -31,11 +31,22 @@ void vTaskDelay(TickType_t ticks)
     tick += ticks;
 }
 
+static bool locked;
+void taskENTER_CRITICAL(void) { CHECK(!locked); locked = true; }
+void taskEXIT_CRITICAL(void) { CHECK(locked); locked = false; }
+UBaseType_t uxTaskGetStackHighWaterMark(TaskHandle_t task)
+{
+    CHECK(!task && !locked);
+    return 96U;
+}
+static unsigned int creations;
+BaseType_t xTaskGetSchedulerState(void) { return taskSCHEDULER_NOT_STARTED; }
+
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name, configSTACK_DEPTH_TYPE words,
                               void *arg, UBaseType_t priority, StackType_t *stack, StaticTask_t *storage)
 {
     (void)entry; (void)name; (void)words; (void)arg; (void)priority; (void)stack;
-    return storage;
+    return ++creations == 1U ? NULL : storage;
 }
 
 static rmec_status_t context(bool transfer)
@@ -92,11 +103,19 @@ static void exercise(rmec_status_t init, unsigned waits, unsigned write_failures
     rmec_starter_uart_diag_observation.done = false;
     rmec_starter_uart_diag_observation.stalled = false;
     if (setjmp(idle) == 0) { run(NULL); CHECK(false); }
+    rmec_task_slot_t slot;
+    CHECK(rmec_application_task_snapshot(&rmec_starter_uart_diag_tasks, 0U, &slot));
+    CHECK(!slot.running && slot.kind == RMEC_TASK_BACKGROUND && slot.stats.runs != 0U);
+    CHECK(slot.stats.stack_free_words == 96U && !locked);
     CHECK(rmec_starter_uart_diag_observation.init_status == init);
 }
 
 int main(void)
 {
+    CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_INTERNAL);
+    CHECK(rmec_application.create_task(NULL) == RMEC_OK);
+    CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_BUSY);
+    CHECK(creations == 2U);
     CHECK(rmec_diag_outbox_enqueue(&outbox, "abc", 3));
     failure = RMEC_ERROR_BUSY;
     busy = 3;
