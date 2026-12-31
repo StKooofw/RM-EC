@@ -5,7 +5,7 @@
 typedef struct { uint32_t value; } GPIO_TypeDef;
 typedef struct { uint32_t Pin, Mode, Pull, Speed, Alternate; } GPIO_InitTypeDef;
 typedef struct {
-    uint32_t can_clock, CR, D2CCIP1R, MCR, ESR, PSR, RF0R, IR, RXF0S, RXF0A;
+    uint32_t can_clock, CCCR, CR, D2CCIP1R, MCR, ESR, PSR, RF0R, IR, RXF0S, RXF0A;
     struct { uint32_t RIR, RDTR, RDLR, RDHR; } sFIFOMailBox[1];
 } mock_can_regs_t;
 extern mock_can_regs_t mock_regs;

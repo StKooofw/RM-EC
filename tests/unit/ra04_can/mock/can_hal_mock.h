@@ -23,7 +23,8 @@ extern GPIO_TypeDef mock_gpio;
 #define GPIO_SPEED_FREQ_VERY_HIGH 3U
 #define __HAL_RCC_CAN1_CLK_ENABLE() (mock_regs.can_clock = 1U)
 #define __HAL_RCC_CAN1_IS_CLK_ENABLED() (mock_regs.can_clock != 0U)
-#define __HAL_RCC_FDCAN_CLK_ENABLE() (mock_regs.can_clock = 1U)
+void mock_enable_fdcan(void);
+#define __HAL_RCC_FDCAN_CLK_ENABLE() mock_enable_fdcan()
 #define __HAL_RCC_FDCAN_IS_CLK_ENABLED() (mock_regs.can_clock != 0U)
 #define __HAL_RCC_GPIOD_CLK_ENABLE() ((void)0)
 #define HAL_OK 0

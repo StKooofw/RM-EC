@@ -14,6 +14,8 @@ typedef struct { uint32_t Identifier, IdType, RxFrameType, FDFormat, DataLength;
 typedef struct {
     uint32_t Identifier, IdType, TxFrameType, DataLength, ErrorStateIndicator, BitRateSwitch, FDFormat, TxEventFifoControl;
 } FDCAN_TxHeaderTypeDef;
+#define FDCAN_CCCR_CSA 8U
+#define FDCAN_CCCR_CSR 16U
 #define RCC_CR_HSEON 1U
 #define RCC_CR_HSERDY 2U
 #define RCC_D2CCIP1R_FDCANSEL 3U
