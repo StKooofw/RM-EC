@@ -4,6 +4,7 @@
 #define ACK_POLL_LIMIT 100000U
 
 static const stm32h7_rs485_pins_t *v1_pins;
+static const stm32h7_rs485_pins_t *v1_pending_stop;
 static bool tx_enabled;
 static bool usart2_claimed;
 static uint32_t expected_brr;
@@ -99,9 +100,30 @@ bool stm32h7_rs485_wait_ack(uint32_t expected)
     return false;
 }
 
+rmec_status_t stm32h7_rs485_quiesce(const void *hardware, rmec_rs485_link_t *link)
+{
+    const stm32h7_rs485_pins_t *pins = hardware;
+    pins->pins(false, false); /* Disconnect the alternate function and drive DE low first. */
+    *link = (rmec_rs485_link_t){.de = pins->sample_de()};
+    bool uart_quiet = true;
+    if (RCC->APB1LENR & RCC_APB1LENR_USART2EN) {
+        USART2->CR1 = 0U;
+        USART2->CR3 = 0U;
+        uart_quiet = stm32h7_rs485_wait_ack(0U) && USART2->CR1 == 0U && USART2->CR3 == 0U;
+        link->usart_rx_enabled = (USART2->ISR & USART_ISR_REACK) != 0U;
+        if (uart_quiet) { stm32h7_rs485_usart2_clock_stop(); }
+    }
+    const bool gated = (RCC->APB1LENR & RCC_APB1LENR_USART2EN) == 0U;
+    return uart_quiet && gated && pins->pins_isolated() ? RMEC_OK : RMEC_ERROR_HARDWARE;
+}
+
 rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enable_tx)
 {
     if (!pins || !pins->pins || !pins->sample_de || !pins->pins_active || !pins->pins_isolated) { return RMEC_ERROR_INVALID_PARAM; }
+    if (v1_pending_stop) {
+        stm32h7_rs485_v1_stop();
+        if (v1_pending_stop) { return RMEC_ERROR_HARDWARE; }
+    }
     rmec_status_t status = stm32h7_rs485_usart2_claim();
     if (status != RMEC_OK) { return status; }
     uint32_t brr;
@@ -112,7 +134,7 @@ rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enab
     }
     pins->pins(false, false);
     if (!pins->pins_isolated()) {
-        stm32h7_rs485_usart2_release();
+        v1_pending_stop = pins;
         return RMEC_ERROR_HARDWARE;
     }
     stm32h7_rs485_usart2_clock_start(brr);
@@ -137,14 +159,17 @@ rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enab
 
 void stm32h7_rs485_v1_stop(void)
 {
-    if (!v1_pins) { return; }
-    v1_pins->pins(false, false);
-    if (RCC->APB1LENR & RCC_APB1LENR_USART2EN) {
-        USART2->CR1 = 0;
-        stm32h7_rs485_usart2_clock_stop();
+    /* Disable V1 I/O immediately. A failed stop still owns the physical port. */
+    if (v1_pins) {
+        v1_pending_stop = v1_pins;
+        v1_pins = NULL;
     }
-    v1_pins = NULL;
-    stm32h7_rs485_usart2_release();
+    if (!v1_pending_stop) { return; }
+    rmec_rs485_link_t link;
+    if (stm32h7_rs485_quiesce(v1_pending_stop, &link) == RMEC_OK) {
+        v1_pending_stop = NULL;
+        stm32h7_rs485_usart2_release();
+    }
 }
 
 bool stm32h7_rs485_link_valid(uint32_t isr, bool sending)

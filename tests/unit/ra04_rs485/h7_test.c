@@ -39,7 +39,7 @@ static uint32_t mode(unsigned int pin)
 
 USART_TypeDef *mock_usart2(void)
 {
-    if (freeze_tick) { CHECK(++frozen_usart_accesses <= 600011U); }
+    if (freeze_tick) { CHECK(++frozen_usart_accesses <= 600014U); }
     CHECK((RCC->APB1LENR & RCC_APB1LENR_USART2EN) != 0U);
     if (usart2.CR1 & USART_CR1_UE) {
         if (corrupt_brr) { usart2.BRR = 123U; }
@@ -183,6 +183,7 @@ static void v1_binding(void)
     CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT && mode(6U) == GPIO_MODE_INPUT);
     CHECK(dmmc02_rs485.send(data, 1U) == RMEC_ERROR_NOT_INITIALIZED);
     CHECK(dmmc02_rs485.start(false) == RMEC_ERROR_HARDWARE && resets == 0U);
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_ERROR_BUSY);
     uart5_unchanged(OTHER_MUX);
     stuck_gpio_de = false;
     CHECK(dmmc02_rs485.start(false) == RMEC_OK);
@@ -275,6 +276,29 @@ static void v1_receive_direction(bool echo)
     uart5_unchanged(OTHER_MUX);
 }
 
+static void v1_isolation_failure(bool stuck_ack)
+{
+    setup();
+    rmec_rs485_async_t port = {0};
+    const uint8_t byte = 0x45U;
+    uint8_t received = 0x93U;
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    block_ack_off = stuck_ack;
+    stuck_gpio_de = !stuck_ack;
+    dmmc02_rs485.stop();
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_ERROR_BUSY);
+    CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(dmmc02_rs485.receive(&received) == RMEC_ERROR_NOT_INITIALIZED && received == 0x93U);
+    CHECK(dmmc02_rs485.start(true) == RMEC_ERROR_HARDWARE && resets == 1U);
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_ERROR_BUSY);
+    block_ack_off = stuck_gpio_de = false;
+    dmmc02_rs485.stop();
+    CHECK(!(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    uart5_unchanged(OTHER_MUX);
+}
+
 static void v1_de_release(void)
 {
     setup();
@@ -335,13 +359,13 @@ static void v1_frozen_tick(void)
         freeze_tick = false;
 
         /* Each poll reads ISR, CR1/2/3, PRESC and BRR. Each loaded byte adds a TDR access.
-         * Teardown adds one CR1 access. The first tick read sets the start. */
+         * Teardown writes CR1/3, checks ACK and CR1/3, then samples ISR. The first tick read sets the start. */
         const uint32_t isr_polls = frozen_tick_reads - 1U;
         CHECK(status == RMEC_ERROR_TIMEOUT && tick == 0x76543210U);
         CHECK(loaded == cases[i].expected_loaded);
         if (loaded) { CHECK(transmitted[0] == data[0]); }
         CHECK(isr_polls == 100000U + loaded);
-        CHECK(frozen_usart_accesses == 6U * isr_polls + loaded + 1U);
+        CHECK(frozen_usart_accesses == 6U * isr_polls + loaded + 6U);
         CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && mode(5U) == GPIO_MODE_INPUT &&
               mode(6U) == GPIO_MODE_INPUT && HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_4) == GPIO_PIN_RESET);
         CHECK(usart2.CR1 == 0U && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
@@ -1024,6 +1048,8 @@ int main(int argc, char *argv[])
         v1_binding();
         v1_receive_direction(false);
         v1_receive_direction(true);
+        v1_isolation_failure(false);
+        v1_isolation_failure(true);
         v1_de_release();
         v1_pin_loss();
         v1_tx_loss();
