@@ -70,6 +70,15 @@ static void reset_port(const stm32h7_uart_async_hw_t *hw) {
   (void)*hw->reset;
 }
 
+static uint32_t line_format(const stm32h7_uart_async_hw_t *hw) {
+  /* M0 counts the parity bit in the nine-bit wire word. */
+  return hw->parity == RMEC_UART_PARITY_EVEN ? USART_CR1_M0 | USART_CR1_PCE : 0U;
+}
+
+static uint32_t stop_format(const stm32h7_uart_async_hw_t *hw) {
+  return hw->stop_bits == 2U ? USART_CR2_STOP_1 : 0U;
+}
+
 static rmec_status_t configure(const void *hardware,
                                const rmec_uart_async_profile_t *profile) {
   const stm32h7_uart_async_hw_t *hw = hardware;
@@ -127,13 +136,9 @@ static rmec_status_t configure(const void *hardware,
   USART_TypeDef *uart = hw->uart;
   uart->PRESC = 0U;
   uart->BRR = brr;
-  uart->CR2 = profile->stop_bits == 2U ? USART_CR2_STOP_1 : 0U;
+  uart->CR2 = stop_format(hw);
   uart->CR3 = 0U;
-  /* M0 counts the parity bit in the nine-bit wire word. FIFO and TX stay off.
-   */
-  uart->CR1 = profile->parity == RMEC_UART_PARITY_EVEN
-                  ? USART_CR1_M0 | USART_CR1_PCE
-                  : 0U;
+  uart->CR1 = line_format(hw);
   NVIC_SetPriority(hw->irq, UART_IRQ_PRIORITY);
   NVIC_ClearPendingIRQ(hw->irq);
   return RMEC_OK;
@@ -229,9 +234,11 @@ static rmec_status_t release(const void *hardware) {
 static bool sample_rx(const void *hardware, uint32_t *fault_ms, uint32_t *flags) {
   const stm32h7_uart_async_hw_t *hw = hardware;
   const uint32_t required = USART_CR1_UE | USART_CR1_RE | rx_interrupts(hw);
+  const uint32_t format = USART_CR1_M0 | USART_CR1_M1 | USART_CR1_PCE | USART_CR1_PS;
   if (NVIC_GetEnableIRQ(hw->irq) && (*hw->clock_enable & hw->clock_mask) != 0U &&
       (RCC->D2CCIP2R & hw->mux_mask) == 0U && tick_ready() &&
-      (hw->uart->CR1 & required) == required &&
+      (hw->uart->CR1 & (required | format)) == (required | line_format(hw)) &&
+      (hw->uart->CR2 & USART_CR2_STOP) == stop_format(hw) &&
       (hw->uart->CR3 & USART_CR3_EIE)) {
     *flags = hw->uart->ISR;
     if (*flags & USART_ISR_REACK) { return true; }
