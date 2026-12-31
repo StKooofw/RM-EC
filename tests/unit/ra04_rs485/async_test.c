@@ -280,7 +280,13 @@ static void stale_cancel(void)
     CHECK(rmec_rs485_async_init(&port, &binding) == RMEC_OK);
     CHECK(rmec_rs485_async_start(&port, true) == RMEC_OK);
     CHECK(rmec_rs485_async_submit(&port, &byte, 1U, 0U, 5U, &old) == RMEC_OK);
+    rmec_rs485_async_t copy = port;
+    CHECK(rmec_rs485_async_service(&copy, 0U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_rs485_async_cancel(&copy, old, 0U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(hw.count == 0U && hw.running);
     CHECK(rmec_rs485_async_cancel(&port, old, 0U) == RMEC_OK);
+    copy = port;
+    CHECK(rmec_rs485_async_take_result(&copy, &result) == RMEC_ERROR_NOT_INITIALIZED);
     CHECK(rmec_rs485_async_cancel(&port, old, 0U) == RMEC_ERROR_BUSY);
     CHECK(rmec_rs485_async_take_result(&port, &result) == RMEC_OK);
     CHECK(result.end_requested == RMEC_RS485_END_CANCEL && result.loaded == 0U);

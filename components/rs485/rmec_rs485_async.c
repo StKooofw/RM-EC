@@ -5,7 +5,7 @@
 static rmec_status_t check(const rmec_rs485_async_t *port)
 {
     if (!port) { return RMEC_ERROR_INVALID_PARAM; }
-    return port->binding ? RMEC_OK : RMEC_ERROR_NOT_INITIALIZED;
+    return port->binding && port->owner == port ? RMEC_OK : RMEC_ERROR_NOT_INITIALIZED;
 }
 
 static bool valid_binding(const rmec_rs485_binding_t *binding)
@@ -30,6 +30,7 @@ rmec_status_t rmec_rs485_async_init(rmec_rs485_async_t *port, const rmec_rs485_b
     if (port->binding) { return RMEC_ERROR_BUSY; }
     const rmec_status_t status = binding->ops->claim(binding->hardware);
     if (status != RMEC_OK) { return status; }
+    port->owner = port;
     port->binding = binding;
     port->state = RMEC_RS485_STOPPED;
     port->quiesced = true;
@@ -247,6 +248,7 @@ rmec_status_t rmec_rs485_async_deinit(rmec_rs485_async_t *port)
 
     port->binding->ops->release(port->binding->hardware);
     port->binding = NULL;
+    port->owner = NULL;
     port->gap = 0U;
     port->state = RMEC_RS485_UNINITIALIZED;
     return RMEC_OK;
