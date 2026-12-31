@@ -81,8 +81,8 @@ struct rmec_rs485_binding;
 typedef struct rmec_rs485_binding rmec_rs485_binding_t;
 
 /* Zero-initialize once. Storage is caller-owned and must stay at a stable
- * address. Treat these members as private and use the API to access them. */
-typedef struct {
+ * address. A copy cannot drive or release the bound port. Members are private. */
+typedef struct rmec_rs485_async {
     const rmec_rs485_binding_t *binding;
     rmec_rs485_state_t state;
     uint32_t generation;
@@ -97,6 +97,7 @@ typedef struct {
     bool quiesced;
     rmec_rs485_tx_result_t result;
     uint8_t tx[RMEC_RS485_TX_CAPACITY];
+    const struct rmec_rs485_async *owner;
 } rmec_rs485_async_t;
 
 /* One foreground/task per instance. The binding must outlive the claim. */

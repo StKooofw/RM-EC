@@ -718,6 +718,35 @@ static void link_loss_in_flight(unsigned int scenario, size_t size)
     CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
 }
 
+static void copied_port_cannot_release_p4(void)
+{
+    setup();
+    rmec_rs485_async_t port = {0}, rival = {0};
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    rmec_rs485_async_t copy = port;
+    CHECK(rmec_rs485_async_deinit(&copy) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(dmmc02_rs485.start(false) == RMEC_ERROR_BUSY);
+    CHECK(rmec_rs485_async_start(&copy, true) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(resets == 0U && pin_edits == 0U);
+    CHECK(rmec_rs485_async_start(&port, false) == RMEC_OK);
+    gap(&port, RMEC_RS485_GAP_START);
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    usart2.RDR = 0x91U;
+    copy = port;
+    rmec_rs485_rx_event_t event;
+    CHECK(rmec_rs485_async_receive(&copy, &event) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_rs485_async_stop(&copy, 1U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_OK && event.byte == 0x91U);
+    CHECK(rmec_rs485_async_stop(&port, 2U) == RMEC_OK);
+    copy = port;
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    CHECK(dmmc02_rs485_p4_init(&rival) == RMEC_OK);
+    CHECK(rmec_rs485_async_deinit(&copy) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(dmmc02_rs485.start(false) == RMEC_ERROR_BUSY);
+    CHECK(rmec_rs485_async_deinit(&rival) == RMEC_OK);
+    uart5_unchanged(OTHER_MUX);
+}
+
 static void direction_and_fault(void)
 {
     setup();
@@ -1065,6 +1094,7 @@ int main(int argc, char *argv[])
         bench_validation();
         return EXIT_SUCCESS;
     }
+    copied_port_cannot_release_p4();
     claims_mux_and_rollback();
     receiver_loss();
     rx_pin_loss();
