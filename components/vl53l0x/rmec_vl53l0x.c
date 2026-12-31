@@ -53,7 +53,10 @@ static void wait_reg(operation_t *op, uint8_t reg, uint8_t mask, bool set)
             break;
         }
         const uint8_t value = read_reg(op, reg);
-        if (op->status != RMEC_OK || ((value & mask) != 0U) == set) {
+        if (op->status != RMEC_OK || rmec_time_elapsed_ms(time, start) >= WAIT_MS) {
+            break;
+        }
+        if (((value & mask) != 0U) == set) {
             return;
         }
         rmec_delay_ms(time, 1);

@@ -15,6 +15,7 @@
 static rmec_i2c_t bus;
 static uint8_t registers[8][256], page, range_status, fail_reg;
 static uint32_t ticks, reads, writes, fail_page;
+static uint32_t ready_on_read;
 static bool ready, frozen, fail_write;
 static rmec_status_t failure;
 
@@ -45,6 +46,10 @@ rmec_status_t rmec_i2c_transfer(rmec_i2c_t *instance, uint8_t address,
         } else {
             memcpy(rx, &registers[page][reg], rx_len);
             if (page == 0 && reg == 0x13) {
+                if (reads == ready_on_read) {
+                    ++ticks;
+                    ready = true;
+                }
                 rx[0] = ready ? 4 : 0;
             } else if (page == 7 && reg == 0x83) {
                 rx[0] = 1;
@@ -141,10 +146,19 @@ static void measurement(void)
     ticks = UINT32_MAX - 5;
     CHECK(rmec_vl53l0x_read_continuous(&sensor, &sample) == RMEC_ERROR_TIMEOUT);
     CHECK(ticks == 294 && sample.raw_status == 4);
+    /* The last status transfer starts at 299 ms and finishes at the deadline. */
+    ticks = UINT32_MAX - 5;
+    ready_on_read = reads + 300U;
+    const uint32_t prior_writes = writes;
+    range_status = 11;
+    CHECK(rmec_vl53l0x_read_continuous(&sensor, &sample) == RMEC_ERROR_TIMEOUT);
+    CHECK(reads == ready_on_read && writes == prior_writes && sample.raw_status == 4);
+    CHECK(rmec_vl53l0x_read_continuous(&sensor, &sample) == RMEC_OK && sample.valid);
+    ready = false;
     frozen = true;
     const uint32_t before = reads;
     CHECK(rmec_vl53l0x_read_continuous(&sensor, &sample) == RMEC_ERROR_TIMEOUT);
-    CHECK(reads - before == 300 && sample.raw_status == 4);
+    CHECK(reads - before == 300 && sample.valid);
     CHECK(rmec_vl53l0x_stop(&sensor) == RMEC_OK);
 }
 
