@@ -280,6 +280,12 @@ static void v1_de_release(void)
     setup();
     const uint8_t byte = 0x45U;
     CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    stuck_auto_de = true;
+    usart2.ISR &= ~USART_ISR_TXE_TXFNF;
+    CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_HARDWARE);
+    CHECK(loaded == 0U && mode(4U) == GPIO_MODE_OUTPUT_PP);
+    stuck_auto_de = false;
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
     v1_complete_after = 1U;
     stuck_auto_de = true;
     CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_HARDWARE);
