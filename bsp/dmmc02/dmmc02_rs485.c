@@ -36,6 +36,20 @@ static rmec_rs485_de_t sample_de(void)
         ? RMEC_RS485_DE_HIGH : RMEC_RS485_DE_LOW;
 }
 
+static bool pins_active(bool tx)
+{
+    if (!(RCC->AHB4ENR & RCC_AHB4ENR_GPIODEN)) { return false; }
+    /* PD4/5/6 are adjacent. In RX-only mode PD5 is input and PD4 drives low. */
+    const uint32_t modes = (GPIOD->MODER >> 8U) & 0x3fU;
+    const uint32_t af = (GPIOD->AFR[0] >> 16U) & 0xfffU;
+    if (GPIOD->OTYPER & GPIO_PIN_4) { return false; }
+    if (tx) {
+        return modes == 0x2aU && af == 0x111U * GPIO_AF7_USART2 &&
+               !(GPIOD->OTYPER & GPIO_PIN_5);
+    }
+    return modes == 0x21U && (af >> 8U) == GPIO_AF7_USART2 && !(GPIOD->ODR & GPIO_PIN_4);
+}
+
 static bool pins_isolated(void)
 {
     const uint32_t pin_modes = (GPIOD->MODER >> (4U * 2U)) & 0x3fU;
@@ -46,6 +60,7 @@ static bool pins_isolated(void)
 static const stm32h7_rs485_pins_t p4_pins = {
     .pins = dmmc02_rs485_pins,
     .sample_de = sample_de,
+    .pins_active = pins_active,
     .pins_isolated = pins_isolated,
 };
 
