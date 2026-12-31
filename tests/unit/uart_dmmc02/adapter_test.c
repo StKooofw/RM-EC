@@ -238,6 +238,25 @@ int main(void) {
     CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
   }
 
+  for (unsigned trial = 0; trial < 3U; ++trial) {
+    mock_uart5.ISR = USART_ISR_REACK;
+    CHECK(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
+    const uint32_t generation = dbus->status.run_generation;
+    if (trial == 0U) {
+      mock_uart5.CR2 = 0U;
+    } else if (trial == 1U) {
+      mock_uart5.CR1 |= USART_CR1_PS;
+    } else {
+      mock_uart5.CR1 |= USART_CR1_M1;
+    }
+    CHECK(rmec_uart_async_start(dbus) == RMEC_ERROR_HARDWARE);
+    CHECK(!NVIC_GetEnableIRQ(UART5_IRQn) && !(mock_uart5.CR1 & (USART_CR1_UE | USART_CR1_RE)));
+    CHECK(dbus->status.state == RMEC_UART_ASYNC_FAULTED &&
+          dbus->status.run_generation == generation);
+    mock_uart5.ISR = 0U;
+    CHECK(rmec_uart_async_deinit(dbus) == RMEC_OK);
+  }
+
   for (unsigned trial = 0; trial < 7U; ++trial) {
     mock_uart5.ISR = USART_ISR_REACK;
     CHECK(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);

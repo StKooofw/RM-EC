@@ -320,6 +320,15 @@ static void test_fault(void)
     assert(!enabled[39]);
     assert(rmec_uart_async_stop(dbus) == RMEC_ERROR_HARDWARE);
     assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
+    assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
+    const uint32_t generation = dbus->status.run_generation;
+    usart3.CR2 |= USART_CR2_STOP;
+    assert(rmec_uart_async_start(dbus) == RMEC_ERROR_HARDWARE);
+    assert(!enabled[39] && !(usart3.CR1 & (USART_CR1_UE | USART_CR1_RE)));
+    assert(dbus->status.state == RMEC_UART_ASYNC_FAULTED &&
+           dbus->status.run_generation == generation);
+    assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
+
     const struct {
         uint32_t cr1, cr3;
     } lost[] = {
