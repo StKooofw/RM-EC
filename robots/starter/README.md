@@ -132,6 +132,8 @@ foreach ($board in 'f407','dmmc02') {
 
 观察 `rmec_motor_example`。`done` 仅表示试次结束。四项状态均须为 `RMEC_OK`，反馈、使能前拒绝和超时各 3 次，`effort` 应为 36、34、32，三次 `age_ms` 均至少 50。样本年龄从本地提交合成帧时算起，包含排队时间。出队或使能前已满 50 ms 时以 `RMEC_ERROR_TIMEOUT` 结束试次。每次收到新反馈后先验证未使能命令返回零，再显式使能。任务退出试次时先失能电机，停止 CAN，取走可能残留的发送结果，再释放实例。停止失败时保留所有权，禁止另一个任务接管。该例不覆盖真实电机或线侧 ACK。
 
+UART 收发示例共用 L6 任务创建接口，分别登记在 `rmec_starter_uart_rx_tasks` 和 `rmec_starter_uart_diag_tasks` 的槽 0。调度前创建失败可重试，创建成功后再次调用返回 `RMEC_ERROR_BUSY`。后台任务统计从初始化到释放的总耗时（含等待）和栈余量，不计结束后的空闲循环。接收预算按最大轮数乘 10 ms，诊断发送预算为 1000 ms，均用于观察，不改变收发超时。
+
 选择 `uart_async` 时，[`uart_rx_lifecycle.c`](uart_rx_lifecycle.c) 通过公共异步 UART API 使用裁判接收口。Board C 使用 USART6，DM-MC02 使用 USART1，均为 115200 8N1。板卡绑定提供中断分发，应用任务持有接收口。示例等待 10 ms 后分批读取，重复 50 轮。每批 16 个事件，出现短批或达到 16 批即让出，避免持续输入独占任务。115200 8N1 连续输入每 10 ms 约 115 字节，实际调度延迟和线路吞吐需另测。硬件错误时结束读取并执行停机与释放。初始化报告硬件错误时，或停止失败时，仍调用释放接口确认隔离。分别检查 `init_status`、`stop_status` 和 `deinit_status`，释放失败时驱动继续持有该端口。观察 `rmec_starter_uart_rx_observation` 的状态、接收字节和断流计数。仅在 `final_status_result == RMEC_OK` 时读取停机后的 `known_dropped`（含未读尾部字节）及 `unknown_loss_events`。零 GAP 不能单独证明无丢失，仍需对照发送端记录。当前接口支持 RX，现场的有效收发和异常恢复另行验收。
 
 ```powershell
