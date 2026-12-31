@@ -68,6 +68,7 @@ uint32_t HAL_GetTick(void) { return 0U; }
 #endif
 
 #ifdef CAN_TEST_BXCAN
+static bool lose_pclk_on_start;
 #define TX_EMPTY (CAN_TSR_TME0 | CAN_TSR_TME1 | CAN_TSR_TME2)
 #define COMPLETE2 (CAN_TSR_RQCP0 << 16)
 #define SENT2 (CAN_TSR_TXOK0 << 16)
@@ -124,6 +125,7 @@ int HAL_CAN_Start(CAN_HandleTypeDef *can)
     CAN1->MCR &= ~CAN_MCR_INRQ;
     CAN1->MSR &= ~CAN_MSR_INAK;
     CAN1->ESR = 0U;
+    if (lose_pclk_on_start) { pclk1 = 21000000U; }
     return fail_start ? HAL_ERROR : HAL_OK;
 }
 uint32_t HAL_CAN_GetTxMailboxesFreeLevel(CAN_HandleTypeDef *can)
@@ -311,8 +313,27 @@ int main(int argc, char **argv)
         return 0;
     }
 #else
-    (void)argc;
-    (void)argv;
+    if (argc == 2 && strcmp(argv[1], "legacy_restart_loss") == 0) {
+        CHECK(rmec_bench_can.start(false) == RMEC_OK);
+        lose_pclk_on_start = true;
+        CHECK(rmec_bench_can.start(false) == RMEC_ERROR_HARDWARE);
+        CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+        lose_pclk_on_start = false;
+        pclk1 = 42000000U;
+        CHECK(rmec_bench_can.start(false) == RMEC_ERROR_HARDWARE);
+        return 0;
+    }
+    if (argc == 2 && strcmp(argv[1], "legacy_pclk_loss") == 0) {
+        rmec_can_frame_t input = {.id = 0x123U};
+        CHECK(rmec_bench_can.start(false) == RMEC_OK);
+        pclk1 = 21000000U;
+        CHECK(rmec_bench_can.receive(&input) == RMEC_ERROR_HARDWARE && input.id == 0x123U);
+        CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+        pclk1 = 42000000U;
+        CHECK(rmec_bench_can.send(&input) == RMEC_ERROR_HARDWARE && posts == 0U);
+        CHECK(rmec_bench_can.start(false) == RMEC_ERROR_HARDWARE);
+        return 0;
+    }
 #endif
     rmec_can_instance_t dev = {0}, rival = {0};
     rmec_can_config_t config = {.filter_id = 0x200, .filter_mask = 0x7f0, .mode = RMEC_CAN_ACTIVE};
@@ -473,7 +494,25 @@ int main(int argc, char **argv)
     CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK);
     CHECK(rmec_can_instance_receive(&dev, &rx) == RMEC_ERROR_BUSY);
     CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
-#ifndef CAN_TEST_BXCAN
+#ifdef CAN_TEST_BXCAN
+    /* A changed APB divider leaves the peripheral gate and TXOK readable. */
+    CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
+    CHECK(rmec_can_instance_start(&dev, &config) == RMEC_OK);
+    CHECK(rmec_can_instance_submit(&dev, &frame, 25, 50, &ticket) == RMEC_OK);
+    CHECK(rmec_can_instance_service(&dev, 26) == RMEC_OK);
+    complete(true);
+    pclk1 = 21000000U;
+    CHECK(rmec_can_instance_service(&dev, 27) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_can_instance_diagnostics(&dev, &diag) == RMEC_OK &&
+          diag.last_fault == RMEC_CAN_CLOCK_LOST && diag.state == RMEC_CAN_FAULTED);
+    CHECK(rmec_can_instance_take_tx(&dev, &tx) == RMEC_OK && !tx.link_ack &&
+          !tx.controller_terminal && tx.outcome == RMEC_CAN_TX_FAULT);
+    CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_can_instance_deinit(&dev) == RMEC_ERROR_BUSY);
+    pclk1 = 42000000U;
+    CHECK(rmec_can_instance_stop(&dev) == RMEC_OK && rmec_can_instance_deinit(&dev) == RMEC_OK);
+#else
     CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
     mock_regs.can_clock = 0U;
     lose_hse_on_gate = true;
