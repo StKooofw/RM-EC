@@ -150,16 +150,16 @@ cmake --preset dmmc02-rtos-debug -B out/build/dmmc02-rs485-rx-example `
 cmake --build out/build/dmmc02-rs485-rx-example
 ```
 
-选择 `adc` 时，外置应用可通过 `rmec_board_adc` 启动并采样，无需包含 MCU HAL 头文件。把 [`adc_sampling.c`](adc_sampling.c) 复制到框架目录之外，用 `f407-rtos-release` 或 `dmmc02-rtos-release` 构建。
+选择 `adc;algorithms` 时，外置应用可通过 `rmec_board_adc` 启动并采样，无需包含 MCU HAL 头文件。把 [`adc_sampling.c`](adc_sampling.c) 复制到框架目录之外，用 `f407-rtos-release` 或 `dmmc02-rtos-release` 构建。
 
 ```powershell
 cmake --preset f407-rtos-release -B out/build/team-adc `
   "-DRMEC_APPLICATION_SOURCE=$app/adc_sampling.c" `
-  "-DRMEC_APPLICATION_COMPONENTS=adc"
+  "-DRMEC_APPLICATION_COMPONENTS=adc;algorithms"
 cmake --build out/build/team-adc
 ```
 
-由一个任务独占 ADC。Board C 的通道顺序为 PF10、内部温度及 VREFINT。DM-MC02 为 PC4、PA5。使用配对 ELF 观察 `rmec_starter_adc_observation`，其中每路保存成功次数、失败次数和最后一次成功的原始值。示例不把名义换算当作实测电压。
+由一个任务独占 ADC。Board C 的通道顺序为 PF10、内部温度及 VREFINT。DM-MC02 为 PC4、PA5。使用配对 ELF 观察 `rmec_starter_adc_observation`，其中每路保存成功次数、失败次数和最后一次成功的原始值。每个通道独立调用 `rmec_lowpass_step`。首次成功时以原始值初始化，随后每次更新四分之一的差值。读取失败时该路 `filtered[i].ready` 变为假，保留上次成功的 `channel[i].last_raw` 供诊断。恢复首样重新初始化。仅在 ready 为真时使用 `filtered[i].value`，单位为 ADC 计数。示例不把名义换算当作实测电压。
 
 [`sensor_guard.c`](sensor_guard.c) 展示两个任务通过 Topic 组合 ADC 和板载 PWM。把示例复制到仓库外，用 `-DRMEC_APPLICATION_COMPONENTS="adc;pwm"` 选择公共组件。生产任务每 25 ms 采 ADC 通道 0，从调用 ADC 读取前开始计时。读取或调度耗时达到 125 ms 时，该读数已过期。生产任务跳过错过的周期，等到下一计划时刻再采样。监控任务独占 PWM，125 ms 无新鲜数据时失能。该示例只使用 Board C 蓝灯或 DM-MC02 蜂鸣器。
 

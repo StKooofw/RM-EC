@@ -296,6 +296,12 @@ foreach(failure IN ITEMS conflict subscriber publisher)
 endforeach()
 set_tests_properties(rmec_starter_topic_lifecycle PROPERTIES TIMEOUT 5)
 
+add_executable(rmec_starter_adc_test rmec_starter_adc_test.c)
+target_include_directories(rmec_starter_adc_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/components/adc")
+target_link_libraries(rmec_starter_adc_test PRIVATE rmec_algorithms rmec_system_core)
+add_test(NAME rmec_starter_adc COMMAND rmec_starter_adc_test)
+set_tests_properties(rmec_starter_adc PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_starter_sensor_guard_test rmec_starter_sensor_guard_test.c)
 target_compile_definitions(rmec_starter_sensor_guard_test PRIVATE STM32H723xx)
 target_include_directories(rmec_starter_sensor_guard_test PRIVATE uart_board_c
