@@ -183,6 +183,7 @@ rmec_status_t rmec_uart_async_get_status(const rmec_uart_async_t *uart,
     if (context == RMEC_OK) {
         const uintptr_t mask = lock_uart(uart);
         *status = uart->status;
+        status->rx_pending_bytes = uart->rx_bytes;
         unlock_uart(uart, mask);
         status->capabilities = uart->binding->capabilities;
     }

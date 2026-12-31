@@ -894,6 +894,26 @@ static int test_referee_constraints_survive_resync(void)
     const uint8_t disabled[] = {
         0xa5, 13, 0, 1, 0x8d, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0x67, 0xd9
     };
+    /* Exactly one budget is safe. A queued disable beyond it must block this cycle. */
+    for (size_t i = 0; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT; ++i) { inject(REFEREE, DATA, 0); }
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+    for (size_t i = 0; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT; ++i) { inject(REFEREE, DATA, 0); }
+    data(REFEREE, disabled, sizeof disabled);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(robot.referee.enabled && stats.drain_limit_hits == 2U);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(!robot.referee.enabled);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+    data(REFEREE, status, sizeof status);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+
     const uint8_t state_footer[] = {0xf5, 0x7c};
     ++tick;
     data(REFEREE, state_header, sizeof state_header);

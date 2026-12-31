@@ -80,6 +80,7 @@ typedef struct {
     uint32_t rx_unknown_loss_events;
     uint32_t rx_high_water;
     rmec_uart_async_rx_gap_counts_t gap_counts;
+    uint32_t rx_pending_bytes; /* Unread DATA at snapshot time, excluding IDLE and GAP. */
 } rmec_uart_async_status_t;
 
 /* One task or foreground owner serializes all public calls for a BSP-bound static
