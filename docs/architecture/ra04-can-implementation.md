@@ -8,7 +8,7 @@ Issue #18 已于 2026-12-10 关闭，取消 MC02 烧录的额外独立探针前�
 
 运行中的 CAN1 / FDCAN1 实例在轮询时发现 RCC 外设门控关闭，会报告 `RMEC_CAN_CLOCK_LOST`，隔离 TX 并保留资源。已入控制器且未确认的请求返回 `RMEC_CAN_TX_FAULT`，不推断 ACK 或已撤销。平台恢复门控后由原所有者显式 `stop`，取走未消费的终态，再 `deinit → init → start`。此检查要求 GPIO 时钟可用，不覆盖 HSE 故障、两次轮询间的短暂失钟或 V1 接口。
 
-- 公共入口为 [`rmec_can_instance.h`](../../components/can/rmec_can_instance.h)。在 C 板包括 [`board_c_can.h`](../../bsp/board_c/board_c_can.h) 并传入 `&rmec_board_c_can1_binding`。在 MC02 包括 [`dmmc02_can.h`](../../bsp/dmmc02/dmmc02_can.h) 并传入 `&rmec_dmmc02_can1_binding`。实例在所属任务中静态分配并以 `{0}` 初始化，生命周期、TX 和 RX 由该任务串行调用。
+- 公共入口为 [`rmec_can_instance.h`](../../components/can/rmec_can_instance.h)。在 C 板包括 [`board_c_can.h`](../../bsp/board_c/board_c_can.h) 并传入 `&rmec_board_c_can1_binding`。在 MC02 包括 [`dmmc02_can.h`](../../bsp/dmmc02/dmmc02_can.h) 并传入 `&rmec_dmmc02_can1_binding`。实例在所属任务中静态分配并以 `{0}` 初始化，生命周期、TX 和 RX 由该任务串行调用。领取后保持实例地址不变。按值复制的实例无权操作控制器、消费终态或释放原实例的登记，相关操作返回 `RMEC_ERROR_NOT_INITIALIZED`。交接时先由原实例停止、取走终态并释放，再由新实例领取。
 - `init` 原子领取物理资源，`start` 使用 11 位 ID/mask、FIFO0 和静默默认值创建新代次。主动发送需明确选 `RMEC_CAN_ACTIVE`。内部环回只连接 RX pad，`link_ack` 为 false。专用 DM listen、C 板内环回和 capture 候选拒绝新接口的主动模式。V1 和新接口共用板级物理 claim。V1 沿用静态生命周期，首次领取后持有到复位。新实例完成停机与释放后，该镜像的 V1 可领取并启动。
 - `submit` 在返回前完成请求副本并分配代次及请求号。`service` 每轮最多尝试一次入队并收割终态。每实例共用一个请求和终态槽。`take_tx` 消费终态，停止和重复启动均保留未取结果。提交后的时间窗为 1 至 `INT32_MAX` 毫秒，使用无符号差跨回绕。控制器仍未决时，取消或到期会启动 10 ms 中止确认窗，先读取硬件结果再判到期。硬件后至的成功仍保留原停止原因及完成证据。HAL 拒绝入队时发 `TX_FAULT` 并记录 `TX_BACKEND_ERROR`，同时发现 bus-off 时优先保留其诊断。
 - `controller_enqueued` 表示硬件受理。`controller_terminal` 表示观察到相关控制器终态。主动模式中 `TXOK`/`TXBTO` 证明所发送帧得到 CAN 链路 ACK，ACK 无法识别对端软件。`TX_CANCELLED` 可来自尚未入队的软件取消或 bxCAN 的取消完成，后者仍无法证明总线从未出现过发送活动。FDCAN 的 DAR 也可置 `TXBCF`，仅见该位时发布 `TX_UNCONFIRMED`。两板关闭自动重发。软件只在硬件尚未受理的 `BUSY` 情形尝试入队。
