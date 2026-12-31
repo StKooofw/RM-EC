@@ -19,7 +19,8 @@ typedef struct {
 
 /* Before scheduler startup only. The group owns slots [0, count) in its own
  * zeroed registry. Supply distinct static buffers of contract.stack_words
- * each, and zeroed handle destinations where needed. On failure the caller
+ * each (at least configMINIMAL_STACK_SIZE), and zeroed handle destinations
+ * where needed. On failure the caller
  * must propagate the error to System Core and leave the scheduler stopped. */
 static inline rmec_status_t rmec_application_tasks_create(
     rmec_task_registry_t *registry, const rmec_application_task_t *tasks,
@@ -38,6 +39,7 @@ static inline rmec_status_t rmec_application_tasks_create(
             goto rollback;
         }
         if (!task->entry || !task->stack || !task->storage ||
+            task->contract.stack_words < configMINIMAL_STACK_SIZE ||
             task->contract.priority >= configMAX_PRIORITIES) {
             goto rollback;
         }
