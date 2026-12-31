@@ -45,6 +45,7 @@ uint32_t HAL_RCC_GetPCLK1Freq(void)
 #ifndef CAN_TEST_BXCAN
 static uint32_t hal_tick = UINT32_MAX - 50U;
 static unsigned int hal_tick_reads;
+static unsigned int start_delay, pending_start;
 static bool block_init, frozen_tick, lose_hse_on_start, lose_hse_on_gate;
 
 void mock_enable_fdcan(void)
@@ -56,6 +57,7 @@ void mock_enable_fdcan(void)
 uint32_t HAL_GetTick(void)
 {
     if (block_init) { FDCAN1->CCCR &= ~FDCAN_CCCR_INIT; }
+    if (pending_start && --pending_start == 0U) { FDCAN1->CCCR &= ~FDCAN_CCCR_INIT; }
     ++hal_tick_reads;
     if (frozen_tick) {
         CHECK(hal_tick_reads <= 6400001U);
@@ -220,7 +222,8 @@ int HAL_FDCAN_ConfigRxFifoOverwrite(FDCAN_HandleTypeDef *can, uint32_t fifo, uin
 int HAL_FDCAN_Start(FDCAN_HandleTypeDef *can)
 {
     (void)can;
-    FDCAN1->CCCR &= ~FDCAN_CCCR_INIT;
+    pending_start = start_delay;
+    if (!pending_start) { FDCAN1->CCCR &= ~FDCAN_CCCR_INIT; }
     FDCAN1->PSR = 0U;
     if (lose_hse_on_start) { RCC->CR &= ~RCC_CR_HSERDY; }
     return fail_start ? HAL_ERROR : HAL_OK;
@@ -597,6 +600,17 @@ int main(int argc, char **argv)
     post_rx(8U);
     CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_OK && rx.frame.id == frame.id);
 
+#ifndef CAN_TEST_BXCAN
+    start_delay = 100U;
+    CHECK(rmec_bench_can.start(false) == RMEC_ERROR_TIMEOUT);
+    CHECK((mock_gpio.value & GPIO_PIN_1) == 0U);
+    start_delay = 3U;
+    CHECK(rmec_bench_can.start(false) == RMEC_OK);
+    CHECK(pending_start == 0U);
+    post_rx(8U);
+    CHECK(rmec_bench_can.receive(&rx.frame) == RMEC_OK && rx.frame.id == frame.id);
+    start_delay = 0U;
+#endif
     CHECK(rmec_bench_can.start(false) == RMEC_OK);
     post_rx(8U);
 #ifdef CAN_TEST_BXCAN

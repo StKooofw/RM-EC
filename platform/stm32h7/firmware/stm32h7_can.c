@@ -41,8 +41,7 @@ static bool legacy_clock_ok(void)
     return true;
 }
 
-/* Establish the two conditions HAL_FDCAN_Init waits for before handing it
- * the controller. Its own waits rely solely on an advancing HAL tick. */
+/* Bound controller transitions even if the HAL tick stops advancing. */
 static rmec_status_t wait_control(uint32_t mask, uint32_t expected)
 {
     const uint32_t start = HAL_GetTick();
@@ -114,7 +113,12 @@ rmec_status_t stm32h7_fdcan1_start(GPIO_TypeDef *gpio, uint32_t pins, uint32_t a
 {
     if (legacy_clock_lost || (legacy_gpio != NULL && !legacy_clock_ok())) { return RMEC_ERROR_HARDWARE; }
     bool clocked = false;
-    const rmec_status_t status = start_controller(gpio, pins, af, silent, false, id, mask, &clocked);
+    rmec_status_t status = start_controller(gpio, pins, af, silent, false, id, mask, &clocked);
+    if (status == RMEC_OK) {
+        /* HAL_Start requests exit from INIT without waiting for acknowledgement. */
+        status = wait_control(FDCAN_CCCR_INIT, 0U);
+        if (status != RMEC_OK && (pins & GPIO_PIN_1) != 0U) { isolate_tx(gpio); }
+    }
     if (status == RMEC_OK) {
         legacy_gpio = gpio;
         legacy_has_tx = (pins & GPIO_PIN_1) != 0U;
