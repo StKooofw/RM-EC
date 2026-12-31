@@ -28,7 +28,7 @@ static bool stuck_auto_de;
 static unsigned int delayed_de_reads;
 static unsigned int resets, pin_edits, flushes;
 static bool block_teack, block_ack_off, hold_auto_de, stuck_gpio_de;
-static bool invert_on_enable, corrupt_brr;
+static bool invert_on_enable, corrupt_brr, block_rx_af;
 static uint8_t transmitted[16];
 static size_t loaded;
 
@@ -127,7 +127,8 @@ void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *init)
         CHECK(usart2.CR3 == USART_CR3_DEM && !hold_auto_de);
     }
     gpio->MODER = (gpio->MODER & ~(3U << (pin * 2U))) | (init->Mode << (pin * 2U));
-    gpio->OTYPER &= ~init->Pin;
+    if (init->Mode != GPIO_MODE_INPUT) { gpio->OTYPER &= ~init->Pin; }
+    if (pin == 6U && block_rx_af) { return; }
     if (init->Mode == GPIO_MODE_AF_PP) {
         CHECK(init->Alternate == GPIO_AF7_USART2);
         gpio->AFR[0] = (gpio->AFR[0] & ~(15U << (pin * 4U))) | (init->Alternate << (pin * 4U));
@@ -535,6 +536,45 @@ static void inverted_de(bool lose_te)
     CHECK(mode(4U) == GPIO_MODE_OUTPUT_PP && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
 }
 
+static void rx_pin_loss(void)
+{
+    setup();
+    rmec_rs485_async_t port = {0};
+    rmec_rs485_rx_event_t event = {.byte = 0x55U};
+    CHECK(dmmc02_rs485_p4_init(&port) == RMEC_OK);
+    block_rx_af = true;
+    CHECK(rmec_rs485_async_start(&port, false) == RMEC_ERROR_HARDWARE);
+    CHECK(port.state == RMEC_RS485_STOPPED && !(RCC->APB1LENR & RCC_APB1LENR_USART2EN));
+    block_rx_af = false;
+    GPIOD->OTYPER |= GPIO_PIN_5; /* Input mode ignores the previous output type. */
+    CHECK(rmec_rs485_async_start(&port, false) == RMEC_OK);
+    gap(&port, RMEC_RS485_GAP_START);
+    GPIOD->MODER &= ~(3U << (6U * 2U));
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    CHECK(rmec_rs485_async_receive(&port, &event) == RMEC_ERROR_HARDWARE);
+    CHECK(event.byte == 0x55U && port.state == RMEC_RS485_FAULTED);
+    CHECK(rmec_rs485_async_recover_quiesce(&port) == RMEC_OK);
+    CHECK(rmec_rs485_async_deinit(&port) == RMEC_OK);
+    uart5_unchanged(OTHER_MUX);
+}
+
+static void v1_pin_loss(void)
+{
+    setup();
+    uint8_t byte = 0x55U;
+    CHECK(dmmc02_rs485.start(false) == RMEC_OK);
+    GPIOD->AFR[0] ^= 1U << (6U * 4U);
+    usart2.ISR |= USART_ISR_RXNE_RXFNE;
+    CHECK(dmmc02_rs485.receive(&byte) == RMEC_ERROR_HARDWARE && byte == 0x55U);
+    CHECK(dmmc02_rs485.start(true) == RMEC_OK);
+    GPIOD->AFR[0] ^= 1U << (5U * 4U);
+    v1_complete_after = 1U;
+    CHECK(dmmc02_rs485.send(&byte, 1U) == RMEC_ERROR_HARDWARE && !loaded);
+    CHECK(dmmc02_rs485.start(false) == RMEC_OK);
+    dmmc02_rs485.stop();
+    uart5_unchanged(OTHER_MUX);
+}
+
 static void v1_tx_loss(void)
 {
     const uint8_t byte = 0x55U;
@@ -604,7 +644,15 @@ static void link_loss_in_flight(unsigned int scenario, size_t size)
     CHECK(rmec_rs485_async_service(&port, 0U) == RMEC_OK);
     (void)mock_usart2();
     CHECK(loaded == 1U && transmitted[0] == bytes[0]);
-    if (scenario == 7U) {
+    if (scenario == 11U) {
+        RCC->AHB4ENR &= ~RCC_AHB4ENR_GPIODEN;
+    } else if (scenario == 10U) {
+        GPIOD->OTYPER |= GPIO_PIN_4;
+    } else if (scenario == 9U) {
+        GPIOD->MODER &= ~(3U << (5U * 2U));
+    } else if (scenario == 8U) {
+        GPIOD->AFR[0] ^= 1U << (4U * 4U);
+    } else if (scenario == 7U) {
         pclk1 /= 2U; /* BRR, kernel mux and TC remain readable. */
     } else if (scenario == 6U) {
         RCC->D2CCIP2R |= 1U;
@@ -965,6 +1013,7 @@ int main(int argc, char *argv[])
         v1_receive_direction(false);
         v1_receive_direction(true);
         v1_de_release();
+        v1_pin_loss();
         v1_tx_loss();
         return EXIT_SUCCESS;
     }
@@ -980,12 +1029,13 @@ int main(int argc, char *argv[])
     }
     claims_mux_and_rollback();
     receiver_loss();
+    rx_pin_loss();
     async_direction(false, false);
     async_direction(true, false);
     async_direction(true, true);
     inverted_de(false);
     inverted_de(true);
-    for (unsigned int i = 0; i < 8U; ++i) {
+    for (unsigned int i = 0; i < 12U; ++i) {
         link_loss_in_flight(i, 2U);
         link_loss_in_flight(i, 1U);
     }

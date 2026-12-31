@@ -6,6 +6,7 @@
 typedef struct {
     void (*pins)(bool active, bool tx);
     rmec_rs485_de_t (*sample_de)(void);
+    bool (*pins_active)(bool tx);
     bool (*pins_isolated)(void);
 } stm32h7_rs485_pins_t;
 

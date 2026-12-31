@@ -101,7 +101,7 @@ bool stm32h7_rs485_wait_ack(uint32_t expected)
 
 rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enable_tx)
 {
-    if (!pins || !pins->pins || !pins->sample_de || !pins->pins_isolated) { return RMEC_ERROR_INVALID_PARAM; }
+    if (!pins || !pins->pins || !pins->sample_de || !pins->pins_active || !pins->pins_isolated) { return RMEC_ERROR_INVALID_PARAM; }
     rmec_status_t status = stm32h7_rs485_usart2_claim();
     if (status != RMEC_OK) { return status; }
     uint32_t brr;
@@ -127,7 +127,7 @@ rmec_status_t stm32h7_rs485_v1_start(const stm32h7_rs485_pins_t *pins, bool enab
         return RMEC_ERROR_HARDWARE;
     }
     if (enable_tx) { pins->pins(true, true); }
-    if (pins->sample_de() != RMEC_RS485_DE_LOW) {
+    if (!pins->pins_active(enable_tx) || pins->sample_de() != RMEC_RS485_DE_LOW) {
         stm32h7_rs485_v1_stop();
         return RMEC_ERROR_HARDWARE;
     }
@@ -158,7 +158,7 @@ static rmec_status_t v1_status(uint32_t *status, bool sending)
 {
     if (RCC->APB1LENR & RCC_APB1LENR_USART2EN) {
         *status = USART2->ISR;
-        if (stm32h7_rs485_link_valid(*status, sending)) {
+        if (v1_pins->pins_active(sending) && stm32h7_rs485_link_valid(*status, sending)) {
             return RMEC_OK;
         }
     }
