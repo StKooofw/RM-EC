@@ -1,4 +1,5 @@
 #include "rmec_motor_dji.h"
+#include <float.h>
 #define CHECK(x) do { if (!(x)) { return __LINE__; } } while (0)
 int main(void)
 {
@@ -53,6 +54,31 @@ int main(void)
     rmec_pid_t pid = {.kp = 2, .integral = 1, .running = true};
     CHECK(rmec_pid_step(&pid, 1, INFINITY, 100, true) == 0 && !pid.running && pid.integral == 0);
     CHECK(rmec_pid_step(&pid, INFINITY, .001f, 100, true) == 0 && !pid.running);
+
+    /* Rejecting the integral can overflow a previously finite P + I + D. */
+    rmec_pid_t cancellation = {.kp = FLT_MAX * .75f, .ki = -FLT_MAX * .5f,
+                               .kd = FLT_MAX * .5f, .running = true};
+    CHECK(rmec_pid_step(&cancellation, 1, 1, FLT_MAX * .6f, true) == 0);
+    CHECK(!cancellation.running && cancellation.unclamped_output == 0);
+
+    /* A non-finite integral must not become a finite full-scale command. */
+    for (int sign = -1; sign <= 1; sign += 2) {
+        rmec_motor_t motor;
+        const rmec_pid_t extreme = {.ki = FLT_MAX};
+        CHECK(rmec_motor_init(&motor, rmec_motor_dji_capabilities(false, RMEC_DJI_C620),
+                              extreme, 50, 2) == RMEC_OK);
+        CHECK(rmec_motor_feedback(&motor, 0, 0, 0) == RMEC_OK);
+        CHECK(rmec_motor_enable(&motor, true) == RMEC_OK);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, sign * 1000, .01f, 200, &out) ==
+              RMEC_ERROR_INTERNAL);
+        CHECK(out == 0 && !motor.enabled && !motor.mode_active && !motor.speed_pid.running);
+        CHECK(motor.speed_pid.integral == 0 && motor.speed_pid.previous_error == 0 &&
+              motor.speed_pid.unclamped_output == 0);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, 0, .01f, 200, &out) ==
+              RMEC_ERROR_NOT_INITIALIZED && out == 0);
+        CHECK(rmec_motor_enable(&motor, true) == RMEC_OK);
+        CHECK(rmec_motor_command(&motor, RMEC_MOTOR_SPEED, 0, .01f, 200, &out) == RMEC_OK && out == 0);
+    }
 
     /* A lower power budget must also constrain the stored integral. */
     const rmec_pid_t pi = {.kp = 1, .ki = 100};
