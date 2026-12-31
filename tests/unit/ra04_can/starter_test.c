@@ -41,7 +41,7 @@ void vTaskDelay(TickType_t ticks)
 
 int main(void)
 {
-    exercise_task(&rmec_starter_can_tasks);
+    exercise_task(&rmec_starter_can_tasks, RMEC_TASK_BACKGROUND, 1U);
     CHECK(starts == 1U && stops == 1U && !atomic_load(&claim.owner));
     CHECK(rmec_starter_can_observation.running_state == RMEC_CAN_RUNNING);
     CHECK(rmec_starter_can_observation.deinit_status == RMEC_OK);

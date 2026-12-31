@@ -1,4 +1,3 @@
-#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -6,9 +5,8 @@
 
 #define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "line %d: %s\n", __LINE__, #expr); exit(1); } } while (0)
 
-static jmp_buf finished;
+#include "starter_bus_task.h"
 static unsigned int round_index, reads;
-static void (*worker)(void *);
 
 static rmec_status_t start(void) { return RMEC_OK; }
 
@@ -23,15 +21,6 @@ static rmec_status_t sample(unsigned int input, uint16_t *raw)
 }
 
 const rmec_adc_port_t rmec_board_adc = {start, sample, 12U, 3U};
-
-TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
-                              configSTACK_DEPTH_TYPE words, void *arg, UBaseType_t priority,
-                              StackType_t *stack, StaticTask_t *storage)
-{
-    CHECK(entry && name && words == STACK_WORDS && !arg && priority == 1U && stack && storage);
-    worker = entry;
-    return storage;
-}
 
 TickType_t xTaskGetTickCount(void) { return 0U; }
 
@@ -58,13 +47,12 @@ TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period)
 void vTaskDelay(TickType_t ticks)
 {
     CHECK(ticks == 1000U);
-    longjmp(finished, 1);
+    longjmp(task_finished, 1);
 }
 
 int main(void)
 {
-    CHECK(rmec_application.create_task(NULL) == RMEC_OK && worker);
-    if (setjmp(finished) == 0) { worker(NULL); return 1; }
+    exercise_task(&rmec_starter_adc_tasks, RMEC_TASK_BACKGROUND, 1U);
     CHECK(rmec_starter_adc_observation.done && round_index == 32U && reads == 96U);
     CHECK(rmec_starter_adc_observation.channel[0].successful == 31U);
     CHECK(rmec_starter_adc_observation.channel[1].failed == 0U);

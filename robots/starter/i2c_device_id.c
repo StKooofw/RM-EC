@@ -1,5 +1,6 @@
 #include "FreeRTOS.h"
 #include "task.h"
+#include "rmec_application_tasks.h"
 #include "rmec_system.h"
 
 #if defined(STM32F407xx)
@@ -23,6 +24,7 @@ enum { EXPECTED_ID = RMEC_VL53L0X_MODEL_ID };
 #error "Provide an I2C device binding for this board"
 #endif
 
+rmec_task_registry_t rmec_starter_device_id_tasks;
 static StaticTask_t storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t stack[320];
 volatile struct {
@@ -36,6 +38,7 @@ volatile struct {
 static void run(void *context)
 {
     (void)context;
+    rmec_application_task_begin(&rmec_starter_device_id_tasks, 0U);
     rmec_device_id.init = rmec_i2c_init(bus, &config);
     if (rmec_device_id.init == RMEC_OK) {
 #if defined(STM32F407xx)
@@ -51,14 +54,20 @@ static void run(void *context)
         }
         rmec_device_id.release = rmec_i2c_deinit(bus);
     }
+    rmec_application_task_end(&rmec_starter_device_id_tasks, 0U);
     rmec_device_id.done = true;
     for (;;) { vTaskDelay(pdMS_TO_TICKS(1000U)); }
 }
 
 static rmec_status_t create_task(void *context)
 {
-    return xTaskCreateStatic(run, "I2C identity", 320U, context, 1U, stack, &storage) != NULL
-               ? RMEC_OK : RMEC_ERROR_INTERNAL;
+    const rmec_application_task_t task = {
+        .entry = run, .kind = RMEC_TASK_BACKGROUND,
+        .contract = {.name = "I2C identity", .stack_words = 320U, .priority = 1U,
+                     .budget_ms = 1000U},
+        .stack = stack, .storage = &storage,
+    };
+    return rmec_application_tasks_create(&rmec_starter_device_id_tasks, &task, 1U, context);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_task};

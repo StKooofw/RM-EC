@@ -297,8 +297,8 @@ endforeach()
 set_tests_properties(rmec_starter_topic_lifecycle PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_starter_adc_test rmec_starter_adc_test.c)
-target_include_directories(rmec_starter_adc_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/components/adc")
-target_link_libraries(rmec_starter_adc_test PRIVATE rmec_algorithms rmec_system_core)
+target_include_directories(rmec_starter_adc_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework" "${PROJECT_SOURCE_DIR}/components/adc")
+target_link_libraries(rmec_starter_adc_test PRIVATE rmec_middleware rmec_algorithms rmec_system_core)
 add_test(NAME rmec_starter_adc COMMAND rmec_starter_adc_test)
 set_tests_properties(rmec_starter_adc PROPERTIES TIMEOUT 5)
 
@@ -332,8 +332,8 @@ set_tests_properties(rmec_starter_uart_diag PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_starter_spi_claim_test rmec_starter_spi_claim_test.c)
 target_compile_definitions(rmec_starter_spi_claim_test PRIVATE STM32H723xx)
-target_include_directories(rmec_starter_spi_claim_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
-target_link_libraries(rmec_starter_spi_claim_test PRIVATE rmec_spi rmec_system_core)
+target_include_directories(rmec_starter_spi_claim_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework" "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
+target_link_libraries(rmec_starter_spi_claim_test PRIVATE rmec_middleware rmec_spi rmec_system_core)
 if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(rmec_starter_spi_claim_test PRIVATE /experimental:c11atomics)
 endif()
@@ -369,10 +369,9 @@ set_tests_properties(rmec_starter_can_motor rmec_starter_can_motor_pending rmec_
     rmec_starter_can_motor_delayed
     PROPERTIES TIMEOUT 5)
 
-add_executable(rmec_starter_input_components_test rmec_starter_input_components_test.c
-    "${PROJECT_SOURCE_DIR}/robots/starter/input_components.c")
-target_include_directories(rmec_starter_input_components_test PRIVATE uart_board_c)
-target_link_libraries(rmec_starter_input_components_test PRIVATE rmec_dbus rmec_referee
+add_executable(rmec_starter_input_components_test rmec_starter_input_components_test.c)
+target_include_directories(rmec_starter_input_components_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework")
+target_link_libraries(rmec_starter_input_components_test PRIVATE rmec_middleware rmec_dbus rmec_referee
     rmec_algorithms rmec_system_core)
 add_test(NAME rmec_starter_input_components COMMAND rmec_starter_input_components_test)
 set_tests_properties(rmec_starter_input_components PROPERTIES TIMEOUT 5)

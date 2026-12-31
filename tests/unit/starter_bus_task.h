@@ -25,7 +25,7 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
     return storage;
 }
 
-static void exercise_task(const rmec_task_registry_t *tasks)
+static void exercise_task(const rmec_task_registry_t *tasks, rmec_task_kind_t kind, unsigned runs)
 {
     CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_INTERNAL);
     CHECK(!worker && !tasks->slots[0].occupied);
@@ -36,7 +36,7 @@ static void exercise_task(const rmec_task_registry_t *tasks)
     if (setjmp(task_finished) == 0) { worker(NULL); CHECK(false); }
     rmec_task_slot_t slot;
     CHECK(rmec_application_task_snapshot(tasks, 0U, &slot));
-    CHECK(!slot.running && slot.kind == RMEC_TASK_BACKGROUND && slot.stats.runs == 1U);
+    CHECK(!slot.running && slot.kind == kind && slot.stats.runs == runs);
     CHECK(slot.stats.stack_free_words == 96U);
     CHECK(rmec_application.create_task(NULL) == RMEC_ERROR_NOT_SUPPORTED && creations == 2U);
 }

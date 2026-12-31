@@ -4,9 +4,11 @@
 #include "rmec_dbus.h"
 #include "rmec_pid.h"
 #include "rmec_referee.h"
+#include "rmec_application_tasks.h"
 #include "rmec_system.h"
 
 enum { STACK_WORDS = 256U, SAMPLE_PERIOD_MS = 100U, RESULT_LIMIT = 80U };
+rmec_task_registry_t rmec_starter_input_tasks;
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[STACK_WORDS];
 static rmec_referee_t referee;
@@ -25,7 +27,9 @@ static void run(void *context)
     static const uint8_t referee_frame[] = {
         0xa5, 13, 0, 1, 0x8d, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 2, 0x75, 0xfa,
     };
+    TickType_t release = xTaskGetTickCount();
     for (;;) {
+        rmec_application_task_begin(&rmec_starter_input_tasks, 0U);
         const uint32_t now = xTaskGetTickCount();
         rmec_dbus_t remote;
         const bool valid = rmec_dbus_decode(remote_frame, sizeof remote_frame, &remote);
@@ -41,14 +45,20 @@ static void run(void *context)
         rmec_starter_input_observation.limited_result =
             rmec_pid_step(&pid, input, SAMPLE_PERIOD_MS / 1000.0f, RESULT_LIMIT, fresh);
         ++rmec_starter_input_observation.cycles;
-        vTaskDelay(pdMS_TO_TICKS(SAMPLE_PERIOD_MS));
+        rmec_application_task_end(&rmec_starter_input_tasks, 0U);
+        (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(SAMPLE_PERIOD_MS));
     }
 }
 
 static rmec_status_t create_task(void *context)
 {
-    return xTaskCreateStatic(run, "Input example", STACK_WORDS, context, 1U,
-                             task_stack, &task_storage) != NULL ? RMEC_OK : RMEC_ERROR_INTERNAL;
+    const rmec_application_task_t task = {
+        .entry = run, .kind = RMEC_TASK_PERIODIC,
+        .contract = {.name = "Input example", .stack_words = STACK_WORDS, .priority = 1U,
+                     .period_ms = SAMPLE_PERIOD_MS, .budget_ms = SAMPLE_PERIOD_MS},
+        .stack = task_stack, .storage = &task_storage,
+    };
+    return rmec_application_tasks_create(&rmec_starter_input_tasks, &task, 1U, context);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_task};

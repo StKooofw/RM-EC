@@ -8,7 +8,9 @@
 
 在任务上下文用 `rmec_application_task_snapshot(&rmec_sensor_guard_tasks, 1U, &copy)` 读取生产者，`copy` 是调用方独占的 `rmec_task_slot_t`。返回 false 时保留原值。写入方用 `rmec_application_task_begin` 和 `rmec_application_task_end` 包围工作段，等待通知和周期延时放在段外。监督者可能在生产者完成本轮前被唤醒，此时 `running` 为真，运行次数和超预算次数只计已完成的周期。耗时包含抢占，CPU 占用另看调度器统计。
 
-周期发布任务及 GPIO、ADC、SPI 采样示例均用 `xTaskPeriodicDelay()` 等待下一次计划唤醒。周期从任务开始时的 tick 计算，处理或抢占跨过一个以上唤醒点时直接等待下一个唤醒点。消息时间戳仍取实际发布时刻。
+周期发布任务、输入组件示例及 GPIO、ADC、SPI 采样示例均用 `xTaskPeriodicDelay()` 等待下一次计划唤醒。周期从任务开始时的 tick 计算，处理或抢占跨过一个以上唤醒点时直接等待下一个唤醒点。消息时间戳仍取实际发布时刻。
+
+单任务示例同样通过任务登记表保留静态存储。GPIO 和输入组件每周期统计一次，ADC 和 SPI 统计完整采样批次，I2C、设备识别和 PWM 统计完整启停过程。周期任务的等待不计入执行时间，批次内的等待计入批次耗时。可在对应源文件中查找 `rmec_task_registry_t` 取得登记表名称。
 
 ## 构建与观察
 

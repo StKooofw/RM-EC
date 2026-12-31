@@ -97,7 +97,7 @@ static void exercise(bool start_fault, unsigned failures, bool recovery_ok)
     fail_start = start_fault;
     failures_left = failures;
     isolation_attempts = 0U;
-    exercise_task(&rmec_starter_rs485_tasks);
+    exercise_task(&rmec_starter_rs485_tasks, RMEC_TASK_BACKGROUND, 1U);
     CHECK(rmec_starter_rs485_observation.done);
     CHECK(rmec_starter_rs485_observation.init_status == RMEC_OK);
     CHECK(rmec_starter_rs485_observation.start_status ==
@@ -120,7 +120,7 @@ int main(int argc, char **argv)
     else if (strcmp(scenario, "fault") == 0) { mode = FAULT; }
     else { CHECK(strcmp(scenario, "silent") == 0); }
     tick = UINT32_MAX - 3U;
-    exercise_task(&rmec_starter_rs485_tasks);
+    exercise_task(&rmec_starter_rs485_tasks, RMEC_TASK_BACKGROUND, 1U);
     CHECK(rmec_starter_rs485_observation.first_gap == RMEC_RS485_GAP_START);
     CHECK(rmec_starter_rs485_observation.deinit_status == RMEC_OK && !claimed);
     if (mode == FAULT) {
