@@ -235,6 +235,7 @@ int main(void) {
   CHECK(mock_usart1.CR1 == (USART_CR1_FIFOEN | USART_CR1_UE | USART_CR1_RE | USART_CR1_IDLEIE));
   CHECK(mock_usart1.CR3 == (USART_CR3_RXFTCFG_1 | USART_CR3_RXFTIE | USART_CR3_EIE));
   rmec_uart_async_event_t burst[17];
+  rmec_uart_async_status_t pending;
   const size_t sizes[] = {1U, 7U, 8U, 15U, 16U, 17U};
   uart_dmmc02_set_refill_hook(refill);
   bad_byte = SIZE_MAX;
@@ -242,16 +243,22 @@ int main(void) {
     next_byte = 0U;
     burst_size = sizes[i];
     refill();
+    CHECK(rmec_uart_async_get_status(referee, &pending) == RMEC_OK);
+    CHECK(pending.rx_fifo_pending && pending.rx_pending_bytes == 0U && next_byte == 1U);
     if (burst_size < 8U) { mock_usart1.ISR |= USART_ISR_IDLE; }
     mock_usart1.ICR = 0U;
     dmmc02_uart_async_referee_irq();
     if (burst_size < 8U) { CHECK(mock_usart1.ICR == USART_ICR_IDLECF); }
     if (burst_size > 16U) {
       CHECK(referee->rx_bytes == 16U && (mock_usart1.ISR & USART_ISR_RXNE_RXFNE));
+      CHECK(rmec_uart_async_get_status(referee, &pending) == RMEC_OK);
+      CHECK(pending.rx_fifo_pending && pending.rx_pending_bytes == 16U);
       CHECK(uart_dmmc02_irq_pending(USART1_IRQn) == 1U);
       NVIC_ClearPendingIRQ(USART1_IRQn);
       dmmc02_uart_async_referee_irq();
     }
+    CHECK(rmec_uart_async_get_status(referee, &pending) == RMEC_OK);
+    CHECK(!pending.rx_fifo_pending && pending.rx_pending_bytes == burst_size);
     CHECK(rmec_uart_async_rx_drain(referee, burst, 17U, &count) == RMEC_OK);
     CHECK(count == burst_size);
     for (size_t j = 0; j < count; ++j) {
