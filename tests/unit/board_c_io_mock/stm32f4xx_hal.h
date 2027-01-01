@@ -27,7 +27,11 @@ typedef struct { uint32_t Pin, Mode, Pull, Alternate; } GPIO_InitTypeDef;
 #define USART_CR1_UE (1U << 13)
 #define USART_CR1_TE (1U << 3)
 #define __HAL_RCC_GPIOA_CLK_ENABLE() ((void)0)
-#define __HAL_RCC_GPIOG_CLK_ENABLE() ((void)0)
+#define RCC_AHB1ENR_GPIOGEN (1U << 6)
+#define __HAL_RCC_GPIOG_CLK_ENABLE() (RCC->AHB1ENR |= RCC_AHB1ENR_GPIOGEN)
+#define __HAL_RCC_GPIOG_IS_CLK_ENABLED() ((RCC->AHB1ENR & RCC_AHB1ENR_GPIOGEN) != 0U)
+#define POSITION_VAL(mask) test_pin_index(mask)
+unsigned int test_pin_index(uint32_t mask);
 #define __HAL_RCC_GPIOH_CLK_ENABLE() test_gpio_h_clock_enable()
 #define __HAL_RCC_TIM5_CLK_ENABLE() (RCC->APB1ENR |= RCC_APB1ENR_TIM5EN)
 #define __HAL_RCC_TIM5_CLK_DISABLE() (RCC->APB1ENR &= ~RCC_APB1ENR_TIM5EN)

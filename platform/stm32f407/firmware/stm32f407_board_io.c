@@ -44,14 +44,26 @@ static rmec_status_t uart_context(bool transfer)
 static bool console_submitted;
 static uint32_t console_clock;
 
-static bool uart_tx_enabled(void)
+static bool uart_tx_enabled(const stm32f407_io_pin_t *tx)
 {
-    if (!(RCC->APB2ENR & RCC_APB2ENR_USART6EN) ||
+    const uint32_t pin = POSITION_VAL(tx->mask);
+    if (!(RCC->APB2ENR & RCC_APB2ENR_USART6EN) || !__HAL_RCC_GPIOG_IS_CLK_ENABLED() ||
+        ((tx->gpio->MODER >> (2U * pin)) & 3U) != GPIO_MODE_AF_PP ||
+        ((tx->gpio->AFR[pin / 8U] >> (4U * (pin % 8U))) & 15U) != GPIO_AF8_USART6 ||
+        (tx->gpio->OTYPER & tx->mask) != 0U || USART6->CR3 != 0U ||
         USART6->CR1 != (USART_CR1_UE | USART_CR1_TE) || USART6->CR2 != 0U ||
         HAL_RCC_GetPCLK2Freq() != console_clock || USART6->BRR != (console_clock + 57600U) / 115200U) {
         console_clock = 0U;
     }
     return console_clock != 0U;
+}
+
+static void uart_release(const void *binding)
+{
+    __HAL_RCC_GPIOG_CLK_ENABLE();
+    pin_mode(binding, GPIO_MODE_INPUT, GPIO_NOPULL, 0);
+    if (RCC->APB2ENR & RCC_APB2ENR_USART6EN) { USART6->CR1 = 0; }
+    __HAL_RCC_USART6_CLK_DISABLE();
 }
 
 static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_t *config, bool reconfigure)
@@ -61,7 +73,10 @@ static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_
         return RMEC_ERROR_NOT_SUPPORTED;
     }
     if (reconfigure) {
-        if (!uart_tx_enabled()) { return RMEC_ERROR_HARDWARE; }
+        if (!uart_tx_enabled(binding)) {
+            uart_release(binding);
+            return RMEC_ERROR_HARDWARE;
+        }
         if (!(USART6->SR & USART_SR_TC)) { return RMEC_ERROR_BUSY; }
         console_submitted = false;
         return RMEC_OK;
@@ -76,16 +91,18 @@ static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_
     USART6->BRR = (console_clock + 57600U) / 115200U;
     USART6->CR1 = USART_CR1_UE | USART_CR1_TE;
     pin_mode(binding, GPIO_MODE_AF_PP, GPIO_NOPULL, GPIO_AF8_USART6);
-    return RMEC_OK;
+    if (uart_tx_enabled(binding)) { return RMEC_OK; }
+    uart_release(binding);
+    return RMEC_ERROR_HARDWARE;
 }
 
 static rmec_status_t uart_stop(const void *binding, bool faulted)
 {
-    const bool enabled = uart_tx_enabled();
-    if (!faulted && enabled && !(USART6->SR & USART_SR_TC)) { return RMEC_ERROR_BUSY; }
-    pin_mode(binding, GPIO_MODE_INPUT, GPIO_NOPULL, 0);
-    if (RCC->APB2ENR & RCC_APB2ENR_USART6EN) { USART6->CR1 = 0; }
-    __HAL_RCC_USART6_CLK_DISABLE();
+    /* Failed setup already released USART6. Its next owner may be active. */
+    if (faulted) { return console_submitted ? RMEC_ERROR_HARDWARE : RMEC_OK; }
+    const bool enabled = uart_tx_enabled(binding);
+    if (enabled && !(USART6->SR & USART_SR_TC)) { return RMEC_ERROR_BUSY; }
+    uart_release(binding);
     return console_submitted && !enabled ? RMEC_ERROR_HARDWARE : RMEC_OK;
 }
 
@@ -101,8 +118,7 @@ static rmec_status_t uart_now(const void *binding, uint32_t *now)
 static void uart_wait(void) { __NOP(); }
 static rmec_status_t uart_write(const void *binding, uint8_t byte)
 {
-    (void)binding;
-    if (!uart_tx_enabled()) { return RMEC_ERROR_HARDWARE; }
+    if (!uart_tx_enabled(binding)) { return RMEC_ERROR_HARDWARE; }
     if (!(USART6->SR & USART_SR_TXE)) { return RMEC_ERROR_BUSY; }
     USART6->DR = byte;
     console_submitted = true;

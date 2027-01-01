@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2027-01-01 · [#366 实板记录](../development/HARDWARE_ACCEPTANCE.md#2027-01-01-启动就绪与恢复中断)按候选运行与原程序恢复分别判定。[#382](https://github.com/StKooofw/RM-EC/pull/382) 已集成至 [e419ddb 软件候选](../development/project-status.md)。在该基线上，#14 轮询适配器丢失 GPIO 复用时仍可能报告字节进度。原版 Board C 和 MC02 裸机、RTOS 共三个 Host 用例复现，修复后 Host 226/226，双板外置诊断 4/4、MC02 裸机和 RTOS 诊断 4/4。独立复审另发现配置失败后 Board C 两个诊断入口遗留 UART 占用，已补清理和占用保护，传感器与 CAN 采集构建 4/4。全部 12 份固件已核对 ELF 重导 HEX。新镜像实板 NOT TESTED。
+
 2026-12-30 · [反向 UART 恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-30-反向-uart-恢复) 已完成并恢复原程序。#319 在故障实例仍占用 PWM 时拒绝重复申请，避免其他调用方释放资源。独立技术复审通过于 `9c3763026e1f14e64a21a0b3a69e96e7230cd611`，未登记 GitHub 正式 Review。[分支](https://github.com/StKooofw/RM-EC/actions/runs/52570632867)、[PR](https://github.com/StKooofw/RM-EC/actions/runs/52570641464)、[合入](https://github.com/StKooofw/RM-EC/actions/runs/52571975911) 各 46/46。
 
 2026-12-29 · #314、#315 完成任务统计及模板接入。复核后更正 MC02 恢复记录的采集次数。最终补写前两遍，写后独立整区读回一遍。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)

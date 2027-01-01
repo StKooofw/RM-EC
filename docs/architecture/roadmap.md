@@ -1,6 +1,8 @@
 # RM-EC 实施路线
 
-当前 RC 为 `ce7f19ac23392dc3476e2dba75151a7212016e7a`，`develop` 合并后 CI 46/46。#322 栈区间保护与 #323 CAN 内环回换手任务已集成，标准 16 份 HEX 与 `725b85e` 逐字节一致。阶段 5 的 MC02 原程序恢复已通过，MC02 新候选运行、真实通信和独立换手仍另验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)
+2027-01-01 · [五阶段交付快照](../development/project-status.md)区分软件换手与最终验收。阶段 2–3 的轮询 UART 现核查实际引脚复用。阶段 4 的启动就绪条件已有指定配置的回调实测。阶段 5 须先解除 [MC02 原程序恢复中断](../development/HARDWARE_ACCEPTANCE.md#2027-01-01-启动就绪与恢复中断)，再进行依赖该板的试次。独立软件换手可并行。
+
+2026-12-30 · 当日 RC 为 `ce7f19ac23392dc3476e2dba75151a7212016e7a`，`develop` 合并后 CI 46/46。#322 栈区间保护与 #323 CAN 内环回换手任务已集成，标准 16 份 HEX 与 `725b85e` 逐字节一致。阶段 5 的 MC02 原程序恢复已通过，MC02 新候选运行、真实通信和独立换手仍另验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)
 
 2026-12-29 · 阶段 3–4 的 #14 已集成 #308，阶段 5 仍需真实 DBUS 断流与恢复。#17 软件验收已完成，关闭取决于正式发布和对应 CI。现场恢复、离线调查与独立换手按[交接快照](../development/project-status.md)分别推进。
 

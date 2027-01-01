@@ -1,4 +1,5 @@
 #include "board_c_io.h"
+#include "board_c_diagnostics.h"
 #include "board_c_rgb_observe.h"
 #include "rmec_time.h"
 #include "stm32f407_board_io.h"
@@ -26,15 +27,27 @@ void test_gpio_h_clock_enable(void) { ++gpio_claims; }
 void test_tim5_reset(void) { ++timer_resets; test_tim5 = (TIM_TypeDef){0}; }
 uint32_t HAL_RCC_GetPCLK1Freq(void) { return 42000000U; }
 static uint32_t pclk2 = 84000000U;
+static bool lose_tx_mode;
 uint32_t HAL_RCC_GetPCLK2Freq(void) { return pclk2; }
 uint32_t HAL_GetTick(void) { return 0; }
 uint32_t NVIC_GetEnableIRQ(int irq) { return irq == TIM7_IRQn; }
 
+unsigned int test_pin_index(uint32_t mask)
+{
+    unsigned int pin = 0U;
+    while ((1U << pin) != mask) { ++pin; CHECK(pin < 16U); }
+    return pin;
+}
+
 void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *config)
 {
     ++gpio_changes;
-    unsigned int pin = 0U;
-    while ((1U << pin) != config->Pin) { ++pin; CHECK(pin < 16U); }
+    const unsigned int pin = test_pin_index(config->Pin);
+    if (gpio == GPIOG) {
+        CHECK(__HAL_RCC_GPIOG_IS_CLK_ENABLED());
+        if (lose_tx_mode && config->Mode == GPIO_MODE_AF_PP) { return; }
+    }
+    if (config->Mode == GPIO_MODE_AF_PP) { gpio->OTYPER &= ~config->Pin; }
     if (gpio == GPIOH && config->Mode == GPIO_MODE_OUTPUT_PP) {
         CHECK(gpio->BSRR == (config->Pin << 16U));
         gpio->ODR &= ~config->Pin;
@@ -189,9 +202,11 @@ static void rgb(void)
     USART6->SR = USART_SR_TC | USART_SR_TXE;
     CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
     CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_OK);
-    uint32_t *settings[] = {&USART6->BRR, &USART6->CR1, &USART6->CR2, &pclk2};
-    const uint32_t line_changes[] = {1U, 1U << 15, 1U << 13, 0x1000000U};
-    for (unsigned i = 0; i < 4U; ++i) {
+    uint32_t *settings[] = {&USART6->BRR, &USART6->CR1, &USART6->CR2, &pclk2, &GPIOG->AFR[1],
+                            &GPIOG->MODER, &GPIOG->OTYPER, &RCC->AHB1ENR, &USART6->CR3};
+    const uint32_t line_changes[] = {1U, 1U << 15, 1U << 13, 0x1000000U, 1U << 24, 1U << 28,
+                                     1U << 14, RCC_AHB1ENR_GPIOGEN, 1U << 9};
+    for (unsigned i = 0; i < sizeof line_changes / sizeof line_changes[0]; ++i) {
         CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_OK);
         CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
         USART6->DR = 0x55U;
@@ -199,8 +214,40 @@ static void rgb(void)
         CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_ERROR_HARDWARE);
         CHECK(!accepted && USART6->DR == 0x55U);
         *settings[i] ^= line_changes[i];
+        CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_ERROR_HARDWARE);
+        CHECK(!accepted && USART6->DR == 0x55U);
         CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_ERROR_HARDWARE);
     }
+    lose_tx_mode = true;
+    CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_ERROR_HARDWARE);
+    CHECK(!(RCC->APB2ENR & RCC_APB2ENR_USART6EN) && USART6->CR1 == 0U);
+    CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_ERROR_BUSY);
+    /* Another consumer may acquire USART6 after the backend rolls back. */
+    RCC->APB2ENR |= RCC_APB2ENR_USART6EN;
+    USART6->CR1 = USART_CR1_UE;
+    const unsigned int before_cleanup = gpio_changes;
+    CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_OK);
+    CHECK((RCC->APB2ENR & RCC_APB2ENR_USART6EN) && USART6->CR1 == USART_CR1_UE);
+    CHECK(gpio_changes == before_cleanup);
+    RCC->APB2ENR &= ~RCC_APB2ENR_USART6EN;
+    CHECK(board_c_console_write('C') == RMEC_ERROR_HARDWARE);
+    CHECK(!(RCC->APB2ENR & RCC_APB2ENR_USART6EN));
+    lose_tx_mode = false;
+    CHECK(board_c_console_write('C') == RMEC_OK);
+    CHECK(USART6->DR == 'C' && !(RCC->APB2ENR & RCC_APB2ENR_USART6EN));
+    CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_OK);
+    CHECK(board_c_console_write('X') == RMEC_ERROR_BUSY);
+    CHECK(USART6->DR == 'C' && (RCC->APB2ENR & RCC_APB2ENR_USART6EN));
+    CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
+    RCC->AHB1ENR &= ~RCC_AHB1ENR_GPIOGEN;
+    CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_ERROR_HARDWARE);
+    CHECK(!(RCC->APB2ENR & RCC_APB2ENR_USART6EN) && !(GPIOG->MODER & (3U << 28)));
+    CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_OK);
+    CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
+    GPIOG->AFR[1] ^= 1U << 24;
+    CHECK(rmec_uart_configure(&board_c_console_tx, &console) == RMEC_ERROR_HARDWARE);
+    CHECK(!(RCC->APB2ENR & RCC_APB2ENR_USART6EN) && USART6->CR1 == 0U);
+    CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_pwm_init(&board_c_green_led_pwm, &other_rate, &rate) == RMEC_OK && timer_resets == 2U);
     CHECK(rmec_pwm_deinit(&board_c_green_led_pwm) == RMEC_OK);
 }

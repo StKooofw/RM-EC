@@ -61,6 +61,14 @@ mode and frame settings before byte I/O. H723 also checks the USART prescaler.
 A detected mismatch prevents further byte transfers even if the setting is restored.
 Close and reopen the instance to discard stale data. Changes between checks can go undetected.
 
+The polling adapters verify GPIO clock access, alternate-function mode and routing for
+each enabled pin at setup and for the requested direction before a byte transfer.
+TX also requires push-pull drive. Board C checks USART6 CR3 against its reset configuration.
+A detected routing fault blocks further bytes in that direction until fresh setup.
+On H723 an RX-only routing fault leaves a healthy TX free to drain. A missing shared
+GPIO clock prevents both directions from being verified. These checks cannot detect
+an unplugged cable or prove the remote device received a frame.
+
 If TX has accepted bytes since setup and the transmitter, line settings or clock are lost,
 `rmec_uart_deinit` releases the resources and returns `RMEC_ERROR_HARDWARE`.
 The instance is now uninitialized. Discard the interrupted transaction and

@@ -59,6 +59,7 @@ static void release_hardware(const stm32h7_uart_binding_t *binding)
     __HAL_RCC_USART1_FORCE_RESET();
     __HAL_RCC_USART1_RELEASE_RESET();
     __HAL_RCC_USART1_CLK_DISABLE();
+    __HAL_RCC_GPIOA_CLK_ENABLE();
     HAL_GPIO_DeInit((GPIO_TypeDef *)binding->port, binding->tx_pin | binding->rx_pin);
     TIM5->CR1 = 0;
     __HAL_RCC_TIM5_CLK_DISABLE();
@@ -73,12 +74,26 @@ static bool uses_pclk2(void)
 /* A restored divider cannot make previously queued bytes trustworthy. */
 static uint32_t line_clock, line_brr, line_format, line_stop;
 static bool tx_submitted;
+static uint32_t lost_pins;
+
+/* A lost RX route must not abort a healthy TX tail while waiting for TC. */
+static bool pin_ready(const stm32h7_uart_binding_t *binding, uint32_t mask)
+{
+    const GPIO_TypeDef *port = binding->port;
+    const uint32_t pin = POSITION_VAL(mask);
+    if (((port->MODER >> (2U * pin)) & 3U) != GPIO_MODE_AF_PP ||
+        ((port->AFR[pin / 8U] >> (4U * (pin % 8U))) & 15U) != binding->alternate ||
+        (mask == binding->tx_pin && (port->OTYPER & mask) != 0U)) {
+        lost_pins |= mask;
+    }
+    return (lost_pins & mask) == 0U;
+}
 
 static bool transfer_line_valid(void)
 {
     const uint32_t format = USART_CR1_M0 | USART_CR1_M1 | USART_CR1_PCE | USART_CR1_PS |
                             USART_CR1_OVER8 | USART_CR1_FIFOEN;
-    if (!uses_pclk2() || !__HAL_RCC_USART1_IS_CLK_ENABLED() ||
+    if (!uses_pclk2() || !__HAL_RCC_USART1_IS_CLK_ENABLED() || !__HAL_RCC_GPIOA_IS_CLK_ENABLED() ||
         HAL_RCC_GetPCLK2Freq() != line_clock || USART1->BRR != line_brr ||
         USART1->PRESC != 0U || (USART1->CR1 & format) != (line_format & format) ||
         USART1->CR2 != line_stop || USART1->CR3 != 0U) {
@@ -87,10 +102,10 @@ static bool transfer_line_valid(void)
     return line_clock != 0U;
 }
 
-static uint32_t tx_flags(void)
+static uint32_t tx_flags(const stm32h7_uart_binding_t *binding)
 {
     const uint32_t required = USART_CR1_UE | USART_CR1_TE;
-    if (!__HAL_RCC_USART1_IS_CLK_ENABLED() || (USART1->CR1 & required) != required) {
+    if ((USART1->CR1 & required) != required || !pin_ready(binding, binding->tx_pin)) {
         return 0U;
     }
     return USART1->ISR;
@@ -101,7 +116,7 @@ static rmec_status_t stop(const void *context, bool faulted)
     /* All hardware failures in configure() already relinquish the binding. */
     if (faulted) { return RMEC_OK; }
     /* Deinit aborts a damaged transfer. A stopped kernel cannot finish TC. */
-    const uint32_t flags = transfer_line_valid() ? tx_flags() : 0U;
+    const uint32_t flags = transfer_line_valid() ? tx_flags(context) : 0U;
     const bool enabled = (flags & USART_ISR_TEACK) != 0U;
     if (enabled && !(flags & USART_ISR_TC)) { return RMEC_ERROR_BUSY; }
     release_hardware(context);
@@ -138,7 +153,7 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
         return RMEC_ERROR_NOT_SUPPORTED;
     }
     if (reconfigure) {
-        const uint32_t flags = tx_flags();
+        const uint32_t flags = tx_flags(binding);
         if (flags & USART_ISR_TEACK) {
             if (!(flags & USART_ISR_TC)) { return RMEC_ERROR_BUSY; }
         } else if (tx_submitted) {
@@ -216,7 +231,12 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
             line_clock = uart_clock;
             line_brr = brr;
             line_format = cr1;
-            if (!transfer_line_valid()) { break; }
+            lost_pins = 0U;
+            if (!transfer_line_valid() ||
+                (config->tx_enabled && !pin_ready(binding, binding->tx_pin)) ||
+                (config->rx_enabled && !pin_ready(binding, binding->rx_pin))) {
+                break;
+            }
             tx_submitted = false;
             return RMEC_OK;
         }
@@ -232,11 +252,7 @@ static rmec_status_t try_write(const void *context, uint8_t value)
 {
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
-    const uint32_t required = USART_CR1_UE | USART_CR1_TE;
-    if (!transfer_line_valid() || (uart->CR1 & required) != required) {
-        return RMEC_ERROR_HARDWARE;
-    }
-    const uint32_t flags = uart->ISR;
+    const uint32_t flags = transfer_line_valid() ? tx_flags(binding) : 0U;
     if ((flags & USART_ISR_TEACK) == 0U) {
         return RMEC_ERROR_HARDWARE;
     }
@@ -253,7 +269,8 @@ static rmec_status_t try_read(const void *context, uint8_t *value, uint32_t *fau
     const stm32h7_uart_binding_t *binding = context;
     USART_TypeDef *uart = (USART_TypeDef *)binding->instance;
     const uint32_t required = USART_CR1_UE | USART_CR1_RE;
-    if (!transfer_line_valid() || (uart->CR1 & required) != required) {
+    if (!transfer_line_valid() || (uart->CR1 & required) != required ||
+        !pin_ready(binding, binding->rx_pin)) {
         return RMEC_ERROR_HARDWARE;
     }
     const uint32_t flags = uart->ISR;
