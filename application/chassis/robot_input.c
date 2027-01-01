@@ -130,8 +130,8 @@ static bool observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *
         stats->stream_gaps += status.rx_gaps - input->referee.observed_gaps;
     }
     input->referee.observed_gaps = status.rx_gaps;
-    /* At commit, a suffix queued after the final budgeted drain can still revoke permission. */
-    if (input->referee_budget_exhausted && status.rx_pending_bytes != 0U) {
+    /* A suffix can still revoke permission, even below the hardware FIFO IRQ threshold. */
+    if (input->referee_budget_exhausted && (status.rx_pending_bytes != 0U || status.rx_fifo_pending)) {
         input->referee_inhibit = true;
     }
     stats->referee_rx_gaps = status.rx_gaps;

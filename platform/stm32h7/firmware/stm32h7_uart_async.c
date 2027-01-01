@@ -294,6 +294,12 @@ static bool check_rx(const void *hardware, uint32_t *fault_ms) {
   return sample_rx(hardware, fault_ms, &flags);
 }
 
+static bool rx_fifo_pending(const void *hardware) {
+  const stm32h7_uart_async_hw_t *hw = hardware;
+  return hw->timing->fifo && (*hw->clock_enable & hw->clock_mask) != 0U &&
+         (hw->uart->ISR & USART_ISR_RXNE_RXFNE) != 0U;
+}
+
 const rmec_uart_async_backend_t stm32h7_uart_async_backend = {
     .context_status = context_status,
     .enter_critical = enter_critical,
@@ -303,6 +309,7 @@ const rmec_uart_async_backend_t stm32h7_uart_async_backend = {
     .prepare_rx = prepare_rx,
     .enable_irq = enable_irq,
     .check_rx = check_rx,
+    .rx_fifo_pending = rx_fifo_pending,
     .stop = stop,
     .release = release,
 };

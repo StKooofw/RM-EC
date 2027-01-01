@@ -971,6 +971,37 @@ static int test_referee_constraints_survive_resync(void)
     consume(false);
     CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
 
+#ifdef RMEC_DMMC02_REFEREE_921600
+    /* The last CRC byte is in the FIFO below the IRQ threshold at commit. */
+    for (size_t i = 0; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT - (sizeof disabled - 1U); ++i) {
+        inject(REFEREE, DATA, 0);
+    }
+    data(REFEREE, disabled, sizeof disabled - 1U);
+    rmec_robot_poll(&robot, tick, false);
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    CHECK(input.referee_budget_exhausted && stats.drain_limit_hits == 4U);
+    REFEREE->RDR = disabled[sizeof disabled - 1U];
+    REFEREE->ISR = USART_ISR_REACK | DATA;
+    rmec_uart_async_status_t pending;
+    CHECK(rmec_uart_async_get_status(ports->referee, &pending) == RMEC_OK);
+    CHECK(pending.rx_pending_bytes == 0U && pending.rx_fifo_pending && !pending.rx_idle_pending);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(robot.referee.enabled && (REFEREE->ISR & DATA) != 0U);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+    REFEREE->ISR |= IDLE;
+    REFEREE_VECTOR();
+    CHECK(rmec_uart_async_get_status(ports->referee, &pending) == RMEC_OK);
+    CHECK(pending.rx_pending_bytes == 1U && !pending.rx_fifo_pending && !pending.rx_idle_pending);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(!robot.referee.enabled);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+    data(REFEREE, status, sizeof status);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+#endif
+
     const uint8_t state_footer[] = {0xf5, 0x7c};
     ++tick;
     data(REFEREE, state_header, sizeof state_header);

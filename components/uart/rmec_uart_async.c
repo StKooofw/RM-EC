@@ -200,6 +200,9 @@ rmec_status_t rmec_uart_async_get_status(const rmec_uart_async_t *uart,
         *status = uart->status;
         status->rx_pending_bytes = uart->rx_bytes;
         status->rx_idle_pending = uart->rx_events > uart->rx_bytes;
+        const rmec_uart_async_backend_t *backend = uart->binding->backend;
+        status->rx_fifo_pending = status->state == RMEC_UART_ASYNC_RUNNING &&
+            backend->rx_fifo_pending != NULL && backend->rx_fifo_pending(uart->binding->hardware);
         unlock_uart(uart, mask);
         status->capabilities = uart->binding->capabilities;
     }

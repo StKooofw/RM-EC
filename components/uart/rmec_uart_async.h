@@ -80,8 +80,9 @@ typedef struct {
     uint32_t rx_unknown_loss_events;
     uint32_t rx_high_water;
     rmec_uart_async_rx_gap_counts_t gap_counts;
-    uint32_t rx_pending_bytes; /* Unread DATA at snapshot time, excluding IDLE and GAP. */
+    uint32_t rx_pending_bytes; /* Unread software DATA, excluding IDLE, GAP and the hardware FIFO. */
     bool rx_idle_pending; /* At least one unread IDLE in the same snapshot. */
+    bool rx_fifo_pending; /* A FIFO backend observed unread hardware data. No byte count implied. */
 } rmec_uart_async_status_t;
 
 /* One task or foreground owner serializes all public calls for a BSP-bound static
