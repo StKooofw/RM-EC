@@ -223,6 +223,9 @@ static void check_event(const rmec_uart_async_event_t *event, rmec_uart_async_ev
 {
     CHECK(event->type == type && event->timestamp_ms == time);
     CHECK(event->rx_generation == generation && event->byte == byte);
+    if (type != RMEC_UART_ASYNC_GAP) {
+        CHECK(event->gap_reasons == 0U && event->known_dropped == 0U && !event->unknown_loss);
+    }
 }
 
 static void lifecycle(void)
