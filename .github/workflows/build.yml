@@ -486,12 +486,16 @@ jobs:
         if: ${{ matrix.application == true && startsWith(matrix.preset, 'dmmc02-') }}
         shell: pwsh
         run: |
-          $source = Join-Path $env:RUNNER_TEMP 'rmec-rs485-rx-lifecycle.c'
-          Copy-Item -LiteralPath robots/starter/rs485_rx_lifecycle.c -Destination $source
-          $build = 'out/build/external-rs485-rx'
-          cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=rs485'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build $build --parallel 2
+          foreach ($app in 'robots/starter/rs485_rx_lifecycle.c', 'tests/hardware/external_rs485_poll.c') {
+            $name = [IO.Path]::GetFileNameWithoutExtension($app)
+            $source = Join-Path $env:RUNNER_TEMP "$name.c"
+            Copy-Item -LiteralPath $app -Destination $source
+            $build = "out/build/external-$name"
+            cmake --preset ${{ matrix.preset }} -B $build "-DRMEC_APPLICATION_SOURCE=$source" '-DRMEC_APPLICATION_COMPONENTS=rs485'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $build --parallel 2
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Check Robot BMI088 composition
         if: ${{ matrix.robot_bmi088 == true }}
         shell: pwsh
