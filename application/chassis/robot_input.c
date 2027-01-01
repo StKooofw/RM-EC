@@ -130,6 +130,10 @@ static bool observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *
         stats->stream_gaps += status.rx_gaps - input->referee.observed_gaps;
     }
     input->referee.observed_gaps = status.rx_gaps;
+    /* At commit, a suffix queued after the final budgeted drain can still revoke permission. */
+    if (input->referee_budget_exhausted && status.rx_pending_bytes != 0U) {
+        input->referee_inhibit = true;
+    }
     stats->referee_rx_gaps = status.rx_gaps;
     stats->referee_rx_dropped = status.rx_known_dropped;
     stats->referee_rx_high_water = status.rx_high_water;
@@ -263,12 +267,7 @@ static void drain_referee(rmec_robot_input_t *input, const rmec_robot_ports_t *p
     }
     if (data_left == 0U) {
         ++stats->drain_limit_hits;
-        /* An unread suffix may revoke permission. Preserve it for the next cycle. */
-        rmec_uart_async_status_t status;
-        if (rmec_uart_async_get_status(ports->referee, &status) != RMEC_OK ||
-            status.rx_pending_bytes != 0U) {
-            input->referee_inhibit = true;
-        }
+        input->referee_budget_exhausted = true;
     }
 }
 
@@ -281,6 +280,7 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
     input->dbus_disarm_seen = false;
     input->referee_accepted = 0;
     input->referee_inhibit = false;
+    input->referee_budget_exhausted = false;
     (void)observe_inputs(input, ports, stats);
     if (scheduler_gap || input->require_fresh_pair) {
         reset_after_stall(input, now);
