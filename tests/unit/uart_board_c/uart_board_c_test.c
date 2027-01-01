@@ -293,12 +293,62 @@ static void test_irq(void)
     assert(drain(dbus, events, 3U) == 0U);
 }
 
+static void test_unexpected_sources(void)
+{
+    rmec_uart_async_t *uart = &rmec_board_c_referee_uart;
+    const struct {
+        uint32_t cr1, cr2, cr3, flags;
+    } extra[] = {
+        {USART_CR1_TXEIE, 0U, 0U, USART_SR_TXE},
+        {USART_CR1_TCIE, 0U, 0U, USART_SR_TC},
+        {USART_CR1_IDLEIE, 0U, 0U, USART_SR_IDLE},
+        {USART_CR1_PEIE, 0U, 0U, USART_SR_RXNE},
+        {USART_CR1_TE, 0U, 0U, USART_SR_RXNE},
+        {0U, USART_CR2_LBDIE, 0U, USART_SR_RXNE},
+        {0U, 0U, USART_CR3_DMAR, USART_SR_RXNE},
+        {0U, 0U, USART_CR3_DMAT, USART_SR_RXNE},
+        {0U, 0U, USART_CR3_CTSIE, USART_SR_RXNE},
+    };
+    for (size_t i = 0U; i < sizeof extra / sizeof extra[0]; ++i) {
+        assert(rmec_uart_async_init(uart, &referee_profile) == RMEC_OK);
+        assert(rmec_uart_async_start(uart) == RMEC_OK);
+        inject(USART6, USART_SR_RXNE, 0x11U, 42U);
+        usart6.CR1 |= extra[i].cr1;
+        usart6.CR2 |= extra[i].cr2;
+        usart6.CR3 |= extra[i].cr3;
+        const unsigned before = dr_reads;
+        /* A DMA read may consume the byte without an RX interrupt. */
+        if (!(extra[i].cr3 & USART_CR3_DMAR)) {
+            inject(USART6, extra[i].flags, 0x22U, 43U);
+            assert(!enabled[USART6_IRQn] && dr_reads == before);
+        }
+        rmec_uart_async_event_t event;
+        size_t count = 0U;
+        assert(rmec_uart_async_rx_drain(uart, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+        assert(!enabled[USART6_IRQn] && dr_reads == before);
+        assert(count == 1U && event.type == RMEC_UART_ASYNC_GAP && event.unknown_loss &&
+               event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.known_dropped == 1U);
+        assert(rmec_uart_async_stop(uart) == RMEC_OK);
+        assert(rmec_uart_async_deinit(uart) == RMEC_OK);
+
+        assert(rmec_uart_async_init(uart, &referee_profile) == RMEC_OK);
+        const uint32_t generation = uart->status.run_generation;
+        usart6.CR1 |= extra[i].cr1;
+        usart6.CR2 |= extra[i].cr2;
+        usart6.CR3 |= extra[i].cr3;
+        assert(rmec_uart_async_start(uart) == RMEC_ERROR_HARDWARE);
+        assert(!enabled[USART6_IRQn] && uart->status.run_generation == generation);
+        assert(rmec_uart_async_deinit(uart) == RMEC_OK);
+    }
+}
+
 static void test_fault(void)
 {
     rmec_uart_async_t *dbus = &rmec_board_c_dbus_uart;
     rmec_uart_async_event_t event;
     size_t count = 0;
     uart_board_c_enable_timebase();
+    test_unexpected_sources();
     assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     assert(rmec_uart_async_start(dbus) == RMEC_OK);
     inject(USART3, USART_SR_RXNE, 1U, 40U);
@@ -390,8 +440,19 @@ static void test_fault(void)
     assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
     assert(rmec_uart_async_start(dbus) == RMEC_OK);
     const unsigned before_dr = dr_reads;
+    inject(USART3, USART_SR_PE, 0U, 42U);
+    usart3.CR1 |= USART_CR1_TXEIE;
+    inject(USART3, USART_SR_TXE, 0U, 43U);
+    assert(!enabled[USART3_IRQn] && dr_reads == before_dr);
+    assert(rmec_uart_async_rx_drain(dbus, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+    assert(count == 1U && event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE);
+    assert(rmec_uart_async_deinit(dbus) == RMEC_OK);
+
+    assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
+    assert(rmec_uart_async_start(dbus) == RMEC_OK);
+    const unsigned before_noise = dr_reads;
     inject(USART3, USART_SR_PE | USART_SR_NE, 0U, 43U);
-    assert(!enabled[39] && dr_reads == before_dr);
+    assert(!enabled[39] && dr_reads == before_noise);
     assert(rmec_uart_async_rx_drain(dbus, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
     assert(count == 1U && event.type == RMEC_UART_ASYNC_GAP &&
            event.gap_reasons == (RMEC_UART_ASYNC_GAP_HARDWARE | RMEC_UART_ASYNC_GAP_PARITY |

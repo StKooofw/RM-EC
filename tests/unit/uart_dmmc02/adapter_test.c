@@ -216,6 +216,55 @@ int main(void) {
   mock_usart1.ISR &= ~USART_ISR_REACK;
   CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
 
+  const struct {
+    uint32_t cr1, cr3, flags;
+  } extra[] = {
+      {USART_CR1_TXEIE_TXFNFIE, 0U, USART_ISR_TXE_TXFNF},
+      {USART_CR1_TCIE, 0U, USART_ISR_TC},
+      {USART_CR1_IDLEIE, 0U, USART_ISR_IDLE},
+      {USART_CR1_PEIE, 0U, USART_ISR_RXNE_RXFNE},
+      {USART_CR1_TE, 0U, USART_ISR_RXNE_RXFNE},
+      {USART_CR1_CMIE, 0U, USART_ISR_RXNE_RXFNE},
+      {USART_CR1_RTOIE, 0U, USART_ISR_RXNE_RXFNE},
+      {USART_CR1_EOBIE, 0U, USART_ISR_RXNE_RXFNE},
+      {USART_CR1_TXFEIE, 0U, USART_ISR_RXNE_RXFNE},
+      {USART_CR1_RXFFIE, 0U, USART_ISR_RXNE_RXFNE},
+      {0U, USART_CR3_DMAR, USART_ISR_RXNE_RXFNE},
+      {0U, USART_CR3_DMAT, USART_ISR_RXNE_RXFNE},
+  };
+  for (size_t i = 0U; i < sizeof extra / sizeof extra[0]; ++i) {
+    mock_usart1.ISR = USART_ISR_REACK;
+    CHECK(rmec_uart_async_init(referee, &referee_profile) == RMEC_OK);
+    CHECK(rmec_uart_async_start(referee) == RMEC_OK);
+    mock_usart1.ISR |= USART_ISR_RXNE_RXFNE;
+    dmmc02_uart_async_referee_irq();
+    mock_usart1.CR1 |= extra[i].cr1;
+    mock_usart1.CR3 |= extra[i].cr3;
+    /* A DMA read may consume the byte without an RX interrupt. */
+    if (!(extra[i].cr3 & USART_CR3_DMAR)) {
+      mock_usart1.ISR = USART_ISR_REACK | extra[i].flags;
+      dmmc02_uart_async_referee_irq();
+      CHECK(!NVIC_GetEnableIRQ(USART1_IRQn));
+    }
+    CHECK(rmec_uart_async_rx_drain(referee, &event, 1U, &count) == RMEC_ERROR_HARDWARE);
+    CHECK(!NVIC_GetEnableIRQ(USART1_IRQn));
+    CHECK(count == 1U && event.type == RMEC_UART_ASYNC_GAP && event.unknown_loss &&
+          event.gap_reasons == RMEC_UART_ASYNC_GAP_HARDWARE && event.known_dropped == 1U);
+    mock_usart1.ISR = 0U;
+    CHECK(rmec_uart_async_stop(referee) == RMEC_OK);
+    CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
+
+    mock_usart1.ISR = USART_ISR_REACK;
+    CHECK(rmec_uart_async_init(referee, &referee_profile) == RMEC_OK);
+    const uint32_t generation = referee->status.run_generation;
+    mock_usart1.CR1 |= extra[i].cr1;
+    mock_usart1.CR3 |= extra[i].cr3;
+    CHECK(rmec_uart_async_start(referee) == RMEC_ERROR_HARDWARE);
+    CHECK(!NVIC_GetEnableIRQ(USART1_IRQn) && referee->status.run_generation == generation);
+    mock_usart1.ISR = 0U;
+    CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
+  }
+
   const uint32_t lost[] = {USART_CR1_RE, USART_CR1_RXNEIE_RXFNEIE};
   for (unsigned trial = 0; trial < 10U; ++trial) {
     mock_usart1.ISR = USART_ISR_REACK;
