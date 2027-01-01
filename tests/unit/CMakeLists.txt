@@ -370,6 +370,12 @@ set_tests_properties(rmec_starter_can_motor rmec_starter_can_motor_pending rmec_
     rmec_starter_can_motor_delayed
     PROPERTIES TIMEOUT 5)
 
+add_executable(rmec_starter_supervision_test rmec_starter_supervision_test.c)
+target_include_directories(rmec_starter_supervision_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework")
+target_link_libraries(rmec_starter_supervision_test PRIVATE rmec_middleware rmec_motor_supervision rmec_system_core)
+add_test(NAME rmec_starter_supervision COMMAND rmec_starter_supervision_test)
+set_tests_properties(rmec_starter_supervision PROPERTIES TIMEOUT 5)
+
 add_executable(rmec_starter_input_components_test rmec_starter_input_components_test.c)
 target_include_directories(rmec_starter_input_components_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework")
 target_link_libraries(rmec_starter_input_components_test PRIVATE rmec_middleware rmec_dbus rmec_referee

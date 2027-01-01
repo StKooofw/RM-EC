@@ -349,6 +349,7 @@ robots/starter/can_lifecycle.c
 robots/starter/can_motor_loopback.c
 robots/starter/gpio_key.c
 robots/starter/input_components.c
+robots/starter/motor_supervision.c
 robots/starter/i2c_device_id.c
 robots/starter/i2c_lifecycle.c
 robots/starter/i2c_lifecycle_app.c
@@ -492,6 +493,7 @@ tests/unit/rmec_system_core_test.c
 tests/unit/rmec_application_runtime_test.c
 tests/unit/rmec_starter_can_motor_test.c
 tests/unit/rmec_starter_input_components_test.c
+tests/unit/rmec_starter_supervision_test.c
 tests/unit/rmec_starter_periodic_test.c
 tests/unit/rmec_starter_adc_test.c
 tests/unit/rmec_starter_sensor_guard_test.c
