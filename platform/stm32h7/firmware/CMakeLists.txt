@@ -147,16 +147,16 @@ elseif("uart_console" IN_LIST RMEC_APPLICATION_COMPONENTS)
     target_sources(${target} PRIVATE stm32h7_uart.c "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_uart.c")
     target_link_libraries(${target} PRIVATE rmec_uart)
 elseif(RMEC_WHEELED_ROBOT OR "uart_async" IN_LIST RMEC_APPLICATION_COMPONENTS)
-    # Follow the high-rate Robot runtime's Release optimization on the RX path.
-    set(uart_async_size_opt "$<$<CONFIG:Release>:-Os>")
+    # Keep debug symbols but meet the 921600 RX service interval in both configurations.
+    set(uart_async_opt "$<$<CONFIG:Release>:-Os>")
     if(RMEC_DMMC02_REFEREE_921600)
-        set(uart_async_size_opt "")
+        set(uart_async_opt "$<$<CONFIG:Debug>:-O3>")
     endif()
     target_compile_options(rmec_uart_async PRIVATE ${cpu_flags} -ffunction-sections -fdata-sections
-        -fstack-usage $<$<CONFIG:Debug>:-Og;-g3> ${uart_async_size_opt})
+        -fstack-usage $<$<CONFIG:Debug>:-Og;-g3> ${uart_async_opt})
     set(uart_async_sources stm32h7_uart_async.c "${PROJECT_SOURCE_DIR}/bsp/dmmc02/rmec_uart_async.c")
     set_source_files_properties(${uart_async_sources} PROPERTIES
-        COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-fstack-usage;${uart_async_size_opt}")
+        COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-fstack-usage;${uart_async_opt}")
     target_sources(${target} PRIVATE ${uart_async_sources})
     target_link_libraries(${target} PRIVATE rmec_uart_async)
     if("uart_async" IN_LIST RMEC_APPLICATION_COMPONENTS)
