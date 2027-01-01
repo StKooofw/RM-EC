@@ -22,6 +22,18 @@ static uint32_t pending_irqs[TIM23_IRQn + 1U];
 static uint32_t priorities[TIM23_IRQn + 1U];
 static void (*irq_enable_hook)(IRQn_Type irq);
 static bool acknowledge_configured_rx;
+static void (*refill_fifo)(void);
+
+void uart_dmmc02_set_refill_hook(void (*hook)(void)) { refill_fifo = hook; }
+
+uint32_t uart_dmmc02_read_reg(volatile uint32_t *reg) {
+  const uint32_t value = *reg;
+  if (reg == &mock_usart1.RDR && (mock_usart1.CR1 & USART_CR1_FIFOEN)) {
+    mock_usart1.ISR &= ~USART_ISR_RXNE_RXFNE;
+    if (refill_fifo != NULL) { refill_fifo(); }
+  }
+  return value;
+}
 
 typedef struct {
   GPIO_TypeDef *port;
@@ -77,6 +89,8 @@ void __set_PRIMASK(uint32_t value) { primask = value; }
 void NVIC_SetPriority(IRQn_Type irq, uint32_t priority) {
   priorities[irq] = priority;
 }
+
+void NVIC_SetPendingIRQ(IRQn_Type irq) { pending_irqs[irq] = 1U; }
 
 void NVIC_ClearPendingIRQ(IRQn_Type irq) { pending_irqs[irq] = 0U; }
 

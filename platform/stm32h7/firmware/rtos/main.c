@@ -2,7 +2,8 @@
 
 #include <stddef.h>
 
-#if defined(RMEC_SPI2_DMA_BENCH) && defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088)
+#if defined(RMEC_DMMC02_REFEREE_921600) || \
+    (defined(RMEC_SPI2_DMA_BENCH) && defined(RMEC_SYSTEM_CORE_ISOLATED_BMI088))
 #include "stm32h7xx.h"
 #endif
 
@@ -45,6 +46,9 @@ int main(void)
 #if defined(RMEC_CUSTOM_APPLICATION)
     dmmc02_rtos_start(&rmec_application, NULL);
 #elif defined(RMEC_WHEELED_ROBOT)
+#ifdef RMEC_DMMC02_REFEREE_921600
+    SCB_EnableICache();
+#endif
     dmmc02_rtos_start(&robot_application, NULL);
 #elif defined(RMEC_CAN_BENCH)
     dmmc02_rtos_start(&rmec_can_bench_application, NULL);

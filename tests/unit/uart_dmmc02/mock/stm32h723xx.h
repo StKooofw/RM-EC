@@ -47,6 +47,9 @@ extern GPIO_TypeDef mock_gpioa;
 extern RCC_TypeDef mock_rcc;
 extern TIM_TypeDef mock_tim23;
 
+uint32_t uart_dmmc02_read_reg(volatile uint32_t *reg);
+#define READ_REG(reg) uart_dmmc02_read_reg(&(reg))
+
 #define UART5 (&mock_uart5)
 #define USART1 (&mock_usart1)
 #define GPIOD (&mock_gpiod)
@@ -109,6 +112,8 @@ typedef enum {
 #define USART_CR1_RXFFIE (1U << 31)
 #define USART_ISR_TC (1U << 6)
 #define USART_ISR_TXE_TXFNF (1U << 7)
+#define USART_CR3_RXFTIE (1U << 28)
+#define USART_CR3_RXFTCFG_1 (1U << 26)
 #define USART_CR3_DMAR (1U << 6)
 #define USART_CR3_DMAT (1U << 7)
 #define USART_CR1_PEIE (1U << 8)

@@ -21,6 +21,18 @@ void uart_dmmc02_set_irq_pending(IRQn_Type irq);
 uint32_t uart_dmmc02_irq_pending(IRQn_Type irq);
 void uart_dmmc02_set_irq_enable_hook(void (*hook)(IRQn_Type irq));
 
+void uart_dmmc02_set_refill_hook(void (*hook)(void));
+static size_t next_byte, burst_size, bad_byte;
+
+static void refill(void) {
+  if (next_byte < burst_size) {
+    mock_usart1.RDR = (uint32_t)next_byte;
+    mock_usart1.ISR = USART_ISR_REACK | USART_ISR_RXNE_RXFNE;
+    if (next_byte == bad_byte) { mock_usart1.ISR |= USART_ISR_FE; }
+    ++next_byte;
+  }
+}
+
 static void check_dbus_enable(IRQn_Type irq) {
   CHECK(irq == UART5_IRQn);
   CHECK(dmmc02_uart_async_dbus()->status.state == RMEC_UART_ASYNC_RUNNING);
@@ -208,12 +220,83 @@ int main(void) {
   CHECK(mock_usart1.BRR == 69U);
   mock_systick.CTRL = 0U;
   CHECK(rmec_uart_async_start(referee) == RMEC_ERROR_NOT_INITIALIZED);
-  CHECK(mock_usart1.CR1 == 0U && NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
+  CHECK(mock_usart1.CR1 == USART_CR1_FIFOEN && NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
   mock_systick.CTRL = SysTick_CTRL_ENABLE_Msk | SysTick_CTRL_TICKINT_Msk;
   mock_usart1.ISR = 0U;
   CHECK(rmec_uart_async_start(referee) == RMEC_ERROR_HARDWARE);
-  CHECK(mock_usart1.CR1 == 0U && NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
+  CHECK(mock_usart1.CR1 == USART_CR1_FIFOEN && NVIC_GetEnableIRQ(USART1_IRQn) == 0U);
   mock_usart1.ISR &= ~USART_ISR_REACK;
+  CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
+
+  /* Refill RDR after each read, including the last byte below the threshold. */
+  mock_usart1.ISR = USART_ISR_REACK;
+  CHECK(rmec_uart_async_init(referee, &referee_profile) == RMEC_OK);
+  CHECK(rmec_uart_async_start(referee) == RMEC_OK);
+  CHECK(mock_usart1.CR1 == (USART_CR1_FIFOEN | USART_CR1_UE | USART_CR1_RE | USART_CR1_IDLEIE));
+  CHECK(mock_usart1.CR3 == (USART_CR3_RXFTCFG_1 | USART_CR3_RXFTIE | USART_CR3_EIE));
+  rmec_uart_async_event_t burst[17];
+  const size_t sizes[] = {1U, 7U, 8U, 15U, 16U, 17U};
+  uart_dmmc02_set_refill_hook(refill);
+  bad_byte = SIZE_MAX;
+  for (size_t i = 0U; i < sizeof sizes / sizeof sizes[0]; ++i) {
+    next_byte = 0U;
+    burst_size = sizes[i];
+    refill();
+    if (burst_size < 8U) { mock_usart1.ISR |= USART_ISR_IDLE; }
+    mock_usart1.ICR = 0U;
+    dmmc02_uart_async_referee_irq();
+    if (burst_size < 8U) { CHECK(mock_usart1.ICR == USART_ICR_IDLECF); }
+    if (burst_size > 16U) {
+      CHECK(referee->rx_bytes == 16U && (mock_usart1.ISR & USART_ISR_RXNE_RXFNE));
+      CHECK(uart_dmmc02_irq_pending(USART1_IRQn) == 1U);
+      NVIC_ClearPendingIRQ(USART1_IRQn);
+      dmmc02_uart_async_referee_irq();
+    }
+    CHECK(rmec_uart_async_rx_drain(referee, burst, 17U, &count) == RMEC_OK);
+    CHECK(count == burst_size);
+    for (size_t j = 0; j < count; ++j) {
+      CHECK(burst[j].type == RMEC_UART_ASYNC_DATA && burst[j].byte == j &&
+            burst[j].timestamp_ms == HAL_GetTick());
+    }
+  }
+  mock_usart1.ISR = USART_ISR_REACK | USART_ISR_IDLE;
+  mock_usart1.ICR = 0U;
+  dmmc02_uart_async_referee_irq();
+  CHECK(mock_usart1.ICR == USART_ICR_IDLECF);
+  CHECK(rmec_uart_async_rx_drain(referee, burst, 17U, &count) == RMEC_OK && count == 0U);
+
+  next_byte = 0U;
+  bad_byte = 3U;
+  burst_size = 8U;
+  refill();
+  mock_usart1.RQR = 0U;
+  dmmc02_uart_async_referee_irq();
+  CHECK(next_byte == 4U && mock_usart1.RQR == USART_RQR_RXFRQ);
+  CHECK(mock_usart1.ICR == USART_ICR_FECF);
+  CHECK(rmec_uart_async_rx_drain(referee, burst, 17U, &count) == RMEC_OK);
+  CHECK(count == 1U && burst[0].type == RMEC_UART_ASYNC_GAP &&
+        burst[0].gap_reasons == RMEC_UART_ASYNC_GAP_FRAMING && burst[0].known_dropped == 4U &&
+        burst[0].unknown_loss);
+  uart_dmmc02_set_refill_hook(NULL);
+  mock_usart1.ISR = USART_ISR_REACK | USART_ISR_RXNE_RXFNE | USART_ISR_ORE | USART_ISR_IDLE;
+  mock_usart1.RQR = 0U;
+  dmmc02_uart_async_referee_irq();
+  CHECK(mock_usart1.RQR == USART_RQR_RXFRQ);
+  CHECK(rmec_uart_async_rx_drain(referee, &event, 1U, &count) == RMEC_OK);
+  CHECK(count == 1U && event.type == RMEC_UART_ASYNC_GAP && event.unknown_loss &&
+        event.known_dropped == 1U && event.gap_reasons == RMEC_UART_ASYNC_GAP_OVERRUN);
+  mock_usart1.ISR = 0U;
+  CHECK(rmec_uart_async_stop(referee) == RMEC_OK);
+  CHECK(mock_usart1.CR1 == USART_CR1_FIFOEN && mock_usart1.CR3 == USART_CR3_RXFTCFG_1);
+  mock_usart1.ISR = USART_ISR_REACK;
+  CHECK(rmec_uart_async_start(referee) == RMEC_OK);
+  mock_usart1.ISR |= USART_ISR_RXNE_RXFNE | USART_ISR_IDLE;
+  mock_usart1.RDR = 0x95U;
+  dmmc02_uart_async_referee_irq();
+  CHECK(rmec_uart_async_rx_drain(referee, &event, 1U, &count) == RMEC_OK);
+  CHECK(count == 1U && event.type == RMEC_UART_ASYNC_DATA && event.byte == 0x95U);
+  mock_usart1.ISR = 0U;
+  CHECK(rmec_uart_async_stop(referee) == RMEC_OK);
   CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
 
   const struct {
@@ -221,7 +304,7 @@ int main(void) {
   } extra[] = {
       {USART_CR1_TXEIE_TXFNFIE, 0U, USART_ISR_TXE_TXFNF},
       {USART_CR1_TCIE, 0U, USART_ISR_TC},
-      {USART_CR1_IDLEIE, 0U, USART_ISR_IDLE},
+      {USART_CR1_RXNEIE_RXFNEIE, 0U, USART_ISR_RXNE_RXFNE},
       {USART_CR1_PEIE, 0U, USART_ISR_RXNE_RXFNE},
       {USART_CR1_TE, 0U, USART_ISR_RXNE_RXFNE},
       {USART_CR1_CMIE, 0U, USART_ISR_RXNE_RXFNE},
@@ -265,14 +348,20 @@ int main(void) {
     CHECK(rmec_uart_async_deinit(referee) == RMEC_OK);
   }
 
-  const uint32_t lost[] = {USART_CR1_RE, USART_CR1_RXNEIE_RXFNEIE};
-  for (unsigned trial = 0; trial < 10U; ++trial) {
+  const uint32_t lost[] = {USART_CR1_RE, USART_CR1_IDLEIE};
+  for (unsigned trial = 0; trial < 13U; ++trial) {
     mock_usart1.ISR = USART_ISR_REACK;
     CHECK(rmec_uart_async_init(referee, &referee_profile) == RMEC_OK);
     CHECK(rmec_uart_async_start(referee) == RMEC_OK);
     mock_usart1.ISR = USART_ISR_REACK | USART_ISR_RXNE_RXFNE;
     dmmc02_uart_async_referee_irq();
-    if (trial == 7U) {
+    if (trial == 12U) {
+      mock_usart1.CR3 &= ~USART_CR3_RXFTCFG_1;
+    } else if (trial == 11U) {
+      mock_usart1.CR3 &= ~USART_CR3_RXFTIE;
+    } else if (trial == 10U) {
+      mock_usart1.CR1 &= ~USART_CR1_FIFOEN;
+    } else if (trial == 7U) {
       mock_rcc.D2CFGR = 4U << 8; /* APB2 / 2 */
     } else if (trial >= 8U) {
       mock_usart1.BRR = 556U; /* Legal at 115200, invalid for this 921600 run. */
@@ -283,7 +372,7 @@ int main(void) {
     } else {
       mock_usart1.CR1 &= ~lost[trial % 2U];
     }
-    if (trial < 2U || trial == 5U || trial == 9U) {
+    if (trial < 2U || trial == 5U || trial == 9U || trial == 10U) {
       mock_usart1.ISR |= USART_ISR_RXNE_RXFNE;
       dmmc02_uart_async_referee_irq();
       CHECK(NVIC_GetEnableIRQ(USART1_IRQn) == 0U);

@@ -42,6 +42,7 @@ uint32_t __get_FAULTMASK(void);
 void __disable_irq(void);
 void __set_PRIMASK(uint32_t value);
 void NVIC_SetPriority(IRQn_Type irq, uint32_t priority);
+void NVIC_SetPendingIRQ(IRQn_Type irq);
 void NVIC_ClearPendingIRQ(IRQn_Type irq);
 void NVIC_EnableIRQ(IRQn_Type irq);
 void NVIC_DisableIRQ(IRQn_Type irq);

@@ -7,6 +7,7 @@
 typedef struct {
   uint32_t brr;
   uint32_t apb_divider;
+  bool fifo;
 } stm32h7_uart_rx_timing_t;
 
 typedef struct {

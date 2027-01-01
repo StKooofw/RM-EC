@@ -169,7 +169,8 @@ static int test_profiles_and_dbus(void)
     DBUS->ISR = REFEREE->ISR = USART_ISR_REACK;
     const uint32_t dbus_cr1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE_RXFNEIE | USART_CR1_IDLEIE |
                              USART_CR1_PEIE | USART_CR1_PCE | USART_CR1_M0;
-    const uint32_t referee_cr1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_RXNEIE_RXFNEIE;
+    const uint32_t referee_cr1 = USART_CR1_UE | USART_CR1_RE |
+        (EXPECTED_REFEREE_BAUD == 921600U ? USART_CR1_FIFOEN | USART_CR1_IDLEIE : USART_CR1_RXNEIE_RXFNEIE);
     const uint32_t dbus_brr = 640U, dbus_stop = USART_CR2_STOP_1, referee_brr = EXPECTED_REFEREE_BRR;
 #endif
     rmec_robot_start_input(&input, ports, &stats);
@@ -178,7 +179,12 @@ static int test_profiles_and_dbus(void)
     CHECK(IRQ_PRIORITY(DBUS_LINE) == 5 && IRQ_PRIORITY(REFEREE_LINE) == 5);
     CHECK(DBUS->BRR == dbus_brr && DBUS->CR1 == dbus_cr1 && DBUS->CR2 == dbus_stop);
     CHECK(REFEREE->BRR == referee_brr && REFEREE->CR1 == referee_cr1 && REFEREE->CR2 == 0);
-    CHECK(DBUS->CR3 == USART_CR3_EIE && REFEREE->CR3 == USART_CR3_EIE);
+    CHECK(DBUS->CR3 == USART_CR3_EIE);
+#ifdef RMEC_DMMC02_REFEREE_921600
+    CHECK(REFEREE->CR3 == (USART_CR3_RXFTCFG_1 | USART_CR3_RXFTIE | USART_CR3_EIE));
+#else
+    CHECK(REFEREE->CR3 == USART_CR3_EIE);
+#endif
 #ifdef STM32F407xx
     CHECK((GPIOC->AFR[1] >> 12) == 7U && (GPIOG->AFR[1] >> 4) == 8U);
 #else
