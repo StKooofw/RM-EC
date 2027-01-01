@@ -228,6 +228,12 @@ Board C 使用 USART6/PG14 TX，DM-MC02 使用 USART1/PA9 TX。DM-MC02 的同步
 
 在接收板的外置 `uart_rx_lifecycle.c` 第一行加入 `#define RMEC_UART_PEER_CAPTURE 1`，仍选 `uart_async`。发送板使用上面的 `uart_diagnostics.c` 和 `uart_console`。两个方向分别构建，互换角色时同时更换两板镜像。默认不定义该宏，短时接收示例保持 50 轮。
 
-按[双板验收流程](../../docs/development/dual-board-validation.md)核对供电、隔离和写前备份。断电时连接 Board C USART6 与 MC02 USART1 的 3.3 V TTL，TX 对 RX、RX 对 TX、共地，不连接电源脚。先启动接收端，看到 `peer_ready` 为真后再启动发送端。每轮约 10 ms，接收端最多等 12000 轮。首批数据到达后最多再收 100 轮，连续 50 轮无新数据时置 `peer_complete`。无数据或持续输入耗尽窗口时，该标志保持假。
+按[双板验收流程](../../docs/development/dual-board-validation.md)核对供电、隔离和写前备份。断电时连接 Board C USART6 与 MC02 USART1 的 3.3 V TTL，TX 对 RX、RX 对 TX、共地，不连接电源脚。使用 OpenOCD 从暂停状态做双板试验时，先按以下顺序启动，避免反向试验中观察到的额外前缀。
+
+1. 两板写入和读回核对后，先后对发送端、接收端执行 `reset halt`，分别核对 PC 与 MSP 对应各自镜像的复位入口和初始栈顶。
+2. 只对接收端执行 `resume`。确认 `peer_ready` 为真、尚未完成且接收字节和丢失计数为零。若启动前已收到数据，保留该轮记录，重新建立干净的接收窗口。
+3. 复核发送端仍停在已核验的入口，执行一次 `resume`。接收窗口开启后不要对暂停中的发送端执行 `reset run`。实测差异见[双板诊断收发记录](../../docs/development/HARDWARE_ACCEPTANCE.md#2027-01-01-双板-uart-诊断收发)。
+
+接收任务每轮约 10 ms，最多等 12000 轮。首批数据到达后最多再收 100 轮，连续 50 轮无新数据时置 `peer_complete`。无数据或持续输入耗尽窗口时，该标志保持假。
 
 完成后检查接收端 `done`、`peer_complete`、各步骤状态、GAP 及两项丢失计数。只有状态全为 `RMEC_OK`、无缺口或丢失、`peer_overflow` 为假，且 `bytes` 与发送端 `bytes_accepted` 相等时，才按实际长度读取 `peer_bytes` 并逐行核对上述五行内容。缓冲区保留前 256 字节，不附加结束符。超长时继续计数，不覆盖前缀。空闲结束仅表示收到一段数据，不能单凭该标志判定内容正确。此示例不验证持续吞吐量或真实裁判协议。

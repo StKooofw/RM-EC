@@ -2,17 +2,19 @@
 
 ## 2027-01-01 开发候选与现场状态
 
-候选分支 [release/rmec-rc-22d2f3f](https://github.com/StKooofw/RM-EC/tree/release/rmec-rc-22d2f3f)。下表绑定已复建的 `e419ddbba4bdf9bf05b112b6d83a780eb7ab01af`，后续提交须按各自 SHA 关联证据。该快照与当时的 develop 同步。[相对 main 的差异](https://github.com/StKooofw/RM-EC/compare/93ec76f6d7b449d34475d98623d6636725d0ed80...e419ddbba4bdf9bf05b112b6d83a780eb7ab01af)尚未发布。
+候选分支 [release/rmec-rc-22d2f3f](https://github.com/StKooofw/RM-EC/tree/release/rmec-rc-22d2f3f)。下表绑定已复建的 `ed3af524a0300ba3c2be0059634df2ab574a4b38`，后续提交须按各自 SHA 关联证据。该快照与当时的 develop 同步。[相对 main 的差异](https://github.com/StKooofw/RM-EC/compare/93ec76f6d7b449d34475d98623d6636725d0ed80...ed3af524a0300ba3c2be0059634df2ab574a4b38)尚未发布。
 
 | 阶段 | 已确认 | 下一项与责任 |
 |---|---|---|
 | 1 工程基础 · L1–L3 | 干净源码复建 Host 226/226，ARM 16/16 | 平台维护人保留扩展接口，新 MCU 随选板验证 |
-| 2 基础设施 · L1–L3 | #375、#376、#381 分别保护 CAN、P4 与异步 UART 的实例所有权 | #17 保留发布及对应 CI 条件。现场负责人先处理 [MC02 回写中断](HARDWARE_ACCEPTANCE.md#2027-01-01-启动就绪与恢复中断) |
-| 3 公共模块 · L4–L5 与横向服务 | #378 BMI088 任务栈独占、#380 Topic 存储隔离已集成 | 通信和设备负责人按[分项缺口](BLOCKERS.md)补真实对端、波形和负载 |
-| 4 应用框架 · L6 | #377 示例任务统计、#379 失能保护、#382 裁判输入提交检查已集成 | 新 Robot 双板运行 NOT TESTED。独立接手人可先创建、配置、装配和构建，另交本人运行记录 |
-| 5 交付 · 全层 | [develop](https://github.com/StKooofw/RM-EC/actions/runs/53135003825) 与 [RC](https://github.com/StKooofw/RM-EC/actions/runs/53135724645) 各 46/46 | 版本负责人核对独立签收、硬件证据和发布范围后再推进 main、标签与 Release |
+| 2 基础设施 · L1–L3 | #375、#376、#381 保护 CAN、P4 与异步 UART 的实例所有权。[#383](https://github.com/StKooofw/RM-EC/pull/383) 补齐轮询 UART 引脚检查与失败清理 | [原程序恢复](HARDWARE_ACCEPTANCE.md#2027-01-01-mc02-原程序补写)已核验，#17 保留发布及对应 CI 条件 |
+| 3 公共模块 · L4–L5 与横向服务 | #378 BMI088 任务栈独占、#380 Topic 存储隔离已集成。[诊断记录双板收发](HARDWARE_ACCEPTANCE.md#2027-01-01-双板-uart-诊断收发)已实测 | 通信和设备负责人按[分项缺口](BLOCKERS.md)补真实对端、波形和负载 |
+| 4 应用框架 · L6 | #377 示例任务统计、#379 失能保护、#382 裁判输入提交检查已集成 | 本候选完整 Robot 双板运行 NOT TESTED。独立接手人可先创建、配置、装配和构建，另交本人运行记录 |
+| 5 交付 · 全层 | [develop](https://github.com/StKooofw/RM-EC/actions/runs/53139741266) 与 [RC](https://github.com/StKooofw/RM-EC/actions/runs/53140518331) 各 46/46 | 版本负责人核对独立签收、硬件证据和发布范围后再推进 main、标签与 Release |
 
-`RM-EC-e419ddb.zip` SHA-256 为 `963d67131ffb642cb7d26fe4e6a952287c4e39808ee6520a68a8df9add6e0992`。独立换手包 `RM-EC-RC-e419ddb-handoff.zip` SHA-256 为 `95e92158e70e92941e12fcfdaa6a9f845021e88066f63069cab1d6c151774439`。交付候选可用于软件换手，未收到独立签收。
+`RM-EC-ed3af52.zip` SHA-256 为 `0fd71c83f21b0d5998d5f5615ddbc92b5b3e72bab72e0b119c9832e294a03e28`。独立换手包 `RM-EC-RC-ed3af52-handoff.zip` SHA-256 为 `e9a393c27228203ab062864bd0f74bc21bfea8e9bdce9a21c3eececc427c29fd`。候选可交给未参与实现的开发者，独立创建、构建和实板运行回执尚未收到。
+
+上一候选 [e419ddb](https://github.com/StKooofw/RM-EC/commit/e419ddbba4bdf9bf05b112b6d83a780eb7ab01af) 保留历史检索。`RM-EC-e419ddb.zip` SHA-256 为 `963d67131ffb642cb7d26fe4e6a952287c4e39808ee6520a68a8df9add6e0992`。独立换手包 `RM-EC-RC-e419ddb-handoff.zip` SHA-256 为 `95e92158e70e92941e12fcfdaa6a9f845021e88066f63069cab1d6c151774439`。
 
 ## 2026-12-30 交付核对（历史）
 
