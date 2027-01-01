@@ -2,6 +2,9 @@
 #include "board_c_rtos.h"
 #else
 #include "dmmc02_rtos.h"
+#ifdef RMEC_WHEELED_ROBOT
+#include "stm32h7xx.h"
+#endif
 #endif
 
 #include <stdio.h>
@@ -13,6 +16,22 @@ static unsigned int diagnostic_creations;
 #ifdef RMEC_WHEELED_ROBOT
 static unsigned int robot_creations;
 static bool fail_sensor, fail_robot;
+
+#ifdef RMEC_DMMC02_RTOS
+static bool instruction_cache_requested;
+
+void SCB_EnableICache(void)
+{
+    if (instruction_cache_requested || diagnostic_creations != 0U) { abort(); }
+    instruction_cache_requested = true;
+}
+
+void SCB_EnableDCache(void)
+{
+    /* The standard Robot + BMI088 profile does not request data caching. */
+    abort();
+}
+#endif
 
 bool rmec_wheeled_robot_create_task(void)
 {
@@ -36,6 +55,10 @@ bool rmec_infra_create_task(void)
 
 bool rmec_bmi088_example_create_task(void)
 {
+#if defined(RMEC_DMMC02_RTOS) && defined(RMEC_WHEELED_ROBOT)
+    if (!instruction_cache_requested) { abort(); }
+    instruction_cache_requested = false;
+#endif
     ++diagnostic_creations;
 #ifdef RMEC_WHEELED_ROBOT
     return !fail_sensor;
@@ -72,6 +95,9 @@ static _Noreturn void check_startup(const rmec_system_application_t *application
 #endif
 #endif
 #ifdef RMEC_WHEELED_ROBOT
+#ifdef RMEC_DMMC02_RTOS
+    if (instruction_cache_requested) { abort(); }
+#endif
     if (application == NULL || application->create_task == NULL || create_diagnostic_task != NULL) { abort(); }
     fail_sensor = true;
     if (application->create_task(NULL) != RMEC_ERROR_INTERNAL ||
