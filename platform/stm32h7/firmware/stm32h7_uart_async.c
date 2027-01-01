@@ -189,13 +189,17 @@ static uint32_t rx_interrupts(const stm32h7_uart_async_hw_t *hw) {
 static bool rx_format_ready(const stm32h7_uart_async_hw_t *hw, uint32_t required) {
   const uint32_t format = USART_CR1_M0 | USART_CR1_M1 | USART_CR1_PCE |
                           USART_CR1_PS | USART_CR1_OVER8 | USART_CR1_FIFOEN;
+  const uint32_t controls = USART_CR1_UE | USART_CR1_RE | USART_CR1_TE |
+                            USART_CR1_RXNEIE_RXFNEIE | USART_CR1_IDLEIE | USART_CR1_PEIE |
+                            USART_CR1_TXEIE_TXFNFIE | USART_CR1_TCIE | USART_CR1_CMIE |
+                            USART_CR1_RTOIE | USART_CR1_EOBIE | USART_CR1_TXFEIE | USART_CR1_RXFFIE;
   const uint32_t pin = hw->pin_index;
   return (RCC->AHB4ENR & hw->gpio_clock_mask) != 0U &&
          ((hw->gpio->MODER >> (2U * pin)) & 3U) == 2U &&
          ((hw->gpio->AFR[pin / 8U] >> (4U * (pin % 8U))) & 15U) == hw->alternate &&
          (RCC->D2CFGR & hw->apb_mask) == hw->timing->apb_divider &&
          hw->uart->BRR == hw->timing->brr && hw->uart->PRESC == 0U &&
-         (hw->uart->CR1 & (required | format)) == (required | line_format(hw)) &&
+         (hw->uart->CR1 & (controls | format)) == (required | line_format(hw)) &&
          hw->uart->CR2 == stop_format(hw);
 }
 
@@ -206,7 +210,8 @@ static rmec_status_t prepare_rx(const void *hardware) {
     return RMEC_ERROR_NOT_INITIALIZED;
   }
   if ((*hw->clock_enable & hw->clock_mask) == 0U ||
-      (RCC->D2CCIP2R & hw->mux_mask) != 0U || !rx_format_ready(hw, 0U)) {
+      (RCC->D2CCIP2R & hw->mux_mask) != 0U || !rx_format_ready(hw, 0U) ||
+      hw->uart->CR3 != 0U) {
     return RMEC_ERROR_HARDWARE;
   }
 
