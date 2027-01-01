@@ -20,9 +20,10 @@ USART_TypeDef mock_usart1;
 uint32_t SystemCoreClock = 64000000U;
 uint32_t mock_mux = UINT32_MAX;
 int mock_timer_enabled, mock_uart_enabled;
+uint32_t mock_gpio_enabled;
 
 static mock_tim5_t timer;
-static int lose_prescaler, freeze_counter, switch_clock;
+static int lose_prescaler, freeze_counter, switch_clock, lose_rx_mode;
 static uint32_t ipsr, primask, basepri, faultmask;
 static uint32_t hal_tick;
 static int scheduler = taskSCHEDULER_RUNNING;
@@ -70,10 +71,23 @@ uint32_t HAL_RCC_GetPCLK2Freq(void)
     return SystemCoreClock;
 }
 
+unsigned int test_pin_index(uint32_t mask)
+{
+    unsigned int pin = 0U;
+    while ((1U << pin) != mask) { ++pin; CHECK(pin < 16U); }
+    return pin;
+}
+
 void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *pins)
 {
     CHECK(pins->Mode == GPIO_MODE_AF_PP && pins->Alternate == binding.alternate);
     if (switch_clock) { mock_mux = 1U << 3; }
+    if (lose_rx_mode && pins->Pin == binding.rx_pin) { return; }
+    const unsigned pin = test_pin_index(pins->Pin);
+    const unsigned af = 4U * (pin % 8U);
+    gpio->MODER = (gpio->MODER & ~(3U << (2U * pin))) | (pins->Mode << (2U * pin));
+    gpio->AFR[pin / 8U] = (gpio->AFR[pin / 8U] & ~(15U << af)) | (pins->Alternate << af);
+    gpio->OTYPER &= ~pins->Pin;
     gpio->configured |= pins->Pin;
     if (pins->Pull == GPIO_PULLUP) {
         gpio->pulled_up |= pins->Pin;
@@ -82,6 +96,10 @@ void HAL_GPIO_Init(GPIO_TypeDef *gpio, const GPIO_InitTypeDef *pins)
 
 void HAL_GPIO_DeInit(GPIO_TypeDef *gpio, uint32_t pins)
 {
+    CHECK(mock_gpio_enabled);
+    for (unsigned pin = 0U; pin < 16U; ++pin) {
+        if (pins & (1U << pin)) { gpio->MODER &= ~(3U << (2U * pin)); }
+    }
     gpio->configured &= ~pins;
     gpio->pulled_up &= ~pins;
 }
@@ -167,6 +185,61 @@ int main(void)
     CHECK(rmec_uart_read(&uart, &byte, 1U, 1U, &done) == RMEC_ERROR_NOT_SUPPORTED);
     mock_systick.CTRL = SysTick_CTRL_ENABLE_Msk | SysTick_CTRL_TICKINT_Msk;
 #endif
+    mock_usart1.ISR |= USART_ISR_RXNE_RXFNE | USART_ISR_TXE_TXFNF;
+    mock_usart1.RDR = 0x12U;
+    port.AFR[1] ^= 1U << 8; /* PA10 RX lost, PA9 TX still connected. */
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(!done && byte == 0xaaU);
+    port.AFR[1] ^= 1U << 8;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(!done && byte == 0xaaU);
+    CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_OK && done == 1U);
+    mock_usart1.ISR &= ~USART_ISR_TC;
+    CHECK(rmec_uart_deinit(&uart) == RMEC_ERROR_BUSY);
+    mock_usart1.ISR |= USART_ISR_TC;
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK);
+    config.rx_enabled = false;
+    uint32_t *route[] = {&port.AFR[1], &port.MODER, &port.OTYPER, &mock_gpio_enabled};
+    const uint32_t change[] = {1U << 4, 1U << 18, binding.tx_pin, 1U};
+    for (unsigned i = 0; i < sizeof change / sizeof change[0]; ++i) {
+        CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
+        CHECK(port.configured == binding.tx_pin);
+        CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_OK && done == 1U);
+        mock_usart1.TDR = 0x55U;
+        *route[i] ^= change[i];
+        CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+        CHECK(!done && mock_usart1.TDR == 0x55U);
+        if (route[i] != &mock_gpio_enabled) {
+            *route[i] ^= change[i];
+            CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+            CHECK(!done && mock_usart1.TDR == 0x55U);
+        }
+        CHECK(rmec_uart_deinit(&uart) == RMEC_ERROR_HARDWARE);
+        CHECK(!mock_uart_enabled && !mock_timer_enabled && !port.configured);
+    }
+    config.rx_enabled = true;
+    config.tx_enabled = false;
+    lose_rx_mode = 1;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(!mock_uart_enabled && !mock_timer_enabled && !port.configured);
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK);
+    lose_rx_mode = 0;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
+    mock_usart1.RDR = 0x2aU;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_OK && byte == 0x2aU);
+    port.MODER &= ~(3U << 20);
+    mock_usart1.RDR = 0x33U;
+    CHECK(rmec_uart_read(&uart, &byte, 1U, 0U, &done) == RMEC_ERROR_HARDWARE);
+    CHECK(!done && byte == 0x2aU);
+    CHECK(rmec_uart_deinit(&uart) == RMEC_OK);
+    byte = 0xaaU;
+    config.tx_enabled = true;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
+    CHECK(rmec_uart_write(&uart, &byte, 1U, 0U, &done) == RMEC_OK);
+    port.AFR[1] ^= 1U << 4;
+    CHECK(rmec_uart_deinit(&uart) == RMEC_ERROR_HARDWARE);
+    CHECK(!mock_uart_enabled && !mock_timer_enabled && !port.configured);
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_OK);
     uint32_t *settings[] = {&mock_usart1.BRR, &mock_usart1.CR1, &mock_usart1.CR2,
                             &mock_usart1.PRESC, &SystemCoreClock, &mock_usart1.CR3};
     const uint32_t changes[] = {1U, USART_CR1_PCE, USART_CR2_STOP_1, 1U, 0x1000000U, USART_CR3_OVRDIS};

@@ -14,6 +14,7 @@ typedef struct {
 typedef struct {
     uint32_t configured;
     uint32_t pulled_up;
+    uint32_t MODER, AFR[2], OTYPER;
 } GPIO_TypeDef;
 
 typedef struct {
@@ -72,7 +73,11 @@ mock_tim5_t *mock_timer(void);
 #define __HAL_RCC_USART1_RELEASE_RESET() ((void)0)
 #define __HAL_RCC_GET_USART1_SOURCE() (mock_mux)
 #define __HAL_RCC_USART1_CONFIG(source) (mock_mux = (source))
-#define __HAL_RCC_GPIOA_CLK_ENABLE() ((void)0)
+extern uint32_t mock_gpio_enabled;
+#define __HAL_RCC_GPIOA_CLK_ENABLE() (mock_gpio_enabled = 1U)
+#define __HAL_RCC_GPIOA_IS_CLK_ENABLED() (mock_gpio_enabled != 0U)
+#define POSITION_VAL(mask) test_pin_index(mask)
+unsigned int test_pin_index(uint32_t mask);
 
 uint32_t HAL_RCC_GetPCLK2Freq(void);
 void HAL_GPIO_Init(GPIO_TypeDef *port, const GPIO_InitTypeDef *pins);
