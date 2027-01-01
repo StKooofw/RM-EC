@@ -152,6 +152,12 @@ int main(void) {
 
   mock_usart1.RDR = 0xa5U;
   mock_usart1.ISR = USART_ISR_REACK | USART_ISR_RXNE_RXFNE | USART_ISR_IDLE;
+  rmec_uart_async_t copy = *dmmc02_uart_async_referee();
+  mock_usart1.ICR = 0U;
+  mock_usart1.ISR |= USART_ISR_FE;
+  stm32h7_uart_async_irq(&copy);
+  CHECK(mock_usart1.ICR == 0U);
+  mock_usart1.ISR &= ~USART_ISR_FE;
   dmmc02_uart_async_referee_irq();
   CHECK(rmec_uart_async_rx_drain(referee, &event, 1U, &count) == RMEC_OK);
   CHECK(count == 1U && event.type == RMEC_UART_ASYNC_DATA && event.byte == 0xa5U);
