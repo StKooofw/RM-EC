@@ -9,14 +9,24 @@ rmec_topic_t *rmec_topic_find(const rmec_topic_registration_t *table, size_t cap
     return NULL;
 }
 
+static bool payloads_overlap(const rmec_topic_t *a, const rmec_topic_t *b)
+{
+    const uintptr_t left = (uintptr_t)a->storage;
+    const uintptr_t right = (uintptr_t)b->storage;
+    return left <= right ? right - left < a->size : left - right < b->size;
+}
+
 bool rmec_topic_register(rmec_topic_registration_t *table, size_t capacity,
                          uint16_t id, rmec_topic_t *topic)
 {
     if (id == 0U || !topic || !topic->storage || !topic->size) { return false; }
     size_t available = capacity;
     for (size_t i = 0; i < capacity; ++i) {
-        if (table[i].id == id || table[i].topic == topic) { return false; }
-        if (table[i].id == 0U && available == capacity) { available = i; }
+        if (table[i].id == 0U) {
+            if (available == capacity) { available = i; }
+        } else if (table[i].id == id || payloads_overlap(table[i].topic, topic)) {
+            return false;
+        }
     }
     if (available == capacity) { return false; }
     table[available] = (rmec_topic_registration_t){id, topic};
