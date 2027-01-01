@@ -283,7 +283,8 @@ const rmec_uart_async_backend_t stm32h7_uart_async_backend = {
 };
 
 void stm32h7_uart_async_irq(rmec_uart_async_t *instance) {
-  if (instance->status.state != RMEC_UART_ASYNC_RUNNING) {
+  if (instance->status.state != RMEC_UART_ASYNC_RUNNING ||
+      instance->binding->claim->owner != instance) {
     return;
   }
   const stm32h7_uart_async_hw_t *hw = instance->binding->hardware;

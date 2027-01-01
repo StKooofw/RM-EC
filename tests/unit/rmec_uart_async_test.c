@@ -315,6 +315,19 @@ static void claims(void)
     CHECK(rmec_uart_async_init(&alias, &config) == RMEC_ERROR_BUSY);
     CHECK(rmec_uart_async_init(&alias, &profile) == RMEC_ERROR_BUSY);
     CHECK(hw_alias.phases == 0U && claim_a.owner == &a && hw_a.irq_enabled);
+    rmec_uart_async_t copy = a;
+    data(&a, 0x42, 7);
+    data(&copy, 0x99, 8);
+    rmec_uart_async_event_t event;
+    size_t received = 99;
+    CHECK(rmec_uart_async_rx_drain(&a, &event, 1, &received) == RMEC_OK && received == 1U);
+    CHECK(event.byte == 0x42);
+    CHECK(rmec_uart_async_rx_drain(&copy, &event, 1, &received) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(received == 0U);
+    rmec_uart_async_status_t snapshot;
+    CHECK(rmec_uart_async_get_status(&copy, &snapshot) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_uart_async_stop(&copy) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(hw_a.irq_enabled && claim_a.owner == &a);
     config = profile;
     config.rx_idle = false;
     config.baud_rate = 921600;
@@ -337,8 +350,15 @@ static void claims(void)
     CHECK(status_of(&b).rx_gaps == 0U && hw_b.irq_enabled);
     CHECK(rmec_uart_async_stop(&a) == RMEC_OK);
     CHECK(rmec_uart_async_init(&alias, &profile) == RMEC_ERROR_BUSY);
+    copy = a;
+    CHECK(rmec_uart_async_start(&copy) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_uart_async_deinit(&copy) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(claim_a.owner == &a);
     CHECK(rmec_uart_async_deinit(&a) == RMEC_OK);
+    CHECK(rmec_uart_async_init(&copy, &profile) == RMEC_ERROR_NOT_INITIALIZED);
     open_rx(&alias, &profile);
+    CHECK(rmec_uart_async_deinit(&copy) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_uart_async_init(&copy, &profile) == RMEC_ERROR_BUSY);
     CHECK(claim_a.owner == &alias && hw_b.irq_enabled);
 }
 

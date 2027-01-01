@@ -113,6 +113,10 @@ rmec_status_t rmec_uart_async_init(rmec_uart_async_t *uart, const rmec_uart_asyn
         unlock_uart(uart, mask);
         return RMEC_ERROR_BUSY;
     }
+    if (uart->status.state != RMEC_UART_ASYNC_UNINITIALIZED) {
+        unlock_uart(uart, mask);
+        return RMEC_ERROR_NOT_INITIALIZED;
+    }
     if (!supported) {
         unlock_uart(uart, mask);
         return RMEC_ERROR_NOT_SUPPORTED;
@@ -136,6 +140,13 @@ rmec_status_t rmec_uart_async_init(rmec_uart_async_t *uart, const rmec_uart_asyn
     return result;
 }
 
+/* Called while locked. A copied descriptor still points at the live RX ring. */
+static rmec_uart_async_state_t owned_state(const rmec_uart_async_t *uart)
+{
+    return uart->binding->claim != NULL && uart->binding->claim->owner == uart
+        ? uart->status.state : RMEC_UART_ASYNC_UNINITIALIZED;
+}
+
 rmec_status_t rmec_uart_async_start(rmec_uart_async_t *uart)
 {
     const rmec_status_t context = check_context(uart, true);
@@ -143,7 +154,7 @@ rmec_status_t rmec_uart_async_start(rmec_uart_async_t *uart)
         return context;
     }
     const uintptr_t mask = lock_uart(uart);
-    const rmec_uart_async_state_t state = uart->status.state;
+    const rmec_uart_async_state_t state = owned_state(uart);
     unlock_uart(uart, mask);
     if (state == RMEC_UART_ASYNC_UNINITIALIZED) {
         return RMEC_ERROR_NOT_INITIALIZED;
@@ -182,6 +193,10 @@ rmec_status_t rmec_uart_async_get_status(const rmec_uart_async_t *uart,
     const rmec_status_t context = check_context(uart, false);
     if (context == RMEC_OK) {
         const uintptr_t mask = lock_uart(uart);
+        if (owned_state(uart) != uart->status.state) {
+            unlock_uart(uart, mask);
+            return RMEC_ERROR_NOT_INITIALIZED;
+        }
         *status = uart->status;
         status->rx_pending_bytes = uart->rx_bytes;
         status->rx_idle_pending = uart->rx_events > uart->rx_bytes;
@@ -198,7 +213,7 @@ rmec_status_t rmec_uart_async_stop(rmec_uart_async_t *uart)
         return context;
     }
     const uintptr_t mask = lock_uart(uart);
-    const rmec_uart_async_state_t state = uart->status.state;
+    const rmec_uart_async_state_t state = owned_state(uart);
     unlock_uart(uart, mask);
     if (state == RMEC_UART_ASYNC_UNINITIALIZED) {
         return RMEC_ERROR_NOT_INITIALIZED;
@@ -212,7 +227,7 @@ rmec_status_t rmec_uart_async_stop(rmec_uart_async_t *uart)
     const uint32_t timestamp_ms = result == RMEC_OK ? 0U : binding->backend->now_ms(binding->hardware);
     const uintptr_t finish_mask = lock_uart(uart);
     /* An IRQ could have faulted the port before stop masked it. Preserve that cause. */
-    if (uart->status.state == RMEC_UART_ASYNC_RUNNING) {
+    if (owned_state(uart) == RMEC_UART_ASYNC_RUNNING) {
         if (result == RMEC_OK) {
             discard_rx(uart);
             uart->gap_pending = false;
@@ -233,7 +248,7 @@ rmec_status_t rmec_uart_async_deinit(rmec_uart_async_t *uart)
         return context;
     }
     const uintptr_t mask = lock_uart(uart);
-    const rmec_uart_async_state_t state = uart->status.state;
+    const rmec_uart_async_state_t state = owned_state(uart);
     unlock_uart(uart, mask);
     if (state == RMEC_UART_ASYNC_UNINITIALIZED) {
         return RMEC_ERROR_NOT_INITIALIZED;
@@ -308,6 +323,10 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
     do {
         rmec_uart_async_event_t event = {0};
         const uintptr_t mask = lock_uart(uart);
+        if (owned_state(uart) == RMEC_UART_ASYNC_UNINITIALIZED) {
+            unlock_uart(uart, mask);
+            return RMEC_ERROR_NOT_INITIALIZED;
+        }
         const rmec_uart_async_backend_t *backend = uart->binding->backend;
         if (*count == 0U && uart->status.state == RMEC_UART_ASYNC_RUNNING &&
             backend->check_rx != NULL) {
@@ -328,7 +347,7 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
         if (state == RMEC_UART_ASYNC_FAULTED && !gap_pending) {
             return RMEC_ERROR_HARDWARE;
         }
-        if (state == RMEC_UART_ASYNC_STOPPED || state == RMEC_UART_ASYNC_UNINITIALIZED) {
+        if (state == RMEC_UART_ASYNC_STOPPED) {
             return RMEC_ERROR_NOT_INITIALIZED;
         }
         if (!popped) {
@@ -341,7 +360,7 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
 static void isr_push_rx(rmec_uart_async_t *uart, uint8_t byte, bool idle, uint32_t timestamp_ms)
 {
     const uintptr_t mask = lock_uart(uart);
-    if (uart->status.state == RMEC_UART_ASYNC_RUNNING && (!idle || uart->profile.rx_idle)) {
+    if (owned_state(uart) == RMEC_UART_ASYNC_RUNNING && (!idle || uart->profile.rx_idle)) {
         if (uart->rx_events == uart->rx_capacity) {
             report_gap(uart, RMEC_UART_ASYNC_GAP_OVERFLOW, !idle, false, timestamp_ms);
         } else {
@@ -375,7 +394,7 @@ void rmec_uart_async_isr_gap(rmec_uart_async_t *uart, uint32_t reasons, uint32_t
                             bool unknown_loss, uint32_t timestamp_ms)
 {
     const uintptr_t mask = lock_uart(uart);
-    if (uart->status.state == RMEC_UART_ASYNC_RUNNING && reasons != 0U) {
+    if (owned_state(uart) == RMEC_UART_ASYNC_RUNNING && reasons != 0U) {
         report_gap(uart, reasons, known_dropped, unknown_loss, timestamp_ms);
     }
     unlock_uart(uart, mask);
@@ -385,7 +404,7 @@ void rmec_uart_async_isr_fault(rmec_uart_async_t *uart, uint32_t reasons, uint32
                               bool unknown_loss, uint32_t timestamp_ms)
 {
     const uintptr_t mask = lock_uart(uart);
-    if (uart->status.state == RMEC_UART_ASYNC_RUNNING) {
+    if (owned_state(uart) == RMEC_UART_ASYNC_RUNNING) {
         fault_running_rx(uart, RMEC_ERROR_HARDWARE, reasons, known_dropped, unknown_loss, timestamp_ms);
     }
     unlock_uart(uart, mask);

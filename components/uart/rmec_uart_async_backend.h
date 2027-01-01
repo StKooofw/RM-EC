@@ -5,7 +5,9 @@
 
 /* Private to BSP/platform. Use a single zero-initialized claim per physical USART,
  * shared by every async binding for that USART, across directions. Other users
- * of that USART require BSP arbitration as well, including synchronous V1. */
+ * of that USART require BSP arbitration as well, including synchronous V1.
+ * Keep a claimed instance at its original address. Never copy its live state
+ * or dispatch an IRQ through another descriptor sharing its RX storage. */
 typedef struct {
     const void *owner;
 } rmec_uart_async_claim_t;
