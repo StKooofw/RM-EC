@@ -1,6 +1,8 @@
 # 双板能力矩阵
 
-2026-12-30 · 当前 RC `ce7f19ac23392dc3476e2dba75151a7212016e7a` 已在 `develop`，合并 CI 46/46，Host 210/210、ARM 16/16、postlink 16/16。#322 栈区间保护和 #323 CAN 内环回换手任务已软件验证并集成。Board C 标准 Robot Debug/Release 已完成写入、Verify、完整读回、16 组空载运行和原程序恢复，证据仅覆盖启动与安全状态。MC02 原程序恢复已完成并运行 16/16，MC02 新候选运行仍 NOT TESTED。#14/#15/#16 的真实外部对端、独立波形及通信故障恢复仍 HARDWARE VERIFICATION PENDING。正式发布、独立换手和 `main` 合入仍待完成。
+2027-01-01 · L3 [同步 UART](../modules/uart.md) 在 Board C TX 与 MC02 TX/RX 检查引脚路由，Host 注入和双板构建通过，线路实测待验。L6 [#366 就绪保护](../development/HARDWARE_ACCEPTANCE.md#2027-01-01-启动就绪与恢复中断)仅覆盖 Board C Debug/Release、MC02 Release 的模拟授权回调。MC02 Debug 未测，原程序回写中断后的板端状态 UNKNOWN。
+
+2026-12-30 · 当日 RC `ce7f19ac23392dc3476e2dba75151a7212016e7a` 已在 `develop`，合并 CI 46/46，Host 210/210、ARM 16/16、postlink 16/16。#322 栈区间保护和 #323 CAN 内环回换手任务已软件验证并集成。Board C 标准 Robot Debug/Release 已完成写入、Verify、完整读回、16 组空载运行和原程序恢复，证据仅覆盖启动与安全状态。MC02 原程序恢复已完成并运行 16/16，MC02 新候选运行仍 NOT TESTED。#14/#15/#16 的真实外部对端、独立波形及通信故障恢复仍 HARDWARE VERIFICATION PENDING。正式发布、独立换手和 `main` 合入仍待完成。
 
 2026-12-30 · [反向 UART 恢复](../development/HARDWARE_ACCEPTANCE.md#2026-12-30-反向-uart-恢复) · MC02 SRAM 发送、Board C Flash 接收，Debug/Release 坏帧拒收和溢出恢复实测通过。#14 持续吞吐与真实设备待验。#319 PWM 故障期间重复申请返回 BUSY，软件通过，故障注入实板待验。
 
