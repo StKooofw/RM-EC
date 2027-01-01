@@ -165,6 +165,10 @@ const rmec_bmi088_port_t rmec_board_bmi088 = {
     .start_bus = start_bus, .stop_bus = stop_bus, .mount = {{1, 2, 3}},
 };
 
+static BaseType_t scheduler = taskSCHEDULER_NOT_STARTED;
+static unsigned create_calls;
+BaseType_t xTaskGetSchedulerState(void) { return scheduler; }
+
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
                                configSTACK_DEPTH_TYPE words, void *arg,
                                UBaseType_t priority, StackType_t *stack_words,
@@ -172,6 +176,7 @@ TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,
 {
     CHECK(strcmp(name, "BMI088") == 0 && words == 320U && priority == 1U);
     CHECK(arg == &rmec_board_bmi088 && stack_words != NULL && storage_ptr != NULL);
+    if (++create_calls == 1U) { return NULL; }
     task_entry = entry;
     task_argument = arg;
     return storage_ptr;
@@ -241,7 +246,15 @@ int main(int argc, char **argv)
         registers[0][0x12] = 0x10U;
         if (task_fatal) { registers[1][0] = 0xffU; }
         if (task_retries) { bus_status = RMEC_ERROR_BUSY; }
+        scheduler = taskSCHEDULER_RUNNING;
+        CHECK(!rmec_bmi088_example_create_task() && create_calls == 0U);
+        scheduler = taskSCHEDULER_SUSPENDED;
+        CHECK(!rmec_bmi088_example_create_task() && create_calls == 0U);
+        scheduler = taskSCHEDULER_NOT_STARTED;
+        CHECK(!rmec_bmi088_example_create_task() && create_calls == 1U);
         CHECK(rmec_bmi088_example_create_task() && task_entry != NULL);
+        CHECK(!rmec_bmi088_example_create_task() && create_calls == 2U);
+        scheduler = taskSCHEDULER_RUNNING;
         if (setjmp(task_finished) == 0) { task_entry(task_argument); }
         CHECK(task_waits == (task_idle ? 0U : 2U));
         return 0;

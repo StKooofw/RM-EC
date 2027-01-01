@@ -152,5 +152,11 @@ static void sample_task(void *argument)
 
 bool rmec_bmi088_example_create_task(void)
 {
-    return xTaskCreateStatic(sample_task, "BMI088", 320U, (void *)&rmec_board_bmi088, 1U, stack, &storage) != NULL;
+    static TaskHandle_t task;
+    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED || task != NULL) {
+        return false;
+    }
+    task = xTaskCreateStatic(sample_task, "BMI088", 320U, (void *)&rmec_board_bmi088, 1U,
+                             stack, &storage);
+    return task != NULL;
 }
