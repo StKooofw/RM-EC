@@ -77,7 +77,7 @@ cmake --build out/build/external-application
 
 ### 选择公共组件
 
-`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`dji_motor`、`dm_motor`、`i2c`、`ist8310`、`vl53l0x`、`spi`、`bmi088`、`can`、`uart_async`、`uart_console`、`pwm`、`adc` 和 `gpio`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
+`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`motor_supervision`、`dji_motor`、`dm_motor`、`i2c`、`ist8310`、`vl53l0x`、`spi`、`bmi088`、`can`、`uart_async`、`uart_console`、`pwm`、`adc` 和 `gpio`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
 
 选择 `gpio` 时，[`gpio_key.c`](gpio_key.c) 用公共 `rmec_gpio_read_user_key()` 每 20 ms 读取板载输入。BSP 在应用启动前完成配置，Board C 使用 PA0 上拉，DM-MC02 使用 PA15 无内部上下拉。`rmec_starter_gpio_key` 记录返回码、成功采样数和原始高低电平。代码在两板完全相同。该接口没有去抖，按键业务逻辑由应用定义。
 
@@ -115,6 +115,17 @@ cmake --build out/build/f407-can-example
 ```
 
 DM-MC02 使用 `dmmc02-rtos-debug` 和独立构建目录。真实 CAN 收发按[线侧验收](../../docs/development/dual-board-validation.md#classic-can)执行。
+
+### 独立反馈监督
+
+[`motor_supervision.c`](motor_supervision.c) 只选择 `motor_supervision`。单个后台任务独占监督实例，以系统毫秒时钟为合成反馈打时间戳，无需 CAN、电机协议或执行器。可复制该文件到仓库外，再将下面的源文件参数指向副本。
+
+```powershell
+cmake --preset dmmc02-rtos-debug -B out/build/feedback-guard -DRMEC_APPLICATION_SOURCE=robots/starter/motor_supervision.c -DRMEC_APPLICATION_COMPONENTS=motor_supervision
+cmake --build out/build/feedback-guard
+```
+
+Board C 使用 `f407-rtos-debug` 和独立构建目录。查看 `rmec_supervision_example`，等待 `done=true`。预期 `status=RMEC_OK`，首次反馈后等待超过 50 ms，`offline.reason=RMEC_MOTOR_SUPERVISION_FEEDBACK_TIMEOUT`。恰在截止时刻采集的延迟反馈应返回 `stale_status=RMEC_ERROR_TIMEOUT`。更新鲜的反馈使 `recovered.state=RMEC_MOTOR_SUPERVISION_ONLINE`、`recovered.transitions=3`。恢复在线只表示反馈有效，应用仍须独立判断是否允许输出。
 
 ### CAN 内环回与电机反馈超时
 
