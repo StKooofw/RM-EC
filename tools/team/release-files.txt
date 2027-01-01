@@ -451,6 +451,7 @@ tests/unit/uart_board_c/uart_board_c_test.c
 tests/unit/uart_board_c/verify_conflict.cmake
 tests/unit/topic_startup/CMakeLists.txt
 tests/unit/topic_startup/stm32f4xx_hal.h
+tests/unit/topic_startup/stm32h7xx.h
 tests/unit/topic_startup/topic_startup_test.c
 tests/unit/uart_dmmc02/CMakeLists.txt
 tests/unit/uart_dmmc02/adapter_backend_mock.c
