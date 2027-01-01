@@ -30,6 +30,8 @@ Release 使用 `f407-rtos-release` 和 `dmmc02-rtos-release`，并选择独立�
 
 ## 仓库外双任务示例
 
+应用安全状态使用固定地址的 `rmec_application_runtime_t`，初始化后传指针，禁止按值传递或搬移。同一输出绑定只交给一个运行时。旧副本不能启动、停止、恢复或确认失能。升级时请重编应用和框架，运行时结构新增了地址字段。
+
 [`topic_daemon.c`](topic_daemon.c) 通过同一个应用描述符创建静态发布和订阅任务。发布任务每隔 500 ms 发送一次 tick，订阅任务通过 Topic 通知唤醒，使用 Daemon 判断 100 ms 时效并记录失联及恢复。应用还使用 Robot Application Framework 的运行状态与安全接口。启动时先失能输出，输入超时后撤销软件输出权限，恢复到 READY 后仍须由应用显式启动，示例只在 Daemon 收到新的在线样本后重新使能。观察结构分别记录失能回调结果和软件权限状态，避免把软件权限撤销误报成物理输出已失能。 使用 `rmec_application_runtime_inhibit_confirmed()` 读取应用回调确认。输出未确认失能时，显式调用 `recover()` 会先尝试失能，即使输入仍不可用。如果首次成功调用 `ready()` 前发生故障，`recover()` 可补做失能，但成功失能后仍返回 `RMEC_ERROR_NOT_INITIALIZED`，故障保持锁存，须重新完成应用初始化。已完成启动的应用在隔离成功且恢复条件满足后才能返回 READY，随后仍需单独调用 `start()`。它只依赖公共 System Core、FreeRTOS、Topic、Daemon 和 Framework API。框架不需要知道它的任务名称、节奏或观察变量。
 
 如果订阅任务延迟执行，且最新消息与前一条有效消息的发布时间差已达到超时阈值，示例先失能并丢弃这条覆盖旧值的消息。之后发布的新鲜样本才能触发恢复和显式启动。
