@@ -17,7 +17,10 @@ rmec_status_t board_c_console_write(char value)
 {
     const rmec_uart_config_t config = {.baud_rate = 115200, .data_bits = 8, .stop_bits = 1, .tx_enabled = true};
     const rmec_status_t init = rmec_uart_init(&board_c_console_tx, &config);
-    if (init != RMEC_OK) { return init; }
+    if (init != RMEC_OK) {
+        if (init == RMEC_ERROR_HARDWARE) { (void)rmec_uart_deinit(&board_c_console_tx); }
+        return init;
+    }
     const uint8_t byte = (uint8_t)value;
     size_t accepted;
     const rmec_status_t write = rmec_uart_write(&board_c_console_tx, &byte, 1, 0, &accepted);

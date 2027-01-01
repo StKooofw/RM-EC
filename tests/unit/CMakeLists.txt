@@ -172,6 +172,7 @@ endforeach()
 
 add_executable(rmec_board_c_rgb_pwm_test stm32f407_rgb_pwm_test.c
     "${f407_firmware}/stm32f407_board_io.c" "${board_c_bsp}/board_c_io.c"
+    "${board_c_bsp}/board_c_diagnostics.c"
     "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_rgb_observe.c")
 target_include_directories(rmec_board_c_rgb_pwm_test PRIVATE board_c_io_mock
     "${f407_firmware}" "${board_c_bsp}" "${PROJECT_SOURCE_DIR}/tests/hardware")

@@ -1,4 +1,5 @@
 #include "board_c_io.h"
+#include "board_c_diagnostics.h"
 #include "board_c_rgb_observe.h"
 #include "rmec_time.h"
 #include "stm32f407_board_io.h"
@@ -221,8 +222,14 @@ static void rgb(void)
     CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_ERROR_HARDWARE);
     CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_ERROR_BUSY);
     CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_OK);
+    CHECK(board_c_console_write('C') == RMEC_ERROR_HARDWARE);
+    CHECK(!(RCC->APB2ENR & RCC_APB2ENR_USART6EN));
     lose_tx_mode = false;
+    CHECK(board_c_console_write('C') == RMEC_OK);
+    CHECK(USART6->DR == 'C' && !(RCC->APB2ENR & RCC_APB2ENR_USART6EN));
     CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_OK);
+    CHECK(board_c_console_write('X') == RMEC_ERROR_BUSY);
+    CHECK(USART6->DR == 'C' && (RCC->APB2ENR & RCC_APB2ENR_USART6EN));
     CHECK(rmec_uart_write(&board_c_console_tx, &byte, 1U, 0U, &accepted) == RMEC_OK);
     RCC->AHB1ENR &= ~RCC_AHB1ENR_GPIOGEN;
     CHECK(rmec_uart_deinit(&board_c_console_tx) == RMEC_ERROR_HARDWARE);

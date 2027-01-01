@@ -42,8 +42,9 @@ static void io_probe(void)
     }
     /* Acquire UART and PWM but leave TX data empty and PWM disabled. */
     const rmec_uart_config_t uart = {.baud_rate = 115200, .data_bits = 8, .stop_bits = 1, .tx_enabled = true};
-    if (rmec_uart_init(&board_c_console_tx, &uart) == RMEC_OK) {
-        rmec_drop_result.uart = USART6->BRR;
+    const rmec_status_t init = rmec_uart_init(&board_c_console_tx, &uart);
+    if (init == RMEC_OK) { rmec_drop_result.uart = USART6->BRR; }
+    if (init == RMEC_OK || init == RMEC_ERROR_HARDWARE) {
         (void)rmec_uart_deinit(&board_c_console_tx);
     }
     const rmec_pwm_config_t pwm = {.frequency_hz = 1000, .duty_permyriad = 1000};
