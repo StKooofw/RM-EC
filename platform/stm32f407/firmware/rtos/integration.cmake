@@ -87,7 +87,9 @@ if(RMEC_TOPIC_BOARD_BENCH)
     endif()
     target_compile_definitions(${board_c_target} PRIVATE RMEC_TOPIC_BOARD_BENCH)
     target_include_directories(${board_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis")
-    target_sources(${board_c_target} PRIVATE
+    set(topic_sources
         "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_topic_validation.c"
         "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c")
+    target_sources(${board_c_target} PRIVATE ${topic_sources})
+    set_property(SOURCE ${topic_sources} APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Release>:-g>")
 endif()

@@ -14,7 +14,9 @@ typedef struct {
 } rmec_topic_t;
 typedef struct { uint32_t sequence; bool seen; } rmec_subscription_t;
 typedef struct { uint16_t id; rmec_topic_t *topic; } rmec_topic_registration_t;
-/* Register static topics before sharing the table. ID zero is reserved. */
+/* Register static topics in a zeroed table before sharing it. ID zero is reserved.
+ * Payload ranges within a table must be disjoint. Keep each topic, its storage
+ * and its size fixed for the lifetime of the table. */
 bool rmec_topic_register(rmec_topic_registration_t *table, size_t capacity,
                          uint16_t id, rmec_topic_t *topic);
 rmec_topic_t *rmec_topic_find(const rmec_topic_registration_t *table, size_t capacity, uint16_t id);
