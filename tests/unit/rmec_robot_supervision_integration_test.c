@@ -331,17 +331,34 @@ static void check_deadline(void) {
 }
 
 static void delay(uint32_t ms) {
-  if (recover_can_start && input_starts == 0U) {
-    CHECK(ms == 100U && rmec_robot_can_status == RMEC_ERROR_TIMEOUT);
-    CHECK(rmec_robot_arm == 0U);
-    CHECK(can_starts == startup_delays + 1U && can_starts <= 2U);
-    CHECK(cycle == 0U && rx_cursor == 0U && sent_count == 0U && cancel_count == 0U);
-    offset += ms;
-    ++startup_delays;
-    rmec_robot_arm = 1U;
-    return;
-  }
-  CHECK(ms == 2U && clock_reads == (cycle == 0U ? 6U : 5U));
+  CHECK(recover_can_start && input_starts == 0U);
+  CHECK(ms == 100U && rmec_robot_can_status == RMEC_ERROR_TIMEOUT);
+  CHECK(rmec_robot_arm == 0U);
+  CHECK(can_starts == startup_delays + 1U && can_starts <= 2U);
+  CHECK(cycle == 0U && rx_cursor == 0U && sent_count == 0U && cancel_count == 0U);
+  offset += ms;
+  ++startup_delays;
+  rmec_robot_arm = 1U;
+}
+
+static TickType_t next_release;
+static bool schedule_started;
+
+TickType_t xTaskGetTickCount(void) {
+  CHECK(!schedule_started && input_starts == 1U && cycle == 0U);
+  schedule_started = true;
+  next_release = UINT32_MAX - 5U;
+  return next_release;
+}
+
+TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period) {
+  CHECK(schedule_started && release && *release == next_release);
+  CHECK(period == pdMS_TO_TICKS(3U));
+  CHECK(clock_reads == (cycle == 0U ? 6U : 5U));
+  /* Force a missed release and wrap the RTOS tick independently of board time. */
+  const TickType_t elapsed_periods = cycle == 0U ? 0U : (cycle == 2U ? 2U : 1U);
+  next_release += elapsed_periods * period;
+  *release = next_release;
   if (recover_can_runtime) {
     CHECK(input_starts == 1U);
     if (cycle >= 6U && cycle <= 18U) {
@@ -450,6 +467,7 @@ static void delay(uint32_t ms) {
   }
   clock_reads = 0;
   rx_cursor = 0;
+  return elapsed_periods;
 }
 
 TaskHandle_t xTaskCreateStatic(void (*entry)(void *), const char *name,

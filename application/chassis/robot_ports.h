@@ -10,7 +10,7 @@ typedef struct rmec_robot_ports {
     rmec_uart_async_t *dbus, *referee;
     rmec_uart_async_profile_t dbus_profile, referee_profile;
 } rmec_robot_ports_t;
-enum { RMEC_ROBOT_REFEREE_DRAIN_LIMIT = 384 };
+enum { RMEC_ROBOT_PERIOD_MS = 3, RMEC_ROBOT_REFEREE_DRAIN_LIMIT = 384 };
 typedef struct {
     uint32_t attempts, restarts;
     rmec_status_t fault, last_result;

@@ -296,12 +296,13 @@ static bool pop_rx(rmec_uart_async_t *uart, rmec_uart_async_event_t *event)
     uart->rx_read = next_slot(uart, uart->rx_read);
     --uart->rx_events;
     uart->rx_bytes -= !slot.idle;
-    *event = (rmec_uart_async_event_t){
-        .type = slot.idle ? RMEC_UART_ASYNC_IDLE : RMEC_UART_ASYNC_DATA,
-        .timestamp_ms = slot.timestamp_ms,
-        .rx_generation = uart->status.rx_generation,
-        .byte = slot.byte,
-    };
+    event->type = slot.idle ? RMEC_UART_ASYNC_IDLE : RMEC_UART_ASYNC_DATA;
+    event->timestamp_ms = slot.timestamp_ms;
+    event->rx_generation = uart->status.rx_generation;
+    event->gap_reasons = 0U;
+    event->known_dropped = 0U;
+    event->unknown_loss = false;
+    event->byte = slot.byte;
     return true;
 }
 
@@ -321,7 +322,6 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
     }
 
     do {
-        rmec_uart_async_event_t event = {0};
         const uintptr_t mask = lock_uart(uart);
         if (owned_state(uart) == RMEC_UART_ASYNC_UNINITIALIZED) {
             unlock_uart(uart, mask);
@@ -336,12 +336,11 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
             }
         }
         const rmec_uart_async_state_t state = uart->status.state;
-        const bool popped = capacity != 0U && pop_rx(uart, &event);
+        const bool popped = capacity != 0U && pop_rx(uart, &out[*count]);
         const bool gap_pending = uart->gap_pending;
         unlock_uart(uart, mask);
 
         if (popped) {
-            out[*count] = event;
             ++*count;
         }
         if (state == RMEC_UART_ASYNC_FAULTED && !gap_pending) {

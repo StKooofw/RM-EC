@@ -9,6 +9,7 @@
 enum {
   UART_IRQ_PRIORITY = 5U,
   RX_ACK_POLLS = 8192U,
+  RX_FIFO_DEPTH = 16U,
   RX_FLAGS = USART_ISR_PE | USART_ISR_FE | USART_ISR_NE | USART_ISR_ORE,
   RX_CLEAR = USART_ICR_PECF | USART_ICR_FECF | USART_ICR_NECF |
              USART_ICR_ORECF | USART_ICR_IDLECF,
@@ -71,8 +72,20 @@ static void reset_port(const stm32h7_uart_async_hw_t *hw) {
 }
 
 static uint32_t line_format(const stm32h7_uart_async_hw_t *hw) {
+  if (hw->timing->fifo) {
+    return USART_CR1_FIFOEN;
+  }
   /* M0 counts the parity bit in the nine-bit wire word. */
   return hw->parity == RMEC_UART_PARITY_EVEN ? USART_CR1_M0 | USART_CR1_PCE : 0U;
+}
+
+/* RXFT at eight bytes amortizes the IRQ checks. IDLE services shorter tails. */
+static uint32_t fifo_threshold(const stm32h7_uart_async_hw_t *hw) {
+  return hw->timing->fifo ? USART_CR3_RXFTCFG_1 : 0U;
+}
+
+static uint32_t rx_control(const stm32h7_uart_async_hw_t *hw) {
+  return USART_CR3_EIE | fifo_threshold(hw) | (hw->timing->fifo ? USART_CR3_RXFTIE : 0U);
 }
 
 static uint32_t stop_format(const stm32h7_uart_async_hw_t *hw) {
@@ -137,10 +150,14 @@ static rmec_status_t configure(const void *hardware,
   USART_TypeDef *uart = hw->uart;
   uart->PRESC = 0U;
   uart->BRR = brr;
-  *hw->timing = (stm32h7_uart_rx_timing_t){.brr = brr, .apb_divider = apb_divider};
+  *hw->timing = (stm32h7_uart_rx_timing_t){
+      .brr = brr,
+      .apb_divider = apb_divider,
+      .fifo = profile->baud_rate == 921600U && !hw->rx_idle && hw->parity == RMEC_UART_PARITY_NONE,
+  };
   uart->CR2 = stop_format(hw);
-  uart->CR3 = 0U;
   uart->CR1 = line_format(hw);
+  uart->CR3 = fifo_threshold(hw);
   NVIC_SetPriority(hw->irq, UART_IRQ_PRIORITY);
   NVIC_ClearPendingIRQ(hw->irq);
   return RMEC_OK;
@@ -169,8 +186,8 @@ static rmec_status_t stop(const void *hardware) {
     return RMEC_ERROR_HARDWARE;
   }
   USART_TypeDef *uart = hw->uart;
-  uart->CR1 &= USART_CR1_UE | USART_CR1_M0 | USART_CR1_PCE;
-  uart->CR3 = 0U;
+  uart->CR1 &= USART_CR1_UE | USART_CR1_M0 | USART_CR1_PCE | USART_CR1_FIFOEN;
+  uart->CR3 = fifo_threshold(hw);
   const bool stopped = wait_rx_ack(uart, false);
   if (!stopped) {
     return RMEC_ERROR_HARDWARE;
@@ -181,6 +198,9 @@ static rmec_status_t stop(const void *hardware) {
 }
 
 static uint32_t rx_interrupts(const stm32h7_uart_async_hw_t *hw) {
+  if (hw->timing->fifo) {
+    return USART_CR1_IDLEIE;
+  }
   return USART_CR1_RXNEIE_RXFNEIE |
          (hw->rx_idle ? USART_CR1_IDLEIE : 0U) |
          (hw->parity == RMEC_UART_PARITY_EVEN ? USART_CR1_PEIE : 0U);
@@ -211,7 +231,7 @@ static rmec_status_t prepare_rx(const void *hardware) {
   }
   if ((*hw->clock_enable & hw->clock_mask) == 0U ||
       (RCC->D2CCIP2R & hw->mux_mask) != 0U || !rx_format_ready(hw, 0U) ||
-      hw->uart->CR3 != 0U) {
+      hw->uart->CR3 != fifo_threshold(hw)) {
     return RMEC_ERROR_HARDWARE;
   }
 
@@ -223,7 +243,7 @@ static rmec_status_t prepare_rx(const void *hardware) {
     (void)stop(hw);
     return RMEC_ERROR_HARDWARE;
   }
-  uart->CR3 = USART_CR3_EIE;
+  uart->CR3 = rx_control(hw);
   uart->CR1 |= rx_interrupts(hw);
   return RMEC_OK;
 }
@@ -259,7 +279,7 @@ static bool sample_rx(const void *hardware, uint32_t *fault_ms, uint32_t *flags)
   if (NVIC_GetEnableIRQ(hw->irq) && (*hw->clock_enable & hw->clock_mask) != 0U &&
       (RCC->D2CCIP2R & hw->mux_mask) == 0U && tick_ready() &&
       rx_format_ready(hw, required) &&
-      hw->uart->CR3 == USART_CR3_EIE) {
+      hw->uart->CR3 == rx_control(hw)) {
     *flags = hw->uart->ISR;
     if (*flags & USART_ISR_REACK) { return true; }
   }
@@ -301,7 +321,30 @@ void stm32h7_uart_async_irq(rmec_uart_async_t *instance) {
   }
 
   USART_TypeDef *uart = hw->uart;
-  /* At most one RDR entry with FIFO disabled. Later arrivals can pend again. */
+  if (hw->timing->fifo) {
+    /* IDLE is a service trigger only, never a protocol event on this port. */
+    if (flags & USART_ISR_IDLE) {
+      uart->ICR = USART_ICR_IDLECF;
+    }
+    for (unsigned i = 0; i < RX_FIFO_DEPTH; ++i) {
+      if (flags & RX_FLAGS) {
+        break;
+      }
+      if (!(flags & USART_ISR_RXNE_RXFNE)) {
+        return;
+      }
+      const uint8_t byte = (uint8_t)READ_REG(uart->RDR);
+      rmec_uart_async_isr_data(instance, byte, HAL_GetTick());
+      flags = uart->ISR;
+    }
+    if (!(flags & RX_FLAGS)) {
+      if (flags & USART_ISR_RXNE_RXFNE) {
+        NVIC_SetPendingIRQ(hw->irq);
+      }
+      return;
+    }
+  }
+
   const bool data = (flags & USART_ISR_RXNE_RXFNE) != 0U;
   const bool idle = hw->rx_idle && (flags & USART_ISR_IDLE) != 0U;
   const bool ambiguous = data && idle;
@@ -342,7 +385,8 @@ void stm32h7_uart_async_irq(rmec_uart_async_t *instance) {
   if (ambiguous) {
     reasons |= RMEC_UART_ASYNC_GAP_AMBIGUOUS;
   }
-  const bool unknown_loss = (flags & USART_ISR_ORE) != 0U || !data;
+  /* RXFRQ flushes the whole FIFO. Only its head is known to be present. */
+  const bool unknown_loss = hw->timing->fifo || (flags & USART_ISR_ORE) != 0U || !data;
   rmec_uart_async_isr_gap(instance, reasons, data ? 1U : 0U, unknown_loss,
                           HAL_GetTick());
 }

@@ -20,7 +20,7 @@ _Alignas(portBYTE_ALIGNMENT) static StackType_t stack[512];
 volatile uint32_t rmec_robot_arm;
 volatile rmec_diag_critical_history_t rmec_robot_critical;
 static const rmec_task_contract_t contract = {.name = "Robot control",
-                                              .period_ms = 3,
+                                              .period_ms = RMEC_ROBOT_PERIOD_MS,
                                               .budget_ms = 2,
                                               .stack_words = 512,
                                               .priority = 1};
@@ -167,6 +167,7 @@ static void run(void *argument) {
   uint32_t can_retry_at = 0;
   uint32_t gap_report_ms = 0;
   bool gap_reported = false;
+  TickType_t release = xTaskGetTickCount();
   for (;;) {
     const uint32_t now = rmec_time_now_ms(io->time);
     (void)rmec_task_start(&rmec_robot_tasks, 0, now);
@@ -346,7 +347,7 @@ static void run(void *argument) {
     } else if (!gap) {
       record_recovery(&rmec_robot_deadline_fault, finish_ms);
     }
-    rmec_delay_ms(io->time, 2U);
+    (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(RMEC_ROBOT_PERIOD_MS));
   }
 }
 

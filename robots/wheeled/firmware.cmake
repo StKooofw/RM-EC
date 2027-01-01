@@ -55,3 +55,10 @@ foreach(module IN ITEMS rmec_dbus rmec_referee rmec_dji_motor rmec_middleware rm
     target_compile_options(${module} PRIVATE $<TARGET_PROPERTY:${robot_target},COMPILE_OPTIONS>
         -ffunction-sections -fdata-sections)
 endforeach()
+
+if(RMEC_DMMC02_REFEREE_921600)
+    # Limit optimized Debug code to byte handling. Keep the control task debuggable.
+    set_property(SOURCE "${PROJECT_SOURCE_DIR}/application/chassis/robot_input.c"
+        APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O3>")
+    target_compile_options(rmec_referee PRIVATE "$<$<CONFIG:Debug>:-O3>")
+endif()

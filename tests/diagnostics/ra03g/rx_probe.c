@@ -98,6 +98,7 @@ static void run(void *argument) {
   (void)argument;
   rmec_robot_start_input(&input, ports, &capture.input);
   uint32_t previous = rmec_time_now_ms(ports->time);
+  TickType_t release = xTaskGetTickCount();
   for (;;) {
     uint32_t hold = ra03g_hold_request_ms;
     if (hold != 0U) {
@@ -136,7 +137,7 @@ static void run(void *argument) {
     ++capture.polls;
     capture.sampled_ms = rmec_time_now_ms(ports->time);
     publish();
-    rmec_delay_ms(ports->time, 2U);
+    (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(RMEC_ROBOT_PERIOD_MS));
   }
 }
 

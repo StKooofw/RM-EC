@@ -7,6 +7,18 @@ static uint16_t le16(const uint8_t *data)
     return (uint16_t)(data[0] | ((uint16_t)data[1] << 8));
 }
 
+/* Fold one reflected 0x8408 byte at a time, with no final XOR. */
+static uint16_t frame_crc16(const uint8_t *data, size_t size)
+{
+    uint16_t crc = 0xffffU;
+    for (size_t i = 0; i < size; ++i) {
+        uint8_t x = (uint8_t)(crc ^ data[i]);
+        x ^= (uint8_t)(x << 4);
+        crc = (uint16_t)((crc >> 8) ^ (x << 8) ^ (x << 3) ^ (x >> 4));
+    }
+    return crc;
+}
+
 static unsigned int accept(rmec_referee_t *rx, unsigned int payload, uint32_t now)
 {
     const uint16_t command = le16(&rx->frame[5]);
@@ -52,6 +64,12 @@ unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now)
     rx->byte_ms = now;
     rx->stamps[rx->used] = now;
     rx->frame[rx->used++] = byte;
+    /* A retained header already passed CRC8. Recheck on completion and
+     * always validate a new candidate found by the resync loop below. */
+    if (rx->used > 5U) {
+        const unsigned int total = le16(&rx->frame[1]) + 9U;
+        if (total <= sizeof rx->frame && rx->used < total) { return 0; }
+    }
     unsigned int accepted = 0;
     while (rx->used >= 5U) {
         const unsigned int payload = le16(&rx->frame[1]);
@@ -59,7 +77,7 @@ unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now)
         unsigned int skip = 1;
         if (total <= sizeof rx->frame && rmec_crc_reflected(rx->frame, 4U, 0xffU, 0x8cU) == rx->frame[4]) {
             if (rx->used < total) { return accepted; }
-            if (rmec_crc_reflected(rx->frame, total - 2U, 0xffffU, 0x8408U) == le16(&rx->frame[total - 2U])) {
+            if (frame_crc16(rx->frame, total - 2U) == le16(&rx->frame[total - 2U])) {
                 accepted |= accept(rx, payload, rx->stamps[total - 1U]);
                 skip = total;
             }
@@ -68,6 +86,7 @@ unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now)
         /* A truncated candidate may have consumed the next frame's SOF. */
         while (skip < rx->used && rx->frame[skip] != 0xa5U) { ++skip; }
         rx->used = (uint8_t)(rx->used - skip);
+        if (!rx->used) { break; }
         memmove(rx->frame, rx->frame + skip, rx->used);
         memmove(rx->stamps, rx->stamps + skip, rx->used * sizeof rx->stamps[0]);
     }
