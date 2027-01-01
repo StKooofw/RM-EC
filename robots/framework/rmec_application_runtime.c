@@ -2,6 +2,11 @@
 
 #include <stddef.h>
 
+static bool owns_binding(const rmec_application_runtime_t *runtime)
+{
+    return runtime->owner_address == (uintptr_t)runtime && runtime->binding != NULL;
+}
+
 static void set_state(rmec_application_runtime_t *runtime, rmec_application_state_t state,
                       uint32_t now_ms)
 {
@@ -40,6 +45,7 @@ rmec_status_t rmec_application_runtime_init(rmec_application_runtime_t *runtime,
         return RMEC_ERROR_BUSY;
     }
 
+    runtime->owner_address = (uintptr_t)runtime;
     runtime->binding = binding;
     set_state(runtime, RMEC_APPLICATION_INITIALIZING, now_ms);
     return inhibit_outputs(runtime, RMEC_APPLICATION_SAFETY_STARTUP, now_ms);
@@ -50,7 +56,7 @@ rmec_status_t rmec_application_runtime_ready(rmec_application_runtime_t *runtime
     if (runtime == NULL) {
         return RMEC_ERROR_INVALID_PARAM;
     }
-    if (runtime->state != RMEC_APPLICATION_INITIALIZING) {
+    if (!owns_binding(runtime) || runtime->state != RMEC_APPLICATION_INITIALIZING) {
         return RMEC_ERROR_NOT_INITIALIZED;
     }
     runtime->startup_completed = true;
@@ -63,7 +69,7 @@ rmec_status_t rmec_application_runtime_start(rmec_application_runtime_t *runtime
     if (runtime == NULL) {
         return RMEC_ERROR_INVALID_PARAM;
     }
-    if (runtime->state != RMEC_APPLICATION_READY || runtime->binding == NULL) {
+    if (!owns_binding(runtime) || runtime->state != RMEC_APPLICATION_READY) {
         return RMEC_ERROR_NOT_INITIALIZED;
     }
     if (!runtime->binding->recovery_ready(runtime->binding->context)) {
@@ -94,6 +100,9 @@ rmec_status_t rmec_application_runtime_stop(rmec_application_runtime_t *runtime,
     if (runtime == NULL || reason == RMEC_APPLICATION_SAFETY_NONE) {
         return RMEC_ERROR_INVALID_PARAM;
     }
+    if (!owns_binding(runtime)) {
+        return RMEC_ERROR_NOT_INITIALIZED;
+    }
     if (runtime->state == RMEC_APPLICATION_SAFE_STOP && runtime->active_safety_reason == reason &&
         runtime->output_permission_revoked) {
         return RMEC_OK;
@@ -116,7 +125,7 @@ rmec_status_t rmec_application_runtime_fault(rmec_application_runtime_t *runtime
     if (runtime == NULL || reason == RMEC_APPLICATION_SAFETY_NONE) {
         return RMEC_ERROR_INVALID_PARAM;
     }
-    if (runtime->state == RMEC_APPLICATION_UNINITIALIZED) {
+    if (!owns_binding(runtime)) {
         return RMEC_ERROR_NOT_INITIALIZED;
     }
     if (runtime->state == RMEC_APPLICATION_FAULT) {
@@ -133,7 +142,8 @@ rmec_status_t rmec_application_runtime_recover(rmec_application_runtime_t *runti
     if (runtime == NULL || runtime->binding == NULL) {
         return RMEC_ERROR_INVALID_PARAM;
     }
-    if (runtime->state != RMEC_APPLICATION_SAFE_STOP && runtime->state != RMEC_APPLICATION_FAULT) {
+    if (!owns_binding(runtime) ||
+        (runtime->state != RMEC_APPLICATION_SAFE_STOP && runtime->state != RMEC_APPLICATION_FAULT)) {
         return RMEC_ERROR_NOT_INITIALIZED;
     }
     const bool already_inhibited = runtime->output_inhibit_confirmed;
@@ -164,16 +174,20 @@ rmec_status_t rmec_application_runtime_recover(rmec_application_runtime_t *runti
 
 rmec_application_state_t rmec_application_runtime_state(const rmec_application_runtime_t *runtime)
 {
-    return runtime == NULL ? RMEC_APPLICATION_FAULT : runtime->state;
+    if (runtime == NULL || (runtime->state != RMEC_APPLICATION_UNINITIALIZED &&
+                            !owns_binding(runtime))) {
+        return RMEC_APPLICATION_FAULT;
+    }
+    return runtime->state;
 }
 
 bool rmec_application_runtime_outputs_permitted(const rmec_application_runtime_t *runtime)
 {
-    return runtime != NULL && runtime->state == RMEC_APPLICATION_RUNNING &&
+    return rmec_application_runtime_state(runtime) == RMEC_APPLICATION_RUNNING &&
            !runtime->output_permission_revoked;
 }
 
 bool rmec_application_runtime_inhibit_confirmed(const rmec_application_runtime_t *runtime)
 {
-    return runtime != NULL && runtime->output_inhibit_confirmed;
+    return runtime != NULL && owns_binding(runtime) && runtime->output_inhibit_confirmed;
 }

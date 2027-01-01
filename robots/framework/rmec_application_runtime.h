@@ -43,9 +43,12 @@ typedef struct {
     bool output_permission_revoked; /* Software permission, independent of actuator status. */
     bool output_inhibit_confirmed; /* Last inhibit action returned OK. */
     bool startup_completed; /* Only ready() confirms application initialization. */
+    uintptr_t owner_address; /* Private identity of the initialized runtime. */
 } rmec_application_runtime_t;
 
-/* Initialize from zeroed storage. After startup, one application task owns all access.
+/* Initialize from zeroed storage at a stable address. Never copy or move a live
+ * runtime. Pass it by pointer and keep one owner per output binding.
+ * After startup, one application task owns all access.
  * The binding and its context outlive runtime. Callbacks must not re-enter this API.
  * Returning OK from the inhibit callback confirms the application output action.
  * An action error revokes software permission even if physical isolation failed.

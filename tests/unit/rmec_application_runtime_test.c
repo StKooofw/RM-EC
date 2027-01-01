@@ -195,8 +195,47 @@ static int startup_fault_is_latched(bool init_failed)
     return 0;
 }
 
+static int copied_runtime_cannot_override_stop(void)
+{
+    rmec_application_runtime_t runtime = {0};
+    fixture_t fixture = {.recovery_ready = true};
+    const rmec_application_runtime_binding_t binding = {set_inhibit, recovery_ready, &fixture};
+    CHECK(rmec_application_runtime_init(&runtime, &binding, 1U) == RMEC_OK);
+    rmec_application_runtime_t initializing = runtime;
+    CHECK(rmec_application_runtime_ready(&runtime, 2U) == RMEC_OK);
+    rmec_application_runtime_t ready = runtime;
+    CHECK(rmec_application_runtime_start(&runtime, 3U) == RMEC_OK);
+    rmec_application_runtime_t running = runtime;
+    CHECK(rmec_application_runtime_stop(&runtime, RMEC_APPLICATION_SAFETY_OPERATOR_STOP, 4U) ==
+          RMEC_OK);
+    rmec_application_runtime_t stopped = runtime;
+    CHECK(fixture.outputs_inhibited);
+    const unsigned int actions = fixture.action_calls;
+    const unsigned int checks = fixture.readiness_checks;
+    const rmec_status_t stale_start = rmec_application_runtime_start(&ready, 5U);
+    CHECK(fixture.outputs_inhibited && fixture.action_calls == actions);
+    CHECK(stale_start == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(!rmec_application_runtime_outputs_permitted(&running));
+    CHECK(!rmec_application_runtime_inhibit_confirmed(&stopped));
+    CHECK(rmec_application_runtime_state(&running) == RMEC_APPLICATION_FAULT);
+    CHECK(rmec_application_runtime_ready(&initializing, 6U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_application_runtime_stop(&running, RMEC_APPLICATION_SAFETY_OPERATOR_STOP, 7U) ==
+          RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_application_runtime_fault(&running, RMEC_APPLICATION_SAFETY_DEVICE_FAULT, 8U) ==
+          RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(rmec_application_runtime_recover(&stopped, 9U) == RMEC_ERROR_NOT_INITIALIZED);
+    CHECK(fixture.action_calls == actions && fixture.readiness_checks == checks);
+    CHECK(rmec_application_runtime_inhibit_confirmed(&runtime));
+    CHECK(rmec_application_runtime_recover(&runtime, 10U) == RMEC_OK);
+    CHECK(fixture.outputs_inhibited && !rmec_application_runtime_outputs_permitted(&runtime));
+    CHECK(rmec_application_runtime_start(&runtime, 11U) == RMEC_OK);
+    CHECK(!fixture.outputs_inhibited && rmec_application_runtime_outputs_permitted(&runtime));
+    return 0;
+}
+
 int main(void)
 {
+    if (copied_runtime_cannot_override_stop() != 0) { return 1; }
     if (lifecycle_and_safe_recovery() != 0) {
         return 1;
     }
