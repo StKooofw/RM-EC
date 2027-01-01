@@ -356,7 +356,7 @@ TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period) {
   CHECK(period == pdMS_TO_TICKS(3U));
   CHECK(clock_reads == (cycle == 0U ? 6U : 5U));
   /* Force a missed release and wrap the RTOS tick independently of board time. */
-  const TickType_t elapsed_periods = cycle == 2U ? 2U : 1U;
+  const TickType_t elapsed_periods = cycle == 0U ? 0U : (cycle == 2U ? 2U : 1U);
   next_release += elapsed_periods * period;
   *release = next_release;
   if (recover_can_runtime) {
