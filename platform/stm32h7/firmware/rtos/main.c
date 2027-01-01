@@ -18,6 +18,12 @@ bool rmec_bmi088_example_create_task(void);
 static rmec_status_t create_wheeled_robot_task(void *context)
 {
     (void)context;
+    /* Continuous UART input must fit the Robot task budget even in Debug. */
+    SCB_EnableICache();
+#ifdef RMEC_DMMC02_REFEREE_921600
+    /* UART bindings and callbacks are read from Flash. RX queues live in DTCM. */
+    SCB_EnableDCache();
+#endif
 #ifdef RMEC_BMI088_EXAMPLE
     if (!rmec_bmi088_example_create_task()) {
         return RMEC_ERROR_INTERNAL;
@@ -46,12 +52,6 @@ int main(void)
 #if defined(RMEC_CUSTOM_APPLICATION)
     dmmc02_rtos_start(&rmec_application, NULL);
 #elif defined(RMEC_WHEELED_ROBOT)
-    /* Continuous UART input must fit the Robot task budget even in Debug. */
-    SCB_EnableICache();
-#ifdef RMEC_DMMC02_REFEREE_921600
-    /* UART bindings and callbacks are read from Flash. RX queues live in DTCM. */
-    SCB_EnableDCache();
-#endif
     dmmc02_rtos_start(&robot_application, NULL);
 #elif defined(RMEC_CAN_BENCH)
     dmmc02_rtos_start(&rmec_can_bench_application, NULL);
