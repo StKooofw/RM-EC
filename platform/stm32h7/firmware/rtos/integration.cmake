@@ -48,8 +48,10 @@ endif()
 if(RMEC_TOPIC_BOARD_BENCH)
     target_compile_definitions(${target} PRIVATE RMEC_TOPIC_BOARD_BENCH)
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/application/chassis")
-    target_sources(${target} PRIVATE
+    set(topic_sources
         "${PROJECT_SOURCE_DIR}/tests/hardware/board_c_topic_validation.c"
         "${PROJECT_SOURCE_DIR}/application/chassis/robot_diagnostics.c")
+    target_sources(${target} PRIVATE ${topic_sources})
+    set_property(SOURCE ${topic_sources} APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Release>:-g>")
 endif()
 target_link_libraries(${target} PRIVATE freertos_kernel)
