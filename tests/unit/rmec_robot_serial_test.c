@@ -948,6 +948,23 @@ static int test_referee_constraints_survive_resync(void)
     consume(false);
     CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
 
+    /* A disable can arrive after the last drain but before the decision snapshot. */
+    for (size_t i = 0; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT; ++i) { inject(REFEREE, DATA, 0); }
+    rmec_robot_poll(&robot, tick, false);
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    data(REFEREE, disabled, sizeof disabled);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(robot.referee.enabled && stats.drain_limit_hits == 3U);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(!robot.referee.enabled);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
+    data(REFEREE, status, sizeof status);
+    rmec_robot_poll(&robot, tick, false);
+    consume(false);
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
+
     const uint8_t state_footer[] = {0xf5, 0x7c};
     ++tick;
     data(REFEREE, state_header, sizeof state_header);
