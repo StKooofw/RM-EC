@@ -303,7 +303,8 @@ elseif("rs485" IN_LIST RMEC_APPLICATION_COMPONENTS)
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/components/rs485"
         "${PROJECT_SOURCE_DIR}/bsp/dmmc02" "${CMAKE_CURRENT_SOURCE_DIR}")
     target_sources(${target} PRIVATE stm32h7_rs485.c
-        "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_rs485.c")
+        "${PROJECT_SOURCE_DIR}/bsp/dmmc02/dmmc02_rs485.c"
+        "${PROJECT_SOURCE_DIR}/middleware/rmec_rs485_rx.c")
     include("${PROJECT_SOURCE_DIR}/components/rs485/firmware.cmake")
 endif()
 include("${PROJECT_SOURCE_DIR}/cmake/system-core-profile.cmake")
