@@ -13,7 +13,7 @@
         }                                                                  \
     } while (0)
 
-static TickType_t tick;
+static TickType_t tick, delay_extra, tx_pause;
 static unsigned delays, sent, busy;
 static char wire[256];
 static rmec_status_t failure;
@@ -28,7 +28,8 @@ void vTaskDelay(TickType_t ticks)
 {
     if (ticks == 1000U) { longjmp(idle, 1); }
     CHECK(++delays <= 100U);
-    tick += ticks;
+    tick += ticks + delay_extra;
+    delay_extra = 0U;
 }
 
 static bool locked;
@@ -66,6 +67,8 @@ static rmec_status_t transmit(const void *binding, uint8_t byte)
     CHECK(sent + 1U < sizeof wire);
     wire[sent++] = (char)byte;
     wire[sent] = '\0';
+    tick += tx_pause;
+    tx_pause = 0U;
     return RMEC_OK;
 }
 
@@ -154,6 +157,26 @@ int main(void)
     CHECK(rmec_starter_uart_diag_observation.done);
     CHECK(strstr(wire, "\r\nlink 4294967285 1 1\r\n") != NULL);
     CHECK(strstr(wire, "\r\nlink 4294967292 1 2\r\nlink 4294967292 1 1\r\n") != NULL);
+    /* The first byte progresses at t=0. A retry at t=9 is timely, t=10 is not. */
+    failure = RMEC_ERROR_BUSY;
+    exercise(RMEC_OK, 0U, 9U);
+    CHECK(rmec_starter_uart_diag_observation.done && !rmec_starter_uart_diag_observation.stalled);
+    CHECK(sent > 1U && stop_calls == 1U);
+    exercise(RMEC_OK, 0U, 10U);
+    CHECK(!rmec_starter_uart_diag_observation.done && rmec_starter_uart_diag_observation.stalled);
+    CHECK(delays == 10U && sent == 1U && outbox.offset == 1U && stop_calls == 1U);
+    CHECK(mock_console.status.state == RMEC_UART_UNINITIALIZED);
+    /* A late wake spans tick wrap even if TX is ready on the next call. */
+    delay_extra = 13U;
+    exercise(RMEC_OK, 0U, 1U);
+    CHECK(!rmec_starter_uart_diag_observation.done && rmec_starter_uart_diag_observation.stalled);
+    CHECK(delays == 1U && tick == 3U && sent == 1U && stop_calls == 1U);
+    /* Preemption between bytes can also exhaust the budget within one batch. */
+    tx_pause = 10U;
+    exercise(RMEC_OK, 0U, 0U);
+    CHECK(!rmec_starter_uart_diag_observation.done && rmec_starter_uart_diag_observation.stalled);
+    CHECK(delays == 0U && sent == 1U && outbox.offset == 1U && stop_calls == 1U);
+    failure = RMEC_ERROR_HARDWARE;
     stop_result = RMEC_ERROR_HARDWARE;
     exercise(RMEC_OK, 1U, 0U);
     CHECK(stop_calls == 2U && mock_console.status.state == RMEC_UART_UNINITIALIZED);

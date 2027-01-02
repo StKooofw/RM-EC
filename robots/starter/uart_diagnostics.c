@@ -28,9 +28,16 @@ volatile struct {
 
 static bool try_byte(void *context, uint8_t byte)
 {
+    TickType_t *progress = context;
+    const TickType_t now = xTaskGetTickCount();
+    if (now - *progress >= pdMS_TO_TICKS(STALL_MS)) {
+        rmec_starter_uart_diag_observation.stalled = true;
+        return false;
+    }
     size_t accepted;
     rmec_starter_uart_diag_observation.write_status =
-        rmec_uart_write(context, &byte, 1U, 0U, &accepted);
+        rmec_uart_write(rmec_board_uart_console, &byte, 1U, 0U, &accepted);
+    if (accepted == 1U) { *progress = now; }
     return accepted == 1U;
 }
 
@@ -39,17 +46,11 @@ static bool drain(void)
     TickType_t progress = xTaskGetTickCount();
     while (outbox.offset != outbox.length) {
         const uint32_t accepted =
-            rmec_diag_outbox_drain(&outbox, BYTE_BUDGET, try_byte, rmec_board_uart_console);
+            rmec_diag_outbox_drain(&outbox, BYTE_BUDGET, try_byte, &progress);
         rmec_starter_uart_diag_observation.bytes_accepted += accepted;
         const rmec_status_t status = rmec_starter_uart_diag_observation.write_status;
-        if (status != RMEC_OK && status != RMEC_ERROR_TIMEOUT) {
-            return false;
-        }
-        const TickType_t now = xTaskGetTickCount();
-        if (accepted != 0U) {
-            progress = now;
-        } else if (now - progress >= pdMS_TO_TICKS(STALL_MS)) {
-            rmec_starter_uart_diag_observation.stalled = true;
+        if (rmec_starter_uart_diag_observation.stalled ||
+            (status != RMEC_OK && status != RMEC_ERROR_TIMEOUT)) {
             return false;
         }
         vTaskDelay(pdMS_TO_TICKS(1U));
