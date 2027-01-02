@@ -60,6 +60,7 @@ static const uint8_t power[] = {0xa5,16,0,1,0xd7,2,2,0,0,0,0,0,0,0xb4,0x42,10,0,
 static const uint8_t remote[18] = {0,0xa4,0x34,0,1,0x58};
 static const rmec_robot_ports_t *ports;
 static unsigned int batches_until_gap;
+static unsigned int time_reads;
 static rmec_robot_control_t robot;
 static rmec_robot_input_t input;
 static rmec_robot_input_stats_t stats;
@@ -82,6 +83,7 @@ static void inject(USART_TypeDef *uart, uint32_t flags, uint8_t byte)
 
 static uint32_t now_ms(void)
 {
+    ++time_reads;
     if (batches_until_gap && --batches_until_gap == 0U) { inject(REFEREE, ORE | DATA, 0); }
     return tick;
 }
@@ -817,6 +819,12 @@ static int test_late_gap_recovery(void)
     consume(false);
     CHECK(robot.topic.sequence == 1U && robot.referee_status.last_ms == tick);
     CHECK(input.referee_parser.used == sizeof status - 1U);
+    rmec_can_frame_t commands[2];
+    uint32_t arm = 1U;
+    rmec_robot_tx_t tx = {.groups = 1U};
+    CHECK(motor_feedback());
+    rmec_robot_poll(&robot, tick, false);
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
 
     /* Both IRQs arrive after the last short drain. Commit must retire the old inputs. */
     ++tick;
@@ -831,6 +839,10 @@ static int test_late_gap_recovery(void)
     CHECK(robot.remote.state == RMEC_LINK_OFFLINE && robot.topic.sequence == 1U);
     CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_status.last_ms == tick - 1U);
     CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && !input.referee_parser.used);
+    const bool armed = rmec_robot_step(&robot, tick, 3U, arm == 1U, commands);
+    CHECK(!armed && zero_output(commands));
+    rmec_robot_tx_update_arm(&tx, &arm, true, armed);
+    CHECK(arm == 0U && tx.faulted && tx.pending_zero == tx.groups);
 
     /* The pending GAP describes the loss already rejected. Keep only complete new frames. */
     ++tick;
@@ -842,10 +854,10 @@ static int test_late_gap_recovery(void)
     CHECK(!input.referee.reject && !input.dbus.reject && stats.stream_gaps == 2U);
     CHECK(robot.referee_status.last_ms == tick && robot.referee_power.last_ms == tick);
     CHECK(robot.remote.last_ms == tick && robot.topic.sequence == 2U);
-    rmec_can_frame_t commands[2];
     CHECK(motor_feedback());
     rmec_robot_poll(&robot, tick, false);
-    CHECK(!rmec_robot_step(&robot, tick, 3U, false, commands) && zero_output(commands));
+    CHECK(!rmec_robot_step(&robot, tick, 3U, arm == 1U, commands) && zero_output(commands));
+    CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
 
     /* A new fault coalesced into that same queue slot still invalidates a new cycle. */
     ++tick;
@@ -1013,7 +1025,14 @@ static int test_referee_constraints_survive_resync(void)
     /* Exactly one budget is safe. A queued disable beyond it must block this cycle. */
     for (size_t i = 0; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT; ++i) { inject(REFEREE, DATA, 0); }
     rmec_robot_poll(&robot, tick, false);
+    time_reads = 0;
     consume(false);
+#ifdef RMEC_DMMC02_REFEREE_921600
+    /* Each referee batch samples the arrival clock and probes RX service once. */
+    CHECK(time_reads == 16U);
+#else
+    CHECK(time_reads == 48U);
+#endif
     CHECK(rmec_robot_step(&robot, tick, 3U, true, commands) && !zero_output(commands));
     for (size_t i = 0; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT; ++i) { inject(REFEREE, DATA, 0); }
     data(REFEREE, disabled, sizeof disabled);

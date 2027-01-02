@@ -6,6 +6,13 @@
 #include <string.h>
 
 enum { DBUS_EVENT_LIMIT = 63, RX_BATCH = 8, RX_RECOVERY_INTERVAL_MS = 100 };
+/* Amortize RX service checks only in the high-rate build. Each critical section
+ * still covers one event, and the task's DATA budget is unchanged. */
+#ifdef RMEC_ROBOT_REFEREE_HIGH_RATE
+enum { REFEREE_BATCH = 24 };
+#else
+enum { REFEREE_BATCH = RX_BATCH };
+#endif
 
 /* Round up to a whole scheduler tick at the configured rate. */
 #define RX_RECOVERY_INTERVAL_TICKS (((uint64_t)RX_RECOVERY_INTERVAL_MS * configTICK_RATE_HZ + 999U) / 1000U)
@@ -225,14 +232,14 @@ static void drain_dbus(rmec_robot_input_t *input, const rmec_robot_ports_t *port
 }
 
 static void drain_referee(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
-                          rmec_robot_input_stats_t *stats, uint32_t cycle_ms, rmec_uart_async_event_t events[RX_BATCH])
+                          rmec_robot_input_stats_t *stats, uint32_t cycle_ms, rmec_uart_async_event_t events[REFEREE_BATCH])
 {
     rmec_referee_t *parser = &input->referee_parser;
     size_t data_left = RMEC_ROBOT_REFEREE_DRAIN_LIMIT;
     /* Allow one coalesced GAP beyond the DATA budget. Bound work even under repeated IRQ faults. */
     for (size_t event_left = RMEC_ROBOT_REFEREE_DRAIN_LIMIT + 1U;
          event_left != 0U && data_left != 0U;) {
-        size_t capacity = data_left < RX_BATCH ? data_left : RX_BATCH;
+        size_t capacity = data_left < REFEREE_BATCH ? data_left : REFEREE_BATCH;
         if (event_left < capacity) { capacity = event_left; }
         size_t count;
         if (rmec_uart_async_rx_drain(ports->referee, events, capacity, &count) != RMEC_OK) {
@@ -294,7 +301,7 @@ void rmec_robot_read_input(rmec_robot_input_t *input, const rmec_robot_ports_t *
         reset_after_stall(input, now);
         input->require_fresh_pair = false;
     }
-    rmec_uart_async_event_t events[RX_BATCH];
+    rmec_uart_async_event_t events[REFEREE_BATCH];
     if (input->dbus.owned) { drain_dbus(input, ports, now, events); }
     /* Retire only the unfinished tail, preserving a stop already decoded in this batch. */
     if (input->dbus_used != 0U &&

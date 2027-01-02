@@ -3,7 +3,7 @@ target_include_directories(${robot_target} PRIVATE "${PROJECT_SOURCE_DIR}/platfo
     "${PROJECT_SOURCE_DIR}/robots" "${PROJECT_SOURCE_DIR}/application/chassis"
     "${PROJECT_SOURCE_DIR}/components/can" "${PROJECT_SOURCE_DIR}/middleware/message_center")
 if(RMEC_TARGET STREQUAL "dmmc02" AND RMEC_DMMC02_REFEREE_921600)
-    target_compile_definitions(${robot_target} PRIVATE RMEC_DMMC02_REFEREE_921600)
+    target_compile_definitions(${robot_target} PRIVATE RMEC_DMMC02_REFEREE_921600 RMEC_ROBOT_REFEREE_HIGH_RATE)
 endif()
 option(RMEC_ROBOT_FIXTURE "Use the alternate assembly acceptance fixture" OFF)
 if(RMEC_ROBOT_FIXTURE)
