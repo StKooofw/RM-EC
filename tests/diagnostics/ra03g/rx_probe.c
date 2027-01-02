@@ -122,11 +122,11 @@ static void run(void *argument) {
         rmec_uart_async_get_status(ports->dbus, &capture.dbus.status);
     (void)rmec_uart_async_get_status(ports->referee, &capture.referee.status);
     rmec_dbus_t decoded;
-    if (input.dbus_ready && !input.dbus.reject &&
-        dbus_status == RMEC_OK &&
+    if (input.dbus_ready && !input.dbus.reject && dbus_status == RMEC_OK &&
         capture.dbus.status.state == RMEC_UART_ASYNC_RUNNING &&
         capture.dbus.status.rx_generation == input.dbus.generation &&
-        now - input.dbus_frame_ms < RMEC_REMOTE_TIMEOUT_MS &&
+        rmec_time_elapsed_ms(ports->time, input.dbus_frame_ms) <
+            RMEC_REMOTE_TIMEOUT_MS &&
         rmec_dbus_decode(input.dbus_frame, sizeof input.dbus_frame, &decoded)) {
       ++capture.dbus_frames;
       capture.dbus_last_frame_ms = input.dbus_frame_ms;
