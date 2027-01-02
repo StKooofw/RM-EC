@@ -77,7 +77,7 @@ cmake --build out/build/external-application
 
 ### 选择公共组件
 
-`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`motor_supervision`、`dji_motor`、`dm_motor`、`i2c`、`ist8310`、`vl53l0x`、`spi`、`bmi088`、`can`、`uart_async`、`uart_console`、`pwm`、`adc` 和 `gpio`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
+`RMEC_APPLICATION_COMPONENTS` 接收分号分隔的组件名。支持 `algorithms`、`dbus`、`referee`、`motor`、`motor_supervision`、`dji_motor`、`dm_motor`、`i2c`、`ist8310`、`vl53l0x`、`spi`、`bmi088`、`can`、`uart_async`、`uart_console`、`rs485`（仅 DM-MC02）、`pwm`、`adc` 和 `gpio`。使用 CMake preset 选择板卡，应用选择所需组件并通过公开头文件调用。组件依赖由框架构建处理，外设实例仍由应用装配从板级绑定取得。
 
 选择 `gpio` 时，[`gpio_key.c`](gpio_key.c) 用公共 `rmec_gpio_read_user_key()` 每 20 ms 读取板载输入。BSP 在应用启动前完成配置，Board C 使用 PA0 上拉，DM-MC02 使用 PA15 无内部上下拉。`rmec_starter_gpio_key` 记录返回码、成功采样数和原始高低电平。代码在两板完全相同。该接口没有去抖，按键业务逻辑由应用定义。
 
@@ -101,7 +101,7 @@ cmake --build out/build/team-range
 
 Board C 取得 I2C3 后通过 PG6 复位板载 IST8310，读取 ID 应为 `0x10`。MC02 需要默认地址、默认寄存器页的外接 VL53L0X，独占 I2C2 PB10/PB11，不接共用引脚的 LCD。读取 ID 应为 `0xEE`。两者都只写寄存器索引，不启动测量。观察 `rmec_device_id`，完成需 `done`、`matched` 均为真且 `init/read/release` 均为 `RMEC_OK`。无应答时查看 `io.reason` 与 `io.needs_reinit`。总线被占用时不会复位传感器或释放别人的实例。识别成功不证明测量精度。
 
-选择 `i2c` 时，应用可从 BSP 取得 I2C 实例。以 [`i2c_lifecycle_app.c`](i2c_lifecycle_app.c) 为 `RMEC_APPLICATION_SOURCE`，以 [`i2c_lifecycle.c`](i2c_lifecycle.c) 为 `RMEC_APPLICATION_EXTRA_SOURCES`。同一份任务源码在 Board C 使用 I2C3，在 DM-MC02 使用 I2C1。任务初始化并释放总线，观察 `rmec_starter_i2c_done` 及两次状态。接入实际 I2C 设备前按[板卡资源和单所有者合同](../../docs/modules/i2c.md)核对引脚及接口占用。
+选择 `i2c` 时，[`rmec_board_i2c_default`](../../components/i2c/rmec_i2c.h) 提供默认实例和时钟配置。以 [`i2c_lifecycle_app.c`](i2c_lifecycle_app.c) 为 `RMEC_APPLICATION_SOURCE`，以 [`i2c_lifecycle.c`](i2c_lifecycle.c) 为 `RMEC_APPLICATION_EXTRA_SOURCES`。同一份任务源码在 Board C 使用 I2C3（400 kHz），在 DM-MC02 使用 I2C1（100 kHz）。DM-MC02 外接 VL53L0X 的示例仍选择 I2C2。任务初始化并释放总线，观察 `rmec_starter_i2c_done` 及两次状态。接入实际 I2C 设备前按[板卡资源和单所有者合同](../../docs/modules/i2c.md)核对引脚及接口占用。
 
 选择 `can` 时，[`can_lifecycle.c`](can_lifecycle.c) 和 [`can_motor_loopback.c`](can_motor_loopback.c) 均将 [`rmec_can_instance.h`](../../components/can/rmec_can_instance.h) 中的 `rmec_board_can1` 传给 `rmec_can_instance_init`。该只读指针指向 Board C 的 CAN1 或 DM-MC02 的 FDCAN1，复用原有 Classic CAN 绑定和独占资源。应用无需板型宏或私有 BSP 头文件。其中 `can_lifecycle.c` 只进入静默模式，不提交发送请求。观察 `rmec_starter_can_observation` 中初始化、启动、运行状态、停止和释放的结果。每个板卡绑定只允许一个实例所有者。
 
@@ -203,7 +203,7 @@ cmake --build out/build/team-pwm
 
 `rmec_starter_pwm_observation.phase` 的 1–6 依次为就绪、启用、失能、恢复至就绪、显式重新使能和释放。阶段 2、5 才授予输出许可。`operation_status` 和 `release_status` 均应为 `RMEC_OK`。前五个阶段各保留 500 ms，使用配对 ELF 观察状态，并在板端采集实际输出。
 
-选择 `spi` 时，[`spi_gyro_id.c`](spi_gyro_id.c) 通过 `rmec_spi.h` 直接使用板载 SPI。装配部分选择 Board C SPI1 或 DM-MC02 SPI2 和相应片选，任务使用同一组传输和释放逻辑。用 `-DRMEC_APPLICATION_COMPONENTS=spi` 运行示例，观察 `rmec_starter_spi_observation` 中的三项状态、32 次成功计数和 ID `0x0F`。`spi;bmi088` 可共同编译，应用必须为共享总线和片选指定单一所有者。
+选择 `spi` 时，[`spi_gyro_id.c`](spi_gyro_id.c) 通过 [`rmec_board_gyro_spi`](../../components/spi/rmec_spi.h) 取得 Board C SPI1 或 DM-MC02 SPI2 和陀螺片选。任务按模式 3、时钟上限 500 kHz 申请总线。仅在申请成功后调用可选的 `prepare`，准备失败时释放总线并单独记录释放结果。用 `-DRMEC_APPLICATION_COMPONENTS=spi` 运行示例，观察 `rmec_starter_spi_observation` 中的三项状态、32 次成功计数和 ID `0x0F`。`spi;bmi088` 可共同编译，应用必须为共享总线和片选指定单一所有者。
 
 选择 `bmi088` 时，应用可通过 `rmec_board_bmi088` 使用板载传感器。以 [`bmi088_app.c`](bmi088_app.c) 为装配入口，额外源选择 [`bmi088_example.c`](../../application/bmi088_example/bmi088_example.c)。同一采样任务复用现有 Board C SPI1 和 DM-MC02 SPI2 轮询绑定。该应用拥有采样任务和 SPI 实例，普通诊断与 DMA 台架有各自独立构建入口。观察 `rmec_bmi088_example_output.startup_attempts`、`.status` 和 `.sample.sequence`。样本年龄由 `.timestamp_ms - .sample.completed_ms` 以无符号 32 位计算。
 

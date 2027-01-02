@@ -14,6 +14,7 @@
     } while (0)
 
 static unsigned int prepares, releases;
+static uint32_t last_sck;
 static rmec_status_t prepare_status, release_status;
 static uint32_t now(void)
 {
@@ -31,6 +32,7 @@ static rmec_status_t context_status(bool transfer)
 static rmec_status_t configure(void *hardware, const rmec_spi_config_t *config)
 {
     CHECK(hardware == &binding && config->mode == RMEC_SPI_MODE_3);
+    last_sck = config->max_sck_hz;
     return RMEC_OK;
 }
 
@@ -46,19 +48,23 @@ static const rmec_spi_backend_t backend = {
     .configure = configure,
     .stop = stop,
 };
-rmec_spi_t dmmc02_spi2 = {.backend = &backend, .binding = &binding, .time = &clock_source};
+static rmec_spi_t dmmc02_spi2 = {.backend = &backend, .binding = &binding, .time = &clock_source};
 
-rmec_status_t dmmc02_spi2_prepare_selects(void)
+static rmec_status_t prepare_selects(void)
 {
+    CHECK(atomic_load(&dmmc02_spi2.state) == RMEC_SPI_READY && last_sck == 500000U);
     ++prepares;
     return prepare_status;
 }
 
-void dmmc02_spi2_select_gyro(bool selected)
+static void select_gyro(bool selected)
 {
     (void)selected;
     CHECK(false);
 }
+const rmec_spi_device_port_t rmec_board_gyro_spi = {
+    .bus = &dmmc02_spi2, .prepare = prepare_selects, .select = select_gyro,
+};
 #include "starter_bus_task.h"
 
 TickType_t xTaskGetTickCount(void) { return 0U; }
@@ -81,7 +87,7 @@ int main(void)
     CHECK(rmec_spi_init(&dmmc02_spi2, &peer) == RMEC_OK);
     exercise_task(&rmec_starter_spi_tasks, RMEC_TASK_BACKGROUND, 1U);
     CHECK(rmec_starter_spi_observation.start_status == RMEC_ERROR_BUSY);
-    CHECK(prepares == 0U && releases == 0U);
+    CHECK(prepares == 0U && releases == 0U && last_sck == 1000000U);
     CHECK(rmec_spi_deinit(&dmmc02_spi2) == RMEC_OK);
 
     prepare_status = RMEC_ERROR_HARDWARE;

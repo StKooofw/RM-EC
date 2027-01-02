@@ -13,6 +13,15 @@ typedef struct {
     uint32_t scl_hz;
 } rmec_i2c_config_t;
 
+/* BSP-selected bus and supported timing. This does not reserve the bus or
+ * imply that a particular slave is connected. */
+typedef struct {
+    rmec_i2c_t *bus;
+    rmec_i2c_config_t config;
+} rmec_i2c_port_t;
+
+extern const rmec_i2c_port_t rmec_board_i2c_default;
+
 typedef enum {
     RMEC_I2C_REASON_NONE = 0,
     RMEC_I2C_REASON_BUS_BUSY,

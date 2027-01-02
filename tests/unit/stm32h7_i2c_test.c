@@ -172,7 +172,8 @@ static void lifecycle(void)
     mock_gpio.LCKR = GPIO_LCKR_LCKK | GPIO_PIN_9;
     CHECK(rmec_i2c_init(&dmmc02_i2c1, &config) == RMEC_ERROR_BUSY);
     mock_gpio.LCKR = 0U;
-    CHECK(rmec_i2c_init(&dmmc02_i2c1, &config) == RMEC_OK);
+    CHECK(rmec_board_i2c_default.bus == &dmmc02_i2c1);
+    CHECK(rmec_i2c_init(rmec_board_i2c_default.bus, &rmec_board_i2c_default.config) == RMEC_OK);
     CHECK(mock_i2c.TIMINGR == 0x70922727U && mock_i2c.CR1 == I2C_CR1_PE);
     CHECK(rmec_i2c_init(&dmmc02_i2c1, &config) == RMEC_ERROR_BUSY);
     CHECK(rmec_i2c_init(&dmmc02_i2c2, &config) == RMEC_OK);

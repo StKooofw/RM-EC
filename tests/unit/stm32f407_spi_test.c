@@ -17,6 +17,8 @@ int main(void)
 {
     const rmec_spi_config_t mode3 = {RMEC_SPI_MODE_3, 1000000U};
     const rmec_spi_config_t unsupported_speed = {RMEC_SPI_MODE_3, 100000U};
+    CHECK(rmec_board_gyro_spi.bus == &board_c_spi1 && rmec_board_gyro_spi.prepare == NULL);
+    CHECK(rmec_board_gyro_spi.select == board_c_spi1_select_gyro);
     mock_ipsr = 1;
     CHECK(rmec_spi_init(&board_c_spi1, &mode3) == RMEC_ERROR_NOT_SUPPORTED);
     mock_ipsr = 0;

@@ -3,6 +3,7 @@
 
 #include "rmec_status.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -16,6 +17,16 @@ typedef struct {
     rmec_spi_mode_t mode;
     uint32_t max_sck_hz;
 } rmec_spi_config_t;
+
+/* Claim bus before optional prepare or select. Shares the IMU bus and chip
+ * select with the onboard sensor driver. Only one owner may use them. */
+typedef struct {
+    rmec_spi_t *bus;
+    rmec_status_t (*prepare)(void);
+    void (*select)(bool selected);
+} rmec_spi_device_port_t;
+
+extern const rmec_spi_device_port_t rmec_board_gyro_spi;
 
 enum { RMEC_SPI_MAX_TRANSFER_BYTES = 256, RMEC_SPI_MAX_TIMEOUT_MS = 1000 };
 
