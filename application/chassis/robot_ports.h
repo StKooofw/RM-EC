@@ -21,6 +21,8 @@ typedef struct {
     rmec_status_t dbus_start, referee_start;
     uint32_t referee_rx_dropped, referee_rx_high_water, referee_rx_gaps;
     rmec_robot_uart_recovery_stats_t dbus_recovery, referee_recovery;
+    /* Unrejected commit snapshots at the DATA limit. FIFO hits are a subset of pending hits. */
+    uint32_t drain_limit_checked, drain_pending_hits, drain_fifo_hits;
 } rmec_robot_input_stats_t;
 typedef struct {
     rmec_uart_async_state_t state;

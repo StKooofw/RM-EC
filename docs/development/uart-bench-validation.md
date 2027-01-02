@@ -10,6 +10,10 @@ DBUS 每周期最多处理 63 个事件。控制提交前若已有未读 IDLE，
 
 裁判接收每周期最多处理 384 个数据字节。达到上限时，若状态快照中仍有未读数据或快照失败，本周期禁止输出，保留排队字节供下一周期解析。恰好读空不因触及预算而停机。`rx_pending_bytes` 只计软件队列的未读 DATA，不含 IDLE、GAP 和硬件 FIFO。MC02 的 921600 接收端在同一临界区用 `rx_fifo_pending` 表示硬件中仍有数据，即使尚未达到中断阈值。查询不读走字节，后续仍由中断按序入队。其他未启用 FIFO 的配置该位为假。升级时需同步重编使用 `rmec_uart_async_status_t` 的模块。现场验证需保留禁用帧跨越预算边界时的输出和后续重新使能记录。
 
+正式 Robot 的 `rmec_robot_input_stats` 在原有 `drain_limit_hits` 外记录三项累计值。用同一次启动的起止差值判断。只有裁判输入未被拒绝的提交才计入 `drain_limit_checked`。其中队列或硬件 FIFO 仍有数据的提交计入 `drain_pending_hits`，硬件 FIFO 非空的子集计入 `drain_fifo_hits`。同一周期两处都有数据只算一次待处理。已检查次数减去待处理次数才是确认读空的次数。未检查的触限不能算作读空，待处理次数也不表示整机输出从使能切换到失能的次数。
+
+RA-03g 只读取输入，不执行 Robot 控制提交。该镜像不产生上述三项提交证据。采样时使用与烧录镜像配对的 ELF 读取字段，旧镜像沿用原判定，不按新增字段回填。
+
 ## V1 兼容构建
 
 使用 ARM GCC 13.3.1，各行从独立构建目录运行 `cmake --preset <preset> -B <目录> -D<选项>=ON`、`cmake --build <目录>` 和 `python tools/debug/firmware_evidence.py inspect <board> <hex>`。

@@ -1033,6 +1033,8 @@ static int test_referee_constraints_survive_resync(void)
     rmec_robot_poll(&robot, tick, false);
     time_reads = 0;
     consume(false);
+    CHECK(stats.drain_limit_hits == 1U && stats.drain_limit_checked == 1U);
+    CHECK(stats.drain_pending_hits == 0U && stats.drain_fifo_hits == 0U);
 #ifdef RMEC_DMMC02_REFEREE_921600
     /* Each referee batch samples the arrival clock and probes RX service once. */
     CHECK(time_reads == 16U);
@@ -1045,6 +1047,7 @@ static int test_referee_constraints_survive_resync(void)
     rmec_robot_poll(&robot, tick, false);
     consume(false);
     CHECK(robot.referee.enabled && stats.drain_limit_hits == 2U);
+    CHECK(stats.drain_limit_checked == 2U && stats.drain_pending_hits == 1U && stats.drain_fifo_hits == 0U);
     CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
     rmec_robot_poll(&robot, tick, false);
     consume(false);
@@ -1059,9 +1062,11 @@ static int test_referee_constraints_survive_resync(void)
     for (size_t i = 0; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT; ++i) { inject(REFEREE, DATA, 0); }
     rmec_robot_poll(&robot, tick, false);
     rmec_robot_read_input(&input, ports, tick, false, &stats);
+    CHECK(stats.drain_limit_checked == 2U && stats.drain_pending_hits == 1U);
     data(REFEREE, disabled, sizeof disabled);
     rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
     CHECK(robot.referee.enabled && stats.drain_limit_hits == 3U);
+    CHECK(stats.drain_limit_checked == 3U && stats.drain_pending_hits == 2U && stats.drain_fifo_hits == 0U);
     CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
     rmec_robot_poll(&robot, tick, false);
     consume(false);
@@ -1088,6 +1093,7 @@ static int test_referee_constraints_survive_resync(void)
     CHECK(pending.rx_pending_bytes == 0U && pending.rx_fifo_pending && !pending.rx_idle_pending);
     rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
     CHECK(robot.referee.enabled && (REFEREE->ISR & DATA) != 0U);
+    CHECK(stats.drain_limit_checked == 4U && stats.drain_pending_hits == 3U && stats.drain_fifo_hits == 1U);
     CHECK(!rmec_robot_step(&robot, tick, 3U, true, commands) && zero_output(commands));
     REFEREE->ISR |= IDLE;
     REFEREE_VECTOR();
@@ -1164,6 +1170,11 @@ static int test_silent_loss_before_commit(bool rerouted)
     dbus_frame(remote, sizeof remote);
     data(REFEREE, status, sizeof status);
     data(REFEREE, power, sizeof power);
+    if (rerouted) {
+        for (size_t i = sizeof status + sizeof power; i < RMEC_ROBOT_REFEREE_DRAIN_LIMIT; ++i) {
+            inject(REFEREE, DATA, 0);
+        }
+    }
     rmec_robot_read_input(&input, ports, tick, false, &stats);
     CHECK(input.dbus_ready && input.referee_accepted == (RMEC_REFEREE_STATE | RMEC_REFEREE_POWER));
 
@@ -1186,6 +1197,8 @@ static int test_silent_loss_before_commit(bool rerouted)
     CHECK(input.dbus.state == RMEC_UART_ASYNC_FAULTED && input.referee.state == RMEC_UART_ASYNC_FAULTED);
     CHECK(stats.stream_gaps == 1U && !check_inhibited());
     RCC->APB2ENR |= REFEREE_GATE;
+    CHECK(stats.drain_limit_hits == (rerouted ? 1U : 0U) && stats.drain_limit_checked == 0U);
+    CHECK(stats.drain_pending_hits == 0U && stats.drain_fifo_hits == 0U);
     rmec_robot_recover_input(&input, ports, &stats);
     CHECK(stats.dbus_recovery.restarts == 1U && stats.referee_recovery.restarts == 1U);
     /* An overrun may precede the first task observation after recovery. */
