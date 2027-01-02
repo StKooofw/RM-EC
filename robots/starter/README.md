@@ -209,7 +209,7 @@ cmake --build out/build/team-pwm
 
 需要查看 Release 应用中的结构体时，用相同配置在独立构建目录追加 `"-DCMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG -g"`。先逐字节对照两个 HEX，再用带类型的 ELF 观察标准 Release 固件。
 
-[`input_components.c`](input_components.c) 在静态任务中用固定帧调用 DBUS、裁判及 PID 公共接口。观察 `rmec_starter_input_observation` 的任务次数、解析结果及 RAM 中的限幅结果。两板复用同一源文件，试次只使用内置样本，实际 UART 输入另行验收。
+[`input_components.c`](input_components.c) 在静态任务中将固定 DBUS 和裁判帧交给公共解析器，再调用 PID 和[麦克纳姆轮逆运动学](../../docs/modules/chassis_example.md)。本例把 PID 输出解释为前进速度，限幅后为 80 mm/s。使用 100 mm 轮半径和 2:1 减速比时，`rmec_starter_input_observation.motor_rpm` 四项均为 15。两板共用同一源文件，结果只写入 RAM。真实 UART 输入、电机转向和带载运行另行验收。
 
 ```powershell
 cmake --preset f407-rtos-debug -B out/build/f407-input-example `

@@ -9,7 +9,7 @@
 | 原稿层级 | 核心职责与代码归属 | 当前证据与首版缺口 |
 |---|---|---|
 | L6 · Robot Application | 应用框架公开启动、生命周期、配置、装配、任务、整机状态和安全服务入口。`application/` 保存可复用的应用模块和示例，`robots/` 保存参考机器人的具体装配与配置 | 已有独立台架、底盘示例和 Host 回放。应用框架按参考应用、模板和扩展演练验收，具体车型由应用开发者验收。 |
-| L5 · Control & Algorithm | PID、滤波、运动学和状态估计。基础算法位于 `components/algorithms/`，底盘运动学现位于 `application/chassis/` | C 板单台 M3508 P19 在 12 RPM 目标下，末 300 ms 的 30 个转子反馈折算样本均在目标 ±20% 内，单次运行 1 秒。4 RPM 工况未通过同一判据。相对位置台架在目标 4096 计数前触发反向保护，到位与保持待验证。 |
+| L5 · Control & Algorithm | PID、滤波、运动学和状态估计。公共算法位于 `components/algorithms/`。外置应用与参考底盘共用[麦克纳姆轮逆运动学](../modules/chassis_example.md)，轮序映射和使能策略由应用管理 | C 板单台 M3508 P19 在 12 RPM 目标下，末 300 ms 的 30 个转子反馈折算样本均在目标 ±20% 内，单次运行 1 秒。4 RPM 工况未通过同一判据。相对位置台架在目标 4096 计数前触发反向保护，到位与保持待验证。 |
 | L4 · Device Modules | 设备实例以反馈、单位、能力和有效性对外提供接口，如 Motor、IMU、遥控、裁判和其他传感器 | C620 ID 1 有真实反馈，新版 BMI088 在 C 板连续采样。自定义编码器/PWM 适配示例有 Host 回归。接收机、裁判输入和 MC02 新采样路径待实测。 |
 | L3 · BSP / HAL Adapter | `bsp/` 绑定板上引脚、总线和片选，`platform/` 内的外设后端处理 HAL 或寄存器，`components/` 暴露公共端口 | C 板 CAN1 已实测 C620 外部反馈及命令收发。C 板公共按键 GPIO、USART6 诊断 TX 和 TIM5 蓝灯 PWM 已链接。MC02 的 DMA 缓存一致性和 RS485 电气行为待验。 |
 | L2 · RTOS / System | System Core、FreeRTOS、时基、任务、同步和资源预算，代码分布在 `components/system/`、`middleware/` 和板端 RTOS 入口 | 两板有静态 FreeRTOS 运行记录；C 板有真实任务通知、超时、逐任务统计和负载实测。MC02 新统计仍待验。 |
