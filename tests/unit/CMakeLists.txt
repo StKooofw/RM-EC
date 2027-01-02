@@ -309,9 +309,8 @@ add_test(NAME rmec_starter_adc COMMAND rmec_starter_adc_test)
 set_tests_properties(rmec_starter_adc PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_starter_sensor_guard_test rmec_starter_sensor_guard_test.c)
-target_compile_definitions(rmec_starter_sensor_guard_test PRIVATE STM32H723xx)
 target_include_directories(rmec_starter_sensor_guard_test PRIVATE uart_board_c
-    "${PROJECT_SOURCE_DIR}/bsp/dmmc02" "${PROJECT_SOURCE_DIR}/components/adc"
+    "${PROJECT_SOURCE_DIR}/components/adc"
     "${PROJECT_SOURCE_DIR}/components/pwm")
 target_link_libraries(rmec_starter_sensor_guard_test PRIVATE rmec_middleware
     rmec_application_runtime)
@@ -335,8 +334,7 @@ add_test(NAME rmec_starter_uart_diag COMMAND rmec_starter_uart_diag_test)
 set_tests_properties(rmec_starter_uart_diag PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_starter_spi_claim_test rmec_starter_spi_claim_test.c)
-target_compile_definitions(rmec_starter_spi_claim_test PRIVATE STM32H723xx)
-target_include_directories(rmec_starter_spi_claim_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework" "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
+target_include_directories(rmec_starter_spi_claim_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework")
 target_link_libraries(rmec_starter_spi_claim_test PRIVATE rmec_middleware rmec_spi rmec_system_core)
 if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(rmec_starter_spi_claim_test PRIVATE /experimental:c11atomics)
@@ -356,9 +354,8 @@ set_tests_properties(rmec_starter_uart_rx_release rmec_starter_uart_peer PROPERT
 
 add_executable(rmec_starter_can_motor_test rmec_starter_can_motor_test.c
     "${PROJECT_SOURCE_DIR}/components/can/rmec_can_instance.c")
-target_include_directories(rmec_starter_can_motor_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/bsp/board_c"
+target_include_directories(rmec_starter_can_motor_test PRIVATE uart_board_c
     "${PROJECT_SOURCE_DIR}/robots/framework")
-target_compile_definitions(rmec_starter_can_motor_test PRIVATE STM32F407xx)
 target_link_libraries(rmec_starter_can_motor_test PRIVATE rmec_motor rmec_dji_motor rmec_middleware)
 if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(rmec_starter_can_motor_test PRIVATE /experimental:c11atomics)

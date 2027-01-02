@@ -19,6 +19,10 @@ rmec_i2c_t dmmc02_i2c1 = {
     .time = &dmmc02_platform_time,
 };
 
+const rmec_i2c_port_t rmec_board_i2c_default = {
+    .bus = &dmmc02_i2c1, .config = {.scl_hz = 100000U},
+};
+
 static const stm32h7_i2c_binding_t i2c2_binding = {
     .instance = I2C2,
     .port = GPIOB,

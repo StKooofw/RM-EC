@@ -5,16 +5,6 @@
 #include "rmec_application_tasks.h"
 #include "rmec_system.h"
 
-#if defined(STM32F407xx)
-#include "board_c_can.h"
-static const rmec_can_binding_t *const can1 = &rmec_board_c_can1_binding;
-#elif defined(STM32H723xx)
-#include "dmmc02_can.h"
-static const rmec_can_binding_t *const can1 = &rmec_dmmc02_can1_binding;
-#else
-#error "Provide an application CAN binding for this board"
-#endif
-
 enum { STACK_WORDS = 256U };
 rmec_task_registry_t rmec_starter_can_tasks;
 static StaticTask_t task_storage;
@@ -38,7 +28,7 @@ static void run(void *context)
     (void)context;
     rmec_application_task_begin(&rmec_starter_can_tasks, 0U);
     const rmec_can_config_t config = {.mode = RMEC_CAN_SILENT};
-    const rmec_status_t initialized = rmec_can_instance_init(&instance, can1);
+    const rmec_status_t initialized = rmec_can_instance_init(&instance, rmec_board_can1);
     rmec_starter_can_observation.init_status = initialized;
     if (initialized == RMEC_OK) {
         const rmec_status_t started = rmec_can_instance_start(&instance, &config);

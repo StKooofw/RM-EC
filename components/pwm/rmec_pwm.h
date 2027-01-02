@@ -7,6 +7,10 @@
 
 typedef struct rmec_pwm rmec_pwm_t;
 
+/* The BSP selects an onboard indicator for external applications using pwm.
+ * This aliases the board's existing channel. Give both names a single owner. */
+extern rmec_pwm_t *const rmec_board_pwm_indicator;
+
 enum { RMEC_PWM_DUTY_FULL_SCALE = 10000 };
 
 typedef struct {

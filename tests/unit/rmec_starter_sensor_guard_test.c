@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "dmmc02_pwm.h"
+#include "rmec_pwm.h"
 #include "rmec_adc.h"
 #include "rmec_system.h"
 #include "rmec_pwm_backend.h"
@@ -29,7 +29,8 @@ static bool start_failed, release_failed, enabled, locked, failed, inhibited, re
 static jmp_buf producer_yield, complete;
 static void (*tasks[2])(void *);
 static TaskHandle_t expected_consumer;
-rmec_pwm_t dmmc02_buzzer_pwm;
+static rmec_pwm_t indicator;
+rmec_pwm_t *const rmec_board_pwm_indicator = &indicator;
 
 static rmec_status_t adc_start(void)
 {
@@ -61,7 +62,7 @@ const rmec_adc_port_t rmec_board_adc = {adc_start, adc_read, 12U, 1U};
 
 rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config, rmec_pwm_rate_t *rate)
 {
-    CHECK(pwm == &dmmc02_buzzer_pwm && config->frequency_hz == 2000U && rate != NULL);
+    CHECK(pwm == &indicator && config->frequency_hz == 2000U && rate != NULL);
     if (pwm_busy) { return RMEC_ERROR_BUSY; }
     if (pwm_failed) { return RMEC_ERROR_HARDWARE; }
     return RMEC_OK;
@@ -69,7 +70,7 @@ rmec_status_t rmec_pwm_init(rmec_pwm_t *pwm, const rmec_pwm_config_t *config, rm
 
 rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool value)
 {
-    CHECK(pwm == &dmmc02_buzzer_pwm && !locked);
+    CHECK(pwm == &indicator && !locked);
     if (start_failed) {
         CHECK(!value);
         inhibited = true;
@@ -89,7 +90,7 @@ rmec_status_t rmec_pwm_set_enabled(rmec_pwm_t *pwm, bool value)
 
 rmec_status_t rmec_pwm_deinit(rmec_pwm_t *pwm)
 {
-    CHECK(pwm == &dmmc02_buzzer_pwm && !pwm_busy && (inhibited || pwm_failed) && !enabled);
+    CHECK(pwm == &indicator && !pwm_busy && (inhibited || pwm_failed) && !enabled);
     released = !release_failed;
     return released ? RMEC_OK : RMEC_ERROR_HARDWARE;
 }

@@ -1,6 +1,6 @@
 # RM-EC 板卡与设备移植
 
-以 [架构审计](../architecture/architecture-audit.md) 核对层级，以 [能力矩阵](../architecture/capability-matrix.md) 确认现有 API、绑定和验证范围。按 [接口约定](../modules/interface.md) 定义返回值、完成量、所有者和释放语义。
+以 [架构审计](../architecture/architecture-audit.md) 核对层级，以 [能力矩阵](../architecture/capability-matrix.md) 确认现有 API、绑定和验证范围。从 [外置应用接口索引](../modules/interface.md#外置应用接口索引) 找到现有消费者，按 [接口约定](../modules/interface.md#接口定义要求) 定义返回值、完成量、所有者和释放语义。
 
 1. 锁定板卡版本、MCU 和原厂工程。按 [项目参考索引](../../reference/README.md) 记录占用的外设实例、引脚 AF、共享时钟、DMA、IRQ、总线电气与启动顺序。
 2. 新 MCU 的启动、堆栈、时钟、寄存器和链接脚本放入 `platform/<mcu>/`。板卡端口和资源绑定放入 `bsp/<board>/`。核对静态内存、DMA 可达性和缓存一致性。

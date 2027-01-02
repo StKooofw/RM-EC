@@ -30,7 +30,8 @@ static rmec_status_t tx(void *ctx, const rmec_can_frame_t *frame)
 static rmec_can_hw_tx_t state(void *ctx) { (void)ctx; return RMEC_CAN_HW_SENT; }
 static void cancel(void *ctx) { (void)ctx; CHECK(false); }
 static const rmec_can_backend_t backend = {start, stop, events, rx, tx, state, cancel};
-const rmec_can_binding_t rmec_board_c_can1_binding = {.claim = &claim, .backend = &backend};
+static const rmec_can_binding_t binding = {.claim = &claim, .backend = &backend};
+const rmec_can_binding_t *const rmec_board_can1 = &binding;
 
 TickType_t xTaskGetTickCount(void) { return starts + stops; }
 void vTaskDelay(TickType_t ticks)

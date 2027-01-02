@@ -347,7 +347,8 @@ int main(int argc, char **argv)
     rmec_can_diagnostics_t diag;
     wire = frame;
 
-    CHECK(rmec_can_instance_init(&dev, &BOARD_BINDING) == RMEC_OK);
+    CHECK(rmec_board_can1 == &BOARD_BINDING);
+    CHECK(rmec_can_instance_init(&dev, rmec_board_can1) == RMEC_OK);
     CHECK(rmec_can_instance_init(&rival, &BOARD_BINDING) == RMEC_ERROR_BUSY);
     CHECK(rmec_bench_can.start(false) == RMEC_ERROR_BUSY && mock_gpio.value == 0U && config_count == 0U);
     fail_start = true;

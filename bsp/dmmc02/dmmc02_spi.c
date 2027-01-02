@@ -25,6 +25,10 @@ rmec_spi_t dmmc02_spi2 = {
     .time = &dmmc02_platform_time,
 };
 
+const rmec_spi_device_port_t rmec_board_gyro_spi = {
+    .bus = &dmmc02_spi2, .prepare = dmmc02_spi2_prepare_selects, .select = dmmc02_spi2_select_gyro,
+};
+
 rmec_status_t dmmc02_spi2_prepare_selects(void)
 {
     return stm32h7_spi2_prepare_selects(acc_cs, gyro_cs);

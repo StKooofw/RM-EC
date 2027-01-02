@@ -8,6 +8,10 @@
  * The selected controller has one receive owner and routes its filter to FIFO0. */
 typedef struct rmec_can_binding rmec_can_binding_t;
 
+/* The BSP supplies its first Classic CAN binding when can is selected.
+ * This aliases the existing controller and shares its exclusive claim. */
+extern const rmec_can_binding_t *const rmec_board_can1;
+
 typedef enum {
     RMEC_CAN_UNINITIALIZED,
     RMEC_CAN_STOPPED,

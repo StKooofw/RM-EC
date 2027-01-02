@@ -3,16 +3,7 @@
 #include "rmec_application_runtime.h"
 #include "rmec_system.h"
 #include "rmec_topic_rtos.h"
-
-#if defined(STM32F407xx)
-#include "board_c_io.h"
-static rmec_pwm_t *const output = &board_c_blue_led_pwm;
-#elif defined(STM32H723xx)
-#include "dmmc02_pwm.h"
-static rmec_pwm_t *const output = &dmmc02_buzzer_pwm;
-#else
-#error "Provide an application PWM binding for this board"
-#endif
+#include "rmec_pwm.h"
 
 enum { SUPERVISOR, PRODUCER };
 enum { STACK_WORDS = 256U, PERIOD_MS = 25U, FRESH_MS = 125U };
@@ -120,6 +111,7 @@ static void publish(void *context)
 static void supervise(void *context)
 {
     (void)context;
+    rmec_pwm_t *const output = rmec_board_pwm_indicator;
     const rmec_application_runtime_binding_t binding = {
         .set_output_inhibit = set_inhibit, .recovery_ready = recovery_ready,
         .context = output,

@@ -15,3 +15,4 @@ rmec_pwm_t dmmc02_buzzer_pwm = {
     .backend = &stm32h7_tim12_ch2_backend,
     .binding = &buzzer,
 };
+rmec_pwm_t *const rmec_board_pwm_indicator = &dmmc02_buzzer_pwm;

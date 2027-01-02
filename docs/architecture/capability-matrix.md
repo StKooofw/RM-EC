@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2027-01-02 · [外置应用公共端口](../modules/interface.md#外置应用接口索引)连接 L3 与 L6。两板分别沿用 CAN1/FDCAN1、蓝灯/蜂鸣器、I2C3/I2C1 和 SPI1/SPI2。六例双板 Debug/Release 共 24 组验证到链接实例和镜像，未据此升级板端或独立换手状态。
+
 2027-01-02 · [#398](../development/pr-dependencies.md#2027-01-02-双板输入与外置应用)覆盖 L3–L4 的 CAN 与 P4 工装，以及 [L6 UART 示例](../../robots/starter/README.md#uart-诊断日志)。CAN 恢复失败后禁止直接发送，P4 V1 回显拒绝过期前缀，UART 诊断超时后尝试释放资源并保留已接受字节数。上述故障注入为软件验证。实板证据按固件另列。
 
 2027-01-02 · L3–L4 [串口错误与恢复](../development/HARDWARE_ACCEPTANCE.md#a10bbbe-真实帧错误与新流恢复)。Board C 通过 USART6 发送单次 BREAK，MC02 USART1 记录帧错误并隔离故障字节。115200 Debug/Release 与 921600 Debug 后续合法流完整，高速诊断处理余量仍为 PARTIAL。尚无独立线速、首帧恢复时延或真实设备结论。
