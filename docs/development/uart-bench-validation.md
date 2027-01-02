@@ -16,6 +16,8 @@ RA-03g 只读取输入，不执行 Robot 控制提交。该镜像不产生上述
 
 ## V1 兼容构建
 
+轮询 V1 首次初始化前检查外设时钟、复位和 NVIC 使能位。Board C 检查 USART6，MC02 检查 USART1 及其独占的 TIM5 超时计数器。即使时钟关闭，只要对应复位仍有效或 IRQ 仍使能，也返回 `RMEC_ERROR_BUSY`，不解除他方复位或中断。释放资源后由调用方按原约定串行初始化。固件组合仍禁止同口 `uart_console` 与 `uart_async` 同时启用。
+
 使用 ARM GCC 13.3.1，各行从独立构建目录运行 `cmake --preset <preset> -B <目录> -D<选项>=ON`、`cmake --build <目录>` 和 `python tools/debug/firmware_evidence.py inspect <board> <hex>`。
 
 | 固件入口 | Preset | 选项 | ARM 结果与 ELF 观察 |

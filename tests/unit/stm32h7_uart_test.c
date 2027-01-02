@@ -37,6 +37,12 @@ static const stm32h7_uart_binding_t binding = {
     .alternate = 7U,
 };
 
+static int reserved_irq;
+uint32_t NVIC_GetEnableIRQ(int irq)
+{
+    return irq == reserved_irq;
+}
+
 mock_tim5_t *mock_timer(void)
 {
     if (lose_prescaler) { timer.PSC = 0U; }
@@ -159,6 +165,22 @@ int main(void)
     CHECK(mock_uart_enabled && mock_usart1.BRR == 123U && !mock_timer_enabled);
     CHECK(uart.status.state == RMEC_UART_UNINITIALIZED && mock_mux == UINT32_MAX);
     mock_uart_enabled = 0;
+    mock_mux = RCC_USART16910CLKSOURCE_D2PCLK2;
+    reserved_irq = USART1_IRQn;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_BUSY);
+    reserved_irq = TIM5_IRQn;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_BUSY);
+    reserved_irq = 0;
+    mock_rcc.APB2RSTR = RCC_APB2RSTR_USART1RST;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_BUSY);
+    CHECK(mock_rcc.APB2RSTR == RCC_APB2RSTR_USART1RST);
+    mock_rcc.APB2RSTR = 0U;
+    mock_rcc.APB1LRSTR = RCC_APB1LRSTR_TIM5RST;
+    CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_BUSY);
+    CHECK(mock_rcc.APB1LRSTR == RCC_APB1LRSTR_TIM5RST);
+    mock_rcc.APB1LRSTR = 0U;
+    CHECK(uart.status.state == RMEC_UART_UNINITIALIZED && !mock_timer_enabled && !mock_uart_enabled);
+    CHECK(timer.PSC == 19U && mock_usart1.BRR == 123U && !port.configured && !mock_gpio_enabled);
     /* USART1 shares the source selector with USART6/9/10. */
     mock_mux = 1U << 3;
     CHECK(rmec_uart_init(&uart, &config) == RMEC_ERROR_NOT_SUPPORTED);

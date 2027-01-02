@@ -12,6 +12,8 @@ typedef struct { uint32_t Pin, Mode, Pull, Alternate; } GPIO_InitTypeDef;
 #define GPIO_AF8_USART6 8U
 #define RCC_APB1ENR_TIM5EN (1U << 3)
 #define RCC_APB2ENR_USART6EN (1U << 5)
+#define RCC_APB2RSTR_USART6RST (1U << 5)
+#define USART6_IRQn 71
 #define TIM_CR1_CEN 1U
 #define TIM_CR1_ARPE (1U << 7)
 #define TIM_DIER_UIE 1U
