@@ -12,5 +12,4 @@ typedef struct {
 } rmec_isr_diag_t;
 bool rmec_isr_diag_push(rmec_isr_diag_t *queue, rmec_isr_event_t event);
 bool rmec_isr_diag_pop(rmec_isr_diag_t *queue, rmec_isr_event_t *event);
-bool rmec_fault_recover(rmec_fault_slot_t *slot, uint32_t now);
 #endif

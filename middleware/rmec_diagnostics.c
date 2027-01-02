@@ -145,3 +145,11 @@ bool rmec_diag_event_write(rmec_diag_event_t kind, uint32_t ms, uint32_t value,
     *out++ = '\n';
     return sink(context, line, (uint32_t)(out - line));
 }
+
+bool rmec_fault_recover(rmec_fault_slot_t *slot, uint32_t now)
+{
+    if (!slot->active) { return false; }
+    slot->recovered_ms = now;
+    slot->active = false;
+    return true;
+}

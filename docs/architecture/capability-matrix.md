@@ -1,6 +1,6 @@
 # 双板能力矩阵
 
-2027-01-02 · 两板[外置 UART 收发示例](../../robots/starter/README.md#双板接收诊断消息)均可在不指定 MCU 宏和板级头文件的情况下使用公共绑定。发送使用原有轮询实例，接收使用 BSP 事件时基，二者分别构建。双板 Debug/Release 软件验证通过，新绑定的通信实测与独立换手待验。
+2027-01-02 · 两板[外置 UART 收发示例](../../robots/starter/README.md#双板接收诊断消息)均可在不指定 MCU 宏和板级头文件的情况下使用公共绑定。发送使用原有轮询实例，接收使用 BSP 事件时基，二者分别构建。双板 Debug/Release 软件验证通过，新绑定的通信实测与独立换手待验。另见 [a10bbbe 诊断任务的板间字节对账和处理余量](../development/HARDWARE_ACCEPTANCE.md#a10bbbe-高速接收与溢出恢复)。
 
 2027-01-02 · [公共运动学](../modules/chassis_example.md) 已经由 L6 树外输入任务与参考底盘共用，覆盖两板 Debug/Release 构建。固定输入产生的四轮目标只写 RAM，轮向和带载运行待验。[MC02 高速 UART](../development/HARDWARE_ACCEPTANCE.md#正式-robot-高速输入) 在 #391 Release 上完成板间状态与功率分流、CRC 拒收及超时恢复。持续流有触限记录，真实裁判、DBUS 及独立波形采集仍待验。
 
@@ -160,7 +160,7 @@ MC02 SPI2 DMA `6d82e83` 的 Flash Debug/Release 分别完成 16/16 组不停机�
 | 达妙只收监听 | `application/can_bench/dm_listen.c` 复用通用 Motor Supervision | 精确过滤、在线反馈、普通空 FIFO、超时、旧批次拒绝与恢复 | 两板各有只收 Debug/Release 配置。MC02 启动只对 FDCAN 配置前的 HSE 等待超时重试。真实对端待验 | 相同监督与反馈入口。真实对端待验 |
 | IMU、磁力计、距离 | `rmec_imu.h`、`rmec_bmi088.h`、`rmec_ist8310.h`、`rmec_vl53l0x.h` | 协议、轴向/时效、故障恢复 | BMI088 两板共用，Phase 14 实测。VL53L0X I2C2 历史 10 轮启停与近远对照 | BMI088 历史实测，后续 IMU 连续窗口。IST8310 历史实测 |
 | 输入协议与算法 | `rmec_dbus.h`、`rmec_referee.h`、PID/Filter/CRC 头文件 | CRC、断流、积压、回绕、控制计算 | Robot 消费 DBUS 和 Referee，921600 构建。真实 UART 对端待验 | 同一解析和算法。真实 UART 对端待验 |
-| 服务与诊断 | `rmec_services.h`、`rmec_task_registry.h`、`rmec_diagnostics.h`、Message/Topic/Daemon 与 RTOS 通知 | 多订阅、失联、静态服务、诊断与计数饱和；Robot deadline fault 恢复时输出累计次数和末次故障时刻 | 当前 `979a11d` MC02 Topic/Daemon Debug/Release 已在 H723 运行，双消费者均读到 11、检测 STALE 并恢复到 29，错误计数为零。供电数值沿用 2026-12-08 现场测量，本轮未重测 | `ba2d995` 双任务 Topic/Daemon 外置应用 Debug/Release 现场运行、状态转换和恢复计数 PASS WITH CONDITIONS；供电电压未记录。UART/CAN/RS485 另行验收 |
+| 服务与诊断 | `rmec_services.h`、`rmec_task_registry.h`、`rmec_diagnostics.h`、Message/Topic/Daemon 与 RTOS 通知。任务可独立上报和恢复故障，中断队列按需接入 | 多订阅、失联、静态服务、诊断与计数饱和；Robot deadline fault 恢复时输出累计次数和末次故障时刻 | 当前 `979a11d` MC02 Topic/Daemon Debug/Release 已在 H723 运行，双消费者均读到 11、检测 STALE 并恢复到 29，错误计数为零。供电数值沿用 2026-12-08 现场测量，本轮未重测 | `ba2d995` 双任务 Topic/Daemon 外置应用 Debug/Release 现场运行、状态转换和恢复计数 PASS WITH CONDITIONS；供电电压未记录。UART/CAN/RS485 另行验收 |
 | Robot Application Framework State/Safety | `robots/framework/rmec_application_runtime.h` 的状态、故障原因、输出权限和应用显式恢复接口 | Host 184/184，覆盖状态转换、原因保留、输出动作失败锁存和显式恢复 | `dbe1fa5` 的周期应用 Debug/Release 实板各观测 11 轮合成输入超时、失能和显式恢复，PASS WITH CONDITIONS | `dbe1fa5` 的周期应用 Debug/Release 同样各观测 11 轮，PASS WITH CONDITIONS。两板实际负载、物理输出和独立换手待验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-11-双板-l6-周期应用运行及恢复) |
 | 轮式应用 | `rmec_chassis.h`、`robot_ports.h`、`robots/wheeled/assembly.c` | 默认及合成装配、限幅、失联与重使能 | 同一正式控制应用 Debug/Release，默认静默。实体整机待验 | Robot Debug 启动、安全 inhibit 实测通过条件；Release Flash 操作异常后状态 UNKNOWN，待只读恢复和重测；referee RX 58 gap 分类计数异常 UNKNOWN；真实输入/执行器整机仍待验 |
 | 构建交付 | `CMakePresets.json`、`tools/team`、CI、VS Code | `develop` `ba2d995` 固定源码包提交绑定 530 项通过，Host CTest 183/183 | H 盘空目录复建 Debug/Release、RTOS、Robot、BMI088、CAN bench；ELF/MAP/HEX 10/10 | H 盘空目录复建 Debug/Release、RTOS、Robot、BMI088、CAN bench；ELF/MAP/HEX 10/10；CAN instance internal fixture clean build 0 warnings。外置 Topic/Daemon 应用 2/2 |

@@ -1,4 +1,5 @@
 #include "rmec_cpu_window.h"
+#include "rmec_diagnostics.h"
 #include "rmec_task_registry.h"
 #include "rmec_topic_rtos.h"
 #include <assert.h>
@@ -160,7 +161,12 @@ int main(void) {
   }
   assert(rmec_diag_event_write(RMEC_EVENT_DROP, UINT32_MAX, UINT32_MAX, capture,
                                "drop 4294967295 4294967295\r\n"));
-  assert(rmec_diag_event_write(RMEC_EVENT_RECOVER, 5, 2, capture,
+  rmec_fault_slot_t fault = {0};
+  assert(rmec_fault_report(&fault, 2, 7, RMEC_DIAG_WARNING, 4, 100));
+  assert(rmec_fault_recover(&fault, 5) && !fault.active);
+  assert(!rmec_fault_recover(&fault, 6));
+  assert(rmec_diag_event_write(RMEC_EVENT_RECOVER, fault.recovered_ms,
+                               fault.record.source, capture,
                                "recover 5 2\r\n"));
   assert(rmec_diag_event_write(RMEC_EVENT_TIMEOUT, 6, 1, capture,
                                "timeout 6 1\r\n"));
