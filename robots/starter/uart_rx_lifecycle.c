@@ -3,15 +3,7 @@
 
 #include "rmec_application_tasks.h"
 #include "rmec_system.h"
-#include "rmec_uart_async.h"
-
-#if defined(STM32F407xx)
-#include "board_c/rmec_uart_async.h"
-#elif defined(STM32H723xx)
-#include "dmmc02/rmec_uart_async.h"
-#else
-#error "Provide an application UART binding for this board"
-#endif
+#include "rmec_uart_inputs.h"
 
 /* 115200 8N1 produces up to 116 bytes per 10 ms. Allow one late wakeup
  * without growing the task stack or draining indefinitely under load. */
@@ -33,7 +25,7 @@ volatile struct {
     uint32_t run_generation, bytes, gaps;
     bool done;
     rmec_status_t final_status_result;
-    uint32_t known_dropped, unknown_loss_events;
+    uint32_t known_dropped, unknown_loss_events, max_age_ms;
 } rmec_starter_uart_rx_observation = {
     .init_status = RMEC_ERROR_NOT_INITIALIZED,
     .start_status = RMEC_ERROR_NOT_INITIALIZED,
@@ -75,8 +67,13 @@ static void observe(rmec_uart_async_t *port)
             const rmec_status_t drained =
                 rmec_uart_async_rx_drain(port, events, EVENT_CAPACITY, &count);
             rmec_starter_uart_rx_observation.drain_status = drained;
+            const uint32_t now = count ? rmec_time_now_ms(rmec_board_uart_inputs.time) : 0U;
             for (size_t index = 0; index < count; ++index) {
                 if (events[index].type == RMEC_UART_ASYNC_DATA) {
+                    const uint32_t age = now - events[index].timestamp_ms;
+                    if (age > rmec_starter_uart_rx_observation.max_age_ms) {
+                        rmec_starter_uart_rx_observation.max_age_ms = age;
+                    }
 #ifdef RMEC_UART_PEER_CAPTURE
                     const uint32_t offset = rmec_starter_uart_rx_observation.bytes;
                     if (offset < sizeof peer_bytes) { peer_bytes[offset] = events[index].byte; }
@@ -105,14 +102,8 @@ static void run(void *context)
 {
     rmec_application_task_begin(&rmec_starter_uart_rx_tasks, 0U);
     rmec_uart_async_t *port = context;
-    const rmec_uart_async_profile_t profile = {
-        .baud_rate = 115200U,
-        .directions = RMEC_UART_ASYNC_RX,
-        .data_bits = 8U,
-        .stop_bits = 1U,
-        .parity = RMEC_UART_PARITY_NONE,
-    };
-    const rmec_status_t initialized = rmec_uart_async_init(port, &profile);
+    const rmec_status_t initialized =
+        rmec_uart_async_init(port, &rmec_board_uart_inputs.referee_profile);
     rmec_starter_uart_rx_observation.init_status = initialized;
     if (initialized == RMEC_OK) {
         const rmec_status_t started = rmec_uart_async_start(port);
@@ -147,18 +138,14 @@ static void run(void *context)
 static rmec_status_t create_task(void *context)
 {
     (void)context;
-#if defined(STM32F407xx)
-    rmec_uart_async_t *port = &rmec_board_c_referee_uart;
-#else
-    rmec_uart_async_t *port = dmmc02_uart_async_referee();
-#endif
     const rmec_application_task_t task = {
         .entry = run, .kind = RMEC_TASK_BACKGROUND,
         .contract = {.name = "UART RX", .stack_words = STACK_WORDS, .priority = 1U,
                      .budget_ms = MAX_READS * POLL_MS},
         .stack = task_stack, .storage = &task_storage,
     };
-    return rmec_application_tasks_create(&rmec_starter_uart_rx_tasks, &task, 1U, port);
+    return rmec_application_tasks_create(&rmec_starter_uart_rx_tasks, &task, 1U,
+                                         rmec_board_uart_inputs.referee);
 }
 
 const rmec_system_application_t rmec_application = {.create_task = create_task};

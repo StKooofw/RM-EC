@@ -1,5 +1,6 @@
 #include "../../../bsp/dmmc02/rmec_uart_async.h"
 #include "rmec_uart_async_backend.h"
+#include "rmec_uart_inputs.h"
 #include "stm32h7_uart_async.h"
 #include "stm32h7xx_hal.h"
 
@@ -43,21 +44,14 @@ static void check_dbus_enable(IRQn_Type irq) {
   CHECK(mock_uart5.CR3 == USART_CR3_EIE);
 }
 
-static rmec_uart_async_profile_t profile(uint32_t baud, uint8_t stops,
-                                         rmec_uart_parity_t parity, bool idle) {
-  return (rmec_uart_async_profile_t){
-      .baud_rate = baud,
-      .directions = RMEC_UART_ASYNC_RX,
-      .data_bits = 8U,
-      .stop_bits = stops,
-      .parity = parity,
-      .rx_idle = idle,
-  };
-}
+const rmec_time_source_t dmmc02_platform_time = {.now_ms = HAL_GetTick};
 
 int main(void) {
   rmec_uart_async_t *dbus = dmmc02_uart_async_dbus();
   rmec_uart_async_t *referee = dmmc02_uart_async_referee();
+  CHECK(rmec_board_uart_inputs.dbus == dbus && rmec_board_uart_inputs.referee == referee);
+  CHECK(rmec_board_uart_inputs.time == &dmmc02_platform_time);
+  CHECK(rmec_time_now_ms(rmec_board_uart_inputs.time) == HAL_GetTick());
   CHECK(dbus != referee);
   CHECK(dbus->binding->hardware != referee->binding->hardware);
   CHECK(dbus->binding->claim != referee->binding->claim);
@@ -90,10 +84,10 @@ int main(void) {
   mock_gpioa.AFR[1] = 5U;
   mock_uart5.ISR = USART_ISR_REACK;
   mock_usart1.ISR = USART_ISR_REACK;
-  rmec_uart_async_profile_t dbus_profile =
-      profile(100000U, 2U, RMEC_UART_PARITY_EVEN, true);
-  rmec_uart_async_profile_t referee_profile =
-      profile(115200U, 1U, RMEC_UART_PARITY_NONE, false);
+  rmec_uart_async_profile_t dbus_profile = rmec_board_uart_inputs.dbus_profile;
+  rmec_uart_async_profile_t referee_profile = rmec_board_uart_inputs.referee_profile;
+  CHECK(dbus_profile.baud_rate == 100000U && dbus_profile.stop_bits == 2U && dbus_profile.rx_idle);
+  CHECK(referee_profile.baud_rate == 115200U && referee_profile.stop_bits == 1U);
   CHECK(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
   CHECK((mock_rcc.APB1LENR & RCC_APB1LENR_UART5EN) != 0U);
   CHECK(mock_uart5.PRESC == 0U && mock_uart5.BRR == 640U);

@@ -14,6 +14,21 @@ const rmec_robot_config_t rmec_robot_fixture_config = {
 #ifndef RMEC_ASSEMBLY_HOST
 #include "assembly.h"
 #include "robot_ports.h"
+#include "rmec_uart_inputs.h"
+
+const rmec_robot_ports_t *rmec_wheeled_board_ports(void)
+{
+    static rmec_robot_ports_t ports;
+    if (!ports.time) {
+        ports.time = rmec_board_uart_inputs.time;
+        ports.dbus = rmec_board_uart_inputs.dbus;
+        ports.referee = rmec_board_uart_inputs.referee;
+        ports.dbus_profile = rmec_board_uart_inputs.dbus_profile;
+        ports.referee_profile = rmec_board_uart_inputs.referee_profile;
+        rmec_wheeled_configure_board(&ports);
+    }
+    return &ports;
+}
 
 bool rmec_wheeled_robot_create_task(void)
 {

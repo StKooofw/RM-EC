@@ -1,4 +1,5 @@
 #include "rmec_uart_async.h"
+#include "rmec_uart_inputs.h"
 
 #include "stm32h7_uart_async.h"
 #include "stm32h7xx_hal.h"
@@ -75,6 +76,23 @@ static rmec_uart_async_t referee = {
     .binding = &referee_binding,
     .rx_slots = referee_slots,
     .rx_capacity = sizeof(referee_slots) / sizeof(referee_slots[0]),
+};
+
+extern const rmec_time_source_t dmmc02_platform_time;
+
+const rmec_uart_inputs_t rmec_board_uart_inputs = {
+    .time = &dmmc02_platform_time,
+    .dbus = &dbus,
+    .referee = &referee,
+    .dbus_profile = {
+        .baud_rate = 100000U, .directions = RMEC_UART_ASYNC_RX,
+        .data_bits = 8U, .parity = RMEC_UART_PARITY_EVEN,
+        .rx_idle = true, .stop_bits = 2U,
+    },
+    .referee_profile = {
+        .baud_rate = 115200U, .directions = RMEC_UART_ASYNC_RX,
+        .data_bits = 8U, .parity = RMEC_UART_PARITY_NONE, .stop_bits = 1U,
+    },
 };
 
 rmec_uart_async_t *dmmc02_uart_async_dbus(void) { return &dbus; }

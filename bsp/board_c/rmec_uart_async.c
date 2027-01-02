@@ -1,4 +1,5 @@
 #include "rmec_uart_async.h"
+#include "rmec_uart_inputs.h"
 #include "stm32f407_uart_async.h"
 
 /* RoboMaster Development-Board-C-Examples at
@@ -44,6 +45,23 @@ rmec_uart_async_t rmec_board_c_dbus_uart = {
 rmec_uart_async_t rmec_board_c_referee_uart = {
     .binding = &referee_binding, .rx_slots = referee_slots,
     .rx_capacity = sizeof referee_slots / sizeof referee_slots[0],
+};
+
+extern const rmec_time_source_t board_c_platform_time;
+
+const rmec_uart_inputs_t rmec_board_uart_inputs = {
+    .time = &board_c_platform_time,
+    .dbus = &rmec_board_c_dbus_uart,
+    .referee = &rmec_board_c_referee_uart,
+    .dbus_profile = {
+        .baud_rate = 100000U, .directions = RMEC_UART_ASYNC_RX,
+        .data_bits = 8U, .parity = RMEC_UART_PARITY_EVEN,
+        .rx_idle = true, .stop_bits = 1U,
+    },
+    .referee_profile = {
+        .baud_rate = 115200U, .directions = RMEC_UART_ASYNC_RX,
+        .data_bits = 8U, .parity = RMEC_UART_PARITY_NONE, .stop_bits = 1U,
+    },
 };
 
 void rmec_board_c_dbus_uart_irq(void)

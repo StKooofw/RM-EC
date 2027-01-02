@@ -169,6 +169,7 @@ components/uart/rmec_uart.c
 components/uart/rmec_uart_async.c
 components/uart/rmec_uart_async.h
 components/uart/rmec_uart_async_backend.h
+components/uart/rmec_uart_inputs.h
 components/uart/rmec_uart.h
 components/vl53l0x/CMakeLists.txt
 components/vl53l0x/LICENSE.pololu-vl53l0x.txt

@@ -348,9 +348,7 @@ set_tests_properties(rmec_starter_spi_claim PROPERTIES TIMEOUT 5)
 
 foreach(target IN ITEMS rmec_starter_uart_rx_test rmec_starter_uart_peer_test)
     add_executable(${target} rmec_starter_uart_rx_test.c)
-    target_compile_definitions(${target} PRIVATE STM32H723xx)
-    target_include_directories(${target} PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/bsp"
-        "${PROJECT_SOURCE_DIR}/robots/framework")
+    target_include_directories(${target} PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework")
     target_link_libraries(${target} PRIVATE rmec_uart_async rmec_middleware)
 endforeach()
 target_compile_definitions(rmec_starter_uart_peer_test PRIVATE RMEC_UART_PEER_CAPTURE)
