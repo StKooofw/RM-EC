@@ -2,6 +2,7 @@
 #include "task.h"
 
 #include "rmec_dbus.h"
+#include "rmec_mecanum.h"
 #include "rmec_pid.h"
 #include "rmec_referee.h"
 #include "rmec_application_tasks.h"
@@ -17,6 +18,7 @@ static rmec_pid_t pid = {.kp = 1.0f};
 volatile struct {
     uint32_t cycles, dbus_valid, referee_updates, referee_limit_w;
     float limited_result;
+    int16_t motor_rpm[4];
 } rmec_starter_input_observation;
 
 static void run(void *context)
@@ -42,8 +44,15 @@ static void run(void *context)
         rmec_starter_input_observation.referee_limit_w = referee.limit_w;
         const bool fresh = valid && (updates & RMEC_REFEREE_STATE) != 0U && referee.enabled;
         const float input = valid ? (float)remote.channel[0] : 0.0f;
-        rmec_starter_input_observation.limited_result =
-            rmec_pid_step(&pid, input, SAMPLE_PERIOD_MS / 1000.0f, RESULT_LIMIT, fresh);
+        const float forward_mm_s = rmec_pid_step(&pid, input, SAMPLE_PERIOD_MS / 1000.0f,
+                                                 RESULT_LIMIT, fresh);
+        rmec_starter_input_observation.limited_result = forward_mm_s;
+        const rmec_mecanum_geometry_t geometry = {0.10f, 0.18f, 0.22f, 2.0f};
+        int16_t rpm[4];
+        (void)rmec_mecanum_inverse(geometry, forward_mm_s * 0.001f, 0.0f, 0.0f, 120, rpm);
+        for (unsigned int i = 0; i < 4U; ++i) {
+            rmec_starter_input_observation.motor_rpm[i] = rpm[i];
+        }
         ++rmec_starter_input_observation.cycles;
         rmec_application_task_end(&rmec_starter_input_tasks, 0U);
         (void)xTaskPeriodicDelay(&release, pdMS_TO_TICKS(SAMPLE_PERIOD_MS));

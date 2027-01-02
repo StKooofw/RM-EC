@@ -90,6 +90,7 @@ components/algorithms/CMakeLists.txt
 components/algorithms/rmec_crc.h
 components/algorithms/rmec_filter.h
 components/algorithms/rmec_inertial_tilt.h
+components/algorithms/rmec_mecanum.h
 components/algorithms/rmec_pid.h
 components/algorithms/rmec_power_limit.h
 components/bmi088/CMakeLists.txt
@@ -476,6 +477,7 @@ tests/unit/rmec_wheeled_imu_test.c
 tests/unit/rmec_ist8310_test.c
 tests/unit/rmec_m3508_bench_test.c
 tests/unit/rmec_m3508_position_test.c
+tests/unit/rmec_mecanum_test.c
 tests/unit/rmec_middleware_test.c
 tests/unit/rmec_common_services_test.c
 tests/unit/rmec_motor_test.c

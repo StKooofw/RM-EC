@@ -251,7 +251,7 @@ target_include_directories(rmec_chassis_test PRIVATE "${PROJECT_SOURCE_DIR}/appl
     "${PROJECT_SOURCE_DIR}/application/can_bench" "${PROJECT_SOURCE_DIR}/components/dji_motor"
     "${PROJECT_SOURCE_DIR}/components/can" "${PROJECT_SOURCE_DIR}/components/system"
     "${PROJECT_SOURCE_DIR}/middleware/message_center")
-target_link_libraries(rmec_chassis_test PRIVATE rmec_dbus)
+target_link_libraries(rmec_chassis_test PRIVATE rmec_algorithms rmec_dbus)
 add_test(NAME rmec_robot_command_chassis COMMAND rmec_chassis_test)
 set_tests_properties(rmec_robot_command_chassis PROPERTIES TIMEOUT 5)
 
@@ -264,6 +264,11 @@ foreach(component IN ITEMS algorithms dbus referee dji_motor motor)
         "${PROJECT_BINARY_DIR}/components/${component}")
 endforeach()
 target_link_libraries(rmec_referee_test PRIVATE rmec_algorithms rmec_referee)
+
+add_executable(rmec_mecanum_test rmec_mecanum_test.c)
+target_link_libraries(rmec_mecanum_test PRIVATE rmec_algorithms)
+add_test(NAME rmec_mecanum_inverse COMMAND rmec_mecanum_test)
+
 add_executable(rmec_protocol_components_test rmec_protocol_components_test.c)
 target_link_libraries(rmec_protocol_components_test PRIVATE rmec_dbus rmec_referee rmec_dji_motor)
 add_test(NAME rmec_protocol_components COMMAND rmec_protocol_components_test)

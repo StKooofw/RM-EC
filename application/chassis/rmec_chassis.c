@@ -1,7 +1,7 @@
 #include "rmec_chassis.h"
 #include "rmec_dbus.h"
+#include "rmec_mecanum.h"
 #include "rmec_message_center.h"
-#include <math.h>
 
 uint16_t rmec_remote_crc(const uint8_t *data, size_t size)
 {
@@ -84,24 +84,7 @@ bool rmec_chassis_mix_geometry_checked(const rmec_robot_command_t *command, floa
                                        float half_length, float half_width, float reduction,
                                        int16_t rpm[4])
 {
-    /* X rollers. Motor RPM uses M3508 19:1 assumed reduction and 50 mm wheel radius. */
-    for (unsigned int i = 0; i < 4U; ++i) { rpm[i] = 0; }
-    const float rotation = (half_length + half_width) * command->yaw_rad_s;
-    const float x = command->forward_m_s;
-    const float y = command->left_m_s;
-    const float speed[] = {x-y-rotation, x+y+rotation, x+y-rotation, x-y+rotation};
-    const float conversion = reduction * 60.0f / (6.2831853f * radius);
-    if (!isfinite(conversion) || conversion <= 0.0f) { return false; }
-    float motor_rpm[4];
-    float peak = 300.0f;
-    for (unsigned int i = 0; i < 4U; ++i) {
-        motor_rpm[i] = speed[i] * conversion;
-        if (!isfinite(motor_rpm[i])) { return false; }
-        const float absolute = fabsf(motor_rpm[i]);
-        if (absolute > peak) { peak = absolute; }
-    }
-    for (unsigned int i = 0; i < 4U; ++i) {
-        rpm[i] = (int16_t)(motor_rpm[i] * (300.0f / peak));
-    }
-    return true;
+    const rmec_mecanum_geometry_t geometry = {radius, half_length, half_width, reduction};
+    return rmec_mecanum_inverse(geometry, command->forward_m_s, command->left_m_s,
+                                 command->yaw_rad_s, 300, rpm);
 }
