@@ -15,6 +15,7 @@ static rmec_can_hw_tx_t controller_tx;
 static rmec_can_frame_t fifo;
 static rmec_can_frame_t last_tx_frame;
 static bool rx_pending, peer_ack, inject_bus_off;
+static bool bus_off_on_restore, bus_off_in_receive, fail_silent_start;
 static bool recovery_bad_sent;
 static bool repeated_recovery_rx_sent;
 static bool advance_tick_after_rx_timestamp;
@@ -28,6 +29,7 @@ static rmec_status_t start(void *context, const rmec_can_config_t *config)
     controller_mode = config->mode;
     controller_tx = RMEC_CAN_HW_PENDING;
     ++starts;
+    if (controller_mode == RMEC_CAN_SILENT && fail_silent_start) { return RMEC_ERROR_TIMEOUT; }
     return RMEC_OK;
 }
 
@@ -41,6 +43,12 @@ static bool quiesce(void *context)
 static unsigned int read_events(void *context)
 {
     (void)context;
+    /* The final running snapshot precedes stop's last hardware observation. */
+    if (bus_off_on_restore && controller_mode == RMEC_CAN_ACTIVE &&
+        rmec_can_validation_report.tx_terminal == 1U) {
+        bus_off_on_restore = false;
+        return RMEC_CAN_HW_BUS_OFF;
+    }
     const unsigned int result = events;
     events = 0U;
     return result;
@@ -49,6 +57,10 @@ static unsigned int read_events(void *context)
 static rmec_status_t read_fifo(void *context, rmec_can_frame_t *frame)
 {
     (void)context;
+    if (bus_off_in_receive && controller_mode == RMEC_CAN_ACTIVE) {
+        bus_off_in_receive = false;
+        events = RMEC_CAN_HW_BUS_OFF;
+    }
     if (!rx_pending) { return RMEC_ERROR_BUSY; }
     *frame = fifo;
     rx_pending = false;
@@ -71,6 +83,8 @@ static rmec_status_t enqueue(void *context, const rmec_can_frame_t *frame)
         fifo = *frame;
         rx_pending = true;
         controller_tx = RMEC_CAN_HW_SENT;
+    } else if (bus_off_in_receive) {
+        controller_tx = RMEC_CAN_HW_PENDING;
     } else if (inject_bus_off) {
         events = RMEC_CAN_HW_BUS_OFF;
         controller_tx = RMEC_CAN_HW_UNCONFIRMED;
@@ -329,14 +343,79 @@ void vTaskDelay(TickType_t ticks)
     case 18:
         CHECK(evidence.tx_ack == 1U && submissions == 38U && evidence.mode == RMEC_CAN_SILENT);
         CHECK(last_tx_frame.id == 0x6a1U && last_tx_frame.data[4] == 0x59U);
+        /* A passive fault can occur between two commands, including after recovery. */
+        events = RMEC_CAN_HW_BUS_OFF;
+        ++stage;
+        break;
+    case 19:
+        CHECK(evidence.can.state == RMEC_CAN_FAULTED && evidence.bus_off_detected);
+        CHECK(evidence.bus_off_generation == evidence.can.generation && evidence.tx_ack == 1U);
+        fault_generation = evidence.can.generation;
+        issue(RECOVER);
+        break;
+    case 20:
+        CHECK(evidence.recovery_tracking && evidence.bus_off_generation == fault_generation);
+        CHECK(evidence.recovery_generation != fault_generation);
+        events = RMEC_CAN_HW_BUS_OFF;
+        ++stage;
+        break;
+    case 21:
+        CHECK(evidence.can.state == RMEC_CAN_FAULTED && !evidence.recovery_tracking);
+        CHECK(evidence.bus_off_detected && evidence.bus_off_generation == evidence.recovery_generation);
+        CHECK(evidence.bus_off_generation != fault_generation && evidence.bus_off_detected_ms == evidence.now_ms);
+        issue(RECOVER);
+        break;
+    case 22:
+        CHECK(evidence.command_status == RMEC_OK && evidence.recovery_tracking);
+        CHECK(evidence.can.state == RMEC_CAN_RUNNING && evidence.mode == RMEC_CAN_SILENT);
         longjmp(done, 1);
     default: CHECK(false);
     }
+}
+
+static void check_late_faults(void)
+{
+    /* The last TX completed, but stop observes bus-off before silent restart. */
+    bus_off_on_restore = true;
+    run(ACTIVE_ONCE);
+    CHECK(!bus_off_on_restore && report.tx_terminal == 1U && report.tx_ack == 1U);
+    CHECK(report.restore_status == RMEC_ERROR_HARDWARE && report.command_status == RMEC_ERROR_HARDWARE);
+    CHECK(report.can.state == RMEC_CAN_FAULTED && report.bus_off_detected);
+    CHECK(report.bus_off_generation == report.start_generation && report.can.generation == report.start_generation);
+    const uint32_t failed = report.bus_off_generation;
+    const uint32_t detected = report.bus_off_detected_ms;
+
+    /* A failed start can roll back to STOPPED. Only a successful 6 closes the fault. */
+    fail_silent_start = true;
+    run(RECOVER);
+    CHECK(report.command_status == RMEC_ERROR_TIMEOUT && report.can.state == RMEC_CAN_STOPPED);
+    CHECK(!report.recovery_tracking && report.bus_off_generation == failed);
+    fail_silent_start = false;
+    const unsigned int attempts = starts;
+    run(ACTIVE_ONCE);
+    CHECK(report.command_status == RMEC_ERROR_HARDWARE && starts == attempts);
+    run(RECOVER);
+    CHECK(report.command_status == RMEC_OK && report.mode == RMEC_CAN_SILENT);
+    CHECK(report.recovery_tracking && report.recovery_generation != failed);
+    CHECK(report.bus_off_generation == failed && report.bus_off_detected_ms == detected);
+
+    /* RX observation can settle a still pending TX after service has returned. */
+    bus_off_in_receive = true;
+    run(ACTIVE_ONCE);
+    CHECK(!bus_off_in_receive && report.command_status == RMEC_ERROR_HARDWARE && report.bus_off_detected);
+    CHECK(report.tx_accepted == 1U && report.tx_terminal == 1U && report.tx_unconfirmed == 1U);
+    CHECK(report.last_tx.stop_reason == RMEC_CAN_TX_BUS_OFF && report.tx_errors == 0U);
+    CHECK(report.last_tx.ticket.generation == report.bus_off_generation);
+    run(RECOVER);
+    CHECK(report.command_status == RMEC_OK && report.recovery_tracking);
+    CHECK(report.tx_accepted == 0U && report.tx_terminal == 0U && report.tx_errors == 0U);
 }
 
 int main(void)
 {
     CHECK(rmec_can_bench_create_task() && entry != NULL);
     if (setjmp(done) == 0) { entry(NULL); CHECK(false); }
+    stage = 0U;
+    check_late_faults();
     return 0;
 }
