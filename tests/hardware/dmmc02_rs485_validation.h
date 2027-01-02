@@ -9,6 +9,7 @@ typedef enum {
     RMEC_RS485_BENCH_ARM_TX,
     RMEC_RS485_BENCH_CANCEL_PREFIX,
     RMEC_RS485_BENCH_TIMEOUT_PREFIX,
+    RMEC_RS485_BENCH_SEND_PATTERN,
 } rmec_rs485_bench_command_t;
 
 typedef struct {
@@ -45,6 +46,8 @@ typedef struct {
  * the port and clears the word after reading it. */
 extern volatile uint32_t rmec_rs485_bench_command;
 extern volatile rmec_rs485_bench_observation_t rmec_rs485_bench_observation;
+/* Last four RX bytes in wire order, newest in bits 7:0. Cleared on GAP. */
+extern volatile uint32_t rmec_rs485_bench_rx_tail;
 
 void dmmc02_rs485_observe_start(void);
 void dmmc02_rs485_observe_poll(void);

@@ -913,6 +913,48 @@ static void bench_frame_timeout(void)
 }
 #endif
 
+static void bench_pattern(void)
+{
+    const uint8_t pattern[] = {0x00U, 0x55U, 0xa5U, 0xffU};
+    setup();
+    dmmc02_rs485_observe_start();
+    bench_command(RMEC_RS485_BENCH_SEND_PATTERN, RMEC_ERROR_NOT_SUPPORTED);
+    const uint32_t gaps = rmec_rs485_bench_observation.rx_gaps;
+    for (size_t i = 0U; i < sizeof pattern; ++i) { bench_receive_byte(pattern[i]); }
+    CHECK(rmec_rs485_bench_observation.rx_bytes == sizeof pattern);
+    CHECK(rmec_rs485_bench_observation.rx_gaps == gaps);
+    CHECK(rmec_rs485_bench_rx_tail == 0x0055a5ffU);
+    CHECK(loaded == 0U && rmec_rs485_bench_observation.tx_accepted == 0U);
+    usart2.ISR |= USART_ISR_ORE;
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_rx_tail == 0U && rmec_rs485_bench_observation.rx_gaps == gaps + 1U);
+#ifdef RMEC_RS485_ECHO_BENCH
+    bench_command(RMEC_RS485_BENCH_ARM_TX, RMEC_OK);
+    dmmc02_rs485_observe_poll();
+    bench_command(RMEC_RS485_BENCH_SEND_PATTERN, RMEC_OK);
+    bench_command(RMEC_RS485_BENCH_SEND_PATTERN, RMEC_ERROR_BUSY);
+    bench_complete_prefix();
+    CHECK(loaded == 1U && rmec_rs485_bench_observation.tx_accepted == 1U);
+    for (size_t i = 1U; i < sizeof pattern; ++i) {
+        dmmc02_rs485_observe_poll();
+        bench_complete_prefix();
+    }
+    CHECK(loaded == sizeof pattern && memcmp(transmitted, pattern, sizeof pattern) == 0);
+    CHECK(rmec_rs485_bench_observation.terminals == 0U);
+    dmmc02_rs485_observe_poll();
+    CHECK(rmec_rs485_bench_observation.terminals == 1U);
+    CHECK(rmec_rs485_bench_observation.terminal.outcome == RMEC_RS485_TX_COMPLETE);
+    CHECK(rmec_rs485_bench_observation.terminal.tc_prefix == sizeof pattern);
+    CHECK(rmec_rs485_bench_observation.terminal.rx_turnaround_observed);
+    bench_receive_byte(0x00U);
+    CHECK(rmec_rs485_bench_observation.first_rx.seen && rmec_rs485_bench_observation.first_rx.byte == 0U);
+    bench_command(RMEC_RS485_BENCH_RESTART_RX, RMEC_OK);
+    bench_command(RMEC_RS485_BENCH_SEND_PATTERN, RMEC_ERROR_NOT_SUPPORTED);
+    CHECK(loaded == sizeof pattern && rmec_rs485_bench_observation.tx_accepted == 1U);
+#endif
+    uart5_unchanged(OTHER_MUX);
+}
+
 static void bench_validation(void)
 {
     setup();
@@ -1069,6 +1111,10 @@ static void bench_validation(void)
 
 int main(int argc, char *argv[])
 {
+    if (argc == 2 && strcmp(argv[1], "pattern") == 0) {
+        bench_pattern();
+        return EXIT_SUCCESS;
+    }
     if (argc == 2 && strcmp(argv[1], "v1_frozen_tick") == 0) {
         v1_frozen_tick();
         return EXIT_SUCCESS;
