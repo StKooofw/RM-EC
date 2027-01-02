@@ -5,8 +5,27 @@
 #include "rmec_crc.h"
 #include <stdio.h>
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); return 1; } } while (0)
+static int referee_headers(void)
+{
+    rmec_referee_t rx = {0};
+    for (unsigned int length = 0; length <= sizeof rx.frame - 9U; ++length) {
+        for (unsigned int seq = 0; seq <= UINT8_MAX; ++seq) {
+            const uint8_t header[] = {0xa5, (uint8_t)length, 0, (uint8_t)seq};
+            const uint8_t crc = (uint8_t)rmec_crc_reflected(header, sizeof header, 0xffU, 0x8cU);
+            for (unsigned int bad = 0; bad <= 1U; ++bad) {
+                rx = (rmec_referee_t){0};
+                for (size_t i = 0; i < sizeof header; ++i) { rmec_referee_feed(&rx, header[i], 1U); }
+                rmec_referee_feed(&rx, (uint8_t)(crc ^ bad), 1U);
+                CHECK(rx.rejected == bad && (rx.used == 5U) == !bad);
+            }
+        }
+    }
+    return 0;
+}
+
 int main(void)
 {
+    CHECK(referee_headers() == 0);
     const uint8_t check[] = "123456789";
     CHECK(rmec_crc_reflected(check, 9, 0xff, 0x8c) == 0x0b);
     CHECK(rmec_crc_reflected(check, 9, 0xffff, 0x8408) == 0x6f91);

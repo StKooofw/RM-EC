@@ -59,6 +59,8 @@ endforeach()
 if(RMEC_DMMC02_REFEREE_921600)
     # Limit optimized Debug code to byte handling. Keep the control task debuggable.
     set_property(SOURCE "${PROJECT_SOURCE_DIR}/application/chassis/robot_input.c"
+        APPEND PROPERTY COMPILE_DEFINITIONS RMEC_ROBOT_REFEREE_HIGH_RATE)
+    set_property(SOURCE "${PROJECT_SOURCE_DIR}/application/chassis/robot_input.c"
         APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O3>")
     target_compile_options(rmec_referee PRIVATE "$<$<CONFIG:Debug>:-O3>")
 endif()

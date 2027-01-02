@@ -1,10 +1,26 @@
 #include "rmec_referee.h"
-#include "../algorithms/rmec_crc.h"
 #include <string.h>
 
 static uint16_t le16(const uint8_t *data)
 {
     return (uint16_t)(data[0] | ((uint16_t)data[1] << 8));
+}
+
+/* Four reflected 0x8c steps per lookup. Keep the checks at header arrival,
+ * frame completion and every candidate encountered during resynchronization. */
+static uint8_t header_crc8(const uint8_t *header)
+{
+    static const uint8_t nibble[16] = {
+        0x00, 0x9d, 0x23, 0xbe, 0x46, 0xdb, 0x65, 0xf8,
+        0x8c, 0x11, 0xaf, 0x32, 0xca, 0x57, 0xe9, 0x74
+    };
+    uint8_t crc = 0xffU;
+    for (size_t i = 0; i < 4U; ++i) {
+        crc ^= header[i];
+        crc = (uint8_t)((crc >> 4) ^ nibble[crc & 15U]);
+        crc = (uint8_t)((crc >> 4) ^ nibble[crc & 15U]);
+    }
+    return crc;
 }
 
 /* Fold one reflected 0x8408 byte at a time, with no final XOR. */
@@ -75,7 +91,7 @@ unsigned int rmec_referee_feed(rmec_referee_t *rx, uint8_t byte, uint32_t now)
         const unsigned int payload = le16(&rx->frame[1]);
         const unsigned int total = payload + 9U;
         unsigned int skip = 1;
-        if (total <= sizeof rx->frame && rmec_crc_reflected(rx->frame, 4U, 0xffU, 0x8cU) == rx->frame[4]) {
+        if (total <= sizeof rx->frame && header_crc8(rx->frame) == rx->frame[4]) {
             if (rx->used < total) { return accepted; }
             if (frame_crc16(rx->frame, total - 2U) == le16(&rx->frame[total - 2U])) {
                 accepted |= accept(rx, payload, rx->stamps[total - 1U]);
