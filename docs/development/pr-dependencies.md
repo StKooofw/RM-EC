@@ -1,5 +1,16 @@
 # RM-EC PR 依赖与合并顺序
 
+## 2027-01-02 双板输入与外置应用
+
+合并目标均为 `develop`。按合并顺序，#387 之后先进入 #389，再合入已复核的 #388。#390–#392 均晚于开发候选 `b8c759d`。下列 Actions 依次为分支、PR 与合并提交，均为 46/46。独立技术复核与 GitHub 正式 Review 分列，本表四个 PR 的后者均为 0。现场结论见[板间验收](HARDWARE_ACCEPTANCE.md#2027-01-02-mc02-高速-uart-板间实测)。
+
+| PR 和分支 | 已复核 head → 实际合并提交 | 集成内容与验证 |
+|---|---|---|
+| [#388](https://github.com/StKooofw/RM-EC/pull/388) · `bugfix/mc02-robot-uart-debug-budget` | `ea2258340ae42c5aca2695b23aba901ecc183d82` → `b8c759d106d4c0cdfeece33cc92bc0d42cbe191d` | 在 #389 的公共反馈监督之上集成 MC02 Robot 调度与接收路径修复。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53201412177) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53201417966) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53208722572) |
+| [#390](https://github.com/StKooofw/RM-EC/pull/390) · `fix/l6-rs485-rx-poll` | `77a47f8e98ef5ea1be92253834a796e7d69f0763` → `1145e1678b5547f095b167d95849a7315e59fe7a` | 外置应用选择 `rs485` 后可链接 P4 轮询接收。保留异步生命周期用例。Host 专项 15/15。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53215760012) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53215766650) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53216599687) |
+| [#391](https://github.com/StKooofw/RM-EC/pull/391) · `fix/uart-bounded-referee-burst` | `6aa214a1bb97e44b94e8b4638008bf05e498828c` → `1d8c18e4f00556376fd1aee3813593393c1c9dfe` | 在 #390 上修复晚到 GAP 重复拒收，限定高速批宽，优化 CRC8。合并树与 head 相同。Host 227/227，双板 Robot 两档及 MC02 高速两档 ARM 共 6/6。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53227568956) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53227647400) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53228749347) |
+| [#392](https://github.com/StKooofw/RM-EC/pull/392) · `feature/public-mecanum-kinematics` | `b9ef74dd283a20da63334ae2ddd9acff771e348d` → `d852198bcf064ebea55c9d2174889d37b0a8be9b` | 基于 #391，共享 L5 逆运动学和 L6 外置输入任务，合并树与 head 一致。Host 228/228，接入示例后专项 5/5，ARM 参考底盘、内环回链、Robot 与树外应用共 14/14。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53232203830) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53232241160) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53233117051) |
+
 2026-12-26，#247 合入 40a7b8c，#249 合入 87eb868，#248 在两者之上合入 0952059。#248 首轮 SDK 下载失败，951f2ea 重跑后 push 和 PR 各 42/42。#250 只修改构建隔离检查与测试，未用于判定 #248 实板结果。
 
 ## 2026-12-26 双板静默启动基线

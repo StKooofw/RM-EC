@@ -1,5 +1,7 @@
 # 双板 UART V1 兼容与 RX 候选复验
 
+2027-01-02 · [正式 Robot 板间实测](HARDWARE_ACCEPTANCE.md#正式-robot-高速输入) 在 #391 上发现高速连续流仍可能耗尽一次 DATA 预算。接收路径继续每次只取一个事件，锁内复制数据、时标和代次，解锁后只更新调用方事件中的非 GAP 固定字段。容量用尽后出现的新 GAP 必须保留，下一次调用先交付 GAP，再交付新代次的数据。不得用累计触限次数推断实际丢字节、超时或失能次数。
+
 2027-01-01 · [双板 Flash 实测](HARDWARE_ACCEPTANCE.md#2027-01-01-双板-uart-诊断收发)已覆盖两板互换发送和接收角色的 115200 诊断示例。启动前缀异常及改正后的对照单独判定。真实 DBUS、裁判对端和独立线侧采集仍待验收。Issue #18 已关闭，以下早期写入限制仅代表当时的状态。
 
 2026-11-29（北京时间）。工作分支 `feature/uart-bench-validation` 最初从 PR #4 的 `d8f7280660deb25b2c680451983eaef3fb3779d8` 派生，复验后已将获总控独立审查通过的 PR #4 head `a7868be15445f6dd005ab31dd7bd6ad750f66db3` 普通合入本主题分支。当前工作包覆盖 UART 诊断构建与验收，关联 [#2 协作整改](https://github.com/StKooofw/RM-EC/issues/2)、[#4 UART 软件审阅](https://github.com/StKooofw/RM-EC/pull/4)和[#14 双板实板验收](https://github.com/StKooofw/RM-EC/issues/14)。
