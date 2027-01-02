@@ -9,6 +9,7 @@ enum {
 };
 
 volatile uint32_t rmec_rs485_bench_command;
+volatile uint32_t rmec_rs485_bench_rx_tail;
 volatile rmec_rs485_bench_observation_t rmec_rs485_bench_observation;
 
 static rmec_rs485_async_t port;
@@ -120,6 +121,12 @@ static rmec_status_t handle_command(uint32_t command, uint32_t now)
         return submit_prefix(true, now);
     case RMEC_RS485_BENCH_TIMEOUT_PREFIX:
         return submit_prefix(false, now);
+    case RMEC_RS485_BENCH_SEND_PATTERN: {
+        if (!rmec_rs485_bench_observation.tx_armed) { return RMEC_ERROR_NOT_SUPPORTED; }
+        static const uint8_t pattern[] = {0x00U, 0x55U, 0xa5U, 0xffU};
+        rmec_rs485_ticket_t ticket;
+        return submit(pattern, sizeof pattern, now, ECHO_TIMEOUT_MS, &ticket);
+    }
 #endif
     default:
         return RMEC_ERROR_NOT_SUPPORTED;
@@ -161,6 +168,7 @@ static void receive_one(uint32_t now)
     if (status != RMEC_OK) { return; }
     rmec_rs485_bench_observation.rx_generation = event.generation;
     if (event.gap) {
+        rmec_rs485_bench_rx_tail = 0U;
         ++rmec_rs485_bench_observation.rx_gaps;
         rmec_rs485_bench_observation.gap_flags = event.gap;
         if (waiting_first_rx) { rmec_rs485_bench_observation.first_rx.gap_flags |= event.gap; }
@@ -169,6 +177,7 @@ static void receive_one(uint32_t now)
 #endif
         return;
     }
+    rmec_rs485_bench_rx_tail = (rmec_rs485_bench_rx_tail << 8) | event.byte;
     rmec_rs485_bench_observation.last_rx_byte = event.byte;
     if (waiting_first_rx) {
         rmec_rs485_bench_observation.first_rx.byte = event.byte;

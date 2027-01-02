@@ -22,11 +22,14 @@ add_test(NAME rmec_ra04_rs485_api COMMAND rmec_ra04_rs485_api)
 add_test(NAME rmec_ra04_rs485_h7 COMMAND rmec_ra04_rs485_h7)
 add_test(NAME rmec_ra04_rs485_bench COMMAND rmec_ra04_rs485_h7 bench)
 add_test(NAME rmec_ra04_rs485_bench_rx_only COMMAND rmec_ra04_rs485_h7_rx bench)
+add_test(NAME rmec_ra04_rs485_pattern COMMAND rmec_ra04_rs485_h7 pattern)
+add_test(NAME rmec_ra04_rs485_pattern_rx_only COMMAND rmec_ra04_rs485_h7_rx pattern)
 add_test(NAME rmec_ra04_rs485_bench_frame_timeout COMMAND rmec_ra04_rs485_h7 frame_timeout)
 add_test(NAME rmec_ra04_rs485_v1_binding COMMAND rmec_ra04_rs485_h7 v1_binding)
 add_test(NAME rmec_ra04_rs485_v1_frozen_tick COMMAND rmec_ra04_rs485_h7 v1_frozen_tick)
 set_tests_properties(rmec_ra04_rs485_api rmec_ra04_rs485_h7 rmec_ra04_rs485_bench
     rmec_ra04_rs485_bench_rx_only rmec_ra04_rs485_bench_frame_timeout
+    rmec_ra04_rs485_pattern rmec_ra04_rs485_pattern_rx_only
     rmec_ra04_rs485_v1_binding rmec_ra04_rs485_v1_frozen_tick PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_ra04_rs485_starter starter_test.c "${rs485}/rmec_rs485_async.c")

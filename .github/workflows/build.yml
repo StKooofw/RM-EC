@@ -714,7 +714,7 @@ jobs:
               if ((Get-Item -LiteralPath "$image.map" -ErrorAction Stop).Length -eq 0) { throw "Empty MAP: $image.map" }
               $symbols = & (Join-Path $bin 'arm-none-eabi-nm.exe') --defined-only "$image.elf"
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-              foreach ($symbol in 'rmec_rs485_bench_command', 'rmec_rs485_bench_observation') {
+              foreach ($symbol in 'rmec_rs485_bench_command', 'rmec_rs485_bench_observation', 'rmec_rs485_bench_rx_tail') {
                 if (-not ($symbols -cmatch " [BD] $symbol$")) { throw "Missing P4 fixture symbol $symbol" }
               }
               $export = Join-Path $build 'from-elf.hex'
