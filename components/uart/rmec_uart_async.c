@@ -141,10 +141,16 @@ rmec_status_t rmec_uart_async_init(rmec_uart_async_t *uart, const rmec_uart_asyn
 }
 
 /* Called while locked. A copied descriptor still points at the live RX ring. */
+static rmec_uart_async_state_t state_for_claim(const rmec_uart_async_t *uart,
+                                              const rmec_uart_async_claim_t *claim)
+{
+    return claim->owner == uart ? uart->status.state : RMEC_UART_ASYNC_UNINITIALIZED;
+}
+
 static rmec_uart_async_state_t owned_state(const rmec_uart_async_t *uart)
 {
-    return uart->binding->claim != NULL && uart->binding->claim->owner == uart
-        ? uart->status.state : RMEC_UART_ASYNC_UNINITIALIZED;
+    const rmec_uart_async_claim_t *claim = uart->binding->claim;
+    return claim != NULL ? state_for_claim(uart, claim) : RMEC_UART_ASYNC_UNINITIALIZED;
 }
 
 rmec_status_t rmec_uart_async_start(rmec_uart_async_t *uart)
@@ -300,14 +306,21 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
     }
 
     const rmec_uart_async_backend_t *backend = uart->binding->backend;
+    /* The claim address is fixed. Read its owner under the lock for each event. */
+    const rmec_uart_async_claim_t *claim = uart->binding->claim;
+    if (claim == NULL) { return RMEC_ERROR_NOT_INITIALIZED; }
+
+    size_t used = 0U;
+    rmec_status_t result = RMEC_OK;
     do {
         const uintptr_t mask = backend->enter_critical();
-        rmec_uart_async_state_t state = owned_state(uart);
+        rmec_uart_async_state_t state = state_for_claim(uart, claim);
         if (state == RMEC_UART_ASYNC_UNINITIALIZED || state == RMEC_UART_ASYNC_STOPPED) {
             backend->exit_critical(mask);
-            return RMEC_ERROR_NOT_INITIALIZED;
+            result = RMEC_ERROR_NOT_INITIALIZED;
+            break;
         }
-        if (*count == 0U && state == RMEC_UART_ASYNC_RUNNING && backend->check_rx != NULL) {
+        if (used == 0U && state == RMEC_UART_ASYNC_RUNNING && backend->check_rx != NULL) {
             uint32_t fault_ms;
             if (!backend->check_rx(uart->binding->hardware, &fault_ms)) {
                 fault_running_rx(uart, RMEC_ERROR_HARDWARE, 0U, 0U, true, fault_ms);
@@ -317,7 +330,8 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
         if (capacity == 0U || (!uart->gap_pending && uart->rx_events == 0U)) {
             const bool terminal = state == RMEC_UART_ASYNC_FAULTED && !uart->gap_pending;
             backend->exit_critical(mask);
-            return terminal ? RMEC_ERROR_HARDWARE : RMEC_OK;
+            if (terminal) { result = RMEC_ERROR_HARDWARE; }
+            break;
         }
 
         if (uart->gap_pending) {
@@ -342,10 +356,14 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
             out->unknown_loss = false;
         }
         ++out;
-        ++*count;
-        if (state == RMEC_UART_ASYNC_FAULTED) { return RMEC_ERROR_HARDWARE; }
-    } while (*count < capacity);
-    return RMEC_OK;
+        ++used;
+        if (state == RMEC_UART_ASYNC_FAULTED) {
+            result = RMEC_ERROR_HARDWARE;
+            break;
+        }
+    } while (used < capacity);
+    *count = used;
+    return result;
 }
 
 static void isr_push_rx(rmec_uart_async_t *uart, uint8_t byte, bool idle, uint32_t timestamp_ms)

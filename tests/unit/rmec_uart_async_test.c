@@ -474,6 +474,11 @@ static void inject_terminal_fault(void)
     rmec_uart_async_isr_data(&a, 0x26, 26);
 }
 
+static void lose_claim(void)
+{
+    claim_a.owner = &alias;
+}
+
 static void replace_single_slot(void)
 {
     rmec_uart_async_isr_gap(&alias, RMEC_UART_ASYNC_GAP_FRAMING, 1U, false, 31U);
@@ -500,7 +505,19 @@ static void interleave(void)
     CHECK(rmec_uart_async_stop(&alias) == RMEC_OK);
     CHECK(rmec_uart_async_deinit(&alias) == RMEC_OK);
 
+    /* A claim lost between two pops must leave the second slot untouched. */
     open_rx(&a, &profile);
+    data(&a, 0x18, 18);
+    data(&a, 0x19, 19);
+    out[1].timestamp_ms = 99U;
+    after_unlock = lose_claim;
+    CHECK(rmec_uart_async_rx_drain(&a, out, 4, &count) == RMEC_ERROR_NOT_INITIALIZED && count == 1);
+    check_event(&out[0], RMEC_UART_ASYNC_DATA, 18, 1, 0x18);
+    CHECK(out[1].timestamp_ms == 99U);
+    claim_a.owner = &a;
+    CHECK(rmec_uart_async_rx_drain(&a, out, 4, &count) == RMEC_OK && count == 1);
+    check_event(&out[0], RMEC_UART_ASYNC_DATA, 19, 1, 0x19);
+
     data(&a, 0x20, 20);
     data(&a, 0x21, 21);
     after_unlock = inject_gap;

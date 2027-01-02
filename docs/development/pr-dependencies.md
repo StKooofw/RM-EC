@@ -2,7 +2,7 @@
 
 ## 2027-01-02 双板输入与外置应用
 
-合并目标均为 `develop`。按合并顺序，#387 之后先进入 #389，再合入已复核的 #388。#390–#394 均晚于开发候选 `b8c759d`。下列 Actions 依次为分支、PR 与合并提交，均为 46/46。独立技术复核与 GitHub 正式 Review 分列，本表七个 PR 的后者均为 0。现场结论见[板间验收](HARDWARE_ACCEPTANCE.md#2027-01-02-mc02-高速-uart-板间实测)。
+合并目标均为 `develop`。按合并顺序，#387 之后先进入 #389，再合入已复核的 #388。#390–#394 均晚于开发候选 `b8c759d`。下列 Actions 依次为分支、PR 与合并提交，均为 46/46。独立技术复核与 GitHub 正式 Review 分列，本表所列合入项的后者均为 0。现场结论见[板间验收](HARDWARE_ACCEPTANCE.md#2027-01-02-mc02-高速-uart-板间实测)。
 
 | PR 和分支 | 已复核 head → 实际合并提交 | 集成内容与验证 |
 |---|---|---|
@@ -14,7 +14,9 @@
 | [#394](https://github.com/StKooofw/RM-EC/pull/394) · `feature/board-uart-input-ports` | `59aa6ef81d8a86958309836e77d3d0f3762a5bf9` → `a10bbbe9a5c39d527d26bbfd84e09d2e699975c5` | 基于 #393，双板 BSP 装配异步输入和事件时基。Host 228/228。独立技术审查在合并后补做，核对同树并通过，未满足先审后合顺序。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53240035135) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53240061416) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53241721073) |
 | [#395](https://github.com/StKooofw/RM-EC/pull/395) · `feature/uart-console-binding` | `69e27869e8683fd607ef09c6789c633f0de361df` → `dbdd673aa9a06de9abc4d0500a71b14afbd646b6` | 基于 #394，外置 UART 发送共用 BSP 轮询实例。独立技术复核在合并前完成，Host 228/228，双板外置收发 8/8。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53250920022) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53250923465) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53251700917) |
 
-[#396](https://github.com/StKooofw/RM-EC/pull/396) · `bugfix/task-fault-recovery` 基于 #395。代码 `05218ecc552a2b5d84e1329367870dc4230ad4e2` 已独立复核，[分支](https://github.com/StKooofw/RM-EC/actions/runs/53253913280)与 [PR](https://github.com/StKooofw/RM-EC/actions/runs/53254036832) 各 46/46。验证覆盖任务诊断接口、旧中断队列消费者、外置 UART 应用和 Robot。记录时不预填合并及新实板结果。
+[#396](https://github.com/StKooofw/RM-EC/pull/396) · `bugfix/task-fault-recovery` 基于 #395。代码 `05218ecc552a2b5d84e1329367870dc4230ad4e2` 已独立复核，[分支](https://github.com/StKooofw/RM-EC/actions/runs/53253913280)与 [PR](https://github.com/StKooofw/RM-EC/actions/runs/53254036832) 各 46/46。验证覆盖任务诊断接口、旧中断队列消费者、外置 UART 应用和 Robot。最终头 `e1a4fedfe0d2c39f12db9ea654cfdb7463bad8f8` 经复审后合入 `97c59bb7cc274e738b26b45bd812c5f91dcae2ba`，两棵源码树相同。[最终分支](https://github.com/StKooofw/RM-EC/actions/runs/53255582108)、[最终 PR](https://github.com/StKooofw/RM-EC/actions/runs/53255586552)、[合并](https://github.com/StKooofw/RM-EC/actions/runs/53256512874) 各 46/46。
+
+[#397](https://github.com/StKooofw/RM-EC/pull/397) · `perf/uart-rx-prefix` 基于 #396。代码 `8519c49daf5966978a077dcfd7c8b590a8af643c` 经独立技术复核，覆盖异步接收所有权、出错时已取出的事件、诊断任务 DBUS 帧年龄。Host 228/228，双板正式应用 6、诊断 6、外置接收 4 个镜像经逐产物核对。[代码分支](https://github.com/StKooofw/RM-EC/actions/runs/53260817840)、[代码 PR](https://github.com/StKooofw/RM-EC/actions/runs/53260823449) 各 46/46。上面的板间实测仍按各自的固件 SHA 判定。
 
 2026-12-26，#247 合入 40a7b8c，#249 合入 87eb868，#248 在两者之上合入 0952059。#248 首轮 SDK 下载失败，951f2ea 重跑后 push 和 PR 各 42/42。#250 只修改构建隔离检查与测试，未用于判定 #248 实板结果。
 
