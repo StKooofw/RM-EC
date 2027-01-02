@@ -1,6 +1,6 @@
 # RM-EC 执行日志
 
-2027-01-02 · [#393、#394](../development/pr-dependencies.md#2027-01-02-双板输入与外置应用) 已并入 `a10bbbe`。外置发送示例随后改用 BSP 轮询控制台指针，接收示例增加跨时钟回绕的事件年龄回归。Host 228/228，树外收发应用双板 Debug/Release 共 8/8，两个同口冲突配置均拒绝。新发送示例实板待验。[旧版 Debug 与插桩结果](../development/HARDWARE_ACCEPTANCE.md#同一版本的-debug-与插桩对照)单列。
+2027-01-02 · [#393、#394](../development/pr-dependencies.md#2027-01-02-双板输入与外置应用) 已并入 `a10bbbe`。外置发送示例随后改用 BSP 轮询控制台指针，接收示例增加跨时钟回绕的事件年龄回归。Host 228/228，树外收发应用双板 Debug/Release 共 8/8，两个同口冲突配置均拒绝。新发送示例实板待验。`a10bbbe` 正式 Robot 的[MC02 高速板间实测](../development/HARDWARE_ACCEPTANCE.md#a10bbbe-正式-robot-高速输入)覆盖两档共四窗和两次 CRC 故障隔离，未见触限。[旧版 Debug 与插桩结果](../development/HARDWARE_ACCEPTANCE.md#同一版本的-debug-与插桩对照)单列。
 
 2027-01-02 · [#390–#392](../development/pr-dependencies.md#2027-01-02-双板输入与外置应用) 把 MC02 P4 轮询接收、晚到 GAP 处理和公共逆运动学合入 `develop`。#392 的两套几何配置分别由树外任务与参考底盘调用。集成树 `d852198` 的 [CI](https://github.com/StKooofw/RM-EC/actions/runs/53233117051) 为 46/46，未推进 `main`。
 
