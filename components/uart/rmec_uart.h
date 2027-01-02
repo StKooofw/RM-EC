@@ -9,6 +9,10 @@
 
 typedef struct rmec_uart rmec_uart_t;
 
+/* Supplied by the BSP when uart_console is selected. This is the existing
+ * polling port, not a second owner. It shares the referee USART with async RX. */
+extern rmec_uart_t *const rmec_board_uart_console;
+
 typedef enum {
     RMEC_UART_PARITY_NONE,
     RMEC_UART_PARITY_EVEN,

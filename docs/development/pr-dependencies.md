@@ -2,7 +2,7 @@
 
 ## 2027-01-02 双板输入与外置应用
 
-合并目标均为 `develop`。按合并顺序，#387 之后先进入 #389，再合入已复核的 #388。#390–#392 均晚于开发候选 `b8c759d`。下列 Actions 依次为分支、PR 与合并提交，均为 46/46。独立技术复核与 GitHub 正式 Review 分列，本表四个 PR 的后者均为 0。现场结论见[板间验收](HARDWARE_ACCEPTANCE.md#2027-01-02-mc02-高速-uart-板间实测)。
+合并目标均为 `develop`。按合并顺序，#387 之后先进入 #389，再合入已复核的 #388。#390–#394 均晚于开发候选 `b8c759d`。下列 Actions 依次为分支、PR 与合并提交，均为 46/46。独立技术复核与 GitHub 正式 Review 分列，本表六个 PR 的后者均为 0。现场结论见[板间验收](HARDWARE_ACCEPTANCE.md#2027-01-02-mc02-高速-uart-板间实测)。
 
 | PR 和分支 | 已复核 head → 实际合并提交 | 集成内容与验证 |
 |---|---|---|
@@ -10,6 +10,8 @@
 | [#390](https://github.com/StKooofw/RM-EC/pull/390) · `fix/l6-rs485-rx-poll` | `77a47f8e98ef5ea1be92253834a796e7d69f0763` → `1145e1678b5547f095b167d95849a7315e59fe7a` | 外置应用选择 `rs485` 后可链接 P4 轮询接收。保留异步生命周期用例。Host 专项 15/15。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53215760012) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53215766650) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53216599687) |
 | [#391](https://github.com/StKooofw/RM-EC/pull/391) · `fix/uart-bounded-referee-burst` | `6aa214a1bb97e44b94e8b4638008bf05e498828c` → `1d8c18e4f00556376fd1aee3813593393c1c9dfe` | 在 #390 上修复晚到 GAP 重复拒收，限定高速批宽，优化 CRC8。合并树与 head 相同。Host 227/227，双板 Robot 两档及 MC02 高速两档 ARM 共 6/6。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53227568956) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53227647400) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53228749347) |
 | [#392](https://github.com/StKooofw/RM-EC/pull/392) · `feature/public-mecanum-kinematics` | `b9ef74dd283a20da63334ae2ddd9acff771e348d` → `d852198bcf064ebea55c9d2174889d37b0a8be9b` | 基于 #391，共享 L5 逆运动学和 L6 外置输入任务，合并树与 head 一致。Host 228/228，接入示例后专项 5/5，ARM 参考底盘、内环回链、Robot 与树外应用共 14/14。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53232203830) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53232241160) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53233117051) |
+| [#393](https://github.com/StKooofw/RM-EC/pull/393) · `fix/uart-field-convergence` | `ba25b7b11f79f74dd7fce714893d2e10940e1bc5` → `c00134123639ce0f82fe8bcdd45c62b901b3c8c0` | 基于 #392，缩短异步 UART 取出 DATA 的临界区，保留 384 字节上限及 GAP 顺序。合并树与 head 一致。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53235564377) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53235569413) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53236524977) |
+| [#394](https://github.com/StKooofw/RM-EC/pull/394) · `feature/board-uart-input-ports` | `59aa6ef81d8a86958309836e77d3d0f3762a5bf9` → `a10bbbe9a5c39d527d26bbfd84e09d2e699975c5` | 基于 #393，双板 BSP 装配异步输入和事件时基。Host 228/228。独立技术审查在合并后补做，核对同树并通过，未满足先审后合顺序。[分支](https://github.com/StKooofw/RM-EC/actions/runs/53240035135) · [PR](https://github.com/StKooofw/RM-EC/actions/runs/53240061416) · [合并](https://github.com/StKooofw/RM-EC/actions/runs/53241721073) |
 
 2026-12-26，#247 合入 40a7b8c，#249 合入 87eb868，#248 在两者之上合入 0952059。#248 首轮 SDK 下载失败，951f2ea 重跑后 push 和 PR 各 42/42。#250 只修改构建隔离检查与测试，未用于判定 #248 实板结果。
 

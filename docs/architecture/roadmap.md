@@ -1,5 +1,7 @@
 # RM-EC 实施路线
 
+2027-01-02 · 阶段 2–4 的[双板串口](../development/uart-bench-validation.md)由 BSP 提供接收时钟与实例，外置应用通过公共 API 使用异步输入或轮询控制台。二者共用同一裁判串口，按镜像互斥。阶段 5 的[复建与换手](../development/project-status.md)按固定提交分开签收。
+
 2027-01-01 · [五阶段交付快照](../development/project-status.md)区分软件换手与最终验收。阶段 2–4 的[双板 UART 示例](../development/HARDWARE_ACCEPTANCE.md#2027-01-01-双板-uart-诊断收发)已验证轮询发送与异步接收。阶段 5 的[原程序恢复](../development/HARDWARE_ACCEPTANCE.md#2027-01-01-mc02-原程序补写)已完成，#14 仍需真实输入和独立采集，独立接手人另行签收。
 
 2026-12-30 · 当日 RC 为 `ce7f19ac23392dc3476e2dba75151a7212016e7a`，`develop` 合并后 CI 46/46。#322 栈区间保护与 #323 CAN 内环回换手任务已集成，标准 16 份 HEX 与 `725b85e` 逐字节一致。阶段 5 的 MC02 原程序恢复已通过，MC02 新候选运行、真实通信和独立换手仍另验。 [现场记录](../development/HARDWARE_ACCEPTANCE.md#2026-12-29-mc02-robot-release-原程序恢复与持续运行)

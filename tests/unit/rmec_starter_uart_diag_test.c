@@ -86,9 +86,10 @@ static rmec_status_t stop(const void *binding, bool faulted)
 static const rmec_uart_backend_t backend = {
     .context_status = context, .try_write = transmit, .configure = configure, .stop = stop,
 };
-rmec_uart_t dmmc02_uart1 = {
+static rmec_uart_t mock_console = {
     .backend = &backend, .config = {.tx_enabled = true, .data_bits = 8}, .status = {.state = RMEC_UART_READY},
 };
+rmec_uart_t *const rmec_board_uart_console = &mock_console;
 
 static void exercise(rmec_status_t init, unsigned waits, unsigned write_failures)
 {
@@ -99,7 +100,7 @@ static void exercise(rmec_status_t init, unsigned waits, unsigned write_failures
     stop_calls = sent = delays = 0U;
     tick = UINT32_MAX - 10U;
     outbox = (rmec_diag_outbox_t){0};
-    dmmc02_uart1.status = (rmec_uart_status_t){0};
+    mock_console.status = (rmec_uart_status_t){0};
     rmec_starter_uart_diag_observation.done = false;
     rmec_starter_uart_diag_observation.stalled = false;
     if (setjmp(idle) == 0) { run(NULL); CHECK(false); }
@@ -139,34 +140,34 @@ int main(void)
     /* A failed setup still belongs to its original owner. */
     lifecycle = true;
     init_result = RMEC_ERROR_HARDWARE;
-    dmmc02_uart1.status = (rmec_uart_status_t){0};
+    mock_console.status = (rmec_uart_status_t){0};
     const rmec_uart_config_t config = {
         .baud_rate = 115200U, .data_bits = 8U, .stop_bits = 1U, .tx_enabled = true,
     };
-    CHECK(rmec_uart_init(&dmmc02_uart1, &config) == RMEC_ERROR_HARDWARE);
+    CHECK(rmec_uart_init(&mock_console, &config) == RMEC_ERROR_HARDWARE);
     if (setjmp(idle) == 0) { run(NULL); CHECK(false); }
-    CHECK(stop_calls == 0U && dmmc02_uart1.status.state == RMEC_UART_FAULTED);
+    CHECK(stop_calls == 0U && mock_console.status.state == RMEC_UART_FAULTED);
     CHECK(rmec_starter_uart_diag_observation.init_status == RMEC_ERROR_BUSY);
-    CHECK(rmec_uart_deinit(&dmmc02_uart1) == RMEC_OK && stop_calls == 1U);
+    CHECK(rmec_uart_deinit(&mock_console) == RMEC_OK && stop_calls == 1U);
     exercise(RMEC_OK, 2U, 0U);
-    CHECK(stop_calls == 3U && dmmc02_uart1.status.state == RMEC_UART_UNINITIALIZED);
+    CHECK(stop_calls == 3U && mock_console.status.state == RMEC_UART_UNINITIALIZED);
     CHECK(rmec_starter_uart_diag_observation.done);
     CHECK(strstr(wire, "\r\nlink 4294967285 1 1\r\n") != NULL);
     CHECK(strstr(wire, "\r\nlink 4294967292 1 2\r\nlink 4294967292 1 1\r\n") != NULL);
     stop_result = RMEC_ERROR_HARDWARE;
     exercise(RMEC_OK, 1U, 0U);
-    CHECK(stop_calls == 2U && dmmc02_uart1.status.state == RMEC_UART_UNINITIALIZED);
+    CHECK(stop_calls == 2U && mock_console.status.state == RMEC_UART_UNINITIALIZED);
     CHECK(!rmec_starter_uart_diag_observation.done);
     CHECK(rmec_starter_uart_diag_observation.deinit_status == RMEC_ERROR_HARDWARE);
     stop_result = RMEC_OK;
     exercise(RMEC_ERROR_BUSY, 0U, 0U);
     CHECK(stop_calls == 0U && !rmec_starter_uart_diag_observation.done);
     exercise(RMEC_ERROR_HARDWARE, 0U, 0U);
-    CHECK(stop_calls == 1U && dmmc02_uart1.status.state == RMEC_UART_UNINITIALIZED);
+    CHECK(stop_calls == 1U && mock_console.status.state == RMEC_UART_UNINITIALIZED);
     exercise(RMEC_OK, 0U, 1U);
     CHECK(stop_calls == 1U && !rmec_starter_uart_diag_observation.done);
     exercise(RMEC_OK, 100U, 0U);
-    CHECK(stop_calls == 11U && dmmc02_uart1.status.state == RMEC_UART_READY);
+    CHECK(stop_calls == 11U && mock_console.status.state == RMEC_UART_READY);
     CHECK(rmec_starter_uart_diag_observation.deinit_status == RMEC_ERROR_BUSY);
     CHECK(!rmec_starter_uart_diag_observation.done && rmec_starter_uart_diag_observation.stalled);
     return 0;

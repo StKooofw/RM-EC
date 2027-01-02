@@ -28,7 +28,7 @@ static rmec_status_t context_status(bool active) { (void)active; return RMEC_OK;
 static uintptr_t enter(void) { return 0U; }
 static void leave(uintptr_t mask) { CHECK(mask == 0U); }
 /* UART time wraps during a batch and is independent of scheduler ticks. */
-static uint32_t event_clock(void) { return UINT32_MAX - 12U + intervals * 10U; }
+static uint32_t event_clock(void) { return UINT32_MAX - 7U + intervals * 10U; }
 static uint32_t now(const void *hardware) { CHECK(hardware == &claim); return event_clock(); }
 static rmec_status_t configure(const void *hardware, const rmec_uart_async_profile_t *profile)
 {
@@ -113,7 +113,9 @@ void vTaskDelay(TickType_t ticks)
         unsigned int bytes = intervals % 5U == 0U ? 116U : 115U;
         if (intervals == 50U) { bytes += extra_bytes; }
         for (unsigned int i = 0; i < bytes; ++i) {
-            rmec_uart_async_isr_data(&uart, (uint8_t)i, event_clock() - 7U);
+            /* Only the first byte is nine ms old, across the clock wrap. */
+            const uint32_t age = intervals == 1U && i == 0U ? 9U : 7U;
+            rmec_uart_async_isr_data(&uart, (uint8_t)i, event_clock() - age);
         }
 #endif
     }
@@ -141,7 +143,11 @@ static void exercise(rmec_status_t configured, rmec_status_t stopped,
     CHECK(rmec_starter_uart_rx_observation.done);
     CHECK(rmec_starter_uart_rx_observation.init_status == configured);
     if (stream && rmec_starter_uart_rx_observation.bytes != 0U) {
+#ifdef RMEC_UART_PEER_CAPTURE
         CHECK(rmec_starter_uart_rx_observation.max_age_ms == 7U);
+#else
+        CHECK(rmec_starter_uart_rx_observation.max_age_ms == 9U);
+#endif
     }
     CHECK(stops == acquired && releases == acquired);
     if (acquired) {

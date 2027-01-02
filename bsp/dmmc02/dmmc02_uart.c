@@ -18,3 +18,4 @@ rmec_uart_t dmmc02_uart1 = {
     .backend = &stm32h7_uart_backend,
     .binding = &uart1_binding,
 };
+rmec_uart_t *const rmec_board_uart_console = &dmmc02_uart1;

@@ -8,6 +8,7 @@ static stm32f407_tim5_pwm_binding_t green = {{GPIOH, 1U << 11}, 1U};
 static stm32f407_tim5_pwm_binding_t red = {{GPIOH, 1U << 12}, 2U};
 rmec_gpio_t board_c_user_key = {.backend = &stm32f407_key_backend, .binding = &key};
 rmec_uart_t board_c_console_tx = {.backend = &stm32f407_usart6_tx_backend, .binding = &tx};
+rmec_uart_t *const rmec_board_uart_console = &board_c_console_tx;
 rmec_pwm_t board_c_blue_led_pwm = {.backend = &stm32f407_tim5_pwm_backend, .binding = &blue};
 rmec_pwm_t board_c_green_led_pwm = {.backend = &stm32f407_tim5_pwm_backend, .binding = &green};
 rmec_pwm_t board_c_red_led_pwm = {.backend = &stm32f407_tim5_pwm_backend, .binding = &red};
