@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2027-01-02 · [#398](../development/pr-dependencies.md#2027-01-02-双板输入与外置应用)覆盖 L3–L4 的 CAN 与 P4 工装，以及 [L6 UART 示例](../../robots/starter/README.md#uart-诊断日志)。CAN 恢复失败后禁止直接发送，P4 V1 回显拒绝过期前缀，UART 诊断超时后尝试释放资源并保留已接受字节数。上述故障注入为软件验证。实板证据按固件另列。
+
 2027-01-02 · L3–L4 [串口错误与恢复](../development/HARDWARE_ACCEPTANCE.md#a10bbbe-真实帧错误与新流恢复)。Board C 通过 USART6 发送单次 BREAK，MC02 USART1 记录帧错误并隔离故障字节。115200 Debug/Release 与 921600 Debug 后续合法流完整，高速诊断处理余量仍为 PARTIAL。尚无独立线速、首帧恢复时延或真实设备结论。
 
 2027-01-02 · 两板[外置 UART 收发示例](../../robots/starter/README.md#双板接收诊断消息)均可在不指定 MCU 宏和板级头文件的情况下使用公共绑定。发送使用原有轮询实例，接收使用 BSP 事件时基，二者分别构建。双板 Debug/Release 软件验证通过，新绑定的通信实测与独立换手待验。另见 [a10bbbe 诊断任务的板间字节对账和处理余量](../development/HARDWARE_ACCEPTANCE.md#a10bbbe-高速接收与溢出恢复)。

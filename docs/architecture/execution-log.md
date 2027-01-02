@@ -1,5 +1,7 @@
 # RM-EC 执行日志
 
+2027-01-02 · [#397 已合入，#398](../development/pr-dependencies.md#2027-01-02-双板输入与外置应用) 复现三项现场验收会遇到的故障。CAN 停机最后一次观察到 Bus-Off 时保留故障和旧请求终态。P4 V1 不再跨长间隔续接请求。外置诊断任务在串口恢复可写前先检查进展期限，跨行和 tick 回绕同样适用。另在 `a10bbbe` 上完成 [MC02 正式 Robot 115200](../development/HARDWARE_ACCEPTANCE.md#a10bbbe-正式-robot-115200-输入) 四个窗口，离线延迟 500–502 ms，跨时钟计时差超过 30 ms。[UART、CAN 和 RS485](../development/BLOCKERS.md) 的剩余缺口分别验收。
+
 2027-01-02 · [#396 已合入，#397](../development/pr-dependencies.md#2027-01-02-双板输入与外置应用) 缩短批量接收路径，锁内逐事件复查所有权。诊断任务改在取数后计算 DBUS 帧年龄，跨毫秒及回绕对照中 9 例的误判从 5 降至 0。另在冻结版 `a10bbbe` 上[验证真实帧错误与恢复](../development/HARDWARE_ACCEPTANCE.md#a10bbbe-真实帧错误与新流恢复)。MC02 115200 恢复正常，高速 Debug 额外恢复流触限一次。无真实 DBUS 或裁判设备结论。
 
 2027-01-02 · [#395 已集成，#396 任务故障恢复](../development/pr-dependencies.md#2027-01-02-双板输入与外置应用)。原任务头在 Host、M4、M7 均缺少恢复声明。修复后任务消费者无需链接中断队列对象，保留旧头和首次恢复时刻。Host 228/228，双板外置控制台、Robot、INFRA 及 H7 高速 Robot 共 14/14。四份发送 HEX 与 #395、六份 Robot HEX 与 `a10bbbe` 逐字节一致。四份 INFRA 无旧版对照。[RA-03g 高速溢出试次](../development/HARDWARE_ACCEPTANCE.md#a10bbbe-高速接收与溢出恢复) 绑定现场版本，未计入 #396 实板结果。
