@@ -7,16 +7,6 @@
 #include "rmec_system.h"
 #include "rmec_uart.h"
 
-#if defined(STM32F407xx)
-#include "board_c_io.h"
-static rmec_uart_t *const console = &board_c_console_tx;
-#elif defined(STM32H723xx)
-#include "dmmc02_uart.h"
-static rmec_uart_t *const console = &dmmc02_uart1;
-#else
-#error "Provide an application UART console binding for this board"
-#endif
-
 enum { STACK_WORDS = 256U, BYTE_BUDGET = 8U, STALL_MS = 10U, LOG_SOURCE = 1U, LOG_CODE = 1U };
 rmec_task_registry_t rmec_starter_uart_diag_tasks;
 static StaticTask_t task_storage;
@@ -49,7 +39,8 @@ static bool drain(void)
 {
     TickType_t progress = xTaskGetTickCount();
     while (outbox.offset != outbox.length) {
-        const uint32_t accepted = rmec_diag_outbox_drain(&outbox, BYTE_BUDGET, try_byte, console);
+        const uint32_t accepted =
+            rmec_diag_outbox_drain(&outbox, BYTE_BUDGET, try_byte, rmec_board_uart_console);
         rmec_starter_uart_diag_observation.bytes_accepted += accepted;
         const rmec_status_t status = rmec_starter_uart_diag_observation.write_status;
         if (status != RMEC_OK && status != RMEC_ERROR_TIMEOUT) {
@@ -71,7 +62,7 @@ static rmec_status_t release_console(void)
 {
     const TickType_t begin = xTaskGetTickCount();
     for (;;) {
-        const rmec_status_t status = rmec_uart_deinit(console);
+        const rmec_status_t status = rmec_uart_deinit(rmec_board_uart_console);
         if (status != RMEC_ERROR_BUSY) { return status; }
         if (xTaskGetTickCount() - begin >= pdMS_TO_TICKS(STALL_MS)) {
             rmec_starter_uart_diag_observation.stalled = true;
@@ -90,7 +81,7 @@ static void run(void *context)
         .parity = RMEC_UART_PARITY_NONE, .tx_enabled = true,
     };
     bool drained = false;
-    rmec_starter_uart_diag_observation.init_status = rmec_uart_init(console, &config);
+    rmec_starter_uart_diag_observation.init_status = rmec_uart_init(rmec_board_uart_console, &config);
     if (rmec_starter_uart_diag_observation.init_status == RMEC_OK) {
         rmec_fault_slot_t example = {0};
         const uint32_t now = (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS;

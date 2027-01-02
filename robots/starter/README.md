@@ -151,7 +151,7 @@ foreach ($board in 'f407','dmmc02') {
 
 UART 收发示例共用 L6 任务创建接口，分别登记在 `rmec_starter_uart_rx_tasks` 和 `rmec_starter_uart_diag_tasks` 的槽 0。调度前创建失败可重试，创建成功后再次调用返回 `RMEC_ERROR_BUSY`。后台任务统计从初始化到释放的总耗时（含等待）和栈余量，不计结束后的空闲循环。接收预算按最大轮数乘 10 ms，诊断发送预算为 1000 ms，均用于观察，不改变收发超时。
 
-选择 `uart_async` 时，[`uart_rx_lifecycle.c`](uart_rx_lifecycle.c) 通过公共异步 UART API 使用裁判接收口。Board C 使用 USART6，DM-MC02 使用 USART1，均为 115200 8N1。板卡绑定提供中断分发，应用任务持有接收口。示例等待 10 ms 后分批读取，重复 50 轮。每批 16 个事件，出现短批或达到 16 批即让出，避免持续输入独占任务。115200 8N1 连续输入每 10 ms 约 115 字节，实际调度延迟和线路吞吐需另测。硬件错误时结束读取并执行停机与释放。初始化报告硬件错误时，或停止失败时，仍调用释放接口确认隔离。分别检查 `init_status`、`stop_status` 和 `deinit_status`，释放失败时驱动继续持有该端口。观察 `rmec_starter_uart_rx_observation` 的状态、接收字节和断流计数。仅在 `final_status_result == RMEC_OK` 时读取停机后的 `known_dropped`（含未读尾部字节）及 `unknown_loss_events`。零 GAP 不能单独证明无丢失，仍需对照发送端记录。当前接口支持 RX，现场的有效收发和异常恢复另行验收。
+选择 `uart_async` 时，[`uart_rx_lifecycle.c`](uart_rx_lifecycle.c) 从 [`rmec_board_uart_inputs`](../../components/uart/rmec_uart_inputs.h) 取出 `referee` 和配套的 `referee_profile`。修改配置时先复制 profile。用绑定的 `time` 计算接收事件年龄，`max_age_ms` 是取出 DATA 时观察到的最大毫秒差，不能混用调度器时钟。Board C 使用 USART6，DM-MC02 使用 USART1，均为 115200 8N1。板卡绑定提供中断分发，应用任务持有接收口。示例等待 10 ms 后分批读取，重复 50 轮。每批 16 个事件，出现短批或达到 16 批即让出，避免持续输入独占任务。115200 8N1 连续输入每 10 ms 约 115 字节，实际调度延迟和线路吞吐需另测。硬件错误时结束读取并执行停机与释放。初始化报告硬件错误时，或停止失败时，仍调用释放接口确认隔离。分别检查 `init_status`、`stop_status` 和 `deinit_status`，释放失败时驱动继续持有该端口。观察 `rmec_starter_uart_rx_observation` 的状态、接收字节和断流计数。仅在 `final_status_result == RMEC_OK` 时读取停机后的 `known_dropped`（含未读尾部字节）及 `unknown_loss_events`。零 GAP 不能单独证明无丢失，仍需对照发送端记录。当前接口支持 RX，现场的有效收发和异常恢复另行验收。
 
 ```powershell
 cmake --preset f407-rtos-debug -B out/build/f407-uart-rx-example `
@@ -220,7 +220,7 @@ cmake --build out/build/f407-input-example
 
 ## UART 诊断日志
 
-将 `uart_diagnostics.c` 复制到应用目录，选用 `RMEC_APPLICATION_COMPONENTS=uart_console`。使用任一双板 RTOS Debug 或 Release preset。以 Board C 为例。
+将 `uart_diagnostics.c` 复制到应用目录，选用 `RMEC_APPLICATION_COMPONENTS=uart_console`。包含 [`rmec_uart.h`](../../components/uart/rmec_uart.h) 后可直接向 `rmec_uart_init`、`rmec_uart_write` 和 `rmec_uart_deinit` 传入 `rmec_board_uart_console`。它指向 BSP 的原有实例，不能复制实例或同时选用 `uart_async`。使用任一双板 RTOS Debug 或 Release preset。以 Board C 为例。
 
 示例每轮最多提交 8 字节。短暂忙时保留未发后缀，从上次有进展起连续 10 ms 未接受新字节则停止本次演示，`stalled=true`、`done=false`，保留已接受字节数。硬件错误立即停止。这个期限只适用于示例任务，不改变公共 UART 的零等待语义。
 
@@ -237,7 +237,7 @@ Board C 使用 USART6/PG14 TX，DM-MC02 使用 USART1/PA9 TX。DM-MC02 的同步
 
 ### 双板接收诊断消息
 
-在接收板的外置 `uart_rx_lifecycle.c` 第一行加入 `#define RMEC_UART_PEER_CAPTURE 1`，仍选 `uart_async`。发送板使用上面的 `uart_diagnostics.c` 和 `uart_console`。两个方向分别构建，互换角色时同时更换两板镜像。默认不定义该宏，短时接收示例保持 50 轮。
+在接收板的外置 `uart_rx_lifecycle.c` 第一行加入 `#define RMEC_UART_PEER_CAPTURE 1`，仍选 `uart_async`。发送板使用上面的 `uart_diagnostics.c` 和 `uart_console`。两个方向分别构建。互换角色时保持两份应用源码不变，按目标板重新构建并更换两板镜像。默认不定义该宏，短时接收示例保持 50 轮。
 
 按[双板验收流程](../../docs/development/dual-board-validation.md)核对供电、隔离和写前备份。断电时连接 Board C USART6 与 MC02 USART1 的 3.3 V TTL，TX 对 RX、RX 对 TX、共地，不连接电源脚。使用 OpenOCD 从暂停状态做双板试验时，先按以下顺序启动，避免反向试验中观察到的额外前缀。
 

@@ -329,9 +329,7 @@ set_tests_properties(rmec_starter_sensor_guard_inflight rmec_starter_sensor_guar
     rmec_starter_sensor_guard_release_fault PROPERTIES TIMEOUT 5)
 
 add_executable(rmec_starter_uart_diag_test rmec_starter_uart_diag_test.c)
-target_compile_definitions(rmec_starter_uart_diag_test PRIVATE STM32H723xx)
-target_include_directories(rmec_starter_uart_diag_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework"
-    "${PROJECT_SOURCE_DIR}/bsp/dmmc02")
+target_include_directories(rmec_starter_uart_diag_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/robots/framework")
 target_link_libraries(rmec_starter_uart_diag_test PRIVATE rmec_uart rmec_middleware rmec_system_core)
 add_test(NAME rmec_starter_uart_diag COMMAND rmec_starter_uart_diag_test)
 set_tests_properties(rmec_starter_uart_diag PROPERTIES TIMEOUT 5)

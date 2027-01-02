@@ -1,5 +1,7 @@
 # 双板能力矩阵
 
+2027-01-02 · 两板[外置 UART 收发示例](../../robots/starter/README.md#双板接收诊断消息)均可在不指定 MCU 宏和板级头文件的情况下使用公共绑定。发送使用原有轮询实例，接收使用 BSP 事件时基，二者分别构建。双板 Debug/Release 软件验证通过，新绑定的通信实测与独立换手待验。
+
 2027-01-02 · [公共运动学](../modules/chassis_example.md) 已经由 L6 树外输入任务与参考底盘共用，覆盖两板 Debug/Release 构建。固定输入产生的四轮目标只写 RAM，轮向和带载运行待验。[MC02 高速 UART](../development/HARDWARE_ACCEPTANCE.md#正式-robot-高速输入) 在 #391 Release 上完成板间状态与功率分流、CRC 拒收及超时恢复。持续流有触限记录，真实裁判、DBUS 及独立波形采集仍待验。
 
 2027-01-01 · L3 [同步 UART](../modules/uart.md) 引脚检查已合入 #383。L3 轮询发送、异步接收与 L6 [双板诊断示例](../development/HARDWARE_ACCEPTANCE.md#2027-01-01-双板-uart-诊断收发)在两个方向均有 Debug/Release 实测。MC02 同步 RX、引脚故障注入不在本次实板范围内。L6 [#366 就绪保护](../development/HARDWARE_ACCEPTANCE.md#2027-01-01-启动就绪与恢复中断)覆盖 Board C Debug/Release、MC02 Release 的模拟授权回调。MC02 Debug 未测，[原程序已恢复](../development/HARDWARE_ACCEPTANCE.md#2027-01-01-mc02-原程序补写)。

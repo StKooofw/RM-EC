@@ -2,17 +2,19 @@
 
 ## 2027-01-02 开发集成与现场交接
 
-本次核对的 `develop` 基线为 [d852198](https://github.com/StKooofw/RM-EC/commit/d852198bcf064ebea55c9d2174889d37b0a8be9b)，[合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/53233117051) 46/46。稳定分支 `main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。版本依据见 [PR 依赖与验证](pr-dependencies.md#2027-01-02-双板输入与外置应用)。
+本次核对的 `develop` 基线为 [a10bbbe](https://github.com/StKooofw/RM-EC/commit/a10bbbe9a5c39d527d26bbfd84e09d2e699975c5)，[合并 CI](https://github.com/StKooofw/RM-EC/actions/runs/53241721073) 46/46。稳定分支 `main` 仍为 `93ec76f6d7b449d34475d98623d6636725d0ed80`。版本依据见 [PR 依赖与验证](pr-dependencies.md#2027-01-02-双板输入与外置应用)。
 
 | 路线与层次 | 已交付给开发者 | 仍需验收 |
 |---|---|---|
 | 1 工程基础 · L1–L3 | 双板预设、独立源码复建和 CI | 新 MCU 按板级资料接入，未将 G431 计作双板结果 |
 | 2 基础设施 · L1–L3 | #385–#388 补齐异步 UART 中断源约束、高速 FIFO 尾部、提交检查和调度开销修复 | [#14–#16 现场缺口](BLOCKERS.md)按总线分别跟踪，#17 保留正式发布与对应 CI 条件 |
 | 3 公共模块 · L4–L5、横向服务 | #391 修复晚到 GAP 的重复拒收。#392 将[逆运动学](../modules/chassis_example.md)从底盘中提取为独立算法 | [高速 UART 对照](HARDWARE_ACCEPTANCE.md#2027-01-02-mc02-高速-uart-板间实测)区分正式应用、诊断镜像及独立仪器 |
-| 4 应用框架 · L6 | #389 允许外置应用单独选择反馈监督，#390 补齐 P4 轮询接收链接。#392 的树外任务和参考底盘共用算法，配置各自独立 | 独立接手人从模板完成配置、装配、任务、构建和实板运行并签收。现场执行者的试验不可替代 |
-| 5 工程交付 · 全层 | [开发候选](https://github.com/StKooofw/RM-EC/commit/b8c759d106d4c0cdfeece33cc92bc0d42cbe191d)完成 Host 227/227、ARM 16/16 独立复建和 [候选 CI](https://github.com/StKooofw/RM-EC/actions/runs/53210688006) 46/46 | 开发候选未含 #390–#392。待选定正式范围、按新 SHA 复建并完成验收后再同步 main、标签与 Release |
+| 4 应用框架 · L6 | #389 允许外置应用单独选择反馈监督，#390 补齐 P4 轮询接收链接。#392 的树外任务与底盘共用算法。#393 缩短 RX 临界区，#394 统一双板 UART 输入和事件时基 | 独立接手人从模板完成配置、装配、任务、构建和实板运行并签收。现场执行者的试验不可替代 |
+| 5 工程交付 · 全层 | `a10bbbe` 干净复建 Host 228/228、ARM 16/16。另建 MC02 921600 两档。双板常规与高速共六份 Robot HEX 和现场候选一致 | 开发侧构建与独立接手人签收分开。完成现场和交接验收、审查主线差异后再推进 main、标签与 Release |
 
-`RM-EC-b8c759d.zip` SHA-256 为 `0f4f25c29de03ddec4ffc87de096fe80dc0a6cd19e42132c3e8c3b78cf4f7430`。独立换手包 `RM-EC-RC-b8c759d-handoff.zip` SHA-256 为 `00ce63dfb3de0593f263ee1518b687d41331a6fb03eeca354a104394d6c0d3ac`。历史包保留，后续版本的结果分别登记。
+`RM-EC-a10bbbe.zip` SHA-256 为 `47910e6cdc774296799033b1f2bd623ddeeb4cfcbd4ade976c1fcc547f60a7fd`。该包内两份未修改的 CAN 内环回和反馈监督示例已分别从树外构建双板 Debug/Release，合计 8/8。待接手人另建个人应用并提交回执。
+
+上一开发候选 `RM-EC-b8c759d.zip` SHA-256 为 `0f4f25c29de03ddec4ffc87de096fe80dc0a6cd19e42132c3e8c3b78cf4f7430`。独立换手包 `RM-EC-RC-b8c759d-handoff.zip` SHA-256 为 `00ce63dfb3de0593f263ee1518b687d41331a6fb03eeca354a104394d6c0d3ac`。历史包保留，后续版本的结果分别登记。
 
 ## 2027-01-01 开发候选与现场状态
 

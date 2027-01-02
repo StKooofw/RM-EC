@@ -275,7 +275,8 @@ static void context(void)
 
 static void ownership(void)
 {
-    const stm32h7_uart_binding_t *uart = dmmc02_uart1.binding;
+    CHECK(rmec_board_uart_console == &dmmc02_uart1);
+    const stm32h7_uart_binding_t *uart = rmec_board_uart_console->binding;
     CHECK(uart->instance == USART1 && uart->port == GPIOA && uart->alternate == 7U);
     CHECK(uart->tx_pin == (1U << 9U) && uart->rx_pin == (1U << 10U));
     CHECK(dmmc02_gpioa_policy.port == STM32H7_GPIO_PORT_A);
