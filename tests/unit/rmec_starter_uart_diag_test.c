@@ -17,7 +17,7 @@ static TickType_t tick, delay_extra, tx_pause;
 static unsigned delays, sent, busy;
 static char wire[256];
 static rmec_status_t failure;
-static bool lifecycle;
+static bool lifecycle, pause_after_line;
 static jmp_buf idle;
 static unsigned stop_calls, busy_stops;
 static rmec_status_t init_result, stop_result;
@@ -28,6 +28,10 @@ void vTaskDelay(TickType_t ticks)
 {
     if (ticks == 1000U) { longjmp(idle, 1); }
     CHECK(++delays <= 100U);
+    if (pause_after_line && outbox.offset == outbox.length) {
+        delay_extra = 9U;
+        pause_after_line = false;
+    }
     tick += ticks + delay_extra;
     delay_extra = 0U;
 }
@@ -123,7 +127,8 @@ int main(void)
     CHECK(rmec_diag_outbox_enqueue(&outbox, "abc", 3));
     failure = RMEC_ERROR_BUSY;
     busy = 3;
-    CHECK(drain() && sent == 3 && rmec_starter_uart_diag_observation.bytes_accepted == 3);
+    TickType_t progress = tick;
+    CHECK(drain(&progress) && sent == 3 && rmec_starter_uart_diag_observation.bytes_accepted == 3);
     CHECK(rmec_starter_uart_diag_observation.write_status == RMEC_OK);
     CHECK(!rmec_starter_uart_diag_observation.stalled);
 
@@ -131,13 +136,16 @@ int main(void)
     sent = delays = 0;
     tick = UINT32_MAX - 4U;
     busy = 1000;
-    CHECK(!drain());
+    progress = tick;
+    CHECK(!drain(&progress));
     CHECK(delays == 10U && rmec_starter_uart_diag_observation.stalled);
     CHECK(sent == 1 && outbox.offset == 1 && rmec_starter_uart_diag_observation.bytes_accepted == 4);
     CHECK(rmec_starter_uart_diag_observation.write_status == RMEC_ERROR_TIMEOUT);
     failure = RMEC_ERROR_HARDWARE;
     delays = 0;
-    CHECK(!drain() && sent == 1 && outbox.offset == 1);
+    progress = tick;
+    rmec_starter_uart_diag_observation.stalled = false;
+    CHECK(!drain(&progress) && sent == 1 && outbox.offset == 1);
     CHECK(delays == 0);
     CHECK(rmec_starter_uart_diag_observation.write_status == RMEC_ERROR_HARDWARE);
     /* A failed setup still belongs to its original owner. */
@@ -171,6 +179,12 @@ int main(void)
     exercise(RMEC_OK, 0U, 1U);
     CHECK(!rmec_starter_uart_diag_observation.done && rmec_starter_uart_diag_observation.stalled);
     CHECK(delays == 1U && tick == 3U && sent == 1U && stop_calls == 1U);
+    /* A new outbox line must not rearm the deadline for a stalled task. */
+    pause_after_line = true;
+    exercise(RMEC_OK, 0U, 0U);
+    CHECK(!pause_after_line && !rmec_starter_uart_diag_observation.done);
+    CHECK(rmec_starter_uart_diag_observation.stalled && stop_calls == 1U);
+    CHECK(sent != 0U && strchr(wire, '\n') == wire + sent - 1U && outbox.offset == 0U);
     /* Preemption between bytes can also exhaust the budget within one batch. */
     tx_pause = 10U;
     exercise(RMEC_OK, 0U, 0U);

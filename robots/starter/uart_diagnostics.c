@@ -41,12 +41,11 @@ static bool try_byte(void *context, uint8_t byte)
     return accepted == 1U;
 }
 
-static bool drain(void)
+static bool drain(TickType_t *progress)
 {
-    TickType_t progress = xTaskGetTickCount();
     while (outbox.offset != outbox.length) {
         const uint32_t accepted =
-            rmec_diag_outbox_drain(&outbox, BYTE_BUDGET, try_byte, &progress);
+            rmec_diag_outbox_drain(&outbox, BYTE_BUDGET, try_byte, progress);
         rmec_starter_uart_diag_observation.bytes_accepted += accepted;
         const rmec_status_t status = rmec_starter_uart_diag_observation.write_status;
         if (rmec_starter_uart_diag_observation.stalled ||
@@ -84,23 +83,24 @@ static void run(void *context)
     rmec_starter_uart_diag_observation.init_status = rmec_uart_init(rmec_board_uart_console, &config);
     if (rmec_starter_uart_diag_observation.init_status == RMEC_OK) {
         rmec_fault_slot_t example = {0};
-        const uint32_t now = (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS;
+        TickType_t progress = xTaskGetTickCount();
+        const uint32_t now = (uint32_t)progress * portTICK_PERIOD_MS;
         rmec_daemon_t daemon = {0};
         transitions = (rmec_event_log_t){0};
         rmec_daemon_feed(&daemon, now, LOG_SOURCE, &transitions);
         (void)rmec_fault_report(&example, LOG_SOURCE, LOG_CODE, RMEC_DIAG_WARNING, now, 1000U);
         (void)rmec_fault_report(&example, LOG_SOURCE, LOG_CODE, RMEC_DIAG_WARNING, now, 1000U);
-        if (rmec_fault_write(&example.record, rmec_diag_outbox_enqueue, &outbox) && drain()) {
+        if (rmec_fault_write(&example.record, rmec_diag_outbox_enqueue, &outbox) && drain(&progress)) {
             const uint32_t recovered = (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS;
             /* Exercise a simulated transport loss and a fresh sample. */
             rmec_daemon_poll(&daemon, recovered, 1000U, true, LOG_SOURCE, &transitions);
             rmec_daemon_feed(&daemon, recovered, LOG_SOURCE, &transitions);
             (void)rmec_fault_recover(&example, recovered);
             drained = rmec_diag_event_write(RMEC_EVENT_RECOVER, recovered, LOG_SOURCE,
-                                            rmec_diag_outbox_enqueue, &outbox) && drain();
+                                            rmec_diag_outbox_enqueue, &outbox) && drain(&progress);
             for (unsigned int i = 0; drained && i < transitions.count; ++i) {
                 drained = rmec_diag_link_write(&transitions, i, rmec_diag_outbox_enqueue, &outbox) &&
-                          drain();
+                          drain(&progress);
             }
         }
     }
