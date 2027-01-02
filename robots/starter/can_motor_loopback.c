@@ -6,16 +6,6 @@
 #include "rmec_motor_dji.h"
 #include "rmec_system.h"
 
-#if defined(STM32F407xx)
-#include "board_c_can.h"
-static const rmec_can_binding_t *const can1 = &rmec_board_c_can1_binding;
-#elif defined(STM32H723xx)
-#include "dmmc02_can.h"
-static const rmec_can_binding_t *const can1 = &rmec_dmmc02_can1_binding;
-#else
-#error "Provide an application CAN binding for this board"
-#endif
-
 enum { STACK_WORDS = 512U, ROUNDS = 3U, TIMEOUT_MS = 50U, STALE_WAIT_MS = 55U };
 rmec_task_registry_t rmec_motor_example_tasks;
 static StaticTask_t task_storage;
@@ -124,7 +114,7 @@ static void run(void *context)
     const rmec_can_config_t config = {
         .mode = RMEC_CAN_INTERNAL_LOOPBACK, .filter_id = 0x201U, .filter_mask = 0x7ffU,
     };
-    rmec_motor_example.init_status = rmec_can_instance_init(&instance, can1);
+    rmec_motor_example.init_status = rmec_can_instance_init(&instance, rmec_board_can1);
     if (rmec_motor_example.init_status == RMEC_OK) {
         rmec_status_t status = rmec_motor_init(&motor, rmec_motor_dji_capabilities(false, RMEC_DJI_C620),
                                                (rmec_pid_t){.kp = 2.0f}, TIMEOUT_MS, 2U);

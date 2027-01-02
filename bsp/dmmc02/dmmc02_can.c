@@ -19,6 +19,8 @@ const rmec_can_binding_t rmec_dmmc02_can1_binding = {
     .claim = &can1_claim, .backend = &stm32h7_fdcan1_backend, .context = &can1,
 };
 
+const rmec_can_binding_t *const rmec_board_can1 = &rmec_dmmc02_can1_binding;
+
 static bool legacy_claim(void)
 {
     return rmec_can_claim_acquire(&can1_claim, &legacy_owner) || rmec_can_claim_owned(&can1_claim, &legacy_owner);

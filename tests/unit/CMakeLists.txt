@@ -355,9 +355,8 @@ set_tests_properties(rmec_starter_uart_rx_release rmec_starter_uart_peer PROPERT
 
 add_executable(rmec_starter_can_motor_test rmec_starter_can_motor_test.c
     "${PROJECT_SOURCE_DIR}/components/can/rmec_can_instance.c")
-target_include_directories(rmec_starter_can_motor_test PRIVATE uart_board_c "${PROJECT_SOURCE_DIR}/bsp/board_c"
+target_include_directories(rmec_starter_can_motor_test PRIVATE uart_board_c
     "${PROJECT_SOURCE_DIR}/robots/framework")
-target_compile_definitions(rmec_starter_can_motor_test PRIVATE STM32F407xx)
 target_link_libraries(rmec_starter_can_motor_test PRIVATE rmec_motor rmec_dji_motor rmec_middleware)
 if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(rmec_starter_can_motor_test PRIVATE /experimental:c11atomics)

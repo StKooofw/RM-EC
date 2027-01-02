@@ -51,7 +51,8 @@ static rmec_can_hw_tx_t tx_state(void *ctx)
 }
 
 static const rmec_can_backend_t backend = {start, quiet, events, receive, post, tx_state, cancel};
-const rmec_can_binding_t rmec_board_c_can1_binding = {.claim = &claim, .backend = &backend};
+static const rmec_can_binding_t binding = {.claim = &claim, .backend = &backend};
+const rmec_can_binding_t *const rmec_board_can1 = &binding;
 
 static void (*worker)(void *);
 static bool locked, reject = true;

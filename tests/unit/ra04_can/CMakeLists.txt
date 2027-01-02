@@ -13,8 +13,7 @@ add_ra04_can_test(rmec_ra04_can_instance instance_test.c)
 
 add_ra04_can_test(rmec_ra04_can_starter starter_test.c)
 target_include_directories(rmec_ra04_can_starter PRIVATE ../uart_board_c
-    "${PROJECT_SOURCE_DIR}/bsp/board_c" "${PROJECT_SOURCE_DIR}/robots/framework")
-target_compile_definitions(rmec_ra04_can_starter PRIVATE STM32F407xx)
+    "${PROJECT_SOURCE_DIR}/robots/framework")
 target_link_libraries(rmec_ra04_can_starter PRIVATE rmec_middleware)
 set_tests_properties(rmec_ra04_can_starter PROPERTIES TIMEOUT 5)
 
