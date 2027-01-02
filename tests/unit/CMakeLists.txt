@@ -474,7 +474,7 @@ add_executable(rmec_rs485_echo_test rmec_rs485_echo_test.c
     "${PROJECT_SOURCE_DIR}/tests/hardware/dmmc02_rs485_observe.c"
     "${PROJECT_SOURCE_DIR}/middleware/rmec_rs485_rx.c")
 target_compile_definitions(rmec_rs485_echo_test PRIVATE RMEC_RS485_ECHO_BENCH)
-target_include_directories(rmec_rs485_echo_test PRIVATE "${PROJECT_SOURCE_DIR}/components/rs485"
+target_include_directories(rmec_rs485_echo_test PRIVATE rs485_mock "${PROJECT_SOURCE_DIR}/components/rs485"
     "${PROJECT_SOURCE_DIR}/components/system" "${PROJECT_SOURCE_DIR}/bsp/dmmc02" "${PROJECT_SOURCE_DIR}/middleware")
 add_test(NAME rmec_rs485_echo_fixture COMMAND rmec_rs485_echo_test)
 
