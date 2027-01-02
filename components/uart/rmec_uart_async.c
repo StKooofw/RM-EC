@@ -284,31 +284,6 @@ static uint32_t next_slot(const rmec_uart_async_t *uart, uint32_t index)
     return index == uart->rx_capacity ? 0U : index;
 }
 
-static bool pop_rx(rmec_uart_async_t *uart, rmec_uart_async_event_t *event)
-{
-    if (uart->gap_pending) {
-        *event = uart->gap;
-        uart->gap_pending = false;
-        return true;
-    }
-    if (uart->rx_events == 0U) {
-        return false;
-    }
-
-    const rmec_uart_async_rx_slot_t slot = uart->rx_slots[uart->rx_read];
-    uart->rx_read = next_slot(uart, uart->rx_read);
-    --uart->rx_events;
-    uart->rx_bytes -= !slot.idle;
-    event->type = slot.idle ? RMEC_UART_ASYNC_IDLE : RMEC_UART_ASYNC_DATA;
-    event->timestamp_ms = slot.timestamp_ms;
-    event->rx_generation = uart->status.rx_generation;
-    event->gap_reasons = 0U;
-    event->known_dropped = 0U;
-    event->unknown_loss = false;
-    event->byte = slot.byte;
-    return true;
-}
-
 rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_event_t *out,
                                       size_t capacity, size_t *count)
 {
@@ -324,37 +299,51 @@ rmec_status_t rmec_uart_async_rx_drain(rmec_uart_async_t *uart, rmec_uart_async_
         return context;
     }
 
+    const rmec_uart_async_backend_t *backend = uart->binding->backend;
     do {
-        const uintptr_t mask = lock_uart(uart);
-        if (owned_state(uart) == RMEC_UART_ASYNC_UNINITIALIZED) {
-            unlock_uart(uart, mask);
+        const uintptr_t mask = backend->enter_critical();
+        rmec_uart_async_state_t state = owned_state(uart);
+        if (state == RMEC_UART_ASYNC_UNINITIALIZED || state == RMEC_UART_ASYNC_STOPPED) {
+            backend->exit_critical(mask);
             return RMEC_ERROR_NOT_INITIALIZED;
         }
-        const rmec_uart_async_backend_t *backend = uart->binding->backend;
-        if (*count == 0U && uart->status.state == RMEC_UART_ASYNC_RUNNING &&
-            backend->check_rx != NULL) {
+        if (*count == 0U && state == RMEC_UART_ASYNC_RUNNING && backend->check_rx != NULL) {
             uint32_t fault_ms;
             if (!backend->check_rx(uart->binding->hardware, &fault_ms)) {
                 fault_running_rx(uart, RMEC_ERROR_HARDWARE, 0U, 0U, true, fault_ms);
+                state = RMEC_UART_ASYNC_FAULTED;
             }
         }
-        const rmec_uart_async_state_t state = uart->status.state;
-        const bool popped = capacity != 0U && pop_rx(uart, &out[*count]);
-        const bool gap_pending = uart->gap_pending;
-        unlock_uart(uart, mask);
+        if (capacity == 0U || (!uart->gap_pending && uart->rx_events == 0U)) {
+            const bool terminal = state == RMEC_UART_ASYNC_FAULTED && !uart->gap_pending;
+            backend->exit_critical(mask);
+            return terminal ? RMEC_ERROR_HARDWARE : RMEC_OK;
+        }
 
-        if (popped) {
-            ++*count;
+        if (uart->gap_pending) {
+            *out = uart->gap;
+            uart->gap_pending = false;
+        } else {
+            const rmec_uart_async_rx_slot_t slot = uart->rx_slots[uart->rx_read];
+            out->type = slot.idle ? RMEC_UART_ASYNC_IDLE : RMEC_UART_ASYNC_DATA;
+            out->timestamp_ms = slot.timestamp_ms;
+            out->rx_generation = uart->status.rx_generation;
+            out->byte = slot.byte;
+            uart->rx_read = next_slot(uart, uart->rx_read);
+            --uart->rx_events;
+            uart->rx_bytes -= !slot.idle;
         }
-        if (state == RMEC_UART_ASYNC_FAULTED && !gap_pending) {
-            return RMEC_ERROR_HARDWARE;
+        backend->exit_critical(mask);
+
+        /* An IRQ may reuse the slot now. Finish only the caller's private event. */
+        if (out->type != RMEC_UART_ASYNC_GAP) {
+            out->gap_reasons = 0U;
+            out->known_dropped = 0U;
+            out->unknown_loss = false;
         }
-        if (state == RMEC_UART_ASYNC_STOPPED) {
-            return RMEC_ERROR_NOT_INITIALIZED;
-        }
-        if (!popped) {
-            break;
-        }
+        ++out;
+        ++*count;
+        if (state == RMEC_UART_ASYNC_FAULTED) { return RMEC_ERROR_HARDWARE; }
     } while (*count < capacity);
     return RMEC_OK;
 }

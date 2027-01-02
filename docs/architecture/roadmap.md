@@ -134,11 +134,11 @@
 | 交付 | 当前状态 | 退出判据与后续条件 |
 |---|---|---|
 | 1 双板应用入口 | 软件 PASS，已集成 | 两板 Robot Debug/Release、入口、默认静默与启动门禁通过。正式实板行为仍需按 #14–#16 证据验收。 |
-| 2 两板启动与通信 | 软件 PASS，实板 PARTIAL | CAN、异步 UART、V1 兼容和 MC02 RS485 候选均已集成。真实对端、持续通信、错误及恢复仍 NOT TESTED。 |
+| 2 两板启动与通信 | 软件 PASS，实板 PARTIAL | 两板已有 [CAN 互联](../development/HARDWARE_ACCEPTANCE.md#2026-12-27-双板-can-互联)、UART 双向收发与[高速板间试次](../development/HARDWARE_ACCEPTANCE.md#2027-01-02-mc02-高速-uart-板间实测)。真实 DBUS、裁判、独立波形、CAN Bus-Off 与 P4 真实对端分别待验。 |
 | 3 设备与中间件 | 软件 PASS，硬件 PARTIAL | 已接入 Robot 输入、Topic/Daemon、CAN Motor、Motor Supervision 和独立 BMI088 运行时示例。PR #69 将轮式 DJI 分组协议移至 L4，组合验证与集成状态见[项目台账](../development/project-status.md#develop-集成核验)。其余外设按真实消费者继续验证。 |
 | 4 外设剩余覆盖 | 部分软件 PASS | SPI2 DMA、I2C、ADC、PWM 等有实现和专项回归。具体物理信号、DMA 线侧数据与定时资源仍分项验收。 |
 | 5 轮式实机 | 软件通过，实机 NOT TESTED | 当前正式镜像仍默认静默。真实车体、执行器、输入信号和停车/恢复链尚未以同一固件版本联验。 |
-| 6 交付 | 进行中 | 远端 `develop` `c2d56111d972ca4684504f4859f93ba795564100` 的固定源码 ZIP SHA-256 `cf13f9a1c2c06a99d91b89ddb9aa4c8c6bf69db3a117e6bfd37a8d9ea7c9b23`，H 盘空目录复建 Host 184/184、标准双板 ARM 10/10，ELF/MAP/HEX 对账通过。Board C Topic/Daemon 限定试次和 MC02 Topic/Daemon 当前候选均为 PASS WITH CONDITIONS；通信线侧、MC02 Robot Release 恢复/运行、现场换手仍待验，尚未 RELEASED。见[交接台账](../development/project-status.md)与[现场记录](../development/HARDWARE_ACCEPTANCE.md)。|
+| 6 交付 | 进行中 | `c2d5611` 是历史复建基线。开发候选、后续已集成差异与签收条件以[交接台账](../development/project-status.md)为准。现场验收、独立接手与正式发布分别判定。 |
 
 ## 2026-12-10 L6 通用应用状态与安全服务集成
 
@@ -181,8 +181,8 @@ Host CTest 184/184。Board C 和 DM-MC02 的外置应用 Debug/Release 构建 4/
 
 | 阶段 | 已有板端证据 | 当前候选状态与验收条件 |
 |---|---|---|
-| 调试与备份 | Board C 的 COM11 Horco 取得 `0x100f6413`，Sector 0、1、2 各两份只读均与归档一致。MC02 Horco 历史复读匹配普通固件 | 2026-12-08 Horco S0/S1 双读和双盘归档 PASS。新镜像写入按 Issue #18 对本次目标、线束、保护状态、完整扇区备份、恢复件与写后核验逐项审查 |
-| 正式固件 | 2026-11-28 的 Board C Robot Debug/Release 候选静默启动通过，并验证当次普通固件和两个受影响扇区的恢复 | 2026-12-10 `979a11d` MC02 Robot Debug 已验证静默安全启动；同批 Release 写入因 Horco DAP 异常中断，S0 内容和运行状态 UNKNOWN，具体恢复工作包仍 BLOCKED 于只读链路。Issue #18 已关闭，后续部署按逐次 Flash 流程核验，不再依赖该 Issue。当前双板 Robot 全链路仍待验 |
+| 调试与备份 | Board C 曾完成 S0–S2 备份，MC02 于 2026-12-08 完成 S0/S1 双读归档 | Issue #18 已关闭。每次写入按实际目标、接线、保护状态、受影响整扇区备份、恢复件与写后核验逐项检查。 |
+| 正式固件 | 2026-11-28 Board C 静默启动已有记录。2026-12-10 MC02 的 `979a11d` Release 写入中断保留为历史事件 | [后续恢复](../development/HARDWARE_ACCEPTANCE.md#2027-01-01-mc02-原程序补写)已有独立证据。新镜像运行与原程序恢复分别验收。 |
 | Components | 2026-11-28 的 Board C 独立设备候选覆盖 BMI088 连续 SPI 样本、板载 ADC 和 I2C3 地址 NACK 恢复 | 当前候选 **NOT TESTED**。按选用镜像记录启动、连续采样及恢复 |
 | Middleware | 2026-11-28 的 Board C 验收候选完成 bxCAN 静默内环回 128/128 | 当前双板 CAN 和 MC02 P4 RS485 候选 **NOT TESTED**。隔离总线采 CAN 帧、ACK 和实际故障恢复，P4 需要真实对端与差分采样 |
 | Applications | 当前轮式整车输入及执行链 **NOT TESTED** | 按交付项 5 接入真实遥控、裁判、执行器及整车配置后逐项验收 |
@@ -199,4 +199,4 @@ Host CTest 184/184。Board C 和 DM-MC02 的外置应用 Debug/Release 构建 4/
 | 新建应用和多机器人复用 | 队员从模板独立新建第二个应用，用该应用自己的入口独立配置、编译和链接，单独记录构建命令、固件目标和产物。两个应用通过各自的装配和任务复用同一公共 API 和组件。记录所用源码、设备配置、任务运行结果和交接回执。 |
 | 多 MCU 扩展 | 以 F407 与 H723 的平台和 BSP 为已接入的两个 MCU 目标，验证同一应用源码复用。以实际板卡、构建和实板证据登记新增 MCU。G431 按原路线接入。 |
 
-参考应用入口见[轮式示例](../../robots/wheeled/README.md)，板级扩展步骤见[移植指南](../development/porting.md)。模板、第二种应用装配及队员独立演练尚待验收。
+参考应用入口见[轮式示例](../../robots/wheeled/README.md)，板级扩展见[移植指南](../development/porting.md)。[应用模板](../../robots/starter/README.md)支持独立装配公共组件和登记任务。开发者独立创建、配置、构建、烧录及运行的回执仍需本人提交。

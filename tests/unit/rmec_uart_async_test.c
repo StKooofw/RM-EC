@@ -474,14 +474,36 @@ static void inject_terminal_fault(void)
     rmec_uart_async_isr_data(&a, 0x26, 26);
 }
 
+static void replace_single_slot(void)
+{
+    rmec_uart_async_isr_gap(&alias, RMEC_UART_ASYNC_GAP_FRAMING, 1U, false, 31U);
+    rmec_uart_async_isr_data(&alias, 0x32U, 32U);
+}
+
 static void interleave(void)
 {
+    /* An IRQ can reuse a one-slot ring before the caller sees the last event. */
+    open_rx(&alias, &profile);
+    idle(&alias, 30U);
+    rmec_uart_async_event_t out[4];
+    out[0] = (rmec_uart_async_event_t){.gap_reasons = 9U, .known_dropped = 3U, .unknown_loss = true};
+    out[1].timestamp_ms = 99U;
+    size_t count = 99;
+    after_unlock = replace_single_slot;
+    CHECK(rmec_uart_async_rx_drain(&alias, out, 1, &count) == RMEC_OK && count == 1);
+    check_event(&out[0], RMEC_UART_ASYNC_IDLE, 30, 1, 0);
+    CHECK(out[1].timestamp_ms == 99U && status_of(&alias).rx_generation == 2U);
+    CHECK(rmec_uart_async_rx_drain(&alias, out, 4, &count) == RMEC_OK && count == 2);
+    check_event(&out[0], RMEC_UART_ASYNC_GAP, 31, 2, 0);
+    CHECK(out[0].gap_reasons == RMEC_UART_ASYNC_GAP_FRAMING && out[0].known_dropped == 1U);
+    check_event(&out[1], RMEC_UART_ASYNC_DATA, 32, 2, 0x32);
+    CHECK(rmec_uart_async_stop(&alias) == RMEC_OK);
+    CHECK(rmec_uart_async_deinit(&alias) == RMEC_OK);
+
     open_rx(&a, &profile);
     data(&a, 0x20, 20);
     data(&a, 0x21, 21);
     after_unlock = inject_gap;
-    rmec_uart_async_event_t out[4];
-    size_t count = 99;
     CHECK(rmec_uart_async_rx_drain(&a, out, 4, &count) == RMEC_OK && count == 3);
     check_event(&out[0], RMEC_UART_ASYNC_DATA, 20, 1, 0x20);
     check_event(&out[1], RMEC_UART_ASYNC_GAP, 22, 2, 0);
