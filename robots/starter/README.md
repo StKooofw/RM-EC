@@ -222,6 +222,8 @@ cmake --build out/build/f407-input-example
 
 将 `uart_diagnostics.c` 复制到应用目录，选用 `RMEC_APPLICATION_COMPONENTS=uart_console`。包含 [`rmec_uart.h`](../../components/uart/rmec_uart.h) 后可直接向 `rmec_uart_init`、`rmec_uart_write` 和 `rmec_uart_deinit` 传入 `rmec_board_uart_console`。它指向 BSP 的原有实例，不能复制实例或同时选用 `uart_async`。使用任一双板 RTOS Debug 或 Release preset。以 Board C 为例。
 
+任务只需包含 [`rmec_diagnostics.h`](../../middleware/rmec_diagnostics.h) 即可对同一故障槽调用 `rmec_fault_report` 和 `rmec_fault_recover`。由拥有该槽的任务串行调用。首次恢复返回 `true`，保留最后一条故障记录和恢复时间。再次恢复返回 `false`，不会改写时间。只有使用中断事件队列时才需包含 `rmec_isr_diagnostics.h`。
+
 示例每轮最多提交 8 字节。短暂忙时保留未发后缀，从上次有进展起连续 10 ms 未接受新字节则停止本次演示，`stalled=true`、`done=false`，保留已接受字节数。硬件错误立即停止。这个期限只适用于示例任务，不改变公共 UART 的零等待语义。
 
 ```powershell
