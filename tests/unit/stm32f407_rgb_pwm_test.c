@@ -114,6 +114,7 @@ static void foreign_tim5(void)
 static void rgb(void)
 {
     CHECK(rmec_board_uart_console == &board_c_console_tx);
+    CHECK(rmec_board_pwm_indicator == &board_c_blue_led_pwm);
     const rmec_uart_config_t console = {
         .baud_rate = 115200U, .data_bits = 8U, .stop_bits = 1U, .tx_enabled = true,
     };

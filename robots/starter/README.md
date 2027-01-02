@@ -192,7 +192,7 @@ ADC 转换失败时，生产任务把错误和累计失败次数随 Topic 发布
 
 运行时，监控任务在每次唤醒且输入仍有效时复核已启用的 PWM。该任务独占通道，其他任务不得通过同一句柄更改使能。若输出检查失败，应用进入 `FAULT`，撤销输出许可并尝试释放通道。此时恢复 ADC 发布或再次写使能请求都不会重启输出。先排除硬件故障，再重新启动应用。
 
-选择 `pwm` 时，外置应用可使用 Board C 的 TIM5 RGB 通道或 DM-MC02 的 TIM12 板载蜂鸣器绑定。[`pwm_lifecycle.c`](pwm_lifecycle.c) 的 Board C 配置使用蓝色 LED，DM-MC02 配置使用板载蜂鸣器。把该文件复制到框架目录之外，使用 `f407-rtos-release` 或 `dmmc02-rtos-release`。示例仅控制板载负载。
+选择 `pwm` 时，[`pwm_lifecycle.c`](pwm_lifecycle.c) 和 [`sensor_guard.c`](sensor_guard.c) 通过 [`rmec_board_pwm_indicator`](../../components/pwm/rmec_pwm.h) 使用板载指示器。Board C 绑定 TIM5 的蓝色 LED，DM-MC02 绑定 TIM12 的蜂鸣器。公共指针与板级名称指向同一实例，交给同一个任务独占。把该文件复制到框架目录之外，使用 `f407-rtos-release` 或 `dmmc02-rtos-release`。示例仅控制板载负载。
 
 ```powershell
 cmake --preset f407-rtos-release -B out/build/team-pwm `
