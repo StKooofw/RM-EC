@@ -148,8 +148,14 @@ static bool observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *
     }
     input->referee.observed_gaps = status.rx_gaps;
     /* A suffix can still revoke permission, even below the hardware FIFO IRQ threshold. */
-    if (input->referee_budget_exhausted && (status.rx_pending_bytes != 0U || status.rx_fifo_pending)) {
-        input->referee_inhibit = true;
+    if (input->referee_budget_exhausted) {
+        const bool pending = status.rx_pending_bytes != 0U || status.rx_fifo_pending;
+        input->referee_inhibit |= pending;
+        if (!input->referee.reject) {
+            ++stats->drain_limit_checked;
+            stats->drain_pending_hits += pending;
+            stats->drain_fifo_hits += status.rx_fifo_pending;
+        }
     }
     stats->referee_rx_gaps = status.rx_gaps;
     stats->referee_rx_dropped = status.rx_known_dropped;

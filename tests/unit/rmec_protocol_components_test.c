@@ -23,9 +23,30 @@ static int referee_headers(void)
     return 0;
 }
 
+static int referee_frame_crc(void)
+{
+    /* A fixed prefix and every last payload byte cover all CRC16 table indices. */
+    uint8_t frame[22] = {0xa5, 13, 0, 1, 0x8d, 1, 2};
+    for (unsigned int value = 0; value <= UINT8_MAX; ++value) {
+        frame[19] = (uint8_t)value;
+        const uint16_t crc = rmec_crc_reflected(frame, 20, 0xffffU, 0x8408U);
+        frame[20] = (uint8_t)crc;
+        frame[21] = (uint8_t)(crc >> 8);
+        for (unsigned int bad = 0; bad <= 1U; ++bad) {
+            rmec_referee_t rx = {0};
+            for (size_t i = 0; i < sizeof frame - 1U; ++i) { rmec_referee_feed(&rx, frame[i], 1U); }
+            const unsigned int fields = rmec_referee_feed(&rx, (uint8_t)(frame[21] ^ bad), 1U);
+            CHECK(fields == (bad ? 0U : RMEC_REFEREE_STATE));
+            CHECK(rx.state_seen == !bad && rx.rejected == bad);
+        }
+    }
+    return 0;
+}
+
 int main(void)
 {
     CHECK(referee_headers() == 0);
+    CHECK(referee_frame_crc() == 0);
     const uint8_t check[] = "123456789";
     CHECK(rmec_crc_reflected(check, 9, 0xff, 0x8c) == 0x0b);
     CHECK(rmec_crc_reflected(check, 9, 0xffff, 0x8408) == 0x6f91);
