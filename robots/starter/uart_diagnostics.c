@@ -2,7 +2,6 @@
 #include "task.h"
 
 #include "rmec_diagnostics.h"
-#include "rmec_isr_diagnostics.h"
 #include "rmec_application_tasks.h"
 #include "rmec_system.h"
 #include "rmec_uart.h"

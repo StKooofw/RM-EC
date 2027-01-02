@@ -64,6 +64,8 @@ bool rmec_diag_link_write(const rmec_event_log_t *log, unsigned int index,
 bool rmec_fault_write(const rmec_fault_t *record, rmec_diag_sink_t sink, void *context);
 bool rmec_fault_report(rmec_fault_slot_t *slot, uint16_t source, uint16_t code, rmec_diag_level_t level,
                        uint32_t now, uint32_t interval);
+/* The task owning the slot records the first recovery of each active episode. */
+bool rmec_fault_recover(rmec_fault_slot_t *slot, uint32_t now);
 void rmec_task_begin(rmec_task_stats_t *stats, const rmec_task_contract_t *contract, uint32_t now);
 void rmec_task_end(rmec_task_stats_t *stats, const rmec_task_contract_t *contract, uint32_t now,
                    uint32_t stack_free_words);

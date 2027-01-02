@@ -1,5 +1,5 @@
 #include "FreeRTOS.h"
-#include "rmec_isr_diagnostics.h"
+#include "rmec_diagnostics.h"
 #include "rmec_task_registry.h"
 #include "robot_diagnostics.h"
 #include "robot_ports.h"

@@ -25,11 +25,3 @@ bool rmec_isr_diag_pop(rmec_isr_diag_t *queue, rmec_isr_event_t *event)
     atomic_store_explicit(&queue->tail, tail + 1U, memory_order_release);
     return true;
 }
-
-bool rmec_fault_recover(rmec_fault_slot_t *slot, uint32_t now)
-{
-    if (!slot->active) { return false; }
-    slot->recovered_ms = now;
-    slot->active = false;
-    return true;
-}
