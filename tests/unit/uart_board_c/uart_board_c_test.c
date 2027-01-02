@@ -1,5 +1,6 @@
 #include "../../../bsp/board_c/rmec_uart_async.h"
 #include "rmec_uart_async_backend.h"
+#include "rmec_uart_inputs.h"
 #include "stm32f4xx_hal.h"
 #include "task.h"
 
@@ -20,6 +21,7 @@ static uint32_t pclk1 = 42000000U, pclk2 = 84000000U;
 static BaseType_t scheduler = taskSCHEDULER_RUNNING;
 
 #ifndef RMEC_ROBOT_SERIAL_HOST
+const rmec_time_source_t board_c_platform_time = {.now_ms = HAL_GetTick};
 static const rmec_uart_async_profile_t dbus_profile = {
     .baud_rate = 100000U, .directions = RMEC_UART_ASYNC_RX,
     .data_bits = 8U, .stop_bits = 1U, .parity = RMEC_UART_PARITY_EVEN, .rx_idle = true,
@@ -129,6 +131,12 @@ static void test_lifecycle(void)
     assert(rmec_uart_async_get_status(dbus, &status) == RMEC_OK);
     assert(status.state == RMEC_UART_ASYNC_UNINITIALIZED && status.capabilities.rx_idle);
     assert(dbus->rx_capacity == 63U && referee->rx_capacity == 511U);
+    assert(rmec_board_uart_inputs.dbus == dbus && rmec_board_uart_inputs.referee == referee);
+    assert(rmec_board_uart_inputs.time == &board_c_platform_time);
+    uart_board_c_mock_tick = 1234U;
+    assert(rmec_time_now_ms(rmec_board_uart_inputs.time) == uart_board_c_mock_tick);
+    assert(rmec_board_uart_inputs.dbus_profile.stop_bits == 1U && rmec_board_uart_inputs.dbus_profile.rx_idle);
+    assert(rmec_board_uart_inputs.referee_profile.baud_rate == 115200U);
 
     /* An existing V1 TX lease has only USART6's clock enabled. */
     rcc.APB2ENR = RCC_APB2ENR_USART6EN;
@@ -159,9 +167,9 @@ static void test_lifecycle(void)
     gpiog.PUPDR = (1U << 28) | (3U << 18);
     gpiog.AFR[1] = 8U << 24;
     pending[USART3_IRQn] = pending[USART6_IRQn] = true;
-    assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_OK);
+    assert(rmec_uart_async_init(dbus, &rmec_board_uart_inputs.dbus_profile) == RMEC_OK);
     assert(rmec_uart_async_init(dbus, &dbus_profile) == RMEC_ERROR_BUSY);
-    assert(rmec_uart_async_init(referee, &referee_profile) == RMEC_OK);
+    assert(rmec_uart_async_init(referee, &rmec_board_uart_inputs.referee_profile) == RMEC_OK);
     assert(rcc.AHB1ENR == (unrelated | RCC_AHB1ENR_GPIOCEN | RCC_AHB1ENR_GPIOGEN));
     assert(rcc.APB1RSTR == unrelated && rcc.APB2RSTR == 0U);
     assert(gpioc.MODER == (2U << 22) && gpioc.PUPDR == 0U && gpioc.AFR[1] == (7U << 12));

@@ -1,4 +1,5 @@
 #include "robot_ports.h"
+#include "rmec_uart_inputs.h"
 #include "rmec_can_backend.h"
 #include "robot_tx.h"
 #include "task.h"
@@ -148,14 +149,19 @@ static int test_profiles_and_dbus(void)
 {
     CHECK(sizeof(rmec_uart_async_event_t) == 24U);
     CHECK(rmec_wheeled_robot_create_task());
+    CHECK(ports->time == rmec_board_uart_inputs.time);
+    CHECK(ports->dbus == rmec_board_uart_inputs.dbus && ports->referee == rmec_board_uart_inputs.referee);
+    CHECK(ports->dbus_profile.baud_rate == 100000U && ports->dbus_profile.rx_idle);
+    CHECK(rmec_board_uart_inputs.referee_profile.baud_rate == 115200U);
 #ifdef STM32F407xx
+    CHECK(ports->dbus_profile.stop_bits == 1U && ports->referee_profile.baud_rate == 115200U);
     uart_board_c_enable_timebase();
 #else
     /* Check the actual assembly handoff before applying it to the UART backend. */
     CHECK(ports->referee_profile.baud_rate == EXPECTED_REFEREE_BAUD);
     CHECK(ports->referee == dmmc02_uart_async_referee());
     CHECK(ports->dbus == dmmc02_uart_async_dbus());
-    CHECK(ports->dbus_profile.baud_rate == 100000U);
+    CHECK(ports->dbus_profile.stop_bits == 2U);
     RCC->APB1HENR = RCC_APB1HENR_TIM23EN;
     TIM23->CR1 = TIM_CR1_CEN;
     TIM23->DIER = TIM_DIER_UIE;
