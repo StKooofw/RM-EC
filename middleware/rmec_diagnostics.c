@@ -78,14 +78,6 @@ bool rmec_fault_report(rmec_fault_slot_t *slot, uint16_t source, uint16_t code, 
     return emit;
 }
 
-bool rmec_fault_recover(rmec_fault_slot_t *slot, uint32_t now)
-{
-    if (!slot->active) { return false; }
-    slot->recovered_ms = now;
-    slot->active = false;
-    return true;
-}
-
 void rmec_task_begin(rmec_task_stats_t *stats, const rmec_task_contract_t *contract, uint32_t now)
 {
     if (stats->runs != 0U && contract->period_ms != 0U) {
@@ -152,4 +144,12 @@ bool rmec_diag_event_write(rmec_diag_event_t kind, uint32_t ms, uint32_t value,
     *out++ = '\r';
     *out++ = '\n';
     return sink(context, line, (uint32_t)(out - line));
+}
+
+bool rmec_fault_recover(rmec_fault_slot_t *slot, uint32_t now)
+{
+    if (!slot->active) { return false; }
+    slot->recovered_ms = now;
+    slot->active = false;
+    return true;
 }
