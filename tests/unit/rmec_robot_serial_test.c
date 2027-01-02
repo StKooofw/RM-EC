@@ -787,6 +787,82 @@ static int test_startup_retries(unsigned int occupied, bool tick_suspended)
     return 0;
 }
 
+static int test_late_gap_recovery(void)
+{
+    CHECK(rmec_wheeled_robot_create_task());
+    input = (rmec_robot_input_t){0};
+    stats = (rmec_robot_input_stats_t){0};
+#ifndef STM32F407xx
+    uart_dmmc02_acknowledge_configured_rx(true);
+#endif
+    tick = 100U;
+    rmec_robot_start_input(&input, ports, &stats);
+    CHECK(stats.dbus_start == RMEC_OK && stats.referee_start == RMEC_OK);
+    /* A GAP before the first snapshot has not yet invalidated any cycle. */
+    inject(DBUS, ORE, 0);
+    inject(REFEREE, ORE, 0);
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(input.dbus.reject && input.referee.reject && stats.stream_gaps == 1U);
+    CHECK(!robot.topic.sequence && robot.referee_status.state != RMEC_LINK_ONLINE);
+    ++tick;
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    data(REFEREE, status, sizeof status - 1U);
+    consume(false);
+    CHECK(robot.topic.sequence == 1U && robot.referee_status.last_ms == tick);
+    CHECK(input.referee_parser.used == sizeof status - 1U);
+
+    /* Both IRQs arrive after the last short drain. Commit must retire the old inputs. */
+    ++tick;
+    dbus_frame(remote, sizeof remote);
+    inject(REFEREE, DATA, status[sizeof status - 1U]);
+    batches_until_gap = 1U;
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    CHECK(input.referee_accepted == RMEC_REFEREE_STATE && input.dbus_ready);
+    inject(DBUS, ORE, 0);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    CHECK(input.dbus.reject && input.referee.reject && stats.stream_gaps == 2U);
+    CHECK(robot.remote.state == RMEC_LINK_OFFLINE && robot.topic.sequence == 1U);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_status.last_ms == tick - 1U);
+    CHECK(robot.referee_power.state == RMEC_LINK_OFFLINE && !input.referee_parser.used);
+
+    /* The pending GAP describes the loss already rejected. Keep only complete new frames. */
+    ++tick;
+    inject(DBUS, IDLE, 0);
+    dbus_frame(remote, sizeof remote);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(!input.referee.reject && !input.dbus.reject && stats.stream_gaps == 2U);
+    CHECK(robot.referee_status.last_ms == tick && robot.referee_power.last_ms == tick);
+    CHECK(robot.remote.last_ms == tick && robot.topic.sequence == 2U);
+    rmec_can_frame_t commands[2];
+    CHECK(motor_feedback());
+    rmec_robot_poll(&robot, tick, false);
+    CHECK(!rmec_robot_step(&robot, tick, 3U, false, commands) && zero_output(commands));
+
+    /* A new fault coalesced into that same queue slot still invalidates a new cycle. */
+    ++tick;
+    rmec_robot_read_input(&input, ports, tick, false, &stats);
+    inject(REFEREE, ORE, 0);
+    rmec_robot_commit_input(&robot, &input, ports, tick, false, &stats);
+    ++tick;
+    inject(REFEREE, ORE, 0);
+    data(REFEREE, status, sizeof status);
+    data(REFEREE, power, sizeof power);
+    consume(false);
+    CHECK(input.referee.reject && stats.stream_gaps == 4U);
+    CHECK(robot.referee_status.state == RMEC_LINK_OFFLINE && robot.referee_power.state == RMEC_LINK_OFFLINE);
+    rmec_robot_stop_input(&input, ports);
+    return 0;
+}
+
 static int test_silent_requalification(void)
 {
     CHECK(rmec_wheeled_robot_create_task());
@@ -1249,7 +1325,7 @@ int main(void)
 #ifndef STM32F407xx
     if (test_runtime_mux_recovery()) { return 1; }
 #endif
-    return test_silent_requalification() || test_disarm_in_dbus_batch() ||
+    return test_late_gap_recovery() || test_silent_requalification() || test_disarm_in_dbus_batch() ||
            test_referee_constraints_survive_resync() ||
            test_startup_retries(1U, false) || test_startup_retries(2U, false) ||
            test_startup_retries(3U, false) || test_startup_retries(0U, true) ||

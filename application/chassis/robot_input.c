@@ -98,12 +98,22 @@ static void reset_referee(rmec_robot_input_t *input)
 static bool observe(rmec_robot_rx_stream_t *stream, const rmec_uart_async_status_t *status)
 {
     const bool interrupted = status->state != RMEC_UART_ASYNC_RUNNING ||
-        (stream->observed && (stream->state != status->state ||
-                             stream->generation != status->rx_generation));
+        (stream->observed ? stream->state != status->state || stream->generation != status->rx_generation
+                          : status->rx_gaps != 0U);
     stream->observed = true;
     stream->state = status->state;
     stream->generation = status->rx_generation;
     return interrupted;
+}
+
+static void observe_gap(rmec_robot_rx_stream_t *stream, uint32_t generation)
+{
+    /* Commit can see the generation change before the next drain sees its GAP.
+     * Always reset framing, but invalidate only once for the same loss. */
+    if (stream->generation != generation) {
+        stream->reject = true;
+        stream->generation = generation;
+    }
 }
 
 static bool observe_inputs(rmec_robot_input_t *input, const rmec_robot_ports_t *ports,
@@ -175,8 +185,7 @@ static void drain_dbus(rmec_robot_input_t *input, const rmec_robot_ports_t *port
         for (size_t i = 0; i < count; ++i) {
             const rmec_uart_async_event_t *event = &events[i];
             if (event->type == RMEC_UART_ASYNC_GAP) {
-                input->dbus.reject = true;
-                input->dbus.generation = event->rx_generation;
+                observe_gap(&input->dbus, event->rx_generation);
                 reset_dbus(input);
             } else if (before_cutoff(&input->dbus, event->timestamp_ms, input->cutoff_ms)) {
                 continue;
@@ -240,8 +249,7 @@ static void drain_referee(rmec_robot_input_t *input, const rmec_robot_ports_t *p
         for (size_t i = 0; i < count; ++i) {
             const rmec_uart_async_event_t *event = &events[i];
             if (event->type == RMEC_UART_ASYNC_GAP) {
-                input->referee.reject = true;
-                input->referee.generation = event->rx_generation;
+                observe_gap(&input->referee, event->rx_generation);
                 reset_referee(input);
                 continue;
             }
