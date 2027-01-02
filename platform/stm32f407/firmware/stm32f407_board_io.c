@@ -81,7 +81,10 @@ static rmec_status_t uart_configure(const void *binding, const rmec_uart_config_
         console_submitted = false;
         return RMEC_OK;
     }
-    if (RCC->APB2ENR & RCC_APB2ENR_USART6EN) { return RMEC_ERROR_BUSY; }
+    if ((RCC->APB2ENR & RCC_APB2ENR_USART6EN) || (RCC->APB2RSTR & RCC_APB2RSTR_USART6RST) ||
+        NVIC_GetEnableIRQ(USART6_IRQn)) {
+        return RMEC_ERROR_BUSY;
+    }
     __HAL_RCC_GPIOG_CLK_ENABLE();
     __HAL_RCC_USART6_CLK_ENABLE();
     __HAL_RCC_USART6_FORCE_RESET();

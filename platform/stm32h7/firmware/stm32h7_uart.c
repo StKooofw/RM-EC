@@ -146,7 +146,10 @@ static rmec_status_t configure(const void *context, const rmec_uart_config_t *co
     if (brr > UINT16_MAX || error > requested_clock / (1000U / MAX_BAUD_ERROR_PERMILLE)) {
         return RMEC_ERROR_NOT_SUPPORTED;
     }
-    if (!reconfigure && (__HAL_RCC_USART1_IS_CLK_ENABLED() || __HAL_RCC_TIM5_IS_CLK_ENABLED())) {
+    /* A gated clock does not release another owner's reset or IRQ. */
+    if (!reconfigure && (__HAL_RCC_USART1_IS_CLK_ENABLED() || __HAL_RCC_TIM5_IS_CLK_ENABLED() ||
+                         (RCC->APB2RSTR & RCC_APB2RSTR_USART1RST) || (RCC->APB1LRSTR & RCC_APB1LRSTR_TIM5RST) ||
+                         NVIC_GetEnableIRQ(USART1_IRQn) || NVIC_GetEnableIRQ(TIM5_IRQn))) {
         return RMEC_ERROR_BUSY;
     }
     if (!(reconfigure ? transfer_line_valid() : uses_pclk2())) {

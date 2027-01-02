@@ -9,6 +9,7 @@ typedef struct {
 typedef struct {
     uint32_t D2CFGR;
     uint32_t APB1LRSTR;
+    uint32_t APB2RSTR;
     uint32_t CFGR;
 } mock_rcc_t;
 typedef struct {

@@ -30,7 +30,8 @@ static uint32_t pclk2 = 84000000U;
 static bool lose_tx_mode;
 uint32_t HAL_RCC_GetPCLK2Freq(void) { return pclk2; }
 uint32_t HAL_GetTick(void) { return 0; }
-uint32_t NVIC_GetEnableIRQ(int irq) { return irq == TIM7_IRQn; }
+static bool usart6_irq_enabled;
+uint32_t NVIC_GetEnableIRQ(int irq) { return irq == TIM7_IRQn || (irq == USART6_IRQn && usart6_irq_enabled); }
 
 unsigned int test_pin_index(uint32_t mask)
 {
@@ -121,6 +122,17 @@ static void rgb(void)
     RCC->APB2ENR = 0U;
     TIM7->CR1 = TIM_CR1_CEN;
     USART6->SR = USART_SR_TC | USART_SR_TXE;
+    const USART_TypeDef reserved = test_usart6;
+    const GPIO_TypeDef pins = test_gpio_g;
+    usart6_irq_enabled = true;
+    CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_ERROR_BUSY);
+    usart6_irq_enabled = false;
+    RCC->APB2RSTR = RCC_APB2RSTR_USART6RST;
+    CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_ERROR_BUSY);
+    CHECK(RCC->APB2RSTR == RCC_APB2RSTR_USART6RST && RCC->APB2ENR == 0U);
+    CHECK(memcmp(USART6, &reserved, sizeof reserved) == 0 && memcmp(GPIOG, &pins, sizeof pins) == 0);
+    CHECK(board_c_console_tx.status.state == RMEC_UART_UNINITIALIZED);
+    RCC->APB2RSTR = 0U;
     CHECK(rmec_uart_init(&board_c_console_tx, &console) == RMEC_OK);
     const USART_TypeDef uart = test_usart6;
     rmec_pwm_rate_t rate;

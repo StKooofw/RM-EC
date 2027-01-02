@@ -29,6 +29,11 @@ mock_tim5_t *mock_timer(void);
 
 #define TIM5 (mock_timer())
 #define USART1 (&mock_usart1)
+#define USART1_IRQn 37
+#define TIM5_IRQn 50
+#define RCC_APB2RSTR_USART1RST (1U << 4)
+#define RCC_APB1LRSTR_TIM5RST (1U << 3)
+uint32_t NVIC_GetEnableIRQ(int irq);
 #define RCC_D2CFGR_D2PPRE1_2 (1U << 6)
 #define RCC_D2CFGR_D2PPRE1_DIV4 (0x5U << RCC_D2CFGR_D2PPRE1_Pos)
 #define RCC_USART16910CLKSOURCE_D2PCLK2 0U
