@@ -1,4 +1,5 @@
 #include "rmec_rs485.h"
+#include "stm32h7xx_hal.h"
 
 #include <string.h>
 
@@ -16,6 +17,9 @@ static const uint8_t *input;
 static size_t remaining;
 static uint8_t reply[4];
 static rmec_status_t send_status;
+static uint32_t tick;
+
+uint32_t HAL_GetTick(void) { return tick; }
 
 static rmec_status_t start(bool tx)
 {
@@ -84,6 +88,37 @@ int main(void)
     CHECK(rmec_rs485_start_status == RMEC_ERROR_NOT_INITIALIZED &&
           rmec_rs485_echo_tx_status == RMEC_ERROR_HARDWARE && rmec_rs485_echo_sent == 1);
     dmmc02_rs485_observe_start();
+    send_status = RMEC_OK;
+    const uint8_t fresh[] = {0xa5, 0x5a, 0x52, 0x71};
+    const uint8_t fresh_reply[] = {0xa5, 0x5a, 0x72, 0x71};
+    poll(prefix, sizeof prefix);
+    tick += 100U;
+    poll(fresh, sizeof fresh);
+    CHECK(rmec_rs485_echo_sent == 2 && memcmp(reply, fresh_reply, sizeof reply) == 0);
+
+    /* Each interval is below the deadline, even across tick wrap. */
+    tick = UINT32_MAX - 12U;
+    for (size_t i = 0; i < sizeof prefix; ++i) {
+        poll(&prefix[i], 1U);
+        tick += 9U;
+    }
+    poll(&bytes[sizeof bytes - 1U], 1U);
+    CHECK(rmec_rs485_echo_sent == 3 && memcmp(reply, expected, sizeof reply) == 0);
+
+    tick = UINT32_MAX - 4U;
+    poll(prefix, sizeof prefix);
+    tick += 10U;
+    poll(fresh, sizeof fresh);
+    CHECK(rmec_rs485_echo_sent == 4 && memcmp(reply, fresh_reply, sizeof reply) == 0);
+
+    /* Empty polls must retire the prefix before its timestamp repeats. */
+    poll(prefix, sizeof prefix);
+    tick += 10U;
+    poll(NULL, 0);
+    tick -= 10U;
+    poll(fresh, sizeof fresh);
+    CHECK(rmec_rs485_echo_sent == 5 && memcmp(reply, fresh_reply, sizeof reply) == 0);
+    CHECK(rmec_rs485_rx_gaps == 1);
     gap = true;
     poll(NULL, 0);
     stopped = true;

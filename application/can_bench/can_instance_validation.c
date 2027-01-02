@@ -77,24 +77,13 @@ static rmec_can_instance_t instance;
 static can_validation_report_t report;
 static bool rx_sequence_initialized;
 static bool can_claimed;
-static bool previous_bus_off_detected;
-static uint32_t previous_bus_off_detected_ms, previous_bus_off_generation;
+static bool recovery_required;
 static StaticTask_t task_storage;
 _Alignas(portBYTE_ALIGNMENT) static StackType_t task_stack[384];
 
 static uint32_t now_ms(void)
 {
     return (uint32_t)xTaskGetTickCount();
-}
-
-static void publish(void)
-{
-    (void)rmec_can_instance_diagnostics(&instance, &report.can);
-    report.now_ms = now_ms();
-    report.snapshot = rmec_can_validation_report.snapshot + 1U;
-    rmec_can_validation_report.snapshot = report.snapshot;
-    rmec_can_validation_report = report;
-    rmec_can_validation_report.snapshot = report.snapshot + 1U;
 }
 
 static void take_tx(void)
@@ -117,6 +106,32 @@ static void take_tx(void)
     }
 }
 
+static void publish(void)
+{
+    (void)rmec_can_instance_diagnostics(&instance, &report.can);
+    report.now_ms = now_ms();
+    if (report.can.state == RMEC_CAN_FAULTED && !recovery_required) {
+        /* A final RX observation can settle TX after the regular service pass. */
+        take_tx();
+        recovery_required = true;
+        report.recovery_tracking = false;
+        report.bus_off_detected = report.can.last_fault == RMEC_CAN_BUS_OFF;
+        report.bus_off_detected_ms = report.bus_off_detected ? report.now_ms : 0U;
+        report.bus_off_generation = report.bus_off_detected ? report.can.generation : 0U;
+    }
+    report.snapshot = rmec_can_validation_report.snapshot + 1U;
+    rmec_can_validation_report.snapshot = report.snapshot;
+    rmec_can_validation_report = report;
+    rmec_can_validation_report.snapshot = report.snapshot + 1U;
+}
+
+static rmec_can_state_t state(void)
+{
+    rmec_can_diagnostics_t diagnostics;
+    (void)rmec_can_instance_diagnostics(&instance, &diagnostics);
+    return diagnostics.state;
+}
+
 static rmec_status_t enter_mode(rmec_can_mode_t mode)
 {
     const rmec_can_config_t config = {.filter_id = PROBE_ID, .filter_mask = 0x7fe, .mode = mode};
@@ -124,6 +139,8 @@ static rmec_status_t enter_mode(rmec_can_mode_t mode)
         report.stop_status = rmec_can_instance_stop(&instance);
         take_tx();
         if (report.stop_status != RMEC_OK) { return report.stop_status; }
+        /* stop may have quiesced successfully after observing a new fault. */
+        if (!recovery_required && state() == RMEC_CAN_FAULTED) { return RMEC_ERROR_HARDWARE; }
         report.deinit_status = rmec_can_instance_deinit(&instance);
         if (report.deinit_status != RMEC_OK) { return report.deinit_status; }
         can_claimed = false;
@@ -199,27 +216,6 @@ static void receive(bool capture)
     if (capture) { ++report.rx_budget_hits; }
 }
 
-static rmec_can_state_t state(void)
-{
-    rmec_can_diagnostics_t diagnostics;
-    (void)rmec_can_instance_diagnostics(&instance, &diagnostics);
-    return diagnostics.state;
-}
-
-static void remember_bus_off(void)
-{
-    rmec_can_diagnostics_t diagnostics;
-    (void)rmec_can_instance_diagnostics(&instance, &diagnostics);
-    if (diagnostics.last_fault != RMEC_CAN_BUS_OFF) { return; }
-
-    report.bus_off_detected = true;
-    report.bus_off_detected_ms = now_ms();
-    report.bus_off_generation = diagnostics.generation;
-    previous_bus_off_detected = true;
-    previous_bus_off_detected_ms = report.bus_off_detected_ms;
-    previous_bus_off_generation = diagnostics.generation;
-}
-
 static void remember_generation(void)
 {
     rmec_can_diagnostics_t diagnostics;
@@ -251,13 +247,11 @@ static void probe(rmec_can_mode_t mode, uint32_t limit, uint32_t window_ms)
         (void)rmec_can_instance_service(&instance, now);
         take_tx();
         if (state() == RMEC_CAN_FAULTED) {
-            remember_bus_off();
             report.command_status = RMEC_ERROR_HARDWARE;
             return;
         }
         receive(true);
         if (state() == RMEC_CAN_FAULTED) {
-            remember_bus_off();
             report.command_status = RMEC_ERROR_HARDWARE;
             return;
         }
@@ -285,9 +279,6 @@ static void probe(rmec_can_mode_t mode, uint32_t limit, uint32_t window_ms)
 static void run(uint32_t command)
 {
     const uint32_t number = report.command_number + 1U;
-    const bool bus_off_detected = previous_bus_off_detected;
-    const uint32_t bus_off_detected_ms = previous_bus_off_detected_ms;
-    const uint32_t bus_off_generation = previous_bus_off_generation;
     report = (can_validation_report_t){
         .command_number = number,
         .command = command,
@@ -300,14 +291,14 @@ static void run(uint32_t command)
         .init_status = RMEC_ERROR_NOT_INITIALIZED,
         .start_status = RMEC_ERROR_NOT_INITIALIZED,
         .restore_status = RMEC_ERROR_NOT_INITIALIZED,
-        .bus_off_detected = bus_off_detected,
-        .bus_off_detected_ms = bus_off_detected_ms,
-        .bus_off_generation = bus_off_generation,
+        .bus_off_detected = recovery_required && report.bus_off_detected,
+        .bus_off_detected_ms = recovery_required ? report.bus_off_detected_ms : 0U,
+        .bus_off_generation = recovery_required ? report.bus_off_generation : 0U,
     };
     rx_sequence_initialized = false;
     remember_generation();
     publish();
-    if (state() == RMEC_CAN_FAULTED && command != RECOVER) {
+    if (recovery_required && command != RECOVER) {
         report.command_status = RMEC_ERROR_HARDWARE;
     } else {
         switch (command) {
@@ -334,13 +325,13 @@ static void run(uint32_t command)
             break;
         case ACTIVE_FAULT_WINDOW: probe(RMEC_CAN_ACTIVE, FAULT_TX_LIMIT, FAULT_WINDOW_MS); break;
         case RECOVER:
-            report.command_status = state() == RMEC_CAN_FAULTED ? enter_mode(RMEC_CAN_SILENT) : RMEC_ERROR_BUSY;
+            report.command_status = recovery_required ? enter_mode(RMEC_CAN_SILENT) : RMEC_ERROR_BUSY;
             if (report.command_status == RMEC_OK) {
                 rmec_can_diagnostics_t diagnostics;
                 (void)rmec_can_instance_diagnostics(&instance, &diagnostics);
                 report.recovery_tracking = true;
                 report.recovery_generation = diagnostics.generation;
-                previous_bus_off_detected = false;
+                recovery_required = false;
             }
             break;
         default: report.command_status = RMEC_ERROR_INVALID_PARAM; break;

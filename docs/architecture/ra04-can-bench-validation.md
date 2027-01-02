@@ -28,6 +28,8 @@ set variable rmec_can_validation_command = 2
 
 实时读取时确认报告读取前后的 `snapshot` 值相等且为偶数，或在采样窗口结束后停止目标再读取偶数快照。时序窗口内保持目标运行。`start_generation` 与 `start_rx_epoch` 表示命令观察的起点。`can` 保存当前实例诊断，完成 TX 场景后可能已处于下一代静默。`tx_last_ticket` 和 `last_tx` 保留发送代次。`tx_enqueued`、`tx_controller_terminal` 和 `tx_ack` 从已取到的终态分别累计。`command_status` 反映工装操作结果，经表中判据评定 PASS。RX 统计采用 RTOS 毫秒轮询时间，线速和 ACK 槽以独立采集的轨迹认定。故障窗口还单独保留 `bus_off_detected_ms` 与 `bus_off_generation`。恢复字段只有成功执行 stop/deinit/init/start 并打开新代次统计后才有效，接收帧还需有相同的 `rx.generation` 且通过 ID 与 payload 检查，之后计入 `recovery_rx_frames` 和 `recovery_rx_first_ms`。命令 6 返回 BUSY 时不会创建恢复代次，也不会归属其后的普通 RX。
 
+接收、静默轮询和切回静默前的最后一次停机检查都可能首次观察到 Bus-Off。即使停机已成功静默控制器，仍保留该代次和首次观察时间，未完成的发送终态归原命令。故障后只接受命令 6 恢复。若恢复启动失败并回滚到 STOPPED，排除故障后仍需再次执行 6，不能用主动发送命令重新启动。静默恢复后再次故障会停止本次恢复接收统计，并记录新故障代次。
+
 测试数据使用 DLC 8，格式为 `52 4d ec 04` 后接小端 32 位序号。对端用 `0x6a1` 发送带序号帧。混合 `0x6a0` 和 `0x6a1` 的过滤样本时，用这两类预期接受帧共用连续序号。保存对端原始记录、ACK 槽及板端报告。用于闭合软件 ACK 证据的对端应独立供电和采时，线路上只保留被测机、指定 ACK 对端与高阻监听器。测量前核实总线终端与共地。主动场景使用无电机或执行器的隔离总线。
 
 ### 命令 7 双板互作 ACK 对端

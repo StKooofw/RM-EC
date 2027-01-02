@@ -224,7 +224,7 @@ cmake --build out/build/f407-input-example
 
 任务只需包含 [`rmec_diagnostics.h`](../../middleware/rmec_diagnostics.h) 即可对同一故障槽调用 `rmec_fault_report` 和 `rmec_fault_recover`。由拥有该槽的任务串行调用。首次恢复返回 `true`，保留最后一条故障记录和恢复时间。再次恢复返回 `false`，不会改写时间。只有使用中断事件队列时才需包含 `rmec_isr_diagnostics.h`。
 
-示例每轮最多提交 8 字节。短暂忙时保留未发后缀，从上次有进展起连续 10 ms 未接受新字节则停止本次演示，`stalled=true`、`done=false`，保留已接受字节数。硬件错误立即停止。这个期限只适用于示例任务，不改变公共 UART 的零等待语义。
+示例每轮最多提交 8 字节。忙时保留未发后缀。每个字节提交前，任务根据调度 tick 检查距上次成功提交的时间。五条消息共用同一个计时起点，每次成功提交才更新，换行时不重置。若间隔达到 10 ms，任务停止发送，保留已接受字节数并报告 `stalled=true`、`done=false`。硬件错误立即停止。这个期限只适用于示例任务，不改变公共 UART 的零等待语义。
 
 ```powershell
 cmake --preset f407-rtos-release -B out/build/f407-uart-console `

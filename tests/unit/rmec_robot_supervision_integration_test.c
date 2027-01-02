@@ -392,7 +392,7 @@ TickType_t xTaskPeriodicDelay(TickType_t *release, TickType_t period) {
     }
     clock_reads = 0;
     rx_cursor = 0;
-    return;
+    return elapsed_periods;
   }
   if (late_ack && cycle >= 4U) {
     CHECK(rmec_robot_arm == 0U && !zero_frame(&sent[3]));
